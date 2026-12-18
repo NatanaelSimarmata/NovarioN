@@ -1,6 +1,7 @@
 # NovarioN — paket sumber patch (source package)
 
-> Status: **siap publish, belum dipublish.** Paket ini disiapkan dari pohon build
+> Status: **dipublish 2026-12-18** di folder `source/` repo ini (file teks;
+> 68 aset biner menyusul via upload web). Paket ini disiapkan dari pohon build
 > `build-1.39` untuk build **NovarioN 1.20 (versionCode 20), patch328**
 > (APK: 55.376.078 byte, MD5 `fad1ee9c6bab5c67e69812cf854889d5`,
 > SHA-256 `395dcd21957d81c78f2b0253e643c256429d25ccda8852b1f6dd1e25575429ad`).
