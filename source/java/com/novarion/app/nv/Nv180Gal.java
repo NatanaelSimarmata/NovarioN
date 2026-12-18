@@ -21,17 +21,7 @@ import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * r24 task 8: Galeri Template Import. Paste a CapCut / Alight Motion / TikTok /
- * YouTube / templateviral link -> opens the video project editor directly with
- * replaceable slots (song parts + photo/video layers + text), user edits/replaces
- * media/crop/export with the existing editor.
- * HONEST LIMIT: external template formats (CapCut/Alight project files) are not
- * publicly readable, so import reads link metadata/preview (title, description,
- * duration when exposed) and builds an equivalent slot project in NovarioN's own
- * template structure — it does not reproduce the original app's exact effects.
- * Imported templates are saved locally and appear in "Punyaku".
- */
+
 public final class Nv180Gal {
     private Nv180Gal() {}
     static final String KEY = "gal180_local";
@@ -56,7 +46,7 @@ public final class Nv180Gal {
     }
     static String t(String k) { return Nv105T.t(k); }
 
-    // ------------------------------------------------------------ local store (Punyaku)
+
     static SharedPreferences sp() { return NvCtx.prefs(); }
 
     public static List<Nv138Gal.Tpl> local() {
@@ -109,10 +99,9 @@ public final class Nv180Gal {
         } catch (Throwable ignored) {}
     }
 
-    // ------------------------------------------------------------ import
-    /** Build a NovarioN template structure from link metadata (replaceable slots). */
+
     public static JSONObject buildData(String url, String title, long durMs) throws Exception {
-        // r30 task 3: ONE song part (whole duration); slots are timed + materialised on open
+
         long dur = Nv180Pure.importDurMs(durMs);
         JSONArray ps = new JSONArray();
         ps.put(new JSONObject().put("len", Nv186Pure.importPartLen(dur)));
@@ -124,7 +113,7 @@ public final class Nv180Gal {
         slots.put(new JSONObject().put("cx", 0.5).put("cy", 0.5).put("s", 0.45).put("rot", 0)
                 .put("t0", dur * 2 / 3).put("t1", dur).put("kind", "photo").put("text", ""));
         JSONObject st = new JSONObject();
-        // r25: editor field is "ratio" (0=9:16, 2=16:9); r24 wrote "size" inverted
+
         try { st.put("ratio", Nv180Pure.importVertical(url) ? 0 : 2); } catch (Throwable ignored) {}
         JSONObject j = new JSONObject();
         j.put("v", 1); j.put("look", 1); j.put("st", st);
@@ -138,7 +127,7 @@ public final class Nv180Gal {
     static final Pattern P_TITLE2 = Pattern.compile("(?is)<title[^>]*>([^<]+)</title>");
     static final Pattern P_DUR = Pattern.compile("\"(?:duration|lengthSeconds|videoDuration)\"\\s*:\\s*\"?(\\d{1,5})");
 
-    /** Fetch title/duration metadata only (bounded, no media download). */
+
     static String[] fetchMeta(String url) {
         String title = "", dur = "";
         HttpURLConnection h = null;
@@ -172,10 +161,10 @@ public final class Nv180Gal {
                 .replace("&lt;", "<").replace("&gt;", ">").trim();
     }
 
-    /** r25 task 4: Import v2 (download + Gemini analysis + Alight XML) in Nv181Imp. */
+
     public static void askImport(final Activity a) { Nv181Imp.askImport(a); }
 
-    /** r24 metadata-only import dialog (kept as fallback reference, no longer wired). */
+
     static void askImportLegacy(final Activity a) {
         if (a == null) return;
         final Nv120.Th th = Nv120.th(a);
@@ -223,7 +212,7 @@ public final class Nv180Gal {
                 }
                 saveLocal(name, src, url, data);
                 NvUtil.MAIN.post(new Runnable() { public void run() {
-                    // r30: open first, honest failure keeps the dialog (never silent)
+
                     if (Nv138EdTpl.apply(a, data)) {
                         Nv120Pl.dismiss(d);
                         NvUtil.toast(t("gal180_done"));

@@ -8,12 +8,7 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.widget.TextView;
 
-/**
- * NovarioN 1.12 vc49 task 2 (Nova 14:08 "Turun 2 baris") — song title on the Dynamic Island expanded card.
- * Wraps to at most 2 lines and never scrolls (1.11 was a marquee). Font 16 sp, shrinks in 0.5 sp steps down to 13 sp
- * until the title fits 2 lines; still too long → "…" at the end of line 2. The card (WRAP_CONTENT overlay window)
- * grows by the extra line, upward when the island sits at the bottom.
- */
+
 final class Nv149DiTitle extends TextView {
     int fitW = -1;
     CharSequence fitText;

@@ -9,11 +9,7 @@ import java.io.File;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * NovarioN 1.20 vc24 fix 5: playlist covers picked from the gallery are local files
- * ("file:///…/nv_covers/x.jpg?v=<mtime>"). NvUtil.image's network fetcher could not open them (query string, file
- * scheme), so only the placeholder box showed. Local files are decoded here (sampled, off the main thread).
- */
+
 public final class Nv120Img {
     private Nv120Img() {}
 
@@ -23,10 +19,10 @@ public final class Nv120Img {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
 
-    /** First in NvUtil.image(ImageView, String, int). true = handled here. */
+
     public static boolean file(final ImageView iv, final String url, final int size) {
         if (iv == null || url == null) return false;
-        try { String m157 = Nv157Mode.imgUrl(url, size); if (m157 != null && !m157.equals(url)) { NvUtil.image(iv, m157, size); return true; } } catch (Throwable ignored) {}   // r6-set: Mode thumbnail size (Netral unchanged; mapping is idempotent)
+        try { String m157 = Nv157Mode.imgUrl(url, size); if (m157 != null && !m157.equals(url)) { NvUtil.image(iv, m157, size); return true; } } catch (Throwable ignored) {}
         final String path = path(url);
         if (path == null) return false;
         try {
@@ -35,7 +31,7 @@ public final class Nv120Img {
             if (c != null) { iv.setImageBitmap(c); return true; }
             iv.setImageDrawable(null);
             IO.execute(new Runnable() { public void run() {
-                Bitmap hit = MEM.get(url);   // r14-perf: a twin request may have decoded it while queued
+                Bitmap hit = MEM.get(url);
                 final Bitmap b = hit != null ? hit : decode(path, size <= 0 ? 512 : size);
                 if (b == null) return;
                 MEM.put(url, b);

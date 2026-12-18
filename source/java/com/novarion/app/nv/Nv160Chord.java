@@ -36,59 +36,14 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.23 r9 (worker chord, item 12, Nova 13:49 + 13:52 + 13:53) — real Chord 🎹/🎸.
- *
- * Entry: logo button beside the song title in the player/lyrics screen (patch160_chord.py
- * inserts button(Composer) in the execute branch of PlayerKt.PlayerMoreMenuButton (right
- * before the ⋮ IconButton; never before its skip decision — r11, NOTES-162-chord.md), which both title rows
- * use). Default logo 🎹 (Nova; the reference photo's 🎸 default is NOT ours). Normal tap opens
- * the Chord view with the current instrument; LONG-PRESS held ≥2 s opens the 🎹/🎸 choice
- * (remembered in prefs chord160_inst). Tap is not delayed: it fires on finger-up, the 2 s
- * timer only pre-empts it if still held.
- *
- * Chord view: pill on top ("Chord asli · Kunci dasar: D" — original chords only, r14),
- * chords drawn above the lyric words, synced to playback (auto-scroll + highlight +
- * pill marker on the sounding chord), intro row. Bottom sheet "Chord": original key,
- * "Kunci yang dipakai" with diagrams for the chosen instrument (guitar fingerings /
- * piano keyboard + note names).
- *
- * Data (honest): no chord provider exists in the app (lyrics providers return lyrics only),
- * so chords for ANY song are generated on demand by the existing AI infra (same 8/day quota
- * check/commit as AI chat, ∞ unlimited), cached per song id in prefs, and always labelled
- * "Chord dibuat AI, bisa tidak akurat". No cache + no AI (quota/off/failure/no lyrics) shows
- * an honest empty state — chords are never silently faked. The 🎹 "Chord Piano & Guitar"
- * playlist logo (r7/r8) is untouched.
- *
- * r14 (Nova 17:39 + 17:40): the chord sounding now carries a pill/badge marker that
- * follows playback (word timing when available, else interpolated across the line;
- * Nv163ChordPure.activePlace), and the view is simplified to ORIGINAL chords only —
- * Mudah/Kunci C tabs and the Transpos/Capo/Sederhanakan controls are removed (Nova's
- * explicit removal, not a feature reduction); diagrams, 🎹/🎸 choice and the AI label
- * stay. The transform math in Nv160ChordPure is untouched (qa160), just no longer
- * exposed: state is forced original, so a stale chord160_mode pref cannot resurrect
- * an easy version.
- *
- * r15 (Nova r14: could not switch 🎹 -> 🎸): a clear switch button
- * ("🎸  Gitar" in piano, "🎹  Piano" in guitar) in the Chord view and in the
- * diagram sheet. One tap flips + remembers chord160_inst; logo/pill/marker redraw and the
- * sheet diagrams rebuild in place immediately. The hold-≥2 s logo choice stays as the
- * other route; chords stay original-only (r14), only the instrument/diagrams change.
- *
- * r12 (Nv163ChordPure): the rendered lines are the song's existing synced lyrics (same
- * currentLyrics source/timing as the lyrics screen; plain lines when unsynced) — the AI
- * returns chord placements by line index only, never lyric text. Every eligible line gets
- * a chord (AI-placed, or paler filled carry/repeat/progression-cycle), sparse/failed first
- * answers retry once with a simpler prompt under the same quota ticket, and cache v2
- * (lyric fingerprint) makes intro-only v1 caches regenerate.
- */
+
 public final class Nv160Chord {
     private Nv160Chord() {}
     static final String TAG = "Nv160Chord";
     static final int MINT = 0xFF3DF5C4, BLUE = 0xFF7FB2E5, BG = 0xFF101218, CARD = 0xFF1B1E28;
     static final int TX = 0xFFF2F4F8, DIM = 0xFF9AA3B2;
     static final Handler MAIN = new Handler(Looper.getMainLooper());
-    static final long LONG_PRESS_MS = 2000L;             // Nova 13:53: held ≥2 seconds
+    static final long LONG_PRESS_MS = 2000L;
 
     static {
         p("ch160_title", "Chord", "Chord", "Accords", "Akkord", "コード", "和弦");
@@ -140,7 +95,7 @@ public final class Nv160Chord {
         p("ch163_filled", "paler chords = pattern carried over", "chord pudar = pola diteruskan",
                 "accords pâles = motif prolongé", "halvány akkord = továbbvitt minta",
                 "薄いコード = パターンの継続", "浅色和弦 = 延续的进行");
-        // 259: web-reference provenance (Nova: cari dulu di web resmi)
+
         p("ch259_searching", "Looking up the original key on the web\u2026",
                 "Mencari kunci asli di web\u2026",
                 "Recherche de la tonalité originale sur le web\u2026",
@@ -159,8 +114,8 @@ public final class Nv160Chord {
                 "sans référence web \u2014 tonalité estimée par IA",
                 "webes referencia nélkül \u2014 AI-becsült hangnem",
                 "ウェブ参照なし \u2014 キーはAI推定", "无网络参考 \u2014 调性为AI估计");
-        // 290: per-song job state (BTC/AI keep running for their own song
-        // when the playing song changes; the panel no longer freezes).
+
+
         p("ch290_aibusy", "AI is still making chords for another song",
                 "AI masih membuat chord lagu lain",
                 "L'IA crée encore les accords d'un autre morceau",
@@ -177,7 +132,7 @@ public final class Nv160Chord {
     static void p(String k, String en, String id, String fr, String hu, String ja, String zh) { Nv105T.p(k, en, id, fr, hu, ja, zh); }
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== remembered choice
+
     static SharedPreferences sp() { return NvCtx.prefs(); }
 
     public static int instrument() {
@@ -191,7 +146,7 @@ public final class Nv160Chord {
                 Nv160ChordPure.normalizeInstrument(inst)).apply(); } catch (Throwable ignored) {}
     }
 
-    /** r15 switch button: flip piano<->guitar, remember it, refresh the open view now. */
+
     static int toggleInstrument() {
         int next = Nv160ChordPure.otherInstrument(instrument());
         saveInstrument(next);
@@ -199,7 +154,7 @@ public final class Nv160Chord {
         return next;
     }
 
-    /** Label names the instrument you switch TO: "🎸  Gitar" / "🎹  Piano". */
+
     static void refreshSwitchLabel(TextView btn) {
         if (btn == null) return;
         int other = Nv160ChordPure.otherInstrument(instrument());
@@ -209,7 +164,7 @@ public final class Nv160Chord {
         btn.setContentDescription(text);
     }
 
-    /** The one switch-button look, used once in the Chord view and once in its sheet. */
+
     static TextView makeSwitchButton(Context c, View.OnClickListener onClick) {
         TextView btn = label(c, "", 15, MINT, true);
         btn.setGravity(Gravity.CENTER);
@@ -227,7 +182,7 @@ public final class Nv160Chord {
 
     static String logo(int inst) { return inst == Nv160ChordPure.INST_GUITAR ? "\uD83C\uDFB8" : "\uD83C\uDFB9"; }
 
-    // ================================================================== title-row button (Compose)
+
     static final Function1 FACTORY = new Function1() {
         public Object invoke(Object o) { return new LogoView((Context) o, true); }
     };
@@ -235,42 +190,20 @@ public final class Nv160Chord {
         public Object invoke(Object o) { return Unit.INSTANCE; }
     };
 
-    /**
-     * Called from patched smali (PlayerKt.PlayerMoreMenuButton). Public: cross-package.
-     * r10 fix (item 12 F, logo never appeared in Audio/Vinyl): r9 sized the AndroidView
-     * with SizeKt.size_3ABfNKs — that name only exists in the cp.jar compile stub. The
-     * real Kotlin method is name-mangled "size-3ABfNKs" (Dp value class), so every
-     * composition threw NoSuchMethodError, swallowed by the catch below, and no node was
-     * ever emitted. Use the plain Modifier (proven pattern, cf. Nv146Aq); LogoView's
-     * onMeasure already fixes the logo at 40dp. Never call a *_<hash> mangled name from
-     * Java — qa161/chord/refcheck.py guards this.
-     *
-     * r11 fix (r10 crash on open, NOTES-162-chord.md): the smali hook must call this
-     * ONLY inside PlayerMoreMenuButton's execute branch (after its shouldExecute skip
-     * decision, right before the ⋮ IconButton — patch160/161/162_chord.py). Emitting
-     * this node before the skip decision makes groupNodeCount != 0 on the skip path,
-     * and GapComposer.skipToGroupEnd() throws ComposeRuntimeError "No nodes can be
-     * emitted before calling skipAndEndGroup". No catch here either: swallowing a
-     * failure mid-emission would leave the composer group un-ended / node count
-     * mismatched and crash later anyway; emission must be unconditional and complete
-     * on every execute (same pattern as Nv146Aq's trailing AndroidView).
-     */
+
     public static void button(Composer composer) {
         AndroidView_androidKt.AndroidView(FACTORY,
                 androidx.compose.ui.Modifier$Companion.$$INSTANCE,
                 UPDATE, composer, 0, 0);
     }
 
-    /** Current logo glyph for canvas surfaces (Vinyl/landscape, Nv145PlView). */
+
     public static String logoText() { return logo(instrument()); }
 
-    /** 🎹/🎸 choice from a canvas surface (Vinyl hold ≥2 s). Public for clarity. */
+
     public static void pickFromCanvas(Context c, Runnable after) { pickInstrument(c, after); }
 
-    /**
-     * Logo button: tap = open Chord (current instrument, no delay); hold ≥2 s = instrument
-     * choice popup (tap is then consumed). Movement off the button cancels both.
-     */
+
     static final class LogoView extends TextView {
         final boolean inPlayer;
         Runnable longPress;
@@ -317,7 +250,7 @@ public final class Nv160Chord {
                     return true;
                 case MotionEvent.ACTION_UP:
                     cancelTimer();
-                    if (!longFired) open(getContext());       // normal tap: immediate, no delay
+                    if (!longFired) open(getContext());
                     return true;
                 default:
                     cancelTimer();
@@ -332,7 +265,7 @@ public final class Nv160Chord {
         @Override protected void onDetachedFromWindow() { cancelTimer(); super.onDetachedFromWindow(); }
     }
 
-    /** 🎹 / 🎸 choice (long-press). Remembered; open chord view follows immediately. */
+
     static void pickInstrument(final Context c, final Runnable after) {
         try {
             final Dialog d = sheetDialog(c);
@@ -357,7 +290,7 @@ public final class Nv160Chord {
         } catch (Throwable e) { Log.w(TAG, "pick", e); }
     }
 
-    // ================================================================== chord view
+
     static ChordView openView;
 
     public static void open(Context c) {
@@ -380,32 +313,25 @@ public final class Nv160Chord {
         Nv121Lrc.Lyrics lyrics;
         List<String> lyricTexts = new ArrayList<String>();
         Nv160ChordPure.Sheet sheet;
-        // 290: jobs belong to a song id, not to whatever is playing now.
-        // Before this one shared `loading` flag froze the panel on the next
-        // song too (buttons hidden, status stuck) until the old song's job
-        // ended, and its result/failure was dropped on the floor if the
-        // song had changed. Now BTC/AI keep running for their own song,
-        // the sheet is cached per song either way, a failure is remembered
-        // per song and shown when Nova comes back to it, and the panel
-        // stays usable for the song actually playing.
-        // static: closing/reopening the panel must not orphan or duplicate a job
-        static String aiJobId;    // song id the AI/web job is making chords for, or null
-        static String btcJobId;   // song id the BTC job is analysing, or null
-        static String btcStatus;  // latest honest BTC stage text for btcJobId
-        static String failId;     // song id whose last job failed (final, after fallback)
-        static String failMsg;    // its specific message, shown again on return
+
+
+        static String aiJobId;
+        static String btcJobId;
+        static String btcStatus;
+        static String failId;
+        static String failMsg;
         String statusMsg;
-        String statusId;          // song id statusMsg belongs to (null = any)
-        int lastCacheHash;        // tick: pick up a sheet cached by a finished job
+        String statusId;
+        int lastCacheHash;
         String lastTickSig;
-        int lastRawHash;   // r12: detect lyrics arriving/changing while the view is open
+        int lastRawHash;
 
         TextView pill, titleTv, subTv, statusTv, makeBtn, switchBtn, btcBtn;
         LogoView logoView;
         LinesView lines;
         ScrollView scroll;
         int curLine = -1;
-        int curPlace = -1;   // r14: index into the current line's places carrying the pill marker
+        int curPlace = -1;
         long lastManualScroll;
         boolean alive = true;
 
@@ -459,8 +385,7 @@ public final class Nv160Chord {
             pillRow.addView(pill);
             root.addView(pillRow);
 
-            // r15: visible switch (Nova could not find piano -> guitar); the
-            // hold-logo choice stays, this is the obvious one-tap route.
+
             switchBtn = makeSwitchButton(c, new View.OnClickListener() {
                 public void onClick(View v) { toggleInstrument(); }
             });
@@ -488,9 +413,7 @@ public final class Nv160Chord {
             makeRow.addView(makeBtn);
             root.addView(makeRow);
 
-            // 260: BTC chord model row (download / make-from-audio). Shown in
-            // the empty state; hidden once a sheet exists (remake lives in
-            // the Chord sheet, next to the AI remake).
+
             btcBtn = label(c, "", 14, BLUE, true);
             btcBtn.setGravity(Gravity.CENTER);
             GradientDrawable bg260 = new Nv225Gd();
@@ -547,7 +470,7 @@ public final class Nv160Chord {
             tick();
         }
 
-        // -------------------------------------------------------------- data
+
         void loadSong() {
             meta = null; lyrics = null; lyricTexts = new ArrayList<String>(); sheet = null; curLine = -1; curPlace = -1;
             lastCacheHash = 0; lastTickSig = null;
@@ -557,16 +480,12 @@ public final class Nv160Chord {
             String ar = "";
             try { ar = Nv119Menu.artists(meta); } catch (Throwable ignored) {}
             subTv.setText(ar == null ? "" : ar);
-            // r12 (Nova: "Kenapa chord terpisah dengan lirik?"): the lines rendered here
-            // are the song's EXISTING lyrics from the same currentLyrics source the
-            // lyrics screen uses — synced lines with their timing when available,
-            // otherwise the plain unsynced lines (r9 parsed plain lyrics to zero
-            // lines, so those songs could never get chords). The AI only supplies
-            // chord placements keyed to these line indices (Nv163ChordPure).
+
+
             String raw = null;
             try {
                 Object e = Nv151Ly.lyricsEntity();
-                // 232: hanya lirik lagu ini; penanda tidak-ada bukan lirik
+
                 if (e instanceof LyricsEntity && meta.id.equals(((LyricsEntity) e).id)
                         && !Nv121Lrc.notFound(((LyricsEntity) e).lyrics))
                     raw = ((LyricsEntity) e).lyrics;
@@ -579,28 +498,25 @@ public final class Nv160Chord {
             if (lyrics != null && lyrics.synced && !lyrics.lines.isEmpty()) {
                 for (Nv121Lrc.Line l : lyrics.lines) lyricTexts.add(l.text == null ? "" : l.text);
             } else {
-                lyrics = null;   // unsynced: same lines, no highlight/auto-scroll timing
+                lyrics = null;
                 lyricTexts = Nv163ChordPure.plainLines(raw);
             }
-            // per-song cache v3 (any song, remembered across sessions). Older caches —
-            // including intro-only sheets with bare lyric lines — and caches made
-            // against different lyric lines are ignored and regenerate on tap.
+
+
             try {
                 String cached = sp().getString("chord232_" + meta.id, null);
                 lastCacheHash = cached == null ? 0 : cached.hashCode();
                 if (cached != null) sheet = Nv163ChordPure.deserialize(cached, lyricTexts);
             } catch (Throwable ignored) {}
             if (sheet != null) forceOriginal();
-            // 290: a job for THIS song keeps its status (render derives it
-            // from aiJobId/btcJobId/failId); only stale text is cleared.
+
+
             if (!meta.id.equals(aiJobId) && !meta.id.equals(btcJobId)) {
                 statusMsg = null; statusId = null;
             }
             render();
-            // 232 sumber bug Nova 19:34: pemutar menampilkan lirik dari
-            // fallback tersimpan/LRCLIB (Nv121Lrc.load) saat currentLyrics
-            // kosong, panel Chord hanya membaca currentLyrics -> mengaku
-            // lirik belum ada. Pakai fallback yang sama persis.
+
+
             if (lyricTexts.isEmpty()) {
                 final String fid = meta.id, ftitle = meta.title;
                 String fart = "";
@@ -633,7 +549,7 @@ public final class Nv160Chord {
             }
         }
 
-        /** r14 (Nova 17:40): original chords only — no versions, no transforms. */
+
         void forceOriginal() {
             st.mode = Nv160ChordPure.MODE_ASLI;
             st.transpos = 0; st.capo = 0; st.simplify = false;
@@ -645,7 +561,7 @@ public final class Nv160Chord {
             render();
         }
 
-        /** 290: final failure of a song's job, shown again when Nova returns to it. */
+
         void rememberFail(String id, String msg) { failId = id; failMsg = msg; }
 
         void render() {
@@ -655,7 +571,7 @@ public final class Nv160Chord {
             if (sheet != null) {
                 pill.setText(logo(st.instrument) + "  " + Nv105T.f("ch165_origpill", sheet.key));
                 pill.setVisibility(View.VISIBLE);
-                // 260: honest source label — BTC sheets are not AI sheets.
+
                 boolean btc = "btc".equals(sheet.refNote);
                 statusTv.setText(t(btc ? "btc260_label" : "ch160_ai_label")
                         + (Nv163ChordPure.anyFilled(sheet) ? " · " + t("ch163_filled") : "")
@@ -664,10 +580,8 @@ public final class Nv160Chord {
                 btcBtn.setVisibility(View.GONE);
             } else {
                 pill.setVisibility(View.GONE);
-                // 290: status follows the job of the song on screen. A job
-                // for another song never freezes this one; coming back to
-                // the job's song shows its live stage or its remembered
-                // specific failure.
+
+
                 String curId = meta == null ? null : meta.id;
                 if (curId != null && curId.equals(btcJobId)) {
                     statusTv.setText(btcStatus != null ? btcStatus : t("btc260_working"));
@@ -695,7 +609,7 @@ public final class Nv160Chord {
             lines.invalidate();
         }
 
-        /** 259: " · kunci dari Wikipedia (CC BY-SA)" etc from sheet.refNote code. */
+
         String refNoteText(Nv160ChordPure.Sheet sh) {
             if (sh == null || sh.refNote == null) return "";
             if (sh.refNote.startsWith("wiki:")) return " · " + t("ch259_key_wiki");
@@ -704,7 +618,7 @@ public final class Nv160Chord {
             return "";
         }
 
-        // -------------------------------------------------------------- AI generation (quota rules apply)
+
         JSONObject askAi(String prompt) throws Exception {
             List<JSONObject> contents = new ArrayList<JSONObject>();
             contents.add(Nv142AiCore.userText(prompt));
@@ -728,15 +642,7 @@ public final class Nv160Chord {
                     new ArrayList<String>(lyricTexts), meta.duration, null);
         }
 
-        /**
-         * 290: AI/web chord job for one specific song (the playing one, or
-         * the BTC job's song after an automatic fallback — prefix is the
-         * specific BTC failure reason, kept in the status and in the final
-         * message). The sheet is cached per song in the worker thread
-         * whether or not that song is still playing / the panel still open;
-         * quota rules are exactly the manual path's (one ticket, committed
-         * only on a usable sheet).
-         */
+
         void makeWithAiFor(final String id, final String title, final String artist,
                            final List<String> texts, final int durSec, final String prefix) {
             if (id == null || texts == null || texts.isEmpty()) return;
@@ -756,17 +662,12 @@ public final class Nv160Chord {
                     String err = null;
                     Nv160ChordPure.Sheet made = null;
                     try {
-                        Nv144AiCount.Ticket ticket = Nv143AiUse.check();   // 8/day, ∞ unlimited
+                        Nv144AiCount.Ticket ticket = Nv143AiUse.check();
                         if (!ticket.allow) {
                             err = ticket.limit ? Nv105T.t("ai143_limit") : t("ch160_fail");
                         } else {
-                            // 259 (Nova Treat You Better: app said Am capo key, recording
-                            // is Bbm): look the original key/progression up on the
-                            // official web FIRST (Wikipedia CC BY-SA, else MusicBrainz
-                            // + AcousticBrainz CC0 estimate), ground the AI prompt in
-                            // it, then validate the answer's key against it. Slower
-                            // is fine, accuracy is the point. No reference found =
-                            // anti-capo self-check only, labelled an AI estimate.
+
+
                             MAIN.post(new Runnable() { public void run() {
                                 if (id.equals(aiJobId)) {
                                     statusMsg = (prefix == null ? "" : prefix + " · ")
@@ -785,22 +686,14 @@ public final class Nv160Chord {
                                     statusId = id; render();
                                 }
                             } });
-                            // r12 coverage: attempt 1 asks for a chord on EVERY existing
-                            // lyric line; if it fails or leaves most lines bare (the
-                            // intro-only Blinding Lights photo), attempt 2 retries with a
-                            // simpler one-chord-per-line prompt and the two answers are
-                            // merged. One ticket either way: the retry is our reliability
-                            // fix, not a second user allowance. Commit only on a usable
-                            // merged sheet; fill() then guarantees no bare lyric line.
+
+
                             JSONObject resp = askAi(Nv163ChordPure.aiPrompt(title, artist, texts, grounding));
                             made = Nv163ChordPure.parse(Nv142AiCore.text(resp), texts.size());
                             Nv163ChordPure.sanitize(made, texts);
                             if (Nv163ChordPure.needsRetryRef(made, texts, refKey)) {
-                                // 258: a uniform stamp / key-inconsistent sheet (Nova's
-                                // Teardrop photo) retries with the corrective prompt,
-                                // a merely sparse one with the simpler format; either
-                                // way chooseBetter keeps a stamped sheet from winning
-                                // on coverage alone. Still one ticket.
+
+
                                 boolean stamped = Nv163ChordPure.suspicious(made, texts)
                                         || Nv163ChordPure.keyMismatch(made, refKey);
                                 JSONObject resp2 = askAi(stamped
@@ -813,12 +706,12 @@ public final class Nv160Chord {
                                 if (made == null) resp = resp2;
                             }
                             if (made != null) {
-                                // 259: enforce the sourced key (relabel relative,
-                                // transpose a capo-version sheet back to original)
+
+
                                 Nv163ChordPure.applyReference(made, refKey, refTrusted);
                                 made.refNote = Nv259ChordRefPure.noteCode(ref);
                                 Nv163ChordPure.fill(made, texts);
-                                Nv143AiUse.commit(ticket);                  // count only on usable answer
+                                Nv143AiUse.commit(ticket);
                                 try { sp().edit().putString("chord232_" + id,
                                         Nv163ChordPure.serialize(made, texts)).apply(); }
                                 catch (Throwable ignored) {}
@@ -839,26 +732,24 @@ public final class Nv160Chord {
                             boolean cur = meta != null && id.equals(meta.id);
                             if (fMade != null) {
                                 if (id.equals(failId)) { failId = null; failMsg = null; }
-                                // lyrics changed mid-generation (e.g. synced replaced
-                                // plain): placements key to the old lines, so do not
-                                // show them misaligned (the cache holds them for the
-                                // old lines and simply will not load for the new ones)
+
+
                                 if (cur && !fp.equals(Nv163ChordPure.fingerprint(lyricTexts))) {
                                     statusMsg = t("ch290_lyricchanged"); statusId = id;
                                 } else if (cur) {
                                     sheet = fMade; statusMsg = null; statusId = null;
                                     forceOriginal();
                                 }
-                                // not current: already cached per song above; it
-                                // appears when Nova returns to that song.
+
+
                             } else {
                                 String msg = (prefix == null ? "" : prefix + " · ")
                                         + (fErr == null ? t("ch160_fail") : fErr);
                                 rememberFail(id, msg);
                                 if (cur) {
                                     statusMsg = msg; statusId = id;
-                                    // remake that failed: bring the previous
-                                    // cached sheet back instead of a blank panel
+
+
                                     if (sheet == null) {
                                         try {
                                             String cached = sp().getString("chord232_" + id, null);
@@ -877,11 +768,11 @@ public final class Nv160Chord {
             }, "nv160chord").start();
         }
 
-        // -------------------------------------------------------------- 260 BTC from audio
+
         void refreshBtcBtn() {
             if (btcBtn == null) return;
-            // 290: hidden only while a job runs for the song on screen; a
-            // BTC job for another song shows as busy instead of freezing us.
+
+
             String curId = meta == null ? null : meta.id;
             boolean show = meta != null && !lyricTexts.isEmpty()
                     && !meta.id.equals(btcJobId) && !meta.id.equals(aiJobId);
@@ -893,7 +784,7 @@ public final class Nv160Chord {
                 btcBtn.setText(Nv105T.f("ai262_status_dl",
                         Nv260BtcPure.MODEL_NAME, Nv260Btc.downloadPct()));
             else if (Nv260Btc.ready(c)) btcBtn.setText(t("btc260_make"));
-            // 262: status + direction only; downloading lives in Penyimpanan > Alat AI
+
             else btcBtn.setText(Nv105T.f("ai262_status_missing", Nv260BtcPure.MODEL_NAME,
                     Nv262AiToolsPure.shortSize(Nv260Btc.needBytes(c)))
                     + "\n" + Nv105T.t("ai262_open"));
@@ -911,7 +802,7 @@ public final class Nv160Chord {
                 return;
             }
             if (!Nv260Btc.ready(c)) {
-                // 262: manage (download/cancel/delete) only in Penyimpanan > Alat AI
+
                 Nv262AiTools.openFrom(c, new Runnable() {
                     public void run() { if (alive) render(); }
                 });
@@ -920,16 +811,7 @@ public final class Nv160Chord {
             makeWithBtc();
         }
 
-        /**
-         * 260+290: chords from the song's own audio (BTC), as a job owned by
-         * that song: honest stage progress (fetch/decode/model, % only when
-         * real), bounded time inside Nv260Btc.analyse, the sheet cached per
-         * song even if the playing song changes or the panel closes, and on
-         * any failure — including no synced lyrics to place chords on — an
-         * automatic AI/web fallback for that same song with the specific
-         * BTC reason kept in the status. Nothing is faked; the fallback
-         * spends AI quota under exactly the manual path's rules.
-         */
+
         void makeWithBtc() {
             if (meta == null || lyricTexts.isEmpty()) return;
             if (btcJobId != null) {
@@ -993,8 +875,8 @@ public final class Nv160Chord {
                         if (segs != null && made == null) err = Nv260Btc.ERR_SHEET;
                         if (made != null) {
                             Nv163ChordPure.fill(made, texts);
-                            // per-song cache first, UI second: the result
-                            // survives the song changing and the panel closing
+
+
                             try { sp().edit().putString("chord232_" + id,
                                     Nv163ChordPure.serialize(made, texts)).apply(); }
                             catch (Throwable ignored) {}
@@ -1020,9 +902,8 @@ public final class Nv160Chord {
                                 render();
                                 return;
                             }
-                            // specific reason, then automatic AI/web fallback
-                            // for this song (busy/cancelled are not failures
-                            // of this song, so they do not burn AI quota)
+
+
                             String reason = t(Nv260Btc.errKey(fErr));
                             Log.w(TAG, "btc failed err=" + fErr + " id=" + id);
                             if (fErr == Nv260Btc.ERR_BUSY || fErr == Nv260Btc.ERR_CANCELLED) {
@@ -1038,18 +919,15 @@ public final class Nv160Chord {
             }, "nv260btc").start();
         }
 
-        // -------------------------------------------------------------- sync tick
+
         void tick() {
             if (!alive) return;
             try {
                 MediaMetadata now = null;
                 try { now = Nv119Ambient.now(); } catch (Throwable ignored) {}
                 if (now != null && now.id != null && (meta == null || !now.id.equals(meta.id))) loadSong();
-                // r12: lyrics often arrive (or upgrade plain -> synced) after the view
-                // opens; reload the existing lines then instead of staying empty/stale.
-                // Not while a job runs for THIS song: that result is
-                // fingerprint-checked on arrival. A job for another song
-                // (290) does not block this song's lyrics.
+
+
                 if (meta != null && !meta.id.equals(aiJobId) && !meta.id.equals(btcJobId)) {
                     String raw = null;
                     try {
@@ -1064,7 +942,7 @@ public final class Nv160Chord {
                     try { pos = Nv119Menu.player().getCurrentPosition(); } catch (Throwable ignored) {}
                     try { pos += Nv151Ly.offsetMs(); } catch (Throwable ignored) {}
                     int idx = lyrics.at(pos);
-                    // r14 marker: which chord of the current line is sounding now
+
                     int place = -1;
                     if (idx >= 0 && idx < lyrics.lines.size() && idx < sheet.lines.size()) {
                         Nv121Lrc.Line ln = lyrics.lines.get(idx);
@@ -1087,10 +965,8 @@ public final class Nv160Chord {
                     }
                 }
                 if (sheet == null && Nv260Btc.downloading()) refreshBtcBtn();
-                // 290: pick up a sheet cached by a job that finished for
-                // this song (e.g. panel reopened, or it completed while
-                // another song played and Nova came back), and re-render
-                // when job/failure state for this song changes.
+
+
                 if (meta != null && sheet == null && !lyricTexts.isEmpty()) {
                     try {
                         String cached = sp().getString("chord232_" + meta.id, null);
@@ -1110,7 +986,7 @@ public final class Nv160Chord {
             MAIN.postDelayed(new Runnable() { public void run() { tick(); } }, 250);
         }
 
-        // -------------------------------------------------------------- bottom sheet "Chord"
+
         void showSheet() {
             if (sheet == null) {
                 Toast.makeText(c, lyricTexts.isEmpty() ? t("ch160_nolyrics") : t("ch160_none"),
@@ -1122,7 +998,7 @@ public final class Nv160Chord {
             d.show();
         }
 
-        /** Sheet body; rebuilt in place on switch so diagrams flip without closing. */
+
         LinearLayout sheetContent(final Dialog d) {
             final LinearLayout root = col(c, 20);
             LinearLayout head = row(c);
@@ -1131,8 +1007,8 @@ public final class Nv160Chord {
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             head.addView(makeSwitchButton(c, new View.OnClickListener() {
                 public void onClick(View v) {
-                    toggleInstrument();                 // remembers + refreshes view/marker
-                    d.setContentView(sheetContent(d));  // diagrams + label flip immediately
+                    toggleInstrument();
+                    d.setContentView(sheetContent(d));
                 }
             }));
             root.addView(head);
@@ -1166,7 +1042,7 @@ public final class Nv160Chord {
             remake.setPadding(0, Math.round(dp(c, 12)), 0, Math.round(dp(c, 4)));
             remake.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
-                    // 290: never blank the sheet for a job that cannot start
+
                     if (aiJobId != null) {
                         Toast.makeText(c, t("ch290_aibusy"), Toast.LENGTH_SHORT).show();
                         return;
@@ -1175,7 +1051,7 @@ public final class Nv160Chord {
                 }
             });
             root.addView(remake);
-            // 260: BTC remake beside the AI remake (only when the model is ready)
+
             if (Nv260Btc.ready(c)) {
                 TextView btcRemake = label(c, t("btc260_remake"), 13, BLUE, false);
                 btcRemake.setPadding(0, Math.round(dp(c, 8)), 0, Math.round(dp(c, 4)));
@@ -1198,7 +1074,7 @@ public final class Nv160Chord {
 
     }
 
-    // ================================================================== synced chord-lyrics canvas
+
     static final class LinesView extends View {
         final ChordView owner;
         final Paint chordP = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1249,8 +1125,8 @@ public final class Nv160Chord {
             for (int i = 0; i < owner.lyricTexts.size(); i++) {
                 String text = owner.lyricTexts.get(i);
                 boolean cur = i == owner.curLine;
-                float ly = y + 48 * d;                       // lyric baseline
-                // shrink long lines to fit instead of clipping
+                float ly = y + 48 * d;
+
                 float size = 21 * d;
                 lyricP.setTextSize(size);
                 while (size > 13 * d && lyricP.measureText(text) > width) {
@@ -1274,8 +1150,8 @@ public final class Nv160Chord {
                         for (int j = 0; j < places.size(); j++) {
                             Nv160ChordPure.Place pl = places.get(j);
                             int wi = Math.max(0, Math.min(pl.word, wordX.length - 1));
-                            // 232 Nova 19:36: chord tepat di atas kata tempat
-                            // chord berubah (lebar kata diukur), bukan kiri
+
+
                             float cx = wordX.length > 0 ? wordX[wi] : pad;
                             String dispW = Nv160ChordPure.display(pl.chord, owner.st);
                             cx = Math.min(cx, pad + width - chordP.measureText(dispW));
@@ -1283,10 +1159,8 @@ public final class Nv160Chord {
                             prevEnd232 = cx + chordP.measureText(dispW);
                             String disp = Nv160ChordPure.display(pl.chord, owner.st);
                             if (cur && j == owner.curPlace) {
-                                // r14 marker (ref r14-chord-sync-marker.mp4): pill/badge
-                                // behind the chord sounding now; full strength even for
-                                // a paler filled chord, dark text on mint like the
-                                // make-chords button, so it reads at a glance.
+
+
                                 float tw = chordP.measureText(disp);
                                 Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
                                 bg.setColor(MINT);
@@ -1297,7 +1171,7 @@ public final class Nv160Chord {
                                 cv.drawText(disp, cx, y + 20 * d, chordP);
                                 chordP.setColor(MINT);
                             } else {
-                                // r12: filled (carried/repeated) chords paler than AI-placed
+
                                 chordP.setAlpha(pl.filled ? 165 : 255);
                                 cv.drawText(disp, cx, y + 20 * d, chordP);
                             }
@@ -1310,7 +1184,7 @@ public final class Nv160Chord {
         }
     }
 
-    // ================================================================== diagram cards
+
     static abstract class Card extends View {
         final String chord;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1328,7 +1202,7 @@ public final class Nv160Chord {
         }
     }
 
-    /** Guitar fingering diagram drawn in code (standard shapes from Nv160ChordPure). */
+
     static final class GuitarCard extends Card {
         GuitarCard(Context c, String chord) { super(c, chord); }
         @Override protected void onDraw(Canvas cv) {
@@ -1337,8 +1211,8 @@ public final class Nv160Chord {
             Nv160ChordPure.Diagram dg = Nv160ChordPure.guitarDiagram(chord);
             if (dg == null) return;
             float left = 16 * d, top = 44 * d;
-            float sw = (getWidth() - left * 2) / 5f;         // string spacing
-            float fh = (getHeight() - top - 12 * d) / 4f;    // fret spacing (4 frets)
+            float sw = (getWidth() - left * 2) / 5f;
+            float fh = (getHeight() - top - 12 * d) / 4f;
             p.setColor(DIM);
             p.setTextSize(11 * d);
             p.setTextAlign(Paint.Align.CENTER);
@@ -1348,7 +1222,7 @@ public final class Nv160Chord {
                 if (mark.length() > 0) cv.drawText(mark, left + s * sw, top - 5 * d, p);
             }
             p.setTextAlign(Paint.Align.LEFT);
-            // frets + strings
+
             p.setStyle(Paint.Style.STROKE);
             for (int f = 0; f <= 4; f++) {
                 p.setColor(f == 0 && dg.baseFret == 1 ? TX : 0xFF4A5064);
@@ -1365,7 +1239,7 @@ public final class Nv160Chord {
                 p.setTextSize(10 * d);
                 cv.drawText(dg.baseFret + "fr", 2 * d, top + fh * 0.7f, p);
             }
-            // finger dots (barre row drawn as one bar when 3+ strings share the base fret)
+
             p.setStyle(Paint.Style.FILL);
             p.setColor(BLUE);
             int barreCount = 0;
@@ -1379,14 +1253,14 @@ public final class Nv160Chord {
             for (int s = 0; s < 6; s++) {
                 int f = dg.frets[s];
                 if (f <= 0) continue;
-                int rel = dg.baseFret == 1 ? f : f;          // frets are relative to baseFret already
+                int rel = dg.baseFret == 1 ? f : f;
                 if (rel > 4) rel = 4;
                 cv.drawCircle(left + s * sw, top + (rel - 0.5f) * fh, 5.5f * d, p);
             }
         }
     }
 
-    /** Piano keyboard diagram: two octaves, chord tones highlighted (root = mint). */
+
     static final class PianoCard extends Card {
         PianoCard(Context c, String chord) { super(c, chord); }
         @Override protected void onDraw(Canvas cv) {
@@ -1394,7 +1268,7 @@ public final class Nv160Chord {
             bg(cv, d);
             int[] pcs = Nv160ChordPure.pianoPcs(chord);
             int rootPc = pcs.length > 0 ? pcs[0] : -1;
-            // note names caption
+
             p.setStyle(Paint.Style.FILL);
             p.setColor(DIM);
             p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
@@ -1402,7 +1276,7 @@ public final class Nv160Chord {
             p.setTextAlign(Paint.Align.CENTER);
             cv.drawText(Nv160ChordPure.pianoNotes(chord), getWidth() / 2f, 42 * d, p);
             p.setTextAlign(Paint.Align.LEFT);
-            // keyboard: start at C, 14 white keys (2 octaves)
+
             float left = 8 * d, top = 52 * d;
             float kw = (getWidth() - left * 2) / 14f;
             float kh = getHeight() - top - 12 * d;
@@ -1414,7 +1288,7 @@ public final class Nv160Chord {
                 RectF r = new RectF(left + i * kw + 0.5f * d, top, left + (i + 1) * kw - 0.5f * d, top + kh);
                 cv.drawRoundRect(r, 2.5f * d, 2.5f * d, p);
             }
-            int[] blackAfter = {0, 1, 3, 4, 5};             // white index (in octave) with a black key after it
+            int[] blackAfter = {0, 1, 3, 4, 5};
             int[] blackPc = {1, 3, 6, 8, 10};
             for (int oct = 0; oct < 2; oct++) {
                 for (int j = 0; j < blackAfter.length; j++) {
@@ -1432,7 +1306,7 @@ public final class Nv160Chord {
         static boolean contains(int[] a, int v) { for (int x : a) if (x == v) return true; return false; }
     }
 
-    // ================================================================== small view helpers
+
     static float dp(Context c, float v) { return v * c.getResources().getDisplayMetrics().density; }
 
     static LinearLayout col(Context c, int padDp) {
@@ -1458,7 +1332,7 @@ public final class Nv160Chord {
         return tv;
     }
 
-    /** Bottom sheet style dialog (rounded top, dim behind). */
+
     static Dialog sheetDialog(Context c) {
         Dialog d = new Dialog(c);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);

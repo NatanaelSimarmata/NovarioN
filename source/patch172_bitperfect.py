@@ -1,19 +1,10 @@
-# NovarioN 1.23 r20 tasks 4-5 (worker B) — BitPerfect pipeline + libnvdsd DSD decoder.
-# exec'd from patch137.py (coordinator: register after patch170_*; globals of patch105.py:
-# smali, rd, rep, B, os). Idempotent: each smali hook checks its marker first.
-#
-# Task 4: while a bit-perfect path is really engaged (Nv172BitPerfectPipeline.dspBypass),
-# Metrolist's own VolumeNormalizationAudioProcessor (normalisation/loudness gain) and
-# CustomEqualizerAudioProcessor (EQ) pass samples through untouched, joining the existing
-# bypasses (NvSound EQ/gain, Gaya suara/Suara Spasial/Audio 3D, tempo/pitch, crossfade +
-# Smart AutoMix via Nv149Mix). Stored settings are never changed; fallback re-enables DSP.
-# Task 5 is Java+native only (Nv172DsdDecoder + libnvdsd.so in lib149/so/<abi>/, copied by
-# build105.sh); this patch only guards that wiring is present.
+
+
 
 def _rd172(name):
     return open(os.path.join(B, 'java/com/novarion/app/nv/' + name), encoding='utf-8').read()
 
-# ---- guards: clear BitPerfect* naming + public entry points called from smali/other packages
+
 _pipe = _rd172('Nv172BitPerfectPipeline.java')
 assert 'public final class Nv172BitPerfectPipeline' in _pipe, '172-bp pipeline must be public'
 assert 'public static boolean dspBypass()' in _pipe, '172-bp dspBypass must stay public (smali calls it)'
@@ -31,7 +22,7 @@ for _abi in ('arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'):
     _so = os.path.join(B, 'lib149/so', _abi, 'libnvdsd.so')
     assert os.path.isfile(_so) and os.path.getsize(_so) > 4096, '172-dsd libnvdsd.so missing for ' + _abi
 
-# ---- smali passthrough hooks
+
 _HOOK = '''    invoke-static {}, Lcom/novarion/app/nv/Nv172BitPerfectPipeline;->dspBypass()Z  # 1.23 r20 BitPerfect: untouched
 
     move-result v0

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """216 (Nova varian 3 + koreksi 17:05): belakang kartu gradien mengikuti
 tema lagu (bukan cyan tetap), logo headset N asli NovarioN bercahaya warna
 lagu ditempel sejak awal, sisi kiri punggung buku tebal bertepi cahaya
@@ -16,7 +16,7 @@ def edit(name, pairs):
 edit('Nv145PlView.java', [
 ("import android.graphics.PorterDuff;",
  "import android.graphics.PorterDuff;\nimport android.graphics.PorterDuffColorFilter;   // 216"),
-# cached headset-N logo bitmap + back gradient
+
 ("        final Rect kartuSrc = new Rect(); final RectF kartuDst = new RectF();   // 206",
  """        final Rect kartuSrc = new Rect(); final RectF kartuDst = new RectF();   // 206
         Bitmap kartuLogo; boolean kartuLogoTried;   // 216 headset N asli
@@ -90,10 +90,10 @@ edit('Nv145PlView.java', [
                         ((int) (255 * la) << 24) | 0x00FFFFFF, true, Paint.Align.CENTER);
             }
         }"""),
-# thicker card
+
 ("float[] qb = kartuQuadPtsZ(cardX, cy0, cardW, cardH, -dp(18));",
  "float[] qb = kartuQuadPtsZ(cardX, cy0, cardW, cardH, -dp(22));   // 216 buku tebal"),
-# far back face uses themed back too (attached from start)
+
 ("""            } else {
                 p.setColor((dk215 & 0x00FFFFFF) | 0xFF000000);
                 c.drawPath(kartuQuad, p);
@@ -103,7 +103,7 @@ edit('Nv145PlView.java', [
                 drawKartuBack(c, far, cardW);   // 216 belakang tema lagu sejak awal
             }
             // solid thickness:"""),
-# left spine: book binding lines on side i==3 after side faces loop
+
 ("""            // near face: cover in front, logo back when flipped (logo is""",
  """            // 216 sisi kiri punggung buku tebal: garis jilidan + tepi cahaya
             p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
@@ -117,7 +117,7 @@ edit('Nv145PlView.java', [
             }
             p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
             // near face: cover in front, logo back when flipped (logo is"""),
-# near back face themed
+
 ("""            if (kartuBack) {
                 p.setColor((dk215 & 0x00FFFFFF) | 0xFF000000);
                 c.drawPath(kartuQuad, p);

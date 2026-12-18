@@ -1,7 +1,6 @@
-# NovarioN 1.18 patch240: Nova 21:54 tes 1.17 item 2 Nt, 4 Nt, 12 Nt.
-# Hub pengaturan: jarak antar grup diperpendek (spacer sesudah shelf
-# 24dp -> 6dp, spacer sesudah kolom cari 16dp -> 8dp) agar celah
-# hitam besar antara grup Volume dan grup Ubah/Tentang hilang.
+
+
+
 _p240 = smali('com/metrolist/music/ui/screens/settings/SettingsHubKt')
 _s240 = rd(_p240)
 assert '240 hub gap' not in _s240, '240 already patched'

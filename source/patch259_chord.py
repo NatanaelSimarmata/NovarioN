@@ -1,9 +1,6 @@
-# 259 chord web-reference guard (Nova 1.35: Treat You Better Am capo key vs
-# sourced Bbm). Read-only/idempotent: asserts the pre-AI official-web lookup
-# (Wikipedia CC BY-SA -> MusicBrainz/AcousticBrainz CC0 estimate), grounded
-# prompts, key validation/correction, cache v4/PV4, AI label + original-only
-# invariants, and that no rejected source (Hooktheory/Tunebat/Musicstax/
-# GetSong/chord sites) is wired in. No smali, no new permissions.
+
+
+
 _ch259 = open(os.path.join(B, 'java/com/novarion/app/nv/Nv160Chord.java'), encoding='utf-8').read()
 _pu259 = open(os.path.join(B, 'java/com/novarion/app/nv/Nv163ChordPure.java'), encoding='utf-8').read()
 _rf259 = open(os.path.join(B, 'java/com/novarion/app/nv/Nv259ChordRef.java'), encoding='utf-8').read()

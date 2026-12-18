@@ -1,25 +1,6 @@
-# 314 (Nova 2026-12-17): Smart Download kualitas Medium/High/Ultra untuk
-# unduhan berikutnya — pastikan ada DAN dipakai (bukan wadah).
-# Audit: ubin + ad_quality sudah ada sejak 223, tapi tidak pernah dipakai:
-# (1) Nv146Aq.pick mendeteksi unduhan dari stack (frame DownloadUtil),
-#     padahal resolver DownloadUtil runBlocking(Dispatchers.IO) dan
-#     ekstraksi suspend di fetchPlayerResponses (jaringan) — saat
-#     selectBestAudioFormat jalan sesudah resume, frame DownloadUtil
-#     sudah hilang dari stack, jadi tier selalu tier jaringan pemutaran;
-# (2) choose() pemutaran membuat Medium=Opus terbaik, High=Ultra=tertinggi,
-#     jadi ketiga ubin mengunduh file yang sama (unduhan YouTube-only,
-#     rantai JioSaavn/Lossless hanya di resolver pemutaran).
-# Perbaikan sisi Java: Nv146Aq.markDownload/unmarkDownload +
-# Nv146AqPure.chooseDownload (Medium AAC ~128 / High Opus 251 / Ultra
-# tertinggi, fallback terdekat) + label jujur sd_quality_note 6 bahasa.
-# Di sini: tandai jendela ekstraksi unduhan di satu-satunya tempat yang
-# tahu resolve ini untuk unduhan — resolver DownloadUtil
-# (DownloadUtil$$ExternalSyntheticLambda1.resolveDataSpec), mengelilingi
-# runBlockingK; v5 = key lagu (DataSpec.key), tidak ditimpa invoke.
-# Cache-hit StreamUrlCache tidak melewati sini: itu resume unduhan yang
-# sama dengan format yang sama (keepOneFile menjaga satu file), unduhan
-# baru selalu resolve segar sesudah invalidate saat selesai/gagal.
-# Api Petir + Back tidak disentuh. Lihat NOTES-314-smart-download.md.
+
+
+
 _nv314 = 'java/com/novarion/app/nv/'
 _aq314 = open(os.path.join(B, _nv314 + 'Nv146Aq.java'), encoding='utf-8').read()
 for _n in ['public static void markDownload(String id)',

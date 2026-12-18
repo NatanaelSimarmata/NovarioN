@@ -12,23 +12,20 @@ import org.json.JSONObject;
 
 import static com.novarion.app.nv.Nv140CoreJson.*;
 
-/** 1.03 vc40 core: InnerTube WEB JSON -> Nv140Yt models. Handles old renderers (videoRenderer, gridVideoRenderer,
- *  compactVideoRenderer, playlistVideoRenderer, reelItemRenderer, richItemRenderer, commentThreadRenderer/commentRenderer)
- *  and new view models (lockupViewModel, shortsLockupViewModel, commentViewModel + frameworkUpdates entity payloads).
- *  Ads/promos/merch/statement renderers are skipped by Nv140CoreJson (never parsed). Pure Java; never throws. */
+
 public final class Nv140CoreParse {
     private Nv140CoreParse() {}
 
     static final Set<String> VIDEO_KEYS = new HashSet<String>(java.util.Arrays.asList(
             "videoRenderer", "gridVideoRenderer", "compactVideoRenderer", "playlistVideoRenderer", "playlistPanelVideoRenderer",
             "reelItemRenderer", "shortsLockupViewModel", "lockupViewModel", "videoWithContextRenderer", "richGridMediaRenderer"));
-    /** Subtrees that never hold feed items (menus, overlays, panels, topbar). */
+
     static final Set<String> SKIP_KEYS = new HashSet<String>(java.util.Arrays.asList(
             "menu", "topbar", "desktopTopbar", "engagementPanels", "playerOverlays", "frameworkUpdates", "responseContext",
             "trackingParams", "thumbnailOverlays", "onResponseReceivedActions_skip", "header_skip", "microformat", "metadata_skip",
             "unifiedSharePanelRenderer", "sheetViewModel", "overlay", "unserializedPrefetchData"));
 
-    // ------------------------------------------------------------------ videos
+
     public static Page<Video> videos(Object root) {
         Page<Video> p = new Page<Video>();
         Set<String> seen = new HashSet<String>();
@@ -99,7 +96,7 @@ public final class Nv140CoreParse {
             if (v.views == null) v.views = text(r.opt("shortViewCountText"));
             v.published = text(r.opt("publishedTimeText"));
             if ("playlistVideoRenderer".equals(kind) || v.views == null) {
-                // playlistVideoRenderer.videoInfo: "1,2 jt x ditonton • 3 tahun yang lalu"
+
                 String info = text(r.opt("videoInfo"));
                 if (info != null) {
                     String[] parts = info.split("\\s*•\\s*");
@@ -124,7 +121,7 @@ public final class Nv140CoreParse {
 
     static Video lockup(JSONObject r) {
         String ct = r.optString("contentType", "");
-        if (!ct.isEmpty() && !ct.equals("LOCKUP_CONTENT_TYPE_VIDEO")) return null;   // playlists, mixes, podcasts
+        if (!ct.isEmpty() && !ct.equals("LOCKUP_CONTENT_TYPE_VIDEO")) return null;
         if (findFirst(r, "adClientParams") != null) return null;
         Video v = new Video();
         v.id = r.optString("contentId", null);
@@ -168,7 +165,7 @@ public final class Nv140CoreParse {
         return v;
     }
 
-    /** First feedbackEndpoint token inside an item menu (history items: "Hapus dari histori tontonan"). */
+
     static String feedbackToken(Object menu) {
         JSONObject fe = findObj(menu, "feedbackEndpoint");
         return fe == null ? null : fe.optString("feedbackToken", null);
@@ -205,7 +202,7 @@ public final class Nv140CoreParse {
         return v;
     }
 
-    /** Page continuation: only continuationItemRenderer items of top-level item lists (not reply/related sub-lists). */
+
     public static String pageCont(Object root) {
         String t = null;
         if (root instanceof JSONObject) {
@@ -223,7 +220,7 @@ public final class Nv140CoreParse {
             }
             if (t != null) return t;
         }
-        // first page: the main grid/list holds the continuation at its end
+
         for (String k : new String[]{"richGridRenderer", "sectionListRenderer", "playlistVideoListRenderer", "gridRenderer", "secondaryResults"}) {
             Object g = findFirst(root, k);
             if (g == null) continue;
@@ -233,7 +230,7 @@ public final class Nv140CoreParse {
             if (items == null && g instanceof JSONObject && ((JSONObject) g).has("secondaryResults")) items = arr(g, "secondaryResults", "results");
             String c = lastItemCont(items);
             if (c == null && items != null) {
-                // sectionListRenderer: [itemSectionRenderer{contents:[...]}, continuationItemRenderer]
+
                 for (int i = 0; i < items.length(); i++) {
                     JSONArray inner = arr(items.opt(i), "itemSectionRenderer", "contents");
                     String ic = lastItemCont(inner);
@@ -265,7 +262,7 @@ public final class Nv140CoreParse {
         return t;
     }
 
-    // ------------------------------------------------------------------ home
+
     public static Page<Video> home(JSONObject root) {
         Page<Video> p = videos(contentsOf(root));
         if (p.cont == null) p.cont = pageCont(root);
@@ -276,7 +273,7 @@ public final class Nv140CoreParse {
                 String name = textAt(c, "text");
                 JSONObject cc = findObj(get(c, "navigationEndpoint"), "continuationCommand");
                 if (name == null) continue;
-                // first chip = "Semua" (default feed): null -> home(c, null)
+
                 p.chips.add(name); p.chipConts.add(p.chips.size() == 1 || cc == null ? null : cc.optString("token", null));
             }
         }
@@ -288,7 +285,7 @@ public final class Nv140CoreParse {
         return p;
     }
 
-    /** contents / continuation part of a response (skips header/topbar/frameworkUpdates). */
+
     static Object contentsOf(JSONObject root) {
         if (root == null) return null;
         JSONArray a = new JSONArray();
@@ -297,7 +294,7 @@ public final class Nv140CoreParse {
         return a;
     }
 
-    // ------------------------------------------------------------------ watch details
+
     public static Details details(JSONObject n, String videoId) {
         Details d = new Details();
         Video v = new Video(); v.id = videoId; d.video = v;
@@ -342,7 +339,7 @@ public final class Nv140CoreParse {
                 ch.subs = textAt(own, "subscriberCountText");
                 String cbu = str(findObj(own.opt("navigationEndpoint"), "browseEndpoint"), "canonicalBaseUrl");
                 if (cbu != null && cbu.startsWith("/@")) ch.handle = cbu.substring(1);
-                // vc41 watch: verified badge + membership ("Gabung") button
+
                 for (Object b : findAll(own.opt("badges"), "metadataBadgeRenderer")) {
                     String bs = str(b, "style"), bi = str(b, "icon", "iconType");
                     if (bs != null && bs.contains("VERIFIED") || bi != null && bi.startsWith("CHECK")) ch.verified = true;
@@ -364,12 +361,12 @@ public final class Nv140CoreParse {
         }
         v.channel = ch.name; v.channelId = ch.id; v.channelThumb = ch.thumb;
         v.live = d.live;
-        d.handle = ch.handle;                                                                       // vc41 watch
+        d.handle = ch.handle;
         if (ch.hasMembership && ch.id != null && ch.joinUrl == null) ch.joinUrl = "https://www.youtube.com/channel/" + ch.id + "/join";
-        if (d.live) {   // "1.234 sedang menonton" stays in viewsFull; isLive also from the view-count renderer only
+        if (d.live) {
             if (v.views == null) v.views = d.viewsFull;
         }
-        // comments
+
         for (Object is : findAll(results, "itemSectionRenderer")) {
             String sid = str(is, "sectionIdentifier");
             if ("comment-item-section".equals(sid) || "comments-entry-point".equals(sid)) {
@@ -387,7 +384,7 @@ public final class Nv140CoreParse {
                 if (d.commentsCont == null) d.commentsCont = cont(ep.opt("content"));
             }
         }
-        // live chat (not for replays)
+
         JSONObject lc = findObj(get(n, "contents", "twoColumnWatchNextResults", "conversationBar"), "liveChatRenderer");
         if (lc != null && !lc.optBoolean("isReplay", false)) {
             Object c0 = get(lc, "continuations", "0");
@@ -397,11 +394,11 @@ public final class Nv140CoreParse {
             if (t != null) d.live = true;
             v.live = d.live;
         }
-        // related
+
         Object sr = get(n, "contents", "twoColumnWatchNextResults", "secondaryResults", "secondaryResults");
         if (sr != null) {
             Set<String> seen = new HashSet<String>(); seen.add(videoId);
-            // vc41 watch: reelShelfRenderer -> Details.shortsShelf (horizontal shelf); everything else -> related
+
             JSONArray res = arr(sr, "results");
             if (res != null) {
                 Set<String> sseen = new HashSet<String>();
@@ -420,7 +417,7 @@ public final class Nv140CoreParse {
         return d;
     }
 
-    /** vc41 watch: a real, enabled membership ("Gabung") button (timedAnimationButtonRenderer / buttonRenderer / buttonViewModel). */
+
     static boolean hasJoinButton(Object b) {
         if (b == null || b == JSONObject.NULL) return false;
         if (b instanceof JSONObject && ((JSONObject) b).length() == 0) return false;
@@ -434,7 +431,7 @@ public final class Nv140CoreParse {
         return findObj(b, "buttonViewModel") != null;
     }
 
-    /** subscriptionStateEntity in frameworkUpdates (new shape). null = not present. */
+
     static Boolean subState(JSONObject root, String channelId) {
         JSONArray m = arr(root, "frameworkUpdates", "entityBatchUpdate", "mutations");
         if (m == null) return null;
@@ -445,7 +442,7 @@ public final class Nv140CoreParse {
         return null;
     }
 
-    // ------------------------------------------------------------------ comments
+
     public static Page<Comment> comments(JSONObject root) {
         Page<Comment> p = new Page<Comment>();
         Map<String, JSONObject> ents = entities(root);
@@ -582,7 +579,7 @@ public final class Nv140CoreParse {
         return c;
     }
 
-    /** "757" / "1,2 rb" / "3 jt" / "1.2K" -> int. */
+
     static int count(String s) {
         if (s == null) return 0;
         String t = s.trim().toLowerCase().replace('\u00a0', ' ');
@@ -597,7 +594,7 @@ public final class Nv140CoreParse {
         } catch (Throwable e) { return 0; }
     }
 
-    // ------------------------------------------------------------------ live chat
+
     public static ChatPage chat(JSONObject root) {
         ChatPage p = new ChatPage();
         JSONObject lcc = obj(root, "continuationContents", "liveChatContinuation");
@@ -611,7 +608,7 @@ public final class Nv140CoreParse {
                 if (cd != null) {
                     p.cont = cd.optString("continuation", null);
                     long ms = cd.optLong("timeoutMs", 0);
-                    // invalidationContinuationData = youtube.com waits for a push (10 s timeout); we have no push -> poll every 4 s
+
                     long cap = c0.has("invalidationContinuationData") ? 4000 : 15000;
                     if (ms > 0) p.pollMs = Math.max(1000, Math.min(ms, cap));
                 }
@@ -649,7 +646,7 @@ public final class Nv140CoreParse {
         boolean text = k.equals("liveChatTextMessageRenderer");
         boolean paid = k.equals("liveChatPaidMessageRenderer") || k.equals("liveChatPaidStickerRenderer");
         boolean member = k.equals("liveChatMembershipItemRenderer");
-        if (!text && !paid && !member) return null;   // placeholders, engagement/system banners, tickers
+        if (!text && !paid && !member) return null;
         ChatMsg m = new ChatMsg();
         m.id = r.optString("id", null);
         m.author = textAt(r, "authorName");
@@ -671,7 +668,7 @@ public final class Nv140CoreParse {
         return m;
     }
 
-    // ------------------------------------------------------------------ channel
+
     public static Channel channel(JSONObject root, String id) {
         Channel c = new Channel(); c.id = id;
         JSONObject h = root == null ? null : root.optJSONObject("header");
@@ -717,7 +714,7 @@ public final class Nv140CoreParse {
         return c;
     }
 
-    /** Selected tab content of a browse response (channel videos tab, playlists). */
+
     static Object selectedTab(JSONObject root) {
         JSONArray tabs = arr(root, "contents", "twoColumnBrowseResultsRenderer", "tabs");
         if (tabs == null) return contentsOf(root);
@@ -729,7 +726,7 @@ public final class Nv140CoreParse {
         return contentsOf(root);
     }
 
-    /** Params of a channel tab by its endpoint url suffix ("/videos"). null = not found. */
+
     static String tabParams(JSONObject root, String suffix) {
         JSONArray tabs = arr(root, "contents", "twoColumnBrowseResultsRenderer", "tabs");
         if (tabs == null) return null;
@@ -755,7 +752,7 @@ public final class Nv140CoreParse {
                 c.name = textAt(r, "title");
                 c.thumb = thumb(r.opt("thumbnail"));
                 String a = textAt(r, "subscriberCountText"), b = textAt(r, "videoCountText");
-                // web puts the @handle into subscriberCountText and the subscriber count into videoCountText
+
                 if (a != null && a.startsWith("@")) { c.handle = a; c.subs = b; } else { c.subs = a; }
                 JSONObject sb = findObj(r.opt("subscriptionButton"), "subscribeButtonRenderer");
                 if (sb == null) sb = findObj(r.opt("subscribeButton"), "subscribeButtonRenderer");
@@ -766,7 +763,7 @@ public final class Nv140CoreParse {
         return p;
     }
 
-    /** guide endpoint: subscriptions section entries. */
+
     public static Page<Channel> guideChannels(JSONObject root) {
         Page<Channel> p = new Page<Channel>();
         JSONObject sec = findObj(root, "guideSubscriptionsSectionRenderer");
@@ -786,7 +783,7 @@ public final class Nv140CoreParse {
         return p;
     }
 
-    // ------------------------------------------------------------------ shorts
+
     public static Page<Video> reelSequence(JSONObject root) {
         Page<Video> p = new Page<Video>();
         JSONArray es = root == null ? null : root.optJSONArray("entries");
@@ -815,7 +812,7 @@ public final class Nv140CoreParse {
         return p;
     }
 
-    /** sequenceParams for reel/reel_watch_sequence from a seed short (same bytes as youtube.com/shorts/ID). */
+
     public static String seqParams(String videoId) {
         try {
             byte[] id = videoId.getBytes("UTF-8");
@@ -838,7 +835,7 @@ public final class Nv140CoreParse {
         return sb.toString();
     }
 
-    // ------------------------------------------------------------------ account / playlists
+
     public static Account account(JSONObject root) {
         JSONObject h = findObj(root, "activeAccountHeaderRenderer");
         if (h == null) return null;
@@ -857,7 +854,7 @@ public final class Nv140CoreParse {
 
     static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
 
-    /** First e-mail-looking string in a response (accounts_list byline etc.). */
+
     static String anyEmail(Object o) {
         if (o instanceof String) {
             java.util.regex.Matcher m = EMAIL.matcher((String) o);
@@ -873,7 +870,7 @@ public final class Nv140CoreParse {
         return null;
     }
 
-    /** account/accounts_list: e-mail of the selected account. */
+
     public static String selectedEmail(JSONObject root) {
         for (Object o : findAll(root, "accountItem")) {
             if (o instanceof JSONObject && ((JSONObject) o).optBoolean("isSelected", false)) {
@@ -903,7 +900,7 @@ public final class Nv140CoreParse {
         return out;
     }
 
-    /** create_comment(_reply) response -> the new comment (or null). */
+
     public static Comment createdComment(JSONObject root) {
         Map<String, JSONObject> ents = entities(root);
         List<Comment> l = new java.util.ArrayList<Comment>();
@@ -912,7 +909,7 @@ public final class Nv140CoreParse {
         return l.isEmpty() ? null : l.get(0);
     }
 
-    /** suggestqueries JSONP -> suggestions. */
+
     public static List<String> suggestions(String body) {
         List<String> out = new java.util.ArrayList<String>();
         if (body == null) return out;
@@ -930,7 +927,7 @@ public final class Nv140CoreParse {
         return out;
     }
 
-    /** YouTube error text of a failed response, if any. */
+
     public static String errorText(JSONObject r) {
         if (r == null) return null;
         String m = str(r, "error", "message");

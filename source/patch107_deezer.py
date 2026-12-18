@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """1.07: Spotify tab content from Deezer's free public API (no key). Edits java/.../Nv106Sp.java in place (idempotent guard)."""
 import re, sys, pathlib
 P = pathlib.Path(__file__).parent / 'java/com/novarion/app/nv/Nv106Sp.java'
@@ -13,7 +13,7 @@ def rep(old, new, count=1):
         raise SystemExit('NOT FOUND: ' + old[:80])
     s = s.replace(old, new, count if count else n)
 
-# ---- texts: neutral wording (data comes from Deezer; tab label stays the one string resource)
+
 def setp(key, *vals):
     global s
     m = re.search(r'        Nv105T\.p\("' + key + r'",.*?\);\n', s)
@@ -30,16 +30,16 @@ rep('        Nv105T.p("sp_lib_search",',
     '        Nv105T.p("sp_attr", "Data by Deezer", "Data dari Deezer", "Données fournies par Deezer", "Adatok: Deezer", "データ提供：Deezer", "資料由 Deezer 提供");\n'
     '        Nv105T.p("sp_lib_search",')
 
-# ---- tab always usable (no key needed); key card hidden
+
 rep('public static boolean usable() { return hasKey() || workerOn(); }',
     'public static boolean usable() { return true; } // 1.07: Deezer public API, no key')
 rep('    public static void keyCard(Composer c) {\n',
     '    public static void keyCard(Composer c) {\n        if (true) return; // 1.07: tab uses Deezer, no Spotify key card\n')
 
-# ---- model: large image
+
 rep('        public int total = -1;\n', '        public int total = -1;\n        public String imgL, isrc;\n')
 
-# ---- replace Spotify search/load with Deezer
+
 a = s.index('    static Res search(String q) throws SpErr {')
 b = s.index('    // =================================================================== YouTube Music matching')
 DZ = r'''    // =================================================================== DEEZER_107: catalog from api.deezer.com (free, no key, no login)
@@ -236,7 +236,7 @@ DZ = r'''    // ================================================================
 '''
 s = s[:a] + DZ + s[b:]
 
-# ---- UI
+
 rep('TextView logo = text("Spotify", 22, GREEN, true);', 'TextView logo = text(brand(c), 22, GREEN, true);')
 rep('            sv.scrollTo(0, 0);\n', '            list.addView(attr(c));\n            sv.scrollTo(0, 0);\n')
 rep('final boolean keyIssue = e != null && e.kind == 1;', 'final boolean keyIssue = false;')
@@ -246,7 +246,7 @@ rep('NvUtil.play(l, idx, "Spotify • " + src.name);', 'NvUtil.play(l, idx, bran
 rep('brand.setText("Spotify");', 'brand.setText(brand(c));')
 rep('try { NvUtil.image(art, it.img, asz); } catch (Throwable ignored) {}',
     'try { NvUtil.image(art, it.imgL != null && it.imgL.length() > 0 ? it.imgL : it.img, asz); } catch (Throwable ignored) {}')
-# attribution under list screen content
+
 rep('''                if (!L.albums.isEmpty()) {
                     body.addView(hdr(c, t("sp_albums")));
                     for (int i = 0; i < L.albums.size(); i++) body.addView(row(c, L.albums, i, null));
@@ -258,7 +258,7 @@ rep('''                if (!L.albums.isEmpty()) {
                 body.addView(attr(c));
 ''')
 
-# ---- ListCtl: match at most a 50-song window (lists can now be up to 200 songs)
+
 rep('''            final int n = tracks.size();
             final NvYtm.Item[] out = new NvYtm.Item[n];''', '''            final int n0 = tracks.size();
             final int base = from >= 0 ? from : 0;

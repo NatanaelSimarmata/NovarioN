@@ -1,18 +1,5 @@
-/*
- * Copyright 2017 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #ifndef OBOE_ENGINE_OPENSLES_H
 #define OBOE_ENGINE_OPENSLES_H
@@ -34,9 +21,7 @@ typedef SLresult  (*prototype_slCreateEngine)(
         const SLboolean         *pInterfaceRequired
 );
 
-/**
- * INTERNAL USE ONLY
- */
+
 class EngineOpenSLES {
 public:
     static EngineOpenSLES &getInstance();
@@ -65,7 +50,7 @@ public:
     SLInterfaceID getIidPlay() { return LOCAL_SL_IID_PLAY; }
 
 private:
-    // Make this a safe Singleton
+
     EngineOpenSLES()= default;
     ~EngineOpenSLES()= default;
     EngineOpenSLES(const EngineOpenSLES&)= delete;
@@ -73,10 +58,7 @@ private:
 
     SLInterfaceID getIidPointer(const char *symbolName);
 
-    /**
-     * Close the OpenSL ES engine.
-     * This must be called under mLock
-     */
+
     void close_l();
 
     std::mutex             mLock;
@@ -89,7 +71,7 @@ private:
     SLObjectItf            mEngineObject = nullptr;
     SLEngineItf            mEngineInterface = nullptr;
 
-    // These symbols are loaded using dlsym().
+
     prototype_slCreateEngine mFunction_slCreateEngine = nullptr;
     void                  *mLibOpenSlesLibraryHandle = nullptr;
     SLInterfaceID          LOCAL_SL_IID_ENGINE = nullptr;
@@ -101,7 +83,7 @@ private:
     SLInterfaceID          LOCAL_SL_IID_PLAY = nullptr;
 };
 
-} // namespace oboe
+}
 
 
-#endif //OBOE_ENGINE_OPENSLES_H
+#endif

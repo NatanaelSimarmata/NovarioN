@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """215 (Nova tes 1.15h 16:59: 1 Nt, 2 T, 3 T, 4 T, 5 T, 6 T; penegasan 17:01):
 - Bayangan/pantulan/kabut/glow Kartu sinkron semua arah termasuk atas-bawah
   (sebanding sudut seretan, spring sentuh lebih cepat tanpa lag).
@@ -20,7 +20,7 @@ def edit(name, pairs):
     open(p, 'w').write(s); print('OK215', name)
 
 edit('Nv145PlView.java', [
-# ---- solid card: quad with local z offset (front z=0, back z=-thickness)
+
 ("""        float[] kartuQuadPts(float cardX, float cy0, float cardW, float cardH) {
             float cx = cardX + cardW / 2f, cy = cy0 + cardH / 2f;""",
  """        float[] kartuQuadPts(float cardX, float cy0, float cardW, float cardH) {
@@ -37,7 +37,7 @@ edit('Nv145PlView.java', [
  """                double x = base[i][0], y = base[i][1];
                 double z = -x * sy + z0 * cyr;   // rotate Y (215 local z)
                 double x2 = x * cyr + z0 * sy;"""),
-# ---- shadow sync: faster spring while touching, proportional both axes
+
 ("            float spring = kartuTouch ? 0.35f : 0.12f;",
  "            float spring = kartuTouch ? 0.55f : 0.12f;   // 215 sinkron tanpa lag"),
 ("""            float shX = (float) Math.sin(Math.toRadians(kartuRotY)) * dp(42)
@@ -54,7 +54,7 @@ edit('Nv145PlView.java', [
                     0xFF000000, 170 + (int) (tilt * 60));""",
  """            glow(c, w / 2f + shX, cy1 + dp(10) + shY, cardW * (0.52f + tilt * 0.16f),
                     0xFF000000, 150 + (int) (tilt * 95));   // 215 skala+kepekatan ikut sudut"""),
-# reflection strips + ripples + mist follow vertically too
+
 ("""                        kartuDst.set(cardX + dx, cy1 + dp(2) + i * stripH,
                                 cardX + cardW + dx, cy1 + dp(2) + (i + 1) * stripH + 1);""",
  """                        float dy = shY * (0.25f + t * 0.55f);   // 215 pantulan ikut atas-bawah
@@ -72,7 +72,7 @@ edit('Nv145PlView.java', [
                         + (float) Math.cos(ph * 0.4f + i * 2.3f) * dp(6) + shY * 0.5f;"""),
 ])
 
-# ---- solid thick two-sided card replaces hollow depth-edge + back/front
+
 p = os.path.join(NV, 'Nv145PlView.java'); s = open(p).read()
 start = s.index("            // card depth edge + glow, then the cover inside the quad") \
     if '215 kartu PADAT' not in s else -1
@@ -164,7 +164,7 @@ if '215 kartu PADAT' not in s:
     open(p, 'w').write(s); print('OK215 solid card')
 
 edit('Nv145PlView.java', [
-# ---- vinyl opaque, sharp, thick
+
 ("""            p.setStyle(Paint.Style.FILL);
             p.setShader(discGrad);
             c.drawPath(ring, p);

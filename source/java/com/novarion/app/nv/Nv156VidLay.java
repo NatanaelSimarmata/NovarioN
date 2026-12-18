@@ -3,44 +3,40 @@ package com.novarion.app.nv;
 import android.graphics.Bitmap;
 import android.net.Uri;
 
-/**
- * NovarioN 1.23 r5 (worker vid): one timed layer of the merged "Video" editor — a free photo / video overlay
- * (items 7+10) or an own text layer (item 8). One shared list = one z-order (index 0 = back-most).
- * Saved in the project JSON under "vl156" (optional key: old projects have none, older code paths ignore it).
- */
+
 final class Nv156VidLay {
     static final int K_PHOTO = 0, K_VIDEO = 1, K_TEXT = 2;
     static final int AUTO_NONE = 0, AUTO_TITLE = 1, AUTO_ARTIST = 2, AUTO_NOW = 3;
 
     int id;
     int kind = K_PHOTO;
-    // media (photo / video)
-    Uri u; Bitmap bmp; int iw = 1, ih = 1;   // bmp: photo or video thumbnail (not saved)
-    boolean missing;                          // media could not be opened (grey placeholder)
-    // timing (video ms) — see Nv156VidPure
+
+    Uri u; Bitmap bmp; int iw = 1, ih = 1;
+    boolean missing;
+
     long t0, t1 = 5000, src, sd = -1;
-    // transform: centre (0..1 of W / H), s = photo/video width as a fraction of min(W, H) | text scale, degrees, opacity 0..1
+
     float cx = 0.5f, cy = 0.5f, s = 0.6f, rot = 0f, op = 1f;
-    boolean bk;                               // drawn behind the song list / lyrics (Standar / Gaya Spotify only)
+    boolean bk;
     int ain = Nv156VidPure.A_NONE, aout = Nv156VidPure.A_NONE;
-    // video sound (mixed into preview + export when not muted)
+
     boolean mute = true; int vol = 100;
-    // photo / video look
+
     boolean glow, outline;
-    // r31 import fidelity: continuous motion / colour grade (Nv187Pure MO_*/GR_*)
-    // and cover-cell rect (frame fractions; fw<=0 = free tile as before)
+
+
     int mo, gr;
     float fx, fy, fw, fh;
-    // r31 Crop (templateviral-style slot crop): zoom 1..3, focal shift -1..1
+
     float crz = 1f, crx, cry;
-    // text
+
     String tx = ""; int auto = AUTO_NONE;
-    int font = -1, color = 0xFFFFFFFF, align = 1;          // font -1 = sans-serif bold, 0..6 = Nv122Font; align 0 left 1 centre 2 right
-    float tw = 0.86f;                                       // wrap width (fraction of W)
-    boolean ol; int olc = 0xFF000000; int olw = 35;         // outline on / colour / thickness 0..100
-    boolean sh = true;                                      // soft shadow
-    boolean gl; int glc = 0xFFFFFFFF;                       // glow
-    boolean box; int boxc = 0xFF000000; int boxa = 55;      // background box colour / opacity %
+    int font = -1, color = 0xFFFFFFFF, align = 1;
+    float tw = 0.86f;
+    boolean ol; int olc = 0xFF000000; int olw = 35;
+    boolean sh = true;
+    boolean gl; int glc = 0xFFFFFFFF;
+    boolean box; int boxc = 0xFF000000; int boxa = 55;
 
     boolean text() { return kind == K_TEXT; }
     boolean video() { return kind == K_VIDEO; }
@@ -49,7 +45,7 @@ final class Nv156VidLay {
     Nv156VidPure.Tm tm() { return new Nv156VidPure.Tm(t0, t1, src, video() ? Math.max(0, sd) : -1); }
     void tm(Nv156VidPure.Tm m) { t0 = m.t0; t1 = m.t1; if (video()) src = m.src; }
 
-    /** Photo / video size on a W x H frame (s = width as a fraction of the short side). */
+
     float w(int W, int H) { return s * Math.min(W, H); }
     float h(int W, int H) { return w(W, H) * ih / (float) Math.max(1, iw); }
 
@@ -64,7 +60,7 @@ final class Nv156VidLay {
         return o;
     }
 
-    // ------------------------------------------------------------------ JSON (every field optional with a default)
+
     org.json.JSONObject json() throws Exception {
         org.json.JSONObject j = new org.json.JSONObject();
         j.put("id", id); j.put("k", kind);
@@ -86,7 +82,7 @@ final class Nv156VidLay {
         return j;
     }
 
-    /** Reads o into this layer (media bitmaps untouched). Unknown / missing fields keep their defaults. */
+
     Nv156VidLay from(org.json.JSONObject o) {
         id = o.optInt("id", id);
         kind = Math.max(K_PHOTO, Math.min(K_TEXT, o.optInt("k", kind)));

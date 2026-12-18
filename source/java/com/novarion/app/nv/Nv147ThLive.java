@@ -21,19 +21,7 @@ import android.widget.FrameLayout;
 import java.io.File;
 import java.io.InputStream;
 
-/**
- * NovarioN 1.10 (vc47) task 3: the three live themes ("Tema Hidup") are Nova's own videos (visuals only, no audio track):
- *   1 Alam = autumn forest with falling leaves, 2 Bintang-bintang & Asteroid = night sky with a shooting star,
- *   3 Aurora = aurora over snowy peaks + lake. assets/nv147/*.mp4 (H.264 Main, 30 fps, ~6 s, stored uncompressed: mp4 is
- *   in apktool doNotCompress) played at 1x straight from the APK (openFd) through Nv145ThVid.VidView (muted, looping, no
- *   audio focus -> music keeps playing, pauses when the window is hidden, released on detach, Nv111 parallax).
- * Replaces the 1.08 procedural drawables (Nv145ThLive, now unused for these themes) and the 1.09 Pexels Alam (removed).
- *  - Window background = Poster (first frame, same cover/focus maths) -> no black flash before the first video frame,
- *    and the still image when system animations are off (reduced motion) or if the video cannot play.
- *  - Landscape: scale-to-cover with a vertical focus per theme (Nv147ThMath), never stretched, no black bars.
- *  - A dark gradient scrim per theme keeps the light Hitam text readable.
- * Storage unchanged (tm_mode Hitam + th145_live 1..3), so an existing selection simply shows the new video.
- */
+
 public final class Nv147ThLive {
     private Nv147ThLive() {}
 
@@ -47,7 +35,7 @@ public final class Nv147ThLive {
         k = Nv147ThMath.kind(k);
         Bitmap[] cache = small ? SMALL : FULL;
         if (cache[k] != null && !cache[k].isRecycled()) return cache[k];
-        if (!small) for (int i = 1; i <= 3; i++) if (i != k) FULL[i] = null;   // keep one full-size poster in memory
+        if (!small) for (int i = 1; i <= 3; i++) if (i != k) FULL[i] = null;
         InputStream in = null;
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
@@ -59,7 +47,7 @@ public final class Nv147ThLive {
         return cache[k];
     }
 
-    /** One-time: delete the 1.09 openFd-fallback copy of the removed Pexels clip (up to 2.6 MB). */
+
     static void cleanup146(Context c) {
         if (cleaned) return;
         cleaned = true;
@@ -72,9 +60,9 @@ public final class Nv147ThLive {
 
     static String tag(int k) { return TAG_BOX + ":" + k; }
 
-    static final Poster[] POSTERS = new Poster[4];   // r19-perf: was a new Poster + window-bg swap per onResume
+    static final Poster[] POSTERS = new Poster[4];
 
-    /** Called from Nv145Th.apply while a live theme is on (every onResume). */
+
     static void attach(Activity a, int kind) {
         final int k = Nv147ThMath.kind(kind);
         try {
@@ -84,15 +72,15 @@ public final class Nv147ThLive {
             Nv111.attach(bg);
             ViewGroup content = (ViewGroup) a.findViewById(android.R.id.content);
             if (content == null) return;
-            // keep the running box of the same theme; drop other kinds and the 1.09 Alam box
+
             for (int i = content.getChildCount() - 1; i >= 0; i--) {
                 View ch = content.getChildAt(i);
                 Object t = ch.getTag();
                 if (!(t instanceof String)) continue;
                 String s = (String) t;
                 if (s.equals(tag(k)) && i == 0) {
-                    // r23 task 8: a kept box whose video never prepared / was released showed a
-                    // still poster forever. Restart it; only keep a genuinely playing box.
+
+
                     boolean alive = false;
                     if (ch instanceof ViewGroup) {
                         ViewGroup vg = (ViewGroup) ch;
@@ -104,7 +92,7 @@ public final class Nv147ThLive {
                             }
                     }
                     if (alive || Nv145ThLive.reducedMotion(a)) return;
-                    content.removeView(ch);   // fall through: rebuild the box below
+                    content.removeView(ch);
                     break;
                 }
                 if (s.startsWith(TAG_BOX) || s.equals(TAG_OLD146)) content.removeView(ch);
@@ -118,7 +106,7 @@ public final class Nv147ThLive {
                 Nv145ThVid.VidView v = new Nv145ThVid.VidView(a);
                 v.parallax = true;
                 v.fy = Nv147ThMath.FY[k]; v.sy = Nv147ThMath.SY[k];
-                // no copy fallback: if openFd fails the poster simply stays (still the same picture)
+
                 box.addView(v, new FrameLayout.LayoutParams(-1, -1));
                 v.setAsset(Nv147ThMath.ASSET[k]);
             }
@@ -140,13 +128,13 @@ public final class Nv147ThLive {
         } catch (Throwable ignored) {}
     }
 
-    // ------------------------------------------------------------------ poster (window background, parallax + focus aware)
+
     static final class Poster extends Drawable {
         final Bitmap bmp;
         final int k;
         final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
         final Matrix m = new Matrix();
-        final float[] cov = new float[5];   // r14-perf: reused cover() result
+        final float[] cov = new float[5];
         Poster(Context c, int k) { this.k = k; bmp = poster(c, k, false); }
         @Override public void draw(Canvas c) {
             Rect b = getBounds();
@@ -165,8 +153,7 @@ public final class Nv147ThLive {
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
 
-    // ------------------------------------------------------------------ round preview tile on the theme screen
-    /** Same contract as Nv145ThLive.Tile (sel, ring): the theme's real first frame with a slow seamless breathing zoom. */
+
     static final class Tile extends View {
         boolean sel; int ring;
         final int k;
@@ -177,7 +164,7 @@ public final class Nv147ThLive {
         final Path clip = new Path();
         final Matrix m = new Matrix();
         static final long T = 12000L;
-        /** clip row shown in the middle of the circle (Alam trees, Bintang sky+ridge, Aurora peaks+aurora) */
+
         static final float[] TY = {0.5f, 0.45f, 0.62f, 0.5f};
 
         Tile(Context c, int kind) { super(c); k = Nv147ThMath.kind(kind); bmp = poster(c, k, true); still = Nv145ThLive.reducedMotion(c); }
@@ -195,7 +182,7 @@ public final class Nv147ThLive {
             c.drawColor(Nv147ThMath.BASE[k]);
             if (bmp != null) {
                 double u = still ? 0 : (SystemClock.uptimeMillis() % T) / (double) T;
-                float z = 1.12f + 0.05f * (float) Math.sin(2 * Math.PI * u);   // breathing zoom, seamless
+                float z = 1.12f + 0.05f * (float) Math.sin(2 * Math.PI * u);
                 float sc = Math.max(2 * r / bmp.getWidth(), 2 * r / bmp.getHeight()) * z;
                 float bh = bmp.getHeight() * sc;
                 float y = h / 2f - TY[k] * bh;
@@ -215,7 +202,7 @@ public final class Nv147ThLive {
                 rp.setStrokeWidth(s * 0.055f);
                 c.drawCircle(w / 2f, h / 2f, s / 2f - in * 0.45f, rp);
             }
-            if (!still && bmp != null && getWindowVisibility() == VISIBLE && isAttachedToWindow()) postInvalidateDelayed(Nv157Mode.frameDelay(50));   // r14-perf: Efisien half rate
+            if (!still && bmp != null && getWindowVisibility() == VISIBLE && isAttachedToWindow()) postInvalidateDelayed(Nv157Mode.frameDelay(50));
         }
 
         @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) invalidate(); }

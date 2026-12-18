@@ -4,14 +4,7 @@ import androidx.media3.common.audio.BaseAudioProcessor;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/**
- * NovarioN 1.23 (vc23) C15 — "Dol by Amura" › Audio 3D processor (patch152_a3d.py: index 7 of MusicService's chain, after
- * NvVis$Proc and before Nv151UsbTap, which stays last). Stereo PCM16/float at any rate; other formats = inactive (NOT_SET).
- * Off / bit-exact / bit-perfect / Android spatializer / lib missing / engine failed -> plain pass-through (identical bytes).
- * Every path change is faded (20 ms out, switch, 20 ms in) by Nv152A3dPure.Machine; native handles are created on a worker
- * thread and adopted when ready, so the audio thread never blocks. No per-buffer allocation (a direct copy buffer is
- * allocated only if a non-direct input buffer ever arrives).
- */
+
 public final class Nv152A3dTap extends BaseAudioProcessor {
     public Nv152A3dTap() { try { Nv152A3d.load(); } catch (Throwable ignored) {} }
 
@@ -19,11 +12,11 @@ public final class Nv152A3dTap extends BaseAudioProcessor {
         public long take(int rate, int eng) { return Nv152A3d.take(rate, eng); }
     };
 
-    int pRate, pEnc;               // pending (onConfigure)
-    int rate, enc;                 // active (after flush)
+    int pRate, pEnc;
+    int rate, enc;
     int fade = 960;
     final Nv152A3dPure.Machine m = new Nv152A3dPure.Machine();
-    ByteBuffer tmp;                // direct copy of non-direct input (rare)
+    ByteBuffer tmp;
 
     @Override
     public androidx.media3.common.audio.AudioProcessor$AudioFormat onConfigure(androidx.media3.common.audio.AudioProcessor$AudioFormat f) {
@@ -80,29 +73,29 @@ public final class Nv152A3dTap extends BaseAudioProcessor {
                 int r = Nv152A3dN.nProcess(m.h, src, sp, out, 0, frames, enc, m.g0, m.g1);
                 if (r == frames) {
                     out.position(frames * bpf);
-                    if (n > frames * bpf) { in.position(pos + frames * bpf); out.put(in); }   // odd tail bytes (never for whole frames)
+                    if (n > frames * bpf) { in.position(pos + frames * bpf); out.put(in); }
                     in.position(lim);
                     out.flip();
                     done = true;
                 }
             } catch (Throwable ignored) {}
-            if (!done) { m.fail(); out.clear(); in.position(pos); }   // silent buffer now, dry fades in next
+            if (!done) { m.fail(); out.clear(); in.position(pos); }
         }
         if (!done) {
             if (m.g0 >= 1f && m.g1 >= 1f) {
-                out.put(in);                     // unchanged bytes (Audio 3D off = identical to before)
+                out.put(in);
             } else {
                 dryRamp(in, pos, lim, out, m.g0, m.g1, frames, bpf);
                 in.position(lim);
             }
             out.flip();
         }
-        long drop = m.commit(frames, (long) (rate > 0 ? rate : 48000) * 30);   // dry for 30 s: free the engine
+        long drop = m.commit(frames, (long) (rate > 0 ? rate : 48000) * 30);
         if (drop != 0) Nv152A3d.release(drop);
         Nv152A3d.tapWet = m.wetAudible();
         Nv152A3d.tapState = st;
-        // r15-perf: tapAt only feeds activeNow() freshness while wet; skip the clock
-        // call + volatile write on every buffer when Audio 3D is dry/off.
+
+
         if (Nv152A3d.tapWet) Nv152A3d.tapAt = android.os.SystemClock.uptimeMillis();
     }
 

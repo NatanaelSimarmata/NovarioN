@@ -25,21 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
-/**
- * NovarioN 1.23 r6 #2 (worker lyr): "Pilih dari lirik" ⋮ › "Lyrics source" opens the Lyrics source sheet of the player
- * (title "Lyrics source", song · artist, "Automatic — Now: X", then every provider of the app's lyrics engine in the
- * fixed best-first order with its live state Synced per word / Synced per line / Not synced / Not found).
- *
- * Same data as the player: the providers are the app's own LyricsProviderRegistry instances (Nv147LySrc.list, the
- * order the engine uses via Nv149Ly), asked through the same LyricsProvider.getAllLyrics entry; all texts are the
- * original sheet's string resources (novarion_lyrics_source_*). The original Compose sheet itself
- * (LyricsSourceSheetKt + Hilt LyricsSourceViewModel) only works for the PLAYING song and writes the player's lyrics
- * DB, so it can't be shown for a project song inside this View dialog; this sheet mirrors it for the project copy.
- *
- * Choosing a source replaces ONLY this project part's lyrics (c.L, with the song's player offset like the first load),
- * re-maps the chosen moment by line text, and is saved with the project ("lsrc"). Nothing is written to the player DB.
- * Manual search lives only at the bottom of this sheet.
- */
+
 public final class Nv157Lyr {
     private Nv157Lyr() {}
     static final String TAG = "Nv157Lyr";
@@ -53,33 +39,29 @@ public final class Nv157Lyr {
         Nv105T.p("lyr157_used", "Lyrics from %1$s", "Lirik dari %1$s", "Paroles de %1$s", "Dalszöveg innen: %1$s", "%1$s の歌詞", "歌詞來自 %1$s");
     }
 
-    // ------------------------------------------------------------------ state per project part
-    /** Chosen source per part: provider key, or absent = Automatic. Saved with the project as "lsrc". */
+
     static final Map<Nv122.Clip, String> SRC = new WeakHashMap<Nv122.Clip, String>();
 
     static String chosenKey(Nv122.Clip c) { String k = c == null ? null : SRC.get(c); return Nv157LyrPure.normKey(k); }
 
-    /** A part that takes over another part's lyrics object also takes its source (Nv122Ed add / shareLoad). */
+
     public static void copy(Nv122.Clip from, Nv122.Clip to) {
         if (from == null || to == null) return;
         String k = SRC.get(from);
         if (k == null) SRC.remove(to); else SRC.put(to, k);
     }
 
-    /** Project JSON (Nv122Ed.projState): optional field, absent = Automatic (old projects unchanged). */
+
     public static void put(Nv122.Clip c, org.json.JSONObject o) {
         try { String k = chosenKey(c); if (!Nv157LyrPure.AUTO.equals(k)) o.put("lsrc", k); } catch (Throwable t) { Log.w(TAG, "put", t); }
     }
 
-    /** Project JSON (Nv122Ed.restore). */
+
     public static void get(Nv122.Clip c, org.json.JSONObject o) {
         try { String k = o.optString("lsrc", ""); if (k.length() > 0 && !Nv157LyrPure.AUTO.equals(k)) SRC.put(c, k); else SRC.remove(c); } catch (Throwable t) { Log.w(TAG, "get", t); }
     }
 
-    /**
-     * Nv122.load (network thread): lyrics of the saved chosen source, or null = use the normal Automatic load.
-     * Same offset handling is done by the caller (shiftByOffset).
-     */
+
     public static Nv121Lrc.Lyrics chosen(Nv122.Clip c) {
         String k = chosenKey(c);
         if (Nv157LyrPure.AUTO.equals(k)) return null;
@@ -90,10 +72,10 @@ public final class Nv157Lyr {
                 if (!L.empty()) { L.source = Nv147LySrc.nameOf(k); return L; }
             }
         } catch (Throwable t) { Log.w(TAG, "chosen " + k, t); }
-        return null;   // provider has nothing now: Automatic (the key stays, the sheet shows the real state)
+        return null;
     }
 
-    // ------------------------------------------------------------------ provider answers (cache per song + source)
+
     static final Map<String, String> CACHE = new LinkedHashMap<String, String>(64, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, String> e) { return size() > 120; }
     };
@@ -107,7 +89,7 @@ public final class Nv157Lyr {
 
     static String cached(Nv122.Clip c, String key) { synchronized (CACHE) { return CACHE.get(ck(c, key)); } }
 
-    /** Blocking (background): the provider's best answer for this part's song (raw LRC / plain) or null. */
+
     static String askOne(Nv122.Clip c, String key, boolean fresh) {
         if (!fresh) { String h = cached(c, key); if (h != null) return NONE.equals(h) ? null : h; }
         Context app = NvCtx.ctx();
@@ -115,15 +97,14 @@ public final class Nv157Lyr {
         String raw = null;
         if (app != null && s != null && s.prov != null) {
             Nv147LySrc.Req r = Nv147LySrc.req(c.s.id, c.s.title, c.s.artist, c.s.dur, null);
-            // 257: a manual NovarioN AI ask needs generation time, not the 12 s HTTP-lookup budget
+
             raw = Nv147LySrc.ask(app, s, r, Nv149LyPure.AI_KEY.equals(key) ? Nv149LyPure.AI_STEP_MS : 12000);
         }
         synchronized (CACHE) { CACHE.put(ck(c, key), raw == null ? NONE : raw); }
         return raw;
     }
 
-    // ------------------------------------------------------------------ apply
-    /** Main thread: new lyrics for this part; the moment follows the chosen lines; the editor refreshes. */
+
     static void apply(Nv122Ed ed, Nv122.Clip c, Nv121Lrc.Lyrics nl, String key, Runnable changed) {
         Nv121Lrc.Lyrics ol = c.L;
         if (Nv132Moment.usable(ol) && Nv132Moment.usable(nl)) {
@@ -147,7 +128,7 @@ public final class Nv157Lyr {
         if (changed != null) changed.run();
     }
 
-    /** Background: parse + the song's player offset, exactly like the project's first load (Nv122.load). */
+
     static Nv121Lrc.Lyrics lyricsOf(Nv122.Clip c, String raw, String from) {
         Nv121Lrc.Lyrics L = Nv121Lrc.parse(raw, c.durMs());
         if (L.empty()) return null;
@@ -182,7 +163,7 @@ public final class Nv157Lyr {
         } });
     }
 
-    /** ⋮ › Refetch (Muat ulang): asks the chosen source again (fresh), or Automatic. */
+
     public static void refetch(final Nv122Ed ed, final Nv122.Clip c, final Runnable changed) {
         final String k = chosenKey(c);
         if (Nv157LyrPure.AUTO.equals(k)) { useAuto(ed, c, changed); return; }
@@ -190,7 +171,7 @@ public final class Nv157Lyr {
         useProvider(ed, c, k, changed);
     }
 
-    /** Manual search (only inside the sheet): all providers with the typed title / artist, first synced answer wins. */
+
     static void manual(final Nv122Ed ed, final Nv122.Clip c, final String title, final String artist, final Runnable changed) {
         NvUtil.toast(Nv105T.t("ly134_loading"));
         POOL.execute(new Runnable() { public void run() {
@@ -205,7 +186,7 @@ public final class Nv157Lyr {
             final String key = k;
             NvUtil.MAIN.post(new Runnable() { public void run() {
                 if (L == null) { NvUtil.toast(Nv105T.t("mo132_none")); return; }
-                // a manual hit is pinned to its provider for this part (the sheet shows the check mark there)
+
                 apply(ed, c, L, key, changed);
                 NvUtil.toast(Nv105T.f("lyr157_used", L.source));
             } });
@@ -226,8 +207,7 @@ public final class Nv157Lyr {
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
-    // ------------------------------------------------------------------ the sheet
-    /** ⋮ › "Lyrics source" of the "Pilih dari lirik" screen. */
+
     public static void sheet(final Nv122Ed ed, final Nv122.Clip c, final Runnable changed) {
         final Activity a = ed.a;
         final Dialog d = new Dialog(a);
@@ -261,7 +241,7 @@ public final class Nv157Lyr {
 
         final String cur = chosenKey(c);
         final boolean[] open = {true};
-        // Automatic
+
         String now = c.L != null && c.L.source != null && c.L.source.length() > 0 ? c.L.source : null;
         String autoSub = Nv157LyrPure.AUTO.equals(cur) && now != null
                 ? fmt(a, "novarion_lyrics_source_auto_now", "Sekarang: %s", now)
@@ -269,15 +249,14 @@ public final class Nv157Lyr {
         View auto = row(a, Nv134Lyr.rs(a, "novarion_lyrics_source_auto", "Otomatis"), autoSub, Nv157LyrPure.AUTO.equals(cur), true, fg, fg2, null);
         auto.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); useAuto(ed, c, changed); } });
         list.addView(auto);
-        // every provider, in the engine's order
+
         List<Nv147LySrc.Src> provs = Nv147LySrc.list();
         final List<TextView[]> views = new ArrayList<TextView[]>();
         for (final Nv147LySrc.Src s : provs) {
             final TextView[] tv = new TextView[3];
             String h = cached(c, s.key);
-            // 257: never probe NovarioN AI just for opening this sheet (that burned daily AI quota on every
-            // open since 251); its row stays last in IDLE, like the player sheet. AI plain text also cannot
-            // drive the line picker (selectable() = WORD/LINE only), so probing it here bought nothing.
+
+
             boolean aiRow = Nv149LyPure.AI_KEY.equals(s.key);
             int st0 = h == null ? (aiRow ? Nv157LyrPure.IDLE : Nv157LyrPure.LOADING)
                     : Nv157LyrPure.stateOf(NONE.equals(h) ? null : h);
@@ -285,7 +264,7 @@ public final class Nv157Lyr {
             final int[] state = {st0};
             style(r, tv, st0);
             r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                if (!Nv157LyrPure.selectable(state[0])) return;   // Searching / Not found / Not synced: not selectable
+                if (!Nv157LyrPure.selectable(state[0])) return;
                 d.dismiss(); useProvider(ed, c, s.key, changed);
             } });
             list.addView(r);
@@ -302,7 +281,7 @@ public final class Nv157Lyr {
                 } });
             } });
         }
-        // manual search: the ONLY manual entry (the ⋮ Search tile is gone)
+
         View man = row(a, Nv105T.t("lyr157_manual"), Nv105T.t("lyr157_manual_d"), false, false, fg, fg2, null);
         man.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); manualDialog(ed, c, changed); } });
         View div = new View(a); div.setBackgroundColor(0x1F15181C);
@@ -320,7 +299,7 @@ public final class Nv157Lyr {
             WindowManager.LayoutParams p = w.getAttributes(); p.dimAmount = 0.25f; w.setAttributes(p);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         }
-        // cap the list height so the manual row stays on screen
+
         final ScrollView fsv = sv; final int fmax = maxH;
         sv.post(new Runnable() { public void run() {
             try { if (fsv.getHeight() > fmax) { LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) fsv.getLayoutParams(); lp.height = fmax; fsv.setLayoutParams(lp); } } catch (Throwable ignored) {}
@@ -333,7 +312,7 @@ public final class Nv157Lyr {
         try { return String.format(f, arg); } catch (Throwable t) { return f + " " + arg; }
     }
 
-    /** One row like the player's sheet: check mark (chosen) or dot, name, state line. tv = {mark, state, name}. */
+
     static View row(Context a, String name, String state, boolean chosen, boolean bold, int fg, int fg2, TextView[] tv) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);

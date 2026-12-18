@@ -1,8 +1,6 @@
-#!/bin/bash
-# NovarioN patch327 — build libnvaaudio.so = Oboe 1.10.0 (Apache-2.0, vendored
-# unmodified in lib327/oboe/) static-linked + nvaaudio_oboe_jni.cpp, for 4 ABIs.
-# Output: lib149/so/<abi>/libnvaaudio.so (NDK r27c, API 26, 16 KB pages).
-# Conversion sources excluded (DISABLE_CONVERSION): builder forbids conversion.
+
+
+
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 NDK="${NDK:-$HOME/workspace/tools/ndk/android-ndk-r27c}"

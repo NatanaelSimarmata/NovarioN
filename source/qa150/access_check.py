@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """NovarioN qa150 access check (added after 1.12 vc49 IllegalAccessError crash).
 Every reference from smali OUTSIDE com/novarion/app/nv to a class/method/field/constructor
 INSIDE com/novarion/app/nv must resolve to a PUBLIC class + PUBLIC member (ART enforces
@@ -9,8 +9,8 @@ import os, re, sys
 
 W = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'work')
 NV = 'Lcom/novarion/app/nv/'
-classes = {}   # desc -> dict(flags, super, methods{name+proto:flags}, fields{name:flags})
-srcs = []      # (desc, path) for non-nv classes
+classes = {}
+srcs = []
 
 cls_re = re.compile(r'^\.class\s+(.*?)\s*(L[^;\s]+;)\s*$')
 sup_re = re.compile(r'^\.super\s+(L[^;\s]+;)')
@@ -86,7 +86,7 @@ for desc, p in srcs:
         if c not in classes: add(c, 'MISSING CLASS', where); continue
         if 'public' not in classes[c]['flags']: add(c, 'class not public', where)
 
-# ---- pass 2: nv code -> app classes in OTHER packages (cp.jar stubs may hide package-private access)
+
 def pkg(d): return d[:d.rfind('/')]
 ref_any_m = re.compile(r'(L[^;\s]+;)->([^\s(:]+)(\([^)]*\)\S+)')
 ref_any_f = re.compile(r'(L[^;\s]+;)->([^\s(:]+):(\S+)')
@@ -94,7 +94,7 @@ ref_any_c = re.compile(r'(?:new-instance|const-class|check-cast|instance-of)\s+\
 def ok(fl, caller, owner):
     if 'public' in fl: return True
     if 'private' in fl: return False
-    if 'protected' in fl:  # allowed only from a subclass
+    if 'protected' in fl:
         d = caller
         for _ in range(50):
             d = classes.get(d, {}).get('super')

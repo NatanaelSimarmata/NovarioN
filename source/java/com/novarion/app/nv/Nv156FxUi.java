@@ -12,13 +12,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.23 r5 (fx, item 9): compact Efek panel (Nova 19:33/19:34): ONE horizontal row of effect chips (tap = on/off,
- * the selected one shows its strength) + a "^" button that opens a grid of small previews of every effect on the current
- * frame (tap "^" again to close). Standar / Gaya Spotify: the 6 existing effects (Nv122Fx) + the 14 new ones in one row
- * (the old tall rows are replaced, nothing is listed twice). Built-in templates: the 14 new ones (template effects and
- * Kode's editor effects keep their own section). All default OFF.
- */
+
 public final class Nv156FxUi {
     static {
         Nv105T.p("fx156_head", "Visual effects", "Efek visual", "Effets visuels", "Vizuális effektek", "ビジュアルエフェクト", "視覺效果");
@@ -50,18 +44,18 @@ public final class Nv156FxUi {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    /** One chip: an existing effect (old = true, id = Nv122Fx index) or a new one (Nv156FxPure id). */
+
     static final class Item { final boolean old; final int id; Item(boolean o, int i) { old = o; id = i; } }
 
-    /** Old effects in the editor's own order (same as the former rows). */
+
     static final int[] OLD_ORDER = {Nv122Fx.STARS, Nv122Fx.GLOW, Nv122Fx.SHATTER, Nv122Fx.CLOUDS, Nv122Fx.SUN, Nv122Fx.WATER};
 
-    /** Hook for templates (Nv152VtUi.buildFx): new effects only, bound to the project's fx (e.st.fx). */
+
     public static void templates(Nv122Ui ui, LinearLayout col, Nv122Fx fx, Runnable changed) {
         try { build(ui, col, fx, false, changed); } catch (Throwable e) { android.util.Log.w("Nv156FxUi", "tpl", e); }
     }
 
-    /** Builds the compact panel into col. withOld = also the 6 existing effects (Standar / Gaya Spotify). */
+
     static void build(final Nv122Ui ui, final LinearLayout col, final Nv122Fx fx, final boolean withOld, final Runnable changed) {
         if (fx.x == null) fx.x = new Nv156FxSet();
         final List<Item> items = new ArrayList<Item>();
@@ -71,7 +65,7 @@ public final class Nv156FxUi {
         col.addView(ui.head(withOld ? t("fx122_title") : t("fx156_head")));
         col.addView(ui.note(t("fx156_sub")));
 
-        // ---- row: chips (scroll) + "^"
+
         LinearLayout bar = new LinearLayout(ui.a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         col.addView(bar, new LinearLayout.LayoutParams(-1, -2));
@@ -89,7 +83,7 @@ public final class Nv156FxUi {
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.dp(40), ui.dp(36)); cl.leftMargin = ui.dp(6);
         bar.addView(caret, cl);
 
-        // ---- strength of the selected chip
+
         final LinearLayout amtBox = new LinearLayout(ui.a);
         amtBox.setOrientation(LinearLayout.VERTICAL);
         amtBox.setPadding(ui.dp(14), ui.dp(8), ui.dp(10), ui.dp(6));
@@ -99,7 +93,7 @@ public final class Nv156FxUi {
         final LinearLayout amtHead = new LinearLayout(ui.a);
         amtHead.setGravity(Gravity.CENTER_VERTICAL);
         amtBox.addView(amtHead);
-        final int[] sel = {-1};   // index in items
+        final int[] sel = {-1};
         final SeekBar sb = ui.seek(50, new Nv120List.Cb<Integer>() { public void on(Integer v) {
             if (sel[0] < 0) return;
             Item it = items.get(sel[0]);
@@ -108,7 +102,7 @@ public final class Nv156FxUi {
         }});
         amtBox.addView(sb, new LinearLayout.LayoutParams(-1, ui.dp(36)));
 
-        // ---- grid of previews (hidden until "^")
+
         final LinearLayout grid = new LinearLayout(ui.a);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setVisibility(View.GONE);
@@ -116,7 +110,7 @@ public final class Nv156FxUi {
         col.addView(grid, gl);
 
         final Runnable[] draw = new Runnable[1];
-        final Bitmap[][] th = new Bitmap[2][];   // [0] new, [1] old
+        final Bitmap[][] th = new Bitmap[2][];
         final String[] thKey = {null};
         final boolean[] open = {false}, loading = {false};
 
@@ -134,7 +128,7 @@ public final class Nv156FxUi {
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.rightMargin = ui.dp(8);
                 chips.addView(c, lp);
             }
-            // strength box
+
             amtHead.removeAllViews();
             if (sel[0] >= 0 && on(fx, items.get(sel[0]))) {
                 Item it = items.get(sel[0]);
@@ -168,7 +162,7 @@ public final class Nv156FxUi {
             draw[0].run();
         }});
 
-        fx.redraws.add(draw[0]);   // Gaya Spotify switches Pantulan air on from outside (refreshRows)
+        fx.redraws.add(draw[0]);
         draw[0].run();
     }
 
@@ -182,7 +176,7 @@ public final class Nv156FxUi {
     static void set(Nv122Fx fx, Item it, boolean v) { if (it.old) fx.on[it.id] = v; else fx.x.on[it.id] = v; }
     static String name(Item it) { return t(it.old ? Nv122Fx.KEYS[it.id] : Nv156FxPure.KEYS[it.id]); }
 
-    /** Old Pecah has a long label ("Pecah (lirik pecah jadi percikan)"): the chip shows only the part before " (". */
+
     static String chipName(Item it) { String n = name(it); int k = n.indexOf(" ("); return k > 0 ? n.substring(0, k) : n; }
 
     static void tap(Nv122Fx fx, List<Item> items, int[] sel, int ix, Runnable changed) {

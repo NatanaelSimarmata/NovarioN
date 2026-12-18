@@ -11,15 +11,7 @@ import java.util.TimeZone;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** r6-yt (1.23 r6 item 3).
- *  (b) Content country/language for EVERY YouTube NovarioN request: Pengaturan › Negara konten ("contentCountry" in the app's
- *      DataStore, read the same way the music Beranda does: Nv105Home.prefCountry); "system default" (no country stored) =
- *      the device's system locale country. hl = app language (NvCtx.hl). Pushed into Nv140CoreHttp (WEB browse/next/search…),
- *      Nv140DlNet (download resolution, via Nv140YtStream.locale) and Nv140PlRes (playback player requests).
- *  (a) Empty YouTube Beranda (no watch history / history off / logged out — YouTube answers a feedNudge and no videos):
- *      YouTube's own message on top, then "Sedang tren" (YouTube's "Trending 20 <country>" chart), "Musik populer" (daily top
- *      music videos of that country) and the country's category destinations (Live, Game, … from the guide + Berita, Olahraga),
- *      loaded section by section as list continuation ("nv157:<gen>:<idx>" tokens handled by Nv140YtApi.home). */
+
 public final class Nv157Yt {
     private Nv157Yt() {}
 
@@ -39,10 +31,10 @@ public final class Nv157Yt {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== (b) country / language
+
     static volatile String cGl, cHl; static volatile long cAt;
 
-    /** Content country for YouTube mode (2 letters, upper case). Cached 3 s (DataStore file read). Never throws. */
+
     public static String gl() {
         long now = System.currentTimeMillis();
         String g = cGl;
@@ -62,7 +54,7 @@ public final class Nv157Yt {
         return g;
     }
 
-    /** YouTube hl = app language. */
+
     public static String hl() {
         String h = cHl;
         if (h != null && System.currentTimeMillis() - cAt < 3000) return h;
@@ -72,7 +64,7 @@ public final class Nv157Yt {
         return h;
     }
 
-    /** System (device) locale country — Resources.getSystem() is not affected by the app-language override. */
+
     static String deviceCountry() {
         try {
             android.content.res.Configuration cf = android.content.res.Resources.getSystem().getConfiguration();
@@ -82,7 +74,7 @@ public final class Nv157Yt {
         try { return Locale.getDefault().getCountry(); } catch (Throwable t) { return null; }
     }
 
-    /** Pushes the current values into the WEB transport (called before every Nv140YtApi request) and the download client. */
+
     public static void apply() {
         try {
             String g = gl(), h = hl();
@@ -94,22 +86,22 @@ public final class Nv157Yt {
         } catch (Throwable t) { Log.w(TAG, "apply", t); }
     }
 
-    // ------------------------------------------------------------------ refresh on change
+
     static volatile String lastHomeKey;
 
     static String key() { return gl() + "|" + hl(); }
 
-    /** Nv140YtApi.home, first page: remember the country/language this Beranda was loaded with. */
+
     static void loaded() { try { lastHomeKey = key(); } catch (Throwable ignored) {} }
 
-    /** true = Negara konten (or app language) changed since the Beranda was loaded. */
+
     public static boolean changed() {
         String k = lastHomeKey;
         if (k == null) return false;
         try { cAt = 0; return !k.equals(key()); } catch (Throwable t) { return false; }
     }
 
-    // ================================================================== (a) filler
+
     static final class Plan {
         int gen; String gl, hl; List<Nv157YtPure.Sec> secs; final Set<String> seen = new HashSet<String>();
     }
@@ -118,8 +110,7 @@ public final class Nv157Yt {
 
     public static boolean mine(String cont) { return Nv157YtPure.mine(cont); }
 
-    /** Empty first Beranda page -> YouTube's note + first filler sections (continuation = next sections). Never throws;
-     *  on total failure returns the original page (old behaviour). Runs on a background thread. */
+
     static Page<Video> fill(Context c, Page<Video> home) {
         try {
             String gl = gl(), hl = hl();
@@ -154,13 +145,13 @@ public final class Nv157Yt {
         } catch (Throwable t) { Log.w(TAG, "fill", t); return home; }
     }
 
-    /** Continuation: next section(s) until at least one video, or the end. */
+
     static Res<Page<Video>> more(Context c, String cont) {
         Page<Video> out = new Page<Video>();
         try {
             int[] gi = Nv157YtPure.parse(cont);
             Plan pl = PLAN;
-            if (gi == null || pl == null || pl.gen != gi[0]) return Res.ok(out);   // stale list: ends quietly
+            if (gi == null || pl == null || pl.gen != gi[0]) return Res.ok(out);
             int idx = gi[1], videos = 0;
             while (idx < pl.secs.size() && videos == 0) videos += section(c, pl, idx++, out.items);
             out.cont = idx < pl.secs.size() ? Nv157YtPure.token(pl.gen, idx) : null;
@@ -168,7 +159,7 @@ public final class Nv157Yt {
         return Res.ok(out);
     }
 
-    /** Loads one section into out (header + videos). Returns the number of videos added (0 = section skipped). */
+
     static int section(Context c, Plan pl, int idx, List<Video> out) {
         Nv157YtPure.Sec s = pl.secs.get(idx);
         try {
@@ -183,7 +174,7 @@ public final class Nv157Yt {
         } catch (Throwable t) { Log.w(TAG, "section " + s.browseId, t); return 0; }
     }
 
-    /** Country display name in the app language ("Indonesia", "Amerika Serikat"). */
+
     static String countryName(String gl) {
         try {
             String l = NvCtx.lang();

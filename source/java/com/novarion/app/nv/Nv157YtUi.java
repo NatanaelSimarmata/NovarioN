@@ -11,18 +11,17 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.novarion.app.nv.Nv140Yt.Video;
 
-/** r6-yt (1.23 r6 item 3) — YouTube NovarioN Beranda UI pieces: filler section headers / YouTube's note row,
- *  pull-to-refresh on the Beranda list, and reload when Negara konten changed while YouTube mode was in the background. */
+
 public final class Nv157YtUi {
     private Nv157YtUi() {}
 
     static int dp(Activity a, float v) { return Nv140UiKit.dp(a, v); }
 
-    /** Row for a header model (Video.nvHead != null): "note" = YouTube's message (+ content-country line), else a section title. */
+
     static View head(Activity a, Nv140UiKit.Pal p, Video v) {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setBackgroundColor(0);   // r22 task 10: theme imagery shows through
+        col.setBackgroundColor(0);
         col.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
         if ("note".equals(v.nvHead)) {
             col.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -60,8 +59,7 @@ public final class Nv157YtUi {
         return col;
     }
 
-    /** Beranda list: pull down at the top (> 72 dp) and release = reload; window focus regained after Negara konten /
-     *  app language changed = reload. Touch listener never consumes events (list scrolling/taps unchanged). */
+
     static void attach(final Nv140UiList list) {
         try {
             final Activity a = list.a;

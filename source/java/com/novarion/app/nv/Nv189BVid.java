@@ -11,35 +11,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.23 r33 worker B task 4 (Video 4C): make the ORIGINAL player's
- * video TextureView fill the whole screen behind the NovarioN overlay.
- *
- * The video surface is owned by the original Compose player (ExoVideoPlayer
- * setVideoTextureView via AndroidView). We never reparent it (Compose owns
- * its lifecycle); while the Video layout is shown we set a centre-crop view
- * transform (scale + translation, pivot = view centre) and restore the exact
- * original transform when leaving it.
- *
- * 195 (Nova foto 12:56/12:36: video kecil, terpotong setengah, huruf
- * ter-crop, tidak bergerak): root cause gabungan patch193 — (1) transform
- * centre-crop fullscreen (skala ke tinggi decor) membuat frame 16:9
- * ter-crop besar, (2) Compose clipToBounds/clip di box thumbnail (~38%
- * tinggi layar) memotongnya jadi irisan setengah, (3) band opak overlay
- * dari ~52% menutup sisanya, (4) setDefaultBufferSize(decor portrait)
- * diulang tiap step 120 ms menyentuh SurfaceTexture terus-menerus.
- * Perbaikan: contain-fit utuh selebar layar di jendela Video (di bawah
- * pill atas, di atas baris lirik), clip Compose digate portrait
- * (patch195), band opak dihapus (latar blur sampul), buffer size TIDAK
- * disentuh lagi (produser MediaCodec menimpa default buffer size, jadi
- * tidak ada ketajaman yang hilang), transform hanya ditulis saat berubah.
- * clipChildren/clipToPadding leluhur tetap dimatikan (dipulihkan di
- * restore()). LayoutParams TIDAK diperbesar: Compose pemilik layout.
- *
- * The vinyl-centre clip (Nv145PlVid, inside the overlay) is excluded by
- * skipping the overlay subtree. PUBLIC: called from Nv145Pl (same package,
- * public keeps it cross-package safe).
- */
+
 public final class Nv189BVid {
     private Nv189BVid() {}
 
@@ -47,14 +19,14 @@ public final class Nv189BVid {
     private static WeakReference<TextureView> CUR = new WeakReference<TextureView>(null);
     private static float oSx = 1f, oSy = 1f, oTx, oTy, oPx, oPy;
     private static boolean applied;
-    // 193: saved ancestor clip state (parallel lists, weak refs)
+
     private static final List<WeakReference<ViewGroup>> CLIP_V = new ArrayList<WeakReference<ViewGroup>>();
     private static final List<boolean[]> CLIP_O = new ArrayList<boolean[]>();
     private static boolean oClipOutline;
 
     private static float lastS = -1f, lastTx, lastTy;
 
-    /** Apply the contain transform (195) to the largest non-overlay TextureView. */
+
     public static void apply(Activity a, View overlay, float winTop, float winBottom) {
         try {
             if (a == null || a.getWindow() == null) return;
@@ -64,7 +36,7 @@ public final class Nv189BVid {
                 tv = find(decor, overlay, null);
                 if (tv == null) return;
                 if (tv != CUR.get()) {
-                    restore();   // a different surface: put the old one back first
+                    restore();
                     CUR = new WeakReference<TextureView>(tv);
                     oSx = tv.getScaleX(); oSy = tv.getScaleY();
                     oTx = tv.getTranslationX(); oTy = tv.getTranslationY();
@@ -75,14 +47,14 @@ public final class Nv189BVid {
             }
             int[] loc = new int[2];
             tv.getLocationOnScreen(loc);
-            // unscaled centre: location already includes our translation, so
-            // derive the centre from the original translation instead.
+
+
             float cx = loc[0] - tv.getTranslationX() + oTx + tv.getWidth() / 2f;
             float cy = loc[1] - tv.getTranslationY() + oTy + tv.getHeight() / 2f;
             float[] f = Nv189BPure.videoContain(tv.getWidth(), tv.getHeight(), cx, cy,
                     decor.getWidth(), winTop, winBottom);
-            // 195: write the transform only when it actually changes, so the
-            // 120 ms controller step never churns invalidate/SurfaceTexture.
+
+
             if (!applied || Math.abs(f[0] - lastS) > 0.001f
                     || Math.abs(f[1] - lastTx) > 0.5f || Math.abs(f[2] - lastTy) > 0.5f) {
                 tv.setPivotX(tv.getWidth() / 2f);
@@ -100,7 +72,7 @@ public final class Nv189BVid {
         }
     }
 
-    /** 193: disable clipping on every ancestor ViewGroup (saved once per view). */
+
     private static void unclip(TextureView tv) {
         try { tv.setClipToOutline(false); } catch (Throwable ignored) {}
         ViewParent p = tv.getParent();
@@ -118,7 +90,7 @@ public final class Nv189BVid {
         }
     }
 
-    /** Restore the original transform/clip/buffer exactly (leaving Video / overlay hidden). */
+
     public static void restore() {
         try {
             TextureView tv = CUR.get();
@@ -129,7 +101,7 @@ public final class Nv189BVid {
                 try { tv.setClipToOutline(oClipOutline); } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
-        // 193: restore ancestor clip flags exactly as found
+
         for (int i = 0; i < CLIP_V.size(); i++) {
             try {
                 ViewGroup g = CLIP_V.get(i).get();
@@ -143,7 +115,7 @@ public final class Nv189BVid {
         CUR = new WeakReference<TextureView>(null);
     }
 
-    /** Largest TextureView outside the overlay subtree (the song video, not the vinyl-centre clip). */
+
     private static TextureView find(View v, View skip, TextureView best) {
         if (v == null || v == skip) return best;
         if (v instanceof TextureView && v.getVisibility() == View.VISIBLE

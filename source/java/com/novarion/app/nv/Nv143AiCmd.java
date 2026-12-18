@@ -4,30 +4,23 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * NovarioN 1.06 vc43 — local simple-command parser for NovarioN AI (Nova 2026-12-10 14:55: simple commands without AI,
- * no quota). Pure Java (no Android), VM-tested by qa143/ai.
- *
- * parse(text) returns a Cmd that maps 1:1 to the existing function-call names used by Nv142Ai.exec
- * (playSong, setVolume, setEq, setTempo, setPitch, setStyle, playback), or null = not a simple command / ambiguous
- * -> the text goes to the AI as before.
- */
+
 final class Nv143AiCmd {
     private Nv143AiCmd() {}
 
     static final class Cmd {
-        final String fn;      // playSong / setVolume / setEq / setTempo / setPitch / setStyle / playback
-        final String s;       // query / preset / style key / playback action
-        final double v;       // volume %, tempo, semitones
-        final int rel;        // setVolume only: 0 = absolute, +1 = louder, -1 = softer
-        String artist;        // playSong only (1.07 vc44): artist part the user typed ("alan"), or null
+        final String fn;
+        final String s;
+        final double v;
+        final int rel;
+        String artist;
         Cmd(String fn, String s, double v, int rel) { this.fn = fn; this.s = s; this.v = v; this.rel = rel; }
         public String toString() { return fn + "(" + (s != null ? s : "") + (fn.equals("setVolume") || fn.equals("setTempo") || fn.equals("setPitch") ? (rel != 0 ? (rel > 0 ? "+" : "-") : String.valueOf(v)) : "") + ")"; }
     }
 
     static final int VOL_STEP = 10;
 
-    // ------------------------------------------------------------------ normalisation
+
     static final Pattern LEAD = Pattern.compile("^(?:(?:hai|hi|hey|halo|hallo|helo|hello|ok|oke|okay|yo)\\b[\\s,!.]*)?(?:(?:novarion(?:\\s+ai)?|ai)\\b[\\s,!.]*)?(?:(?:tolong|coba|please|pls|mohon)\\b\\s*)?");
     static final Pattern TRAIL = Pattern.compile("(?:[\\s,]+(?:dong|ya|yah|yuk|ok|oke|please|pls|sekarang|now|aja|saja))+$");
 
@@ -42,7 +35,7 @@ final class Nv143AiCmd {
         return s;
     }
 
-    // ------------------------------------------------------------------ patterns
+
     static final Pattern P_PAUSE = Pattern.compile("^(?:pause|jeda|jedakan|stop|berhenti|hentikan|stop dulu|jeda dulu|pause dulu)(?: (?:lagu|lagunya|musik|musiknya|music|the music|song))?$");
     static final Pattern P_RESUME = Pattern.compile("^(?:lanjut|lanjutkan|resume|play|putar|putarkan|mainkan|continue|unpause|putar lagi|mainkan lagi|lanjut putar)(?: (?:lagu|lagunya|musik|musiknya|music|the music|song|lagi))?$");
     static final Pattern P_NEXT = Pattern.compile("^(?:next|berikutnya|selanjutnya|skip|lewati|lewat|ganti lagu|next song|skip song|skip this|lagu (?:berikutnya|selanjutnya)|putar (?:lagu )?(?:berikutnya|selanjutnya))(?: (?:lagu|lagunya|song))?$");
@@ -65,7 +58,7 @@ final class Nv143AiCmd {
             {"concert", "concert", "konser"}, {"jazz", "jazz"}, {"classic", "classic", "classical", "klasik"},
             {"dangdut", "dangdut"}, {"vocal", "vocal", "vokal", "voice"}, {"off", "off", "mati", "nonaktif", "none"}};
 
-    /** style key (Nv142AiCore.STYLES) for a style name, or null. */
+
     static String style(String s) {
         if (s == null) return null;
         String k = s.trim().replaceAll("\\s+", " ");
@@ -89,11 +82,11 @@ final class Nv143AiCmd {
         return null;
     }
 
-    /** Things after "putar" that are not a concrete song -> AI decides. */
+
     static final Pattern VAGUE = Pattern.compile("(?:^|\\s)(?:yang|mirip|seperti|kayak|kaya|like|similar|random|acak|rekomendasi|recommend\\w*|sesuatu|something|apa saja|apa aja|anything|terserah|favorit\\w*|favorite|favourite|playlist|album|mix|radio|genre|sedih|galau|santai|semangat|happy|sad|chill|populer|popular|trending|terbaru|latest|top|lagi hits|hits)(?:\\s|$)");
     static final Pattern MULTI = Pattern.compile("(?:\\s(?:lalu|terus|kemudian|habis itu|then|setelah itu)\\s|,|;|\\s(?:dan|and)\\s+(?:volume|vol|tempo|pitch|eq|gaya|style|pause|jeda|next|skip)\\b)");
 
-    // ------------------------------------------------------------------ parse
+
     static Cmd parse(String raw) {
         String s = norm(raw);
         if (s.length() == 0 || s.length() > 120) return null;
@@ -149,14 +142,14 @@ final class Nv143AiCmd {
         return null;
     }
 
-    /** "faded by alan walker" / "faded oleh alan" / "faded - alan walker" -> "faded alan walker". */
+
     static String query(String rest) {
         String[] tp = parts(rest);
         if (tp == null) return null;
         return tp[1].length() > 0 ? tp[0] + " " + tp[1] : tp[0];
     }
 
-    /** 1.07 vc44: {title, artist} ("" when no artist) or null when there is no title. */
+
     static String[] parts(String rest) {
         String[] sp = rest.split("\\s+(?:by|oleh|dari|from|punya|-)\\s+|\\s*[-]\\s+", 2);
         String title = sp[0].trim(), artist = sp.length > 1 ? sp[1].trim() : "";

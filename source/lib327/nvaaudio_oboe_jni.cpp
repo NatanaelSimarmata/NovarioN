@@ -1,14 +1,6 @@
-/* NovarioN patch327 — Google Oboe 1.10.0 (Apache-2.0, see oboe/LICENSE) output path.
- * Replaces the direct-AAudio JNI in libnvaaudio.so with a real Oboe stream:
- * AudioStreamBuilder setSharingMode(SharingMode::Exclusive) +
- * setPerformanceMode(PerformanceMode::LowLatency), AudioApi::AAudio forced,
- * format/channel/sample-rate conversion NOT allowed (bit-perfect intent).
- * PCM from Nv151UsbTap -> Nv242Aaudio.write -> AudioStream::write() here.
- * Granted sharing/performance/rate/format are read back from the opened Oboe
- * stream (Oboe refreshes them from AAudio after open); the Java caller only
- * claims "engaged" when exclusive + exact rate/channels/format were granted,
- * otherwise it closes and falls back to the normal Android output path.
- * No new permissions. Oboe sources vendored unmodified in lib327/oboe/. */
+
+
+
 #include <jni.h>
 #include <cstdint>
 #include <memory>
@@ -18,17 +10,17 @@ namespace {
 struct NvOboeStream {
     std::shared_ptr<oboe::AudioStream> stream;
 };
-}  // namespace
+}
 
 extern "C" {
 
 JNIEXPORT jboolean JNICALL
 Java_com_novarion_app_nv_Nv242Aaudio_nAvailable(JNIEnv *, jclass) {
-    // Oboe itself is linked in; AAudio backend must exist for exclusive mode.
+
     return oboe::AudioStreamBuilder::isAAudioSupported() ? JNI_TRUE : JNI_FALSE;
 }
 
-/* format: 1 = PCM16, 2 = float (same values as oboe::AudioFormat). Handle or 0. */
+
 JNIEXPORT jlong JNICALL
 Java_com_novarion_app_nv_Nv242Aaudio_nOpen(JNIEnv *, jclass,
                                            jint rate, jint channels, jint format, jint deviceId) {
@@ -51,7 +43,7 @@ Java_com_novarion_app_nv_Nv242Aaudio_nOpen(JNIEnv *, jclass,
     auto *h = new NvOboeStream();
     oboe::Result r = builder.openStream(h->stream);
     if (r != oboe::Result::OK || !h->stream) { delete h; return 0; }
-    // Low latency: buffer = 2 bursts when the OS allows it (same as patch243/326).
+
     int32_t burst = h->stream->getFramesPerBurst();
     if (burst > 0) h->stream->setBufferSizeInFrames(burst * 2);
     if (h->stream->requestStart() != oboe::Result::OK) {
@@ -62,8 +54,7 @@ Java_com_novarion_app_nv_Nv242Aaudio_nOpen(JNIEnv *, jclass,
     return static_cast<jlong>(reinterpret_cast<intptr_t>(h));
 }
 
-/* out[0..9] = rate, channels, format, sharing, deviceId, bufCapacity, bufSize,
- * burst, xrun, performanceMode — granted/reported by Oboe/OS, not requested. */
+
 JNIEXPORT void JNICALL
 Java_com_novarion_app_nv_Nv242Aaudio_nInfo(JNIEnv *env, jclass, jlong handle, jintArray out) {
     if (!handle || !out) return;
@@ -86,7 +77,7 @@ Java_com_novarion_app_nv_Nv242Aaudio_nInfo(JNIEnv *env, jclass, jlong handle, ji
     if (n > 0) env->SetIntArrayRegion(out, 0, n, v);
 }
 
-/* Blocking Oboe write of `frames` frames; frames written or negative error. */
+
 JNIEXPORT jint JNICALL
 Java_com_novarion_app_nv_Nv242Aaudio_nWrite(JNIEnv *env, jclass, jlong handle,
                                             jobject buf, jint pos, jint frames) {
@@ -94,14 +85,13 @@ Java_com_novarion_app_nv_Nv242Aaudio_nWrite(JNIEnv *env, jclass, jlong handle,
     auto *h = reinterpret_cast<NvOboeStream *>(static_cast<intptr_t>(handle));
     char *base = static_cast<char *>(env->GetDirectBufferAddress(buf));
     if (!base) return -1;
-    // 250 ms timeout: paces the decoder, never wedges the sink (same as before).
+
     auto r = h->stream->write(base + pos, frames, 250000000LL);
     if (!r) return static_cast<jint>(r.error());
     return r.value();
 }
 
-/* out[0..7] = xrun, bufSize, bufCapacity, burst, perfMode, framesWritten,
- * timestampFrames, timestampTimeNs (CLOCK_MONOTONIC). */
+
 JNIEXPORT void JNICALL
 Java_com_novarion_app_nv_Nv242Aaudio_nStats(JNIEnv *env, jclass, jlong handle, jlongArray out) {
     if (!handle || !out) return;
@@ -146,4 +136,4 @@ Java_com_novarion_app_nv_Nv242Aaudio_nClose(JNIEnv *, jclass, jlong handle) {
     delete h;
 }
 
-}  // extern "C"
+}

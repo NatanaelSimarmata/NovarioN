@@ -1,4 +1,4 @@
-# NovarioN 1.23 r26 guards (1 task: chat preview fullscreen WA-style). Own-code Java only.
+
 import os as _os182
 def _rd182(rel):
     return open(_os182.path.join(B, rel), encoding='utf-8').read()

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """213 (Nova 2026-12-15 15:52 + koreksi 15:53): three new Tampilan &
 antarmuka choice cards, same 3-option style:
 1. Cahaya tombol pemutar: Penuh (bright as now) | Normal (dimmer) |
@@ -26,7 +26,7 @@ edit('Nv174Ui.java', [
     static final String K_GLOW = "nv213_glow";       // 213 Cahaya tombol pemutar
     static final String K_FX3D = "nv213_fx3d";       // 213 Efek 3D
     static final String K_FXV = "nv213_fxvinyl";     // 213 Efek piringan"""),
-# i18n (id/en full, others concise)
+
 ("""        Nv105T.p("ui174_on", "On", "Aktif\"""",
  """        Nv105T.p("ui213_glow", "Player button glow", "Cahaya tombol pemutar", "Lueur des boutons", "Lejátszógomb-fény", "再生ボタンの光", "播放按鈕光暈");
         Nv105T.p("ui213_glow_d", "Glow on play buttons, progress and volume bars", "Cahaya di tombol putar, bar durasi dan volume", "Lueur sur les boutons, la progression et le volume", "Fény a gombokon és sávokon", "再生ボタンとバーの光", "播放按鈕與進度/音量條的光暈");
@@ -39,7 +39,7 @@ edit('Nv174Ui.java', [
         Nv105T.p("ui213_nonaktif", "Off", "Nonaktif", "Désactivé", "Ki", "オフ", "關閉");
         Nv105T.p("ui213_layer_off", "This layer is off in Tampilan & antarmuka settings", "Layer ini nonaktif di pengaturan Tampilan & antarmuka", "Couche désactivée dans les réglages", "Ez a réteg ki van kapcsolva", "このレイヤーはオフです", "此層已在設定中關閉");
         Nv105T.p("ui174_on", "On", "Aktif\""""),
-# cache + getters
+
 ("""    static volatile long cacheAt; static volatile int cDen=-1,cRad=-1,cMot=-1,cGla=-1,cHap=-1,cCon=-1,cBig=-1;""",
  """    static volatile long cacheAt; static volatile int cDen=-1,cRad=-1,cMot=-1,cGla=-1,cHap=-1,cCon=-1,cBig=-1;
     static volatile int cGlow=0,cFx3d=0,cFxV=0;   // 213"""),
@@ -54,7 +54,7 @@ edit('Nv174Ui.java', [
     public static int fx3dMode() { if(!fresh()) fill(); return cFx3d; }
     public static int fxVinylMode() { if(!fresh()) fill(); return cFxV; }
     public static String layerOffNote() { return t("ui213_layer_off"); }"""),
-# presets include the three
+
 ("""            if (mode == Nv157SetPure.EFISIEN) {
                 e.putInt(K_DENSITY, 2).putInt(K_RADIUS, 2)
                  .putInt(K_MOTION, 2).putInt(K_GLASS, 2)
@@ -82,7 +82,7 @@ edit('Nv174Ui.java', [
                  .putInt(K_MOTION, 1).putInt(K_GLASS, 1)
                  .putInt(K_GLOW, 1).putInt(K_FX3D, 1).putInt(K_FXV, 1);   // 213
             }"""),
-# cards after glass card
+
 ("""        col.addView(choiceCard(a, th, t("ui174_glass"), t("ui174_glass_d"),
                 new String[]{t("ui174_penuh"), t("ui174_lembut"), t("ui174_mati")}, glassMode(),
                 new Setter() { public void set(int v) { putInt(K_GLASS, v); } }));""",
@@ -100,7 +100,7 @@ edit('Nv174Ui.java', [
                 new Setter() { public void set(int v) { putInt(K_FXV, v); } }));"""),
 ])
 
-# layer availability + tap guards (Clasic always safe)
+
 edit('Nv147Pt.java', [
 ("""    static int view() {
         // r22 task 8: Audio tab removed — Piringan is the only non-video view, and Efisien
@@ -129,7 +129,7 @@ edit('Nv147Pt.java', [
         } catch (Throwable ignored) {}"""),
 ])
 
-# pill dim + glow scale + 3D normal + vinyl normal
+
 edit('Nv145PlView.java', [
 ("""            boolean effLock = Nv157Mode.efisien();   // 212: Clasic only
             for (int i = 0; i < n; i++) {
@@ -144,7 +144,7 @@ edit('Nv145PlView.java', [
                         || (i == 0 && Nv174Ui.fx3dMode() == 2)
                         || (i == 1 && Nv174Ui.fxVinylMode() == 2);
                 int col = on ? 0xFFFFFFFF : segOff ? 0x4DFFFFFF : 0xB3FFFFFF;"""),
-# glow scale helper + glowBar
+
 ("""        /** 206 glowing filled bar: wide soft halo under a bright gradient core. */
         void glowBar(Canvas c, RectF track, float frac, float cy) {""",
  """        /** 213 Cahaya tombol: 0 Penuh, 1 Normal (dimmer), 2 Nonaktif. */
@@ -165,7 +165,7 @@ edit('Nv145PlView.java', [
                 p.setAlpha(ga(150));"""),
 ("""            glow(c, fx, cy, dp(17), gamB, 170);   // glowing knob""",
  """            glow(c, fx, cy, dp(17), gamB, ga(170));   // glowing knob (213)"""),
-# transport/bottom halos (Clasic)
+
 ("""            glow(c, w * 0.21f, yTransport, dp(46), gamB, 110);
             glow(c, w / 2f, yTransport, dp(58), gamB, 160);
             glow(c, w * 0.79f, yTransport, dp(46), gamB, 110);""",
@@ -178,20 +178,20 @@ edit('Nv145PlView.java', [
  """            glow(c, w * 0.20f, iconCy, dp(30), gamB, ga(80));   // 206/213
             glow(c, w * 0.80f, iconCy, dp(30), gamB, ga(80));
             glow(c, w / 2f, iconCy, dp(30), gamB, ga(80));"""),
-# transport halos (Kartu)
+
 ("""            glow(c, w * 0.27f, yTransport, dp(48), gamB, 100);   // 206 halos
             glow(c, w * 0.73f, yTransport, dp(48), gamB, 100);
             glow(c, w / 2f, yTransport, dp(66), gamB, 190);""",
  """            glow(c, w * 0.27f, yTransport, dp(48), gamB, ga(100));   // 206/213 halos
             glow(c, w * 0.73f, yTransport, dp(48), gamB, ga(100));
             glow(c, w / 2f, yTransport, dp(66), gamB, ga(190));"""),
-# Efek 3D Normal: no card interaction
+
 ("""                    else if (layout == Nv145PlPure.LAYOUT_KARTU && !lyricsOpen
                             && kartuRect.contains(x, y)) {   // 209 drag rotates card in place""",
  """                    else if (layout == Nv145PlPure.LAYOUT_KARTU && !lyricsOpen
                             && Nv174Ui.fx3dMode() == 0   // 213: Normal = still card
                             && kartuRect.contains(x, y)) {   // 209 drag rotates card in place"""),
-# Efek piringan Normal: calmer spin (half rate), Penuh as now
+
 ("""            Nv145PlPure.spinInto(spinOut, spinA, spinV, now.playing && active && !efisien, dt);""",
  """            // 213 Efek piringan Normal = calmer half-rate spin
             long spinDt = Nv174Ui.fxVinylMode() == 1 ? dt / 2 : dt;

@@ -3,28 +3,22 @@ package com.novarion.app.nv;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 255: baris statistik "Lihat detail lagu" (permintaan Nova 2026-12-16 15:08).
- * Murni (tanpa Android) supaya bisa dites di host. Nilai = teks asli dari
- * respons InnerTube /next (Nv140YtApi.details) apa adanya; yang memang tidak
- * dipublikasikan YouTube (jumlah dislike publik disembunyikan sejak 2021,
- * jumlah share tidak pernah publik) ditandai tidak tersedia — tidak dikarang.
- */
+
 public final class Nv255DetailPure {
     private Nv255DetailPure() {}
 
-    /** Statistik asli satu video; semua teks verbatim dari YouTube (hl=id). */
+
     public static final class Stats {
-        public String subs;      // channel.subscriberCountText, mis. "1,23 jt subscriber"
-        public String likes;     // likeCountEntity, mis. "1,2 jt"
-        public String views;     // viewCount penuh, mis. "123.456 x ditonton"
-        public String date;      // dateText, mis. "12 Jan 2024"
-        public String comments;  // contextualInfo panel komentar
-        public boolean loaded;   // /next berhasil dibaca
-        public boolean ytId;     // id memang ID video YouTube (bukan file lokal)
+        public String subs;
+        public String likes;
+        public String views;
+        public String date;
+        public String comments;
+        public boolean loaded;
+        public boolean ytId;
     }
 
-    /** ID video YouTube = 11 char [A-Za-z0-9_-]. ID lokal/Spotify dll bukan. */
+
     public static boolean isYtId(String id) {
         if (id == null || id.length() != 11) return false;
         for (int i = 0; i < 11; i++) {
@@ -35,7 +29,7 @@ public final class Nv255DetailPure {
         return true;
     }
 
-    /** ID channel YouTube = "UC" + 22 char. */
+
     public static boolean isChannelId(String id) {
         if (id == null || id.length() != 24 || !id.startsWith("UC")) return false;
         for (int i = 2; i < 24; i++) {
@@ -52,12 +46,7 @@ public final class Nv255DetailPure {
         return s.length() == 0 ? null : s;
     }
 
-    /**
-     * Baris siap tampil: {labelKey, nilai, nilaiKey}. Tepat satu dari
-     * nilai/nilaiKey terisi; nilaiKey = kunci Nv105T untuk teks "tidak
-     * tersedia..." yang jujur. Urutan: subscriber, like, dislike, share,
-     * lalu yang tersedia asli dari respons yang sama (views/tanggal/komentar).
-     */
+
     public static List<String[]> rows(Stats s) {
         List<String[]> out = new ArrayList<String[]>();
         if (s == null) s = new Stats();

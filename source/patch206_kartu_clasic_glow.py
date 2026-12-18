@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """206 (Nova 2026-12-15 14:55 + 14:57): Kartu mahal + Clasic blur/glow.
 Nova compared 1.15f vs references: Kartu water invisible (thin lines in a
 dark box), mist invisible, backdrop plain vertical-streak blur, card flat;
@@ -23,12 +23,12 @@ def edit(name, pairs):
     open(p, 'w').write(s); print('OK206', name)
 
 edit('Nv145PlView.java', [
-# ---- blur generation: richer saturation, slightly darker (206)
+
 ("""                            hsv[1] = Math.min(1f, hsv[1] * 1.18f);
                             hsv[2] *= 0.94f;""",
  """                            hsv[1] = Math.min(1f, hsv[1] * 1.28f);   // 206 richer
                             hsv[2] *= 0.90f;"""),
-# ---- background: aspect-fill (uniform scale) instead of non-uniform stretch
+
 ("""        if ((layout == Nv145PlPure.LAYOUT_GAMBAR || layout == Nv145PlPure.LAYOUT_KARTU) && gamBlur != null) {   // 203
             // 202: smooth Clasic blur stretched over the whole screen (no blobs)
             gamDst.set(0, 0, w, h);
@@ -48,7 +48,7 @@ edit('Nv145PlView.java', [
             bgP.setShader(null);
             bgP.setAlpha(255);
             c.drawBitmap(gamBlur, bgM, bgP);"""),
-# ---- Kartu backdrop: rich dark gradient over blur (ambient/particles in Face)
+
 ("""        if (layout == Nv145PlPure.LAYOUT_KARTU) {
             // 203 Kartu: dark cover-colour backdrop (card + water drawn by Face)
             scP.setShader(null);
@@ -72,7 +72,7 @@ edit('Nv145PlView.java', [
 ("""    LinearGradient gamShade; int gamShadeA;   // 202 palette shade over the Clasic blur""",
  """    LinearGradient gamShade; int gamShadeA;   // 202 palette shade over the Clasic blur
     LinearGradient kartuBg; int kartuBgH = -1, kartuBgA;   // 206 Kartu rich backdrop"""),
-# ---- Clasic shade: even dark cover-colour bottom like BitChord (206)
+
 ("""                gamShade = new LinearGradient(0, h * 0.40f, 0, h,
                         0x00000000, (dk & 0x00FFFFFF) | 0x66000000, Shader.TileMode.CLAMP);""",
  """                gamShade = new LinearGradient(0, h * 0.34f, 0, h,   // 206 even fog
@@ -81,7 +81,7 @@ edit('Nv145PlView.java', [
             c.drawRect(0, h * 0.40f, w, h, scP);""",
  """            scP.setShader(gamShade);   // 202: bottom colour follows the cover
             c.drawRect(0, h * 0.34f, w, h, scP);"""),
-# ---- glow helper + fields in Face (206)
+
 ("""        // -------------------------------------------------------------- 203 Kartu (layout D, own code)""",
  """        // 206 glow halo (cached radial, local-matrix scaled like the mist)
         RadialGradient glowGrad; int glowCol;
@@ -133,7 +133,7 @@ edit('Nv145PlView.java', [
         // -------------------------------------------------------------- 203 Kartu (layout D, own code)"""),
 ])
 
-# ---- Clasic: glowing progress/volume + transport halo (206)
+
 edit('Nv145PlView.java', [
 ("""            barRect.set(pad, yProg - dp(2.5f), w - pad, yProg + dp(2.5f));
             p.setShader(null); p.setStyle(Paint.Style.FILL);
@@ -181,7 +181,7 @@ edit('Nv145PlView.java', [
             icon(c, "lyricq", w * 0.20f, iconCy, dp(27), lyricsOpen ? 0xFFFFFFFF : gamTint);   // 202"""),
 ])
 
-# ---- Kartu: ambient/particles, real water, thick mist, card light, glow bars
+
 edit('Nv145PlView.java', [
 ("""            float cardTop = top + dp(96);
             float cardBot = yTitle - dp(78);""",
@@ -323,7 +323,7 @@ edit('Nv145PlView.java', [
 ("""        LinearGradient kartuRefl; float kartuReflY = -1f, kartuReflH = -1f;""",
  """        LinearGradient kartuRefl; float kartuReflY = -1f, kartuReflH = -1f; int kartuReflA;
         final Rect kartuSrc = new Rect(); final RectF kartuDst = new RectF();   // 206"""),
-# card rim light / gloss (206)
+
 ("""            p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(dp(5));
             p.setColor((gamB & 0x00FFFFFF) | 0x40000000);
@@ -358,7 +358,7 @@ edit('Nv145PlView.java', [
                 p.setShader(null);
                 c.restoreToCount(sc2);
             }"""),
-# Kartu glowing progress + volume + play halo (206)
+
 ("""            barRect.set(pad + dp(46), yProg - dp(2.5f), w - pad - dp(46), yProg + dp(2.5f));
             p.setShader(null); p.setStyle(Paint.Style.FILL);
             p.setColor((gamTint & 0x00FFFFFF) | 0x40000000);

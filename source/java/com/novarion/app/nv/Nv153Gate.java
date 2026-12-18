@@ -23,16 +23,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 
-/**
- * NovarioN 1.23 r2 (task 13): 'Pembaruan Aplikasi' block screen for the exact-version gate (config/app3).
- *  - message 1 (automatic, translated): update needed + two tappable buttons GitHub releases / website (user picks one)
- *  - message 2: Nova's own text from Studio (app3.msg), auto-translated into the app language through the same free keyless
- *    Google endpoint the app already uses (YtL / lyrics translation: translate.googleapis.com client=gtx), cached per text+language;
- *    original text when translation fails. Never shown when empty.
- *  - Coba lagi = NvFb.retryConfig() (same as the old maintenance screen).
- * Hook: patch153_gate.py puts `if (Nv153Gate.show(activity)) return;` at the top of NvGate.showMaint, which NvGate.tick calls
- * every second while ks_disabled is set (playback pause and dismissal stay NvGate's job: this dialog is stored in NvGate.maint).
- */
+
 public final class Nv153Gate {
     private Nv153Gate() {}
 
@@ -72,7 +63,7 @@ public final class Nv153Gate {
         try { return NvFb.disabled() && p().getBoolean(P_EXACT, false); } catch (Throwable t) { return false; }
     }
 
-    /** Top of NvGate.showMaint (main thread). true = handled here (the old maintenance dialog is skipped). */
+
     public static boolean show(Activity a) {
         try {
             if (!active()) { close(); return false; }
@@ -96,7 +87,7 @@ public final class Nv153Gate {
         }
     }
 
-    // NvGate.maint (private static Dialog): NvGate.tick dismisses it when the block ends, Nv152Yt.maintenance() reads it.
+
     static Object getMaint() {
         try { java.lang.reflect.Field f = NvGate.class.getDeclaredField("maint"); f.setAccessible(true); return f.get(null); }
         catch (Throwable t) { return null; }
@@ -114,7 +105,7 @@ public final class Nv153Gate {
         int fg = dark ? 0xFFF2F2F5 : 0xFF16161A, fg2 = dark ? 0xFFB9B9C2 : 0xFF55555E;
         try { fg = NvUtil.fg(a); fg2 = NvUtil.fg2(a); } catch (Throwable ignored) {}
         int card = dark ? 0x22FFFFFF : 0x0F000000;
-        final int accent = 0xFF22D3B6;   // Cyber Mint (NovarioN website colour)
+        final int accent = 0xFF22D3B6;
 
         final Dialog d = new Dialog(a, android.R.style.Theme_DeviceDefault_NoActionBar);
         d.setCancelable(false);
@@ -135,7 +126,7 @@ public final class Nv153Gate {
         sv.addView(col, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView icon = new TextView(a);
-        icon.setText("\u2B07");   // down arrow (text glyph, no emoji)
+        icon.setText("\u2B07");
         icon.setTextSize(34); icon.setTextColor(accent); icon.setGravity(Gravity.CENTER);
         col.addView(icon, wrapCenter());
 
@@ -229,7 +220,7 @@ public final class Nv153Gate {
         }
     }
 
-    // ------------------------------------------------------------------ Nova's message (auto-translated)
+
     static void refreshMsg() {
         final TextView db = devBody; View dc = devCard;
         if (db == null || dc == null) return;
@@ -255,7 +246,7 @@ public final class Nv153Gate {
         }}, "nv153-tr").start();
     }
 
-    /** Google target code for the app language (Traditional Chinese for zh, like the app's zh texts). */
+
     static String target() {
         String l = "en";
         try { l = NvCtx.lang(); } catch (Throwable ignored) {}
@@ -269,7 +260,7 @@ public final class Nv153Gate {
         try { return p().getString(key(src, lang), null); } catch (Throwable t) { return null; }
     }
 
-    /** Free keyless endpoint (same as YtL / LyricsTranslationHelper); null on failure -> original text stays. */
+
     static String translate(String src, String lang) {
         HttpURLConnection h = null;
         try {

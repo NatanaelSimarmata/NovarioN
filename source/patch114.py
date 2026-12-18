@@ -1,16 +1,11 @@
-# NovarioN 1.14 (vc17) smali + resource hooks — exec'd from the end of patch113.py (same globals: smali, rd, wr, rep, prepend, replace_method, method_span, LOG, W, B)
-#  (1)  Artis (+) -> Nv114Artists picker (Java only, Nv110Lib)
-#  (2)  social/chat/glink/supporter on their own pool Nv114.SOC + reasons (Java only)
-#  (3)  secret gallery item: the "Tinggal %d lagi" counter line hidden until unlocked
-#  (4)  Listen Together room card (RoomStatusCard): "Undang teman" button inside the card
-#  (5)  one Google button, opens the page right away (Java only)
-#  (6)  player screen shuffle button: long-press menu (material3 IconButtonImpl clickable -> Nv114Player.iconClick)
-#  (7)  "Gaya api" -> "Runtutan", new subtitle, new flame names (7 languages); first 3 flames redrawn (Java only)
+
+
+
 import os, re
 
 _N4 = 'Lcom/novarion/app/nv/Nv114;'
 
-# ---------------------------------------------------------------- (3) secret item: no counter
+
 p = smali('com/metrolist/music/ui/screens/ListeningStreakCardKt')
 s = rd(p)
 i, j = method_span(s, 'public static final FlameTile(')
@@ -20,7 +15,7 @@ body, n = re.subn(r'(    const v3, 0x7f110162\n(?:\s*\.line \d+\n|\s*\n)*\s*invo
 assert n == 1, ('114-3 togo', n)
 wr(p, s[:i] + body + s[j:]); LOG.append('OK 114-3 FlameTile "Tinggal %d lagi" -> hidden for the secret item')
 
-# ---------------------------------------------------------------- (4) room card: Undang teman
+
 p = smali('com/metrolist/music/ui/screens/ListenTogetherScreenKt')
 s = rd(p)
 i, j = method_span(s, 'public static final RoomStatusCard(Ljava/lang/String;ZLandroid/content/Context;Landroidx/compose/runtime/Composer;I)V')
@@ -28,11 +23,11 @@ body = s[i:j]
 body, n = re.subn(r'(    invoke-static \{v1, v0, v4\}, Landroidx/compose/runtime/internal/Expect_jvmKt;->rememberComposableLambda\(ILkotlin/Function;Landroidx/compose/runtime/Composer;\)Landroidx/compose/runtime/internal/ComposableLambdaImpl;\n(?:\s*\.line \d+\n|\s*\n)*\s*move-result-object v5\n)',
     r'\1\n    invoke-static {v5, p0}, Lcom/novarion/app/nv/Nv114Lt;->cardContent(Landroidx/compose/runtime/internal/ComposableLambdaImpl;Ljava/lang/String;)Landroidx/compose/runtime/internal/ComposableLambdaImpl;\n\n    move-result-object v5\n', body)
 assert n == 1, ('114-4 room card', n)
-# p0 must still be the room code at that point (never reassigned before)
+
 assert not re.search(r'^\s*(?:move-object|const-string|move-result-object|sget-object|iget-object)\s+p0,', body.split('Nv114Lt')[0], re.M), '114-4 p0 reassigned'
 wr(p, s[:i] + body + s[j:]); LOG.append('OK 114-4 RoomStatusCard content + Undang teman button')
 
-# ---------------------------------------------------------------- (6) player shuffle long-press
+
 p = smali('androidx/compose/material3/CardKt')
 s = rd(p)
 i, j = method_span(s, 'public static final IconButtonImpl(Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/ui/graphics/Shape;Landroidx/compose/material3/IconButtonColors;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V')
@@ -41,7 +36,7 @@ _old = 'Landroidx/compose/foundation/ImageKt;->clickable-O2vRcR0$default(Landroi
 assert body.count(_old) == 1, ('114-6 IconButtonImpl clickable', body.count(_old))
 body = body.replace(_old, 'Lcom/novarion/app/nv/Nv114Player;->iconClick(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/interaction/MutableInteractionSourceImpl;Landroidx/compose/foundation/IndicationNodeFactory;ZLjava/lang/String;Landroidx/compose/ui/semantics/Role;Lkotlin/jvm/functions/Function0;I)Landroidx/compose/ui/Modifier;')
 wr(p, s[:i] + body + s[j:]); LOG.append('OK 114-6 IconButtonImpl clickable -> Nv114Player.iconClick')
-# the player shuffle toggle must still be QueueKt$$ExternalSyntheticLambda8 classId 3 inside PlayerKt$$ExternalSyntheticLambda47 (IconButton)
+
 _pk = rd(smali('com/metrolist/music/ui/player/PlayerKt$$ExternalSyntheticLambda47'))
 assert re.search(r'new-instance v7, Lcom/metrolist/music/ui/player/QueueKt\$\$ExternalSyntheticLambda8;\n(?:\s*\.line \d+\n|\s*\n)*\s*const/4 v11, 0x3\n(?:\s*\.line \d+\n|\s*\n)*\s*invoke-direct \{v7, v10, v13, v11\}', _pk), '114-6 player shuffle lambda moved'
 _q8 = rd(smali('com/metrolist/music/ui/player/QueueKt$$ExternalSyntheticLambda8'))
@@ -52,7 +47,7 @@ _seg = _q8[_k:_k + 1600]
 assert 'getPlayerSafe' in _seg and 'setShuffleModeEnabled(Z)V' in _seg and 'xor-int/2addr' in _seg, '114-6 classId 3 is not the shuffle toggle'
 LOG.append('OK 114-6 verified: QueueKt$$ExternalSyntheticLambda8 classId 3 = player.shuffleModeEnabled = !shuffle')
 
-# ---------------------------------------------------------------- (7) Runtutan texts (7 languages)
+
 _res = os.path.join(W, 'res')
 _names = {
     'values':        ['Smoking Wick', 'Spark Glint', 'Candle Flame', 'Flame Wave', 'Ring of Fire', 'Lightning Flame', 'Ice Crystal', 'Plasma Storm', 'Golden Crown', 'Phoenix Wings'],
@@ -93,14 +88,12 @@ for _d, _l in _names.items():
         _setstr(_f, 'novarion_flame_%d' % _i, _v)
     _setstr(_f, 'novarion_streak_gallery_title', _title[_d])
     _setstr(_f, 'novarion_streak_gallery_subtitle', _sub[_d])
-# no "Gaya api" / old flame names left in the Indonesian strings
+
 _in = rd(os.path.join(_res, 'values-in', 'strings.xml'))
 assert 'Gaya api' not in _in and '>Padam<' not in _in and '>Percikan<' not in _in, '114-7 old names left'
 LOG.append('OK 114-7 Runtutan title/subtitle + 10 flame names in 7 languages')
 
 
-# ---------------------------------------------------------------- (5) Firebase web key for the Google link (1.13 looked up a
-# resource "google_api_key" that does not exist in this app -> handle() always ended in "Belum tersedia").
 _fb = rd(smali('com/novarion/app/nv/NvFb'))
 _m = re.search(r'accounts:signUp\?key=([A-Za-z0-9_\-]{20,})"', _fb)
 assert _m, '114-5 key not found in NvFb'
@@ -111,5 +104,4 @@ _s = _s.replace('</resources>', '    <string name="nv114_fbk" translatable="fals
 wr(_f, _s); LOG.append('OK 114-5 nv114_fbk resource (same key NvFb uses) for Nv113Glink.apiKey')
 
 
-# ---------------------------------------------------------------- chain: 1.15
 exec(open(os.path.join(B, "patch115.py")).read())

@@ -28,20 +28,7 @@ import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.22 (vc22) tasks 5 / 6 / 7 (Nova 2026-12-11 19:52–19:59).
- *
- * Task 5: the vinyl lyrics panel gets a ⋮ that opens the app's ORIGINAL lyrics sheet (LyricsMenu: Ubah, Muat ulang, Cari,
- *   Salin; Terjemahan lirik AI, Ikuti posisi agen, Tampilkan indikator interval, Sumber lirik, Waktu lirik, Romanisasi).
- *   It is not re-implemented: openSheet() builds the same composable the normal lyrics screen's ⋮ builds
- *   (PlayerKt lambda 84 inside a ComposableLambdaImpl with the same key) and hands it to the app's MenuState.show(), so
- *   every row, dialog and setting is the original one. MenuState / BottomSheetPageState are captured from
- *   PlayerKt.BottomSheetPlayer (patch151_ly hooks menuState()/pageState()).
- * Task 6/7: one shared setting "Animasi lirik cepat" (pref ly151_qanim, default Pudar; separate from ly147_anim of the
- *   DI card / floating panel) — a row appended to the settings group of that same sheet (group(), replaces the
- *   Material3MenuGroup call of LyricsMenu's settings group), so it exists exactly once and is reachable from both the
- *   normal lyrics screen and the vinyl panel. 7 choices: Pudar, Pop, Geser, Karaoke, Ketik, Besar, Kotak.
- */
+
 public final class Nv151Ly {
     static final String TAG = "Nv151Ly";
     private Nv151Ly() {}
@@ -55,21 +42,21 @@ public final class Nv151Ly {
     static void p(String k, String en, String id, String fr, String hu, String ja, String zh) { Nv105T.p(k, en, id, fr, hu, ja, zh); }
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== captures (patch151_ly, PlayerKt.BottomSheetPlayer)
+
     static WeakReference<MenuState> MS = new WeakReference<MenuState>(null);
     static WeakReference<BottomSheetPageState> PG = new WeakReference<BottomSheetPageState>(null);
 
-    /** Hook: right after `check-cast v36, MenuState` (LocalMenuState) in PlayerKt.BottomSheetPlayer. */
+
     public static void menuState(Object o) {
         try { if (o instanceof MenuState && MS.get() != o) MS = new WeakReference<MenuState>((MenuState) o); } catch (Throwable ignored) {}
     }
 
-    /** Hook: right after `check-cast v39, BottomSheetPageState` (LocalBottomSheetPageState) in PlayerKt.BottomSheetPlayer. */
+
     public static void pageState(Object o) {
         try { if (o instanceof BottomSheetPageState && PG.get() != o) PG = new WeakReference<BottomSheetPageState>((BottomSheetPageState) o); } catch (Throwable ignored) {}
     }
 
-    /** True while the app's Compose menu sheet is shown (the vinyl overlay hides meanwhile; the sheet is under it). */
+
     static boolean menuVisible() {
         try {
             MenuState ms = MS.get();
@@ -79,9 +66,7 @@ public final class Nv151Ly {
         } catch (Throwable t) { return false; }
     }
 
-    /** 1.15: clear a stuck menu-visible flag on return from another activity
-     *  (share/chat); the menu was dismissed to launch it, so a stuck true must
-     *  not keep the Piringan/Video overlay hidden and expose the old player. */
+
     static void forceHideMenu() {
         try {
             MenuState ms = MS.get();
@@ -106,52 +91,33 @@ public final class Nv151Ly {
         } catch (Throwable t) { return null; }
     }
 
-    /** 250-F: per-song "Romanisasi lirik lagu saat ini" toggle of the playing song. */
+
     static boolean romanizeOn() {
         try { Song s = song(); return s != null && s.song != null && s.song.romanizeLyrics; }
         catch (Throwable t) { return false; }
     }
 
-    /** Lyrics offset (ms) of the playing song ("Waktu lirik"); lyrics are shown at position + offset like the app does. */
+
     static int offsetMs() {
         try { Song s = song(); return s != null && s.song != null ? s.song.lyricsOffset : 0; } catch (Throwable t) { return 0; }
     }
 
-    // 258 (Nova 1.34 video: ⋮ lirik macet, menu terbuka lambat/berulang):
-    // a laggy frame queue delivers every repeat tap back-to-back, and each
-    // one used to call ms.show() again — rebuilding the whole LyricsMenu
-    // composition and restarting its sheet animation per queued tap, which
-    // kept the main thread saturated and starved Back behind it. The
-    // reflective constructor is cached too (Class.forName + constructor
-    // scan per tap was pure main-thread cost on the tap path).
-    // 259 (Nova tes 1.35: ⋮ ditekan berulang tidak reaksi, setelah Back
-    // lalu tekan lagi baru respon): the 258 guard `if (menuVisible())
-    // return` was a dead end. The sheet renders UNDER the Kartu/Piringan
-    // overlay; hiding that overlay was left to the controller step,
-    // which the 15 s return guard vetoes (Nv145Pl.stepInner shareGuard),
-    // so isVisible stayed true with the sheet invisible underneath and
-    // every repeat tap was swallowed — only Back (forceHideMenu) reset
-    // it. Proof a repeat tap means "stuck", not "already open": if the
-    // sheet were really showing, the overlay would be GONE and the tap
-    // could not reach the panel ⋮ at all. So: every ⋮ tap reveals the
-    // sheet synchronously (Nv145Pl.hideForMenu); a tap queued within
-    // 500 ms of the show only re-reveals (no rebuild, 258 kept); a later
-    // tap while still flagged visible re-shows fresh instead of dying.
+
     static long lastOpenMs;
     static java.lang.reflect.Constructor<?> sheetCtor;
 
-    /** 259: drop the overlay over the sheet now, then let the step loop own its return. */
+
     static void revealSheet() {
         try { Nv145Pl.hideForMenu(); } catch (Throwable ignored) {}
         try { Nv145Pl.kick(); } catch (Throwable ignored) {}
     }
 
-    /** Task 5: opens the original lyrics sheet (the same one as the normal lyrics screen's ⋮). */
+
     static boolean openSheet() {
         try {
             long nowMs = android.os.SystemClock.uptimeMillis();
             if (menuVisible() && nowMs - lastOpenMs < 500L) {
-                revealSheet();   // 259: queued tap — no rebuild, but never a dead ⋮
+                revealSheet();
                 return true;
             }
             final MenuState ms = MS.get();
@@ -160,10 +126,8 @@ public final class Nv151Ly {
             if (ms == null || md == null) { forceHideMenu(); fallbackMenu(); return true; }
             State lyr = new State() { public Object getValue() { Object o = lyricsEntity(); return o instanceof LyricsEntity ? o : null; } };
             State sng = new State() { public Object getValue() { return song(); } };
-            // 234 Nova 19:44: nama kelas bisa terrebrand; coba kedua nama,
-            // konstruktor dicari longgar. Gagal -> menu lirik cadangan,
-            // tidak pernah pesan "belum tersedia".
-            // 258: resolved once, then cached (see lastOpenMs note above).
+
+
             Object body = null;
             if (sheetCtor != null) {
                 try { body = sheetCtor.newInstance(lyr, sng, md, ms, PG.get()); }
@@ -191,13 +155,13 @@ public final class Nv151Ly {
             }
             if (body == null) { forceHideMenu(); fallbackMenu(); return true; }
             ms.show(new ComposableLambdaImpl(true, -0x485ddf65, body));
-            lastOpenMs = nowMs;   // 259: debounce window starts at the real show
-            revealSheet();   // 259: sheet is under the overlay — uncover it now
+            lastOpenMs = nowMs;
+            revealSheet();
             return true;
         } catch (Throwable t) { Log.w(TAG, "openSheet", t); forceHideMenu(); fallbackMenu(); return true; }
     }
 
-    /** 234: menu lirik cadangan yang berfungsi bila sheet asli gagal. */
+
     static void fallbackMenu() {
         try {
             final Activity a = NvCtx.activity();
@@ -221,13 +185,13 @@ public final class Nv151Ly {
         try { Context c = NvCtx.ctx(); if (c != null) android.widget.Toast.makeText(c, s, android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
     }
 
-    // ================================================================== "Animasi lirik cepat" (shared by tasks 6 + 7)
+
     static final String K_QANIM = "ly151_qanim";
-    /** Order per Nova: Pudar, Pop, Geser, Karaoke, Ketik, Besar, Kotak (= the DI animations minus "3 baris"). */
+
     static final int[] QANIMS = Nv151LyPure.QANIMS;
     static final String[] QANIM_KEYS = {"lv121_a_fade", "lv121_a_pop", "lv121_a_slide", "lv121_a_karaoke", "lv121_a_type", "an122_big", "an122_box"};
 
-    static volatile int quickAnimCache = -1;   // r19-perf: read per Vinyl frame
+    static volatile int quickAnimCache = -1;
     static int quickAnim() {
         int v = quickAnimCache;
         if (v >= 0) return v;
@@ -238,7 +202,7 @@ public final class Nv151Ly {
     }
 
     static void saveQuickAnim(int a) {
-        quickAnimCache = Nv151LyPure.normQuick(a);   // r19-perf: keep cache exact
+        quickAnimCache = Nv151LyPure.normQuick(a);
         try { NvCtx.prefs().edit().putInt(K_QANIM, Nv151LyPure.normQuick(a)).apply(); } catch (Throwable ignored) {}
     }
 
@@ -271,7 +235,7 @@ public final class Nv151Ly {
         } catch (Throwable t) { Log.w(TAG, "picker", t); }
     }
 
-    /** Current choice shown at the right of the row (same place as "Sumber lirik" / "Waktu lirik" show their value). */
+
     static final class Val implements Function2 {
         final Function1 factory = new Function1() { public Object invoke(Object c) {
             TextView v = new TextView((Context) c);
@@ -301,10 +265,7 @@ public final class Nv151Ly {
         return ROW;
     }
 
-    /**
-     * Replaces `MenuKt.Material3MenuGroup(list, I, Composer, I, I)` of LyricsMenu's settings group (LyricsMenuKt lambda 25):
-     * the same group + the "Animasi lirik cepat" row at the end. Any failure -> the original group unchanged.
-     */
+
     public static void group(List in, int a, Composer c, int b, int d) {
         List out = in;
         try {

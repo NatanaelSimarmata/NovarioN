@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """210 (Nova 2026-12-15 15:15, foto sheet menu lagu): song menu sheet was
 purple app-theme; make it follow the PLAYING SONG's cover palette (not app
 theme): dark cover-colour gradient background, selected tab / accents /
@@ -68,7 +68,7 @@ edit('Nv119Menu.java', [
  """            sw.setThumbTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{0xFFFFFFFF, SUB}));   // 210"""),
 ])
 
-# call applySongPalette at open() start (and any other BG entry)
+
 p = os.path.join(NV, 'Nv119Menu.java'); s = open(p).read()
 i = s.index('public static boolean open(')
 j = s.index('{', i) + 1

@@ -62,10 +62,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function3;
 
-/**
- * TUGAS 7: Smart Downloads (new neon screen, Library entry, Wi-Fi-only through Media3 Requirements,
- * Liked Songs / Your Playlists / Your Taste sources, Music/NovarioN export, 1..300 count).
- */
+
 public final class Nv105Dl {
     private Nv105Dl() {}
 
@@ -86,17 +83,16 @@ public final class Nv105Dl {
     public static int src() {
         SharedPreferences sp = p();
         if (sp.contains("ad_src5")) return Math.max(0, Math.min(2, sp.getInt("ad_src5", SRC_LIKED)));
-        int old = sp.getInt("ad_src", 2); // 1.04: 0 liked, 1 taste, 2 mixed
+        int old = sp.getInt("ad_src", 2);
         return old == 1 ? SRC_TASTE : SRC_LIKED;
     }
-    /** 223/315 Kualitas download: 0 Medium, 1 High (default), 2 Ultra, 3 Extreme, 4 Impossible. */
+
     public static int dlQuality() { return Math.max(0, Math.min(4, p().getInt("ad_quality", 1))); }
-    public static int loc() { if (Nv137Guest.isGuest()) return LOC_APP;   // 1.02 vc39 guest: no Music/NovarioN copy (in-app downloads stay)
+    public static int loc() { if (Nv137Guest.isGuest()) return LOC_APP;
         return p().getInt("ad_loc", LOC_APP) == LOC_INTERNAL ? LOC_INTERNAL : LOC_APP; }
     static boolean hold() { return p().getBoolean("ad_hold", false); }
 
-    // ------------------------------------------------------------------ hooks
-    /** DownloadUtil constructor hook: keep the instance (also when the process was started by a service). */
+
     public static void onUtil(DownloadUtil u) {
         try {
             util = u;
@@ -115,7 +111,7 @@ public final class Nv105Dl {
         return util;
     }
 
-    /** Replaces NvDl.apply's manual pause: Wi-Fi-only is enforced by Media3 Requirements. */
+
     public static void apply() {
         NvUtil.MAIN.post(new Runnable() { public void run() { applyNow(); } });
         try {
@@ -137,7 +133,7 @@ public final class Nv105Dl {
         } catch (Throwable t) { Log.w(TAG, "dl apply105", t); }
     }
 
-    /** Equivalent of media3 DownloadManager.setRequirements (stripped by R8 in this build). */
+
     static void setRequirements(Context ctx, DownloadManager dm, int flags) {
         RequirementsWatcher old = dm.requirementsWatcher;
         if (old != null && old.requirements != null && old.requirements.requirements == flags) return;
@@ -161,7 +157,7 @@ public final class Nv105Dl {
         Log.i(TAG, "dl requirements=" + flags + " notMet=" + notMet);
     }
 
-    // ------------------------------------------------------------------ sources
+
     static List<NvYtm.Item> playlists() {
         List<NvYtm.Item> out = new ArrayList<NvYtm.Item>();
         SQLiteDatabase db = null;
@@ -206,12 +202,12 @@ public final class Nv105Dl {
         return NvAuto.liked();
     }
 
-    // ------------------------------------------------------------------ sync
+
     public static void syncAsync() {
         try { NvUtil.NET.execute(new Runnable() { public void run() { sync(); } }); } catch (Throwable ignored) {}
     }
 
-    /** Called by NvAuto.sync (patched) and after SAVE. */
+
     public static void sync() {
         synchronized (LOCK) { if (running) return; running = true; }
         cancelled = false;
@@ -229,9 +225,8 @@ public final class Nv105Dl {
                 have.put(d.request.id, d);
             }
             Set<String> tracked = NvAuto.tracked();
-            // r8-dl #2: plan in Nv159DlPure. "How Much" n = Smart songs ON TOP of existing downloads:
-            // baseline/manual songs are skipped during selection (5 existing + smart 6 = 11, was 6 because
-            // already-downloaded songs inside the first-n want set counted toward n). Never deletes (r7 rule).
+
+
             Map<String, NvYtm.Item> byId = new LinkedHashMap<String, NvYtm.Item>();
             List<String> srcIds = new ArrayList<String>();
             for (NvYtm.Item it : source(src())) {
@@ -241,36 +236,36 @@ public final class Nv105Dl {
             }
             Map<String, Integer> haveState = new HashMap<String, Integer>();
             for (Map.Entry<String, Download> e : have.entrySet()) {
-                if (Nv121Audio.TEMP.contains(e.getKey())) continue; // r8-dl: temporary lyric-video download, not a download
+                if (Nv121Audio.TEMP.contains(e.getKey())) continue;
                 haveState.put(e.getKey(), e.getValue().state);
             }
-            boolean run159 = p().getBoolean("ad159_run", false); // r8-dl
-            Set<String> base159 = run159 ? new HashSet<String>(p().getStringSet("ad159_base", new HashSet<String>())) : null; // r8-dl
-            Set<String> owned159 = run159 ? new HashSet<String>(p().getStringSet("ad159_owned", new HashSet<String>())) : null; // r8-dl
-            boolean fresh159 = p().getBoolean("ad159_fresh", false); // r8-dl: set by SAVE when turning on with no active run
-            Nv159DlPure.Plan plan159 = Nv159DlPure.plan(srcIds, haveState, tracked, base159, owned159, exp119, internal119, fresh159, count()); // r8-dl
+            boolean run159 = p().getBoolean("ad159_run", false);
+            Set<String> base159 = run159 ? new HashSet<String>(p().getStringSet("ad159_base", new HashSet<String>())) : null;
+            Set<String> owned159 = run159 ? new HashSet<String>(p().getStringSet("ad159_owned", new HashSet<String>())) : null;
+            boolean fresh159 = p().getBoolean("ad159_fresh", false);
+            Nv159DlPure.Plan plan159 = Nv159DlPure.plan(srcIds, haveState, tracked, base159, owned159, exp119, internal119, fresh159, count());
             if (cancelled) return;
-            tracked = new HashSet<String>(); // r8-dl: tracked = this sync's Smart quota (want) only
+            tracked = new HashSet<String>();
             final List<MediaMetadata> add = new ArrayList<MediaMetadata>();
-            Set<String> addIds = new HashSet<String>(plan159.add); // r8-dl
-            for (String id : plan159.want) { // r8-dl
+            Set<String> addIds = new HashSet<String>(plan159.add);
+            for (String id : plan159.want) {
                 if (cancelled) break;
-                if (!addIds.contains(id)) { tracked.add(id); continue; } // r8-dl: owned queued/downloading/done/exported
+                if (!addIds.contains(id)) { tracked.add(id); continue; }
                 MediaMetadata m = NvAuto.meta(byId.get(id));
                 if (m == null) continue;
                 add.add(m);
                 tracked.add(id);
             }
             LinkedHashMap<String, NvYtm.Item> want = new LinkedHashMap<String, NvYtm.Item>();
-            for (String id : plan159.want) want.put(id, byId.get(id)); // r8-dl
+            for (String id : plan159.want) want.put(id, byId.get(id));
             if (cancelled) return;
             NvAuto.saveTracked(tracked);
-            p().edit().putBoolean("ad159_run", true).putBoolean("ad159_fresh", false) // r8-dl
-                    .putStringSet("ad159_base", new HashSet<String>(plan159.baseline)) // r8-dl
-                    .putStringSet("ad159_owned", new HashSet<String>(plan159.owned)).commit(); // r8-dl
+            p().edit().putBoolean("ad159_run", true).putBoolean("ad159_fresh", false)
+                    .putStringSet("ad159_base", new HashSet<String>(plan159.baseline))
+                    .putStringSet("ad159_owned", new HashSet<String>(plan159.owned)).commit();
             Nv119.setWant(new ArrayList<String>(want.keySet()));
-            Log.i(TAG, "smart dl sync: want=" + want.size() + " add=" + add.size() // r8-dl
-                    + " skipped=" + plan159.skipped.size() + " baseline=" + plan159.baseline.size() + " fresh=" + fresh159); // r8-dl
+            Log.i(TAG, "smart dl sync: want=" + want.size() + " add=" + add.size()
+                    + " skipped=" + plan159.skipped.size() + " baseline=" + plan159.baseline.size() + " fresh=" + fresh159);
             final DownloadUtil fu = u;
             NvUtil.MAIN.post(new Runnable() { public void run() {
                 applyNow();
@@ -287,7 +282,7 @@ public final class Nv105Dl {
         }
     }
 
-    /** CANCEL: abort pending (not finished) auto-downloads and hold auto sync until next SAVE. */
+
     static void cancelPending(Context ctx) {
         cancelled = true;
         p().edit().putBoolean("ad_hold", true).apply();
@@ -327,12 +322,12 @@ public final class Nv105Dl {
         return new int[]{done, total};
     }
 
-    // ------------------------------------------------------------------ export to Music/NovarioN
+
     static volatile boolean exporting;
     static volatile boolean exportAgain;
     static volatile boolean failToastShown;
     static volatile DownloadManager hookedDm;
-    /** 1.17: own thread for the Music/NovarioN copy (1.05-1.16 shared NvUtil.NET and only ran on a settings change). */
+
     static final java.util.concurrent.ExecutorService EXP = java.util.concurrent.Executors.newSingleThreadExecutor(
             new java.util.concurrent.ThreadFactory() { public Thread newThread(Runnable r) {
                 Thread t = new Thread(r, "nv117-export"); t.setDaemon(true); return t; } });
@@ -343,8 +338,7 @@ public final class Nv105Dl {
                 "一部の曲を Music/NovarioN にコピーできませんでした", "部分歌曲無法複製到 Music/NovarioN");
     }
 
-    /** 1.17 (task 1): every finished download triggers the copy (Media3 listener added straight to the listener set,
-     *  DownloadManager.addListener was stripped by R8). */
+
     static void hookExport(DownloadUtil u) {
         try {
             if (u == null || u.downloadManager == null) return;
@@ -393,19 +387,19 @@ public final class Nv105Dl {
             DownloadUtil u = util();
             if (ctx == null || u == null || u.downloadManager == null || u.downloadCache == null) { Log.i(TAG, "118 export: not ready ctx=" + (ctx != null) + " util=" + (u != null)); return; }
             if (Build.VERSION.SDK_INT < 29 && ctx.checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE") != PackageManager.PERMISSION_GRANTED) return;
-            // 1.18: every finished download is copied when Alamat Unduhan = Penyimpanan Internal (1.17 only took
-            // songs in NvAuto.tracked(), so songs already in Unduhan were skipped and nothing ever ran).
+
+
             Set<String> done = new HashSet<String>(p().getStringSet("ad_exp118", new HashSet<String>()));
             int n = 0, seen = 0, fail = 0;
-            // 1.19: finished downloads come from the download index (DownloadManager.downloads never holds them).
+
             Set<String> tracked = NvAuto.tracked();
             for (Object o : Nv119.all(u)) {
                 Download d = (Download) o;
                 String id = d.request.id;
                 if (d.state != 3) continue;
-                if (Nv121Audio.TEMP.contains(id)) continue; // 1.21: temporary download for a lyric video, removed afterwards
+                if (Nv121Audio.TEMP.contains(id)) continue;
                 if (done.contains(id)) {
-                    if (tracked.contains(id)) Nv119.dropAppCopy(ctx, id); // left over from an earlier run
+                    if (tracked.contains(id)) Nv119.dropAppCopy(ctx, id);
                     continue;
                 }
                 seen++;
@@ -413,7 +407,7 @@ public final class Nv105Dl {
                 try { Nv119.copy(ctx, u.downloadCache, d, id, d.request.customCacheKey); okOne = true; } catch (Throwable t) { Log.w(TAG, "119 export one " + id, t); }
                 if (okOne) {
                     done.add(id); n++; p().edit().putStringSet("ad_exp118", new HashSet<String>(done)).commit();
-                    if (tracked.contains(id)) Nv119.dropAppCopy(ctx, id); // Penyimpanan Internal: Music/NovarioN only
+                    if (tracked.contains(id)) Nv119.dropAppCopy(ctx, id);
                 }
                 else { fail++; failToast(); }
             }
@@ -511,7 +505,7 @@ public final class Nv105Dl {
         }
     }
 
-    // ------------------------------------------------------------------ Library entry (compose item)
+
     static final Function1 FACTORY = new Function1() { public Object invoke(Object o) { return libRow((Context) o); } };
     static final Function1 UPDATE = new Function1() { public Object invoke(Object o) { try { refreshRow((View) o); } catch (Throwable ignored) {} return Unit.INSTANCE; } };
     public static final ComposableLambdaImpl LIB = new ComposableLambdaImpl(true, 0x4e5d1050, new Function3() {
@@ -562,7 +556,7 @@ public final class Nv105Dl {
         s.setText(st);
     }
 
-    // ------------------------------------------------------------------ screen widgets
+
     static final class Tog extends View {
         boolean on;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -617,11 +611,11 @@ public final class Nv105Dl {
 
     static int dp(Context c, float v) { return NvUtil.dp(c, v); }
 
-    static int glassCol(int col) {   // 223 Jumlah kaca
+    static int glassCol(int col) {
         int amt = Nv174Ui.glassAmtMode();
-        if (amt == 0) return (col & 0x00FFFFFF) | 0x99000000;   // 240 Tinggi bubble, isi jelas
-        if (amt == 2) return (col & 0x00FFFFFF) | 0xFF000000;   // Rendah solid
-        return col;                                              // Normal sekarang
+        if (amt == 0) return (col & 0x00FFFFFF) | 0x99000000;
+        if (amt == 2) return (col & 0x00FFFFFF) | 0xFF000000;
+        return col;
     }
 
     static LinearLayout card(Context c, boolean strong) {
@@ -669,24 +663,24 @@ public final class Nv105Dl {
         final int[] src = {src()};
         final int[] loc = {loc()};
         final int[] cnt = {count()};
-        final int[] qual = {dlQuality()};   // 223
+        final int[] qual = {dlQuality()};
 
         FrameLayout root = new FrameLayout(c);
-        root.setBackgroundColor(0xCC02060D);   // 240 scrim lebih pekat, tulisan tidak bertumpuk
+        root.setBackgroundColor(0xCC02060D);
         ScrollView sv = new ScrollView(c);
         sv.setVerticalScrollBarEnabled(false);
         sv.setClipToPadding(false);
-        sv.setFillViewport(true);   // 224
+        sv.setFillViewport(true);
         LinearLayout panel = new LinearLayout(c);
         panel.setOrientation(LinearLayout.VERTICAL);
-        // 224 jangan software layer: panel tinggi melebihi batas tekstur
-        // layer di HP Nova -> menu blank, hanya scrim gelap yang tampil
-        panel.setBackground(new Nv105Draw.Neon(c, 26, 0xF20A1728, 0xF2050C17, 0xFF27D8FF, 1.4f, Nv174Ui.glassAmtMode() == 2 ? 0 : 6));   // 240 panel pekat latar tema, bubble kaca
+
+
+        panel.setBackground(new Nv105Draw.Neon(c, 26, 0xF20A1728, 0xF2050C17, 0xFF27D8FF, 1.4f, Nv174Ui.glassAmtMode() == 2 ? 0 : 6));
         int pp = dp(c, 24);
         panel.setPadding(pp, pp, pp, pp);
         panel.setClickable(true);
 
-        // header: hex icon, title, subtitle, X
+
         LinearLayout head = new LinearLayout(c);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -709,7 +703,7 @@ public final class Nv105Dl {
         head.addView(x, xlp);
         panel.addView(head);
 
-        // toggles card
+
         LinearLayout tc = card(c, false);
         final Tog wifi = new Tog(c, wifiOnly());
         final Tog auto = new Tog(c, on() && !hold());
@@ -719,7 +713,7 @@ public final class Nv105Dl {
         tc.addView(toggleRow(c, "sync", Nv105T.t("sd_auto"), auto));
         panel.addView(tc, mp(c, 18));
 
-        // mode label + help
+
         LinearLayout ml = new LinearLayout(c);
         ml.setOrientation(LinearLayout.HORIZONTAL);
         ml.setGravity(Gravity.CENTER_VERTICAL);
@@ -739,7 +733,7 @@ public final class Nv105Dl {
         panel.addView(ml, mp(c, 18));
         panel.addView(help);
 
-        // mode tiles (single select)
+
         LinearLayout tiles = new LinearLayout(c);
         tiles.setOrientation(LinearLayout.HORIZONTAL);
         final String[] tk = {"sd_liked", "sd_pl", "sd_taste"};
@@ -777,7 +771,7 @@ public final class Nv105Dl {
         paintTiles[0].run();
         panel.addView(tiles, mp(c, 10));
 
-        // Address Downloaded (replaces the quality row)
+
         LinearLayout ac = card(c, false);
         LinearLayout ah = new LinearLayout(c);
         ah.setOrientation(LinearLayout.HORIZONTAL);
@@ -807,7 +801,7 @@ public final class Nv105Dl {
             clp.leftMargin = dp(c, 12);
             r.addView(cc, clp);
             r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                if (idx == LOC_INTERNAL && Nv139Guest.blockInternal(v.getContext())) return;   // 1.02 vc39 guest
+                if (idx == LOC_INTERNAL && Nv139Guest.blockInternal(v.getContext())) return;
                 loc[0] = idx;
                 for (int k = 0; k < 2; k++) { radios[k].kind = k == idx ? "radio_on" : "radio_off"; radios[k].invalidate(); }
             }});
@@ -815,7 +809,7 @@ public final class Nv105Dl {
         }
         panel.addView(ac, mp(c, 16));
 
-        // 223 Kualitas download Medium | High | Ultra (3 ubin sejajar, pas)
+
         LinearLayout ql = new LinearLayout(c);
         ql.setOrientation(LinearLayout.HORIZONTAL);
         ql.setGravity(Gravity.CENTER_VERTICAL);
@@ -827,7 +821,7 @@ public final class Nv105Dl {
         qdlp.leftMargin = dp(c, 10);
         ql.addView(qd, qdlp);
         panel.addView(ql, mp(c, 18));
-        LinearLayout qtiles = new LinearLayout(c);   // 315: 5 tingkat, baris 3 + 2
+        LinearLayout qtiles = new LinearLayout(c);
         qtiles.setOrientation(LinearLayout.VERTICAL);
         LinearLayout qrow1 = new LinearLayout(c); qrow1.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout qrow2 = new LinearLayout(c); qrow2.setOrientation(LinearLayout.HORIZONTAL);
@@ -864,11 +858,11 @@ public final class Nv105Dl {
         }};
         paintQual[0].run();
         panel.addView(qtiles, mp(c, 10));
-        // 314 label jujur: arti tiap tier + fallback terdekat (Ultra bisa sama High)
+
         TextView qnote = text(c, Nv105T.t("sd_quality_note"), 12, 0xFF8FB4CF, false);
         panel.addView(qnote, mp(c, 8));
 
-        // How Much (replaces estimated storage)
+
         LinearLayout hm = card(c, true);
         LinearLayout hr = new LinearLayout(c);
         hr.setOrientation(LinearLayout.HORIZONTAL);
@@ -915,7 +909,7 @@ public final class Nv105Dl {
         if (pr[0] >= 0 && pr[1] > 0) hm.addView(text(c, Nv105T.f("sd_ready", pr[0], pr[1]), 12, 0xFF7FE3FF, false), mp(c, 4));
         panel.addView(hm, mp(c, 16));
 
-        // footer note
+
         LinearLayout nc = card(c, false);
         nc.setOrientation(LinearLayout.HORIZONTAL);
         nc.setGravity(Gravity.CENTER_VERTICAL);
@@ -926,7 +920,7 @@ public final class Nv105Dl {
         nc.addView(nt, nlp);
         panel.addView(nc, mp(c, 14));
 
-        // CANCEL / SAVE
+
         LinearLayout br = new LinearLayout(c);
         br.setOrientation(LinearLayout.HORIZONTAL);
         TextView cancel = text(c, Nv105T.t("sd_cancel"), 15, 0xFFD5E2F0, true);
@@ -951,18 +945,16 @@ public final class Nv105Dl {
         }});
         save.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             boolean wasOn = on() && !hold();
-            boolean run159 = p().getBoolean("ad159_run", false); // r8-dl
+            boolean run159 = p().getBoolean("ad159_run", false);
             Nv119.clearWant();
             p().edit().putBoolean("dl_wifi", wifi.on).putBoolean("ad_on", auto.on).putInt("ad_src5", src[0])
-                    .putInt("ad_count", cnt[0]).putInt("ad_loc", loc[0]).putInt("ad_quality", qual[0])   // 223
+                    .putInt("ad_count", cnt[0]).putInt("ad_loc", loc[0]).putInt("ad_quality", qual[0])
                     .putBoolean("ad_hold", false).commit();
-            // r8-dl #2: turning Smart on with no active run starts a fresh run (existing downloads become
-            // baseline, "How Much" adds that many new songs). Resuming after auto-off keeps the run, so
-            // raising the count in the same SAVE adds only the difference. Saving with Smart off ends the
-            // run, so the next time it is turned on it adds the full "How Much" again.
-            if (auto.on && !wasOn && !run159) p().edit().putBoolean("ad159_fresh", true).commit(); // r8-dl
-            else if (!auto.on) p().edit().remove("ad159_run").remove("ad159_base") // r8-dl
-                    .remove("ad159_owned").remove("ad159_fresh").commit(); // r8-dl
+
+
+            if (auto.on && !wasOn && !run159) p().edit().putBoolean("ad159_fresh", true).commit();
+            else if (!auto.on) p().edit().remove("ad159_run").remove("ad159_base")
+                    .remove("ad159_owned").remove("ad159_fresh").commit();
             applyNow();
             if (auto.on) {
                 if (loc[0] == LOC_INTERNAL && Build.VERSION.SDK_INT < 29 && c instanceof Activity
@@ -994,10 +986,10 @@ public final class Nv105Dl {
         if (w != null) {
             w.setLayout(-1, -1);
             w.setBackgroundDrawable(new ColorDrawable(0));
-            w.setDimAmount(0.45f);   // 224
+            w.setDimAmount(0.45f);
         }
         d.show();
-        // 224 jaga-jaga: pastikan panel terukur & terlihat setelah tampil
+
         panel.post(new Runnable() { public void run() {
             try {
                 if (panel.getHeight() == 0 || panel.getVisibility() != View.VISIBLE) {

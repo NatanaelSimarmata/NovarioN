@@ -13,11 +13,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.23 r22 task 13: IG-style DM helpers — texts (6 languages), local media store,
- * photo compression for the chunked mailbox transport, Listen Together room creation.
- * Media files live only on the phone (filesDir/nv178media), like chat history itself.
- */
+
 public final class Nv178Chat {
     private Nv178Chat() {}
 
@@ -60,11 +56,11 @@ public final class Nv178Chat {
         Nv105T.p("ch178_loc_msg", "Location", "Lokasi", "Position", "Helyszín", "位置情報", "位置");
     }
 
-    public static void init() {}   // touch: registers the texts above
+    public static void init() {}
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ------------------------------------------------------------------ local media store
+
     static File mediaDir(Context c) {
         File d = new File(c.getFilesDir(), "nv178media");
         if (!d.exists()) d.mkdirs();
@@ -106,8 +102,7 @@ public final class Nv178Chat {
         return o.toByteArray();
     }
 
-    // ------------------------------------------------------------------ envelope (song field)
-    /** Final local envelope stored in msg.song; also the shape old clients see as a plain card (t = label). */
+
     static String envelope(String kind, String mime, int durSec, int w, int h, String label) {
         try {
             JSONObject j = new JSONObject();
@@ -147,8 +142,7 @@ public final class Nv178Chat {
         } catch (Throwable t) { return ""; }
     }
 
-    // ------------------------------------------------------------------ photo compression
-    /** Decode + rotate + shrink a picked photo to a JPEG that fits the mailbox cap. Null on failure. */
+
     static byte[] compressPhoto(Context c, Uri uri, int[] whOut) {
         try {
             BitmapFactory.Options bo = new BitmapFactory.Options();
@@ -185,7 +179,7 @@ public final class Nv178Chat {
         } catch (Throwable t) { return bm; }
     }
 
-    /** JPEG bytes <= ~48 KB (<=36 mailbox chunks), stepping quality then size down. */
+
     static byte[] shrinkJpeg(Bitmap bm, int[] whOut) {
         Bitmap cur = bm;
         for (int round = 0; round < 6; round++) {
@@ -205,8 +199,7 @@ public final class Nv178Chat {
         return null;
     }
 
-    // ------------------------------------------------------------------ Listen Together room
-    /** Manager captured while MainActivity is in front (chat opens on top of it). Reflection: rebranded class. */
+
     static volatile Object LT_MGR;
 
     static void captureLtMgr() {
@@ -216,7 +209,7 @@ public final class Nv178Chat {
         } catch (Throwable ignored) {}
     }
 
-    /** Create a room (or reuse the current one). Returns false when no manager was captured. */
+
     static boolean createRoom() {
         captureLtMgr();
         Object m = LT_MGR;

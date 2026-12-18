@@ -10,17 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 255: statistik asli di "Lihat detail lagu" (Nova 2026-12-16 15:08) —
- * subscriber artis/channel, like, dislike, share (+ views/tanggal/komentar
- * bila ada di respons yang sama). Sumber: jalur InnerTube existing
- * Nv140YtApi.details (youtubei/v1/next, WEB, cookie pengguna bila ada);
- * subscriber cadangan dari Nv140YtApi.channel (browse) bila /next tidak
- * membawanya (mis. channel "- Topic"). Jumlah dislike publik disembunyikan
- * YouTube dan jumlah share tidak dipublikasikan: keduanya tampil jujur
- * "tidak tersedia", tidak pernah dikarang. Dipakai 3 permukaan detail:
- * menu lagu (Nv120Song), sheet player (Nv119Menu), panel DI (Nv154DiFx).
- */
+
 public final class Nv255Detail {
     private Nv255Detail() {}
 
@@ -45,7 +35,7 @@ public final class Nv255Detail {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    /** Ambil statistik (blocking; panggil dari thread latar). Tidak pernah throw. */
+
     static Nv255DetailPure.Stats fetch(Context c, MediaMetadata md) {
         Nv255DetailPure.Stats s = new Nv255DetailPure.Stats();
         try {
@@ -78,7 +68,7 @@ public final class Nv255Detail {
                     }
                 } catch (Throwable e) { Log.w(TAG, "details", e); }
             }
-            // subscriber cadangan: browse channel artis (juga satu-satunya jalur bila id bukan video YT)
+
             if (s.subs == null && channelId != null) {
                 try {
                     Nv140Yt.Res<Nv140Yt.Channel> r = Nv140YtApi.channel(c, channelId);
@@ -90,12 +80,7 @@ public final class Nv255Detail {
         return s;
     }
 
-    /**
-     * Tempel baris statistik ke box vertikal milik pemanggil, gaya label-di-atas
-     * nilai sama seperti baris detail lain di permukaan itu. style: 0 = teks
-     * Nv120 (menu lagu), 1 = teks Nv119Menu ber-outline (player/DI).
-     * dividerCol 0 = tanpa garis pemisah.
-     */
+
     static void attach(final Context c, final LinearLayout box, final MediaMetadata md,
                        final int style, final int labelCol, final int valueCol,
                        final float labelSp, final float valueSp, final boolean valueBold,

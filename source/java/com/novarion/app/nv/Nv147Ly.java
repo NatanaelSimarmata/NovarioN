@@ -45,21 +45,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * NovarioN 1.10 vc47 (worker ly, task 7): lyrics panel that floats OVER whatever app is open.
- *
- * Opened by the lyrics button on the Dynamic Island card (Nv137Di -> Nv147Di.lyrics -> {@link #open(Context)}).
- * It is a Dialog whose window type is TYPE_APPLICATION_OVERLAY, created from the application context (the app already
- * holds the user-granted "display over other apps" permission for the island) — no Activity, NovarioN's own UI never
- * comes to the front. Back / ✕ / tap outside / Home / Recents / screen off close it and the app underneath stays.
- *
- * Contents: song (cover, title, artist), "Sumber lirik" (Otomatis = what the player shows + every provider of the app's
- * lyrics engine), "Animasi lirik" (the 8 animations of Buat Proyek › Video, drawn by the editor's own renderer
- * Nv122LvR.lyric on a stage), the synced lyrics list following playback (current line highlighted, auto-scroll,
- * tap a line = seek). Plain lyrics: scrollable text + notice. Both choices are remembered (prefs ly147_src / ly147_anim).
- * Battery: frames only while the panel is open (~30 fps playing, 4 fps paused); everything stops on close.
- * Guests: allowed (lyrics are not a Google-only feature).
- */
+
 public final class Nv147Ly {
     static final String TAG = "Nv147Ly";
     static final String K_SRC = "ly147_src", K_ANIM = "ly147_anim";
@@ -92,13 +78,12 @@ public final class Nv147Ly {
     static SharedPreferences sp() { return NvCtx.prefs(); }
 
     static volatile Panel cur;
-    /** Last results per song + source (only for this process; nothing stored). */
+
     static final Map<String, Nv147LySrc.Res> CACHE = new LinkedHashMap<String, Nv147LySrc.Res>(16, 0.75f, true) {
         protected boolean removeEldestEntry(Map.Entry<String, Nv147LySrc.Res> e) { return size() > 24; }
     };
 
-    // ================================================================== public API (for worker di)
-    /** Shows the panel over the current app. true = shown (or already showing); false = caller keeps its old behaviour. */
+
     public static boolean open(Context c) {
         try {
             Context app = c == null ? null : c.getApplicationContext();
@@ -119,7 +104,7 @@ public final class Nv147Ly {
         }
     }
 
-    /** Is the panel on screen? (di may hide the island meanwhile.) */
+
     public static boolean showing() {
         try { Panel pn = cur; return pn != null && pn.d.isShowing(); } catch (Throwable t) { return false; }
     }
@@ -128,7 +113,7 @@ public final class Nv147Ly {
         try { Panel pn = cur; if (pn != null) pn.d.dismiss(); } catch (Throwable ignored) {}
     }
 
-    /** Lyrics icon = music note + 3 text lines (not a chat bubble), centred at (cx, cy) inside a size x size box. */
+
     public static void drawIcon(Canvas c, float cx, float cy, float size, int color) {
         if (c == null || size <= 0) return;
         Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -161,7 +146,7 @@ public final class Nv147Ly {
         drawIcon(c, r.centerX(), r.centerY(), Math.min(r.width(), r.height()), color);
     }
 
-    // ================================================================== prefs
+
     static String savedSrc() {
         try { return Nv147LyPure.normSrc(sp().getString(K_SRC, Nv147LyPure.AUTO), Nv147LySrc.keys()); } catch (Throwable t) { return Nv147LyPure.AUTO; }
     }
@@ -172,12 +157,12 @@ public final class Nv147Ly {
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
     static int a(int c, float f) { int al = Math.round(((c >>> 24) & 255) * Math.max(0f, Math.min(1f, f))); return (al << 24) | (c & 0x00FFFFFF); }
 
-    /** Colours: the current Dynamic Island preset (Nv145DiArt palette), default Yin-Yang. */
+
     static Nv145DiArt.Pal pal() {
         try { return Nv145DiArt.pal(Nv145Di.theme()); } catch (Throwable t) { return Nv145DiArt.pal(0); }
     }
 
-    // ================================================================== panel
+
     static final class Panel {
         final Context app;
         final Dialog d;
@@ -195,7 +180,7 @@ public final class Nv147Ly {
         int anim;
         MediaMetadata meta;
         int token;
-        Nv121Lrc.Lyrics L;       // synced lyrics or null
+        Nv121Lrc.Lyrics L;
         long[] starts;
         int idx = -2;
         long pos;
@@ -226,7 +211,7 @@ public final class Nv147Ly {
                 w.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
                 w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
                 w.setDimAmount(0.42f);
-                w.setWindowAnimations(android.R.style.Animation_InputMethod);   // slides up from the bottom
+                w.setWindowAnimations(android.R.style.Animation_InputMethod);
                 WindowManager.LayoutParams lp = w.getAttributes();
                 lp.setTitle("NovarioN Lyrics");
                 w.setAttributes(lp);
@@ -251,10 +236,10 @@ public final class Nv147Ly {
             token++;
             unwatch();
             if (cur == this) cur = null;
-            try { Nv137Di.kick(300); } catch (Throwable ignored) {}   // island refresh (in case di hid it meanwhile)
+            try { Nv137Di.kick(300); } catch (Throwable ignored) {}
         }
 
-        // -------------------------------------------------------------- layout
+
         View build(Context c) {
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(LinearLayout.VERTICAL);
@@ -268,7 +253,7 @@ public final class Nv147Ly {
             LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(dp(c, 40), dp(c, 4)); hl.gravity = Gravity.CENTER_HORIZONTAL;
             col.addView(handle, hl);
 
-            // header: cover | title / artist | ✕
+
             LinearLayout head = new LinearLayout(c);
             head.setOrientation(LinearLayout.HORIZONTAL);
             head.setGravity(Gravity.CENTER_VERTICAL);
@@ -421,7 +406,7 @@ public final class Nv147Ly {
             }});
         }
 
-        // -------------------------------------------------------------- playback loop
+
         final Runnable frame = new Runnable() { public void run() {
             if (!alive) return;
             try { tick(); } catch (Throwable t) { Log.w(TAG, "tick", t); }
@@ -471,7 +456,7 @@ public final class Nv147Ly {
             status.setVisibility(s == null || s.length() == 0 ? View.GONE : View.VISIBLE);
         }
 
-        // -------------------------------------------------------------- lyrics loading
+
         void load(boolean userPicked) {
             final int tok = ++token;
             L = null; starts = null; idx = -2;
@@ -521,7 +506,7 @@ public final class Nv147Ly {
                 }
                 setStatus(via.length() > 0 ? via + "  \u2022  " + t("ly147_tap") : t("ly147_tap"));
                 tick();
-                lines.post(new Runnable() { public void run() { if (alive && L != null) { idx = -2; tick(); } } });   // scroll once rows are laid out
+                lines.post(new Runnable() { public void run() { if (alive && L != null) { idx = -2; tick(); } } });
             } else {
                 for (String row : Nv147LyPure.plainRows(r.raw)) lines.addView(lineView(c, row, false));
                 setStatus(t("ly147_plain") + (via.length() > 0 ? "  \u2022  " + via : ""));
@@ -576,7 +561,7 @@ public final class Nv147Ly {
             } catch (Throwable t) { Log.w(TAG, "seek", t); }
         }
 
-        // -------------------------------------------------------------- Home / Recents / screen off -> close
+
         void watch() {
             if (rx != null) return;
             try {
@@ -604,7 +589,7 @@ public final class Nv147Ly {
         }
     }
 
-    // ================================================================== stage: current line with the editor's animation
+
     static final class Stage extends View {
         final Panel pn;
         final Nv122LvR R = new Nv122LvR();
@@ -616,7 +601,7 @@ public final class Nv147Ly {
             this.pn = pn;
             st.color = 0xFFFFFFFF;
             st.align = Nv122LvR.AL_CENTER;
-            st.font = 0;   // the editor's default font (St.font = 0)
+            st.font = 0;
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -649,7 +634,7 @@ public final class Nv147Ly {
             } catch (Throwable e) { Log.w(TAG, "stage", e); }
         }
 
-        /** Between lines / before the first one: three soft pulsing dots. */
+
         void idle(Canvas c, int w, int h, long t) {
             float r = Nv147Ly.dp(getContext(), 3.2f), gap = r * 3.6f;
             for (int k = 0; k < 3; k++) {
@@ -660,8 +645,7 @@ public final class Nv147Ly {
         }
     }
 
-    // ================================================================== small views / background
-    /** Dark cosmic sheet background in the island preset colours: gradient, soft glow, a few fixed stars, rim. Static (no animation). */
+
     static final class Cosmic extends Drawable {
         final Nv145DiArt.Pal p;
         final float r, dpx;
@@ -710,7 +694,7 @@ public final class Nv147Ly {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** Glass circle with the lyrics icon (shown until / instead of the cover). */
+
     static final class IconView extends View {
         final Nv145DiArt.Pal p;
         final Paint f = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -724,7 +708,7 @@ public final class Nv147Ly {
         }
     }
 
-    /** ✕ in a glass circle. */
+
     static final class CloseView extends View {
         final Nv145DiArt.Pal p;
         final Paint f = new Paint(Paint.ANTI_ALIAS_FLAG);

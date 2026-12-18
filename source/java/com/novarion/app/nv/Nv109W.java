@@ -12,7 +12,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.os.SystemClock;   // r18-perf
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,13 +30,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.09 item 19 (Nova 23:16): "NovarioN Waves" — 7 visualizer styles on the screen-edge strips
- * (NvVis.Edge). Style 0 = the existing wave (Sound Wave). Same audio source as before (NvVis.Engine:
- * loudness, bass, kick, phase — from the ExoPlayer audio processor, no microphone / no new permission).
- * Colours: >= 3 colours from the current song cover (NvVis.Engine.colors, padded by hue shifts).
- * Landscape: strips are re-laid out to sit just inside the navigation bar / camera cutout.
- */
+
 public final class Nv109W {
     private Nv109W() {}
 
@@ -65,20 +59,20 @@ public final class Nv109W {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // =================================================================== style preference
+
     private static volatile int style = -1;
 
     static int style() {
         int s = style;
         if (s < 0) {
             try { s = NvCtx.prefs().getInt(PREF, 6); } catch (Throwable t) { s = 6; }
-            if (s < 0 || s >= N) s = 6; // 1.22 vc30: default Aurora Flow
+            if (s < 0 || s >= N) s = 6;
             style = s;
         }
         return s;
     }
 
-    /** 1.10: Compose state read by the row subtitle -> it updates right after picking. */
+
     static androidx.compose.runtime.ParcelableSnapshotMutableState STATE;
 
     static androidx.compose.runtime.ParcelableSnapshotMutableState state() {
@@ -94,7 +88,7 @@ public final class Nv109W {
         try { NvVis.Engine.kick(); } catch (Throwable ignored) {}
     }
 
-    // =================================================================== settings row (inserted after "Gelombang musik")
+
     static boolean isWavesTitle(Object title) {
         if (title == null) return false;
         Class<?> c = title.getClass();
@@ -111,15 +105,15 @@ public final class Nv109W {
     }
 
     private static Object row;
-    private static boolean rowLocked;   // r7-set #8
+    private static boolean rowLocked;
 
-    /** Called by Nv109.filter for normal-mode groups: adds the style picker right after the waves switch. */
+
     static void addPicker(List<Object> out) {
         for (int i = 0; i < out.size(); i++) {
             Object o = out.get(i);
             if (o instanceof Material3SettingsItem && isWavesTitle(((Material3SettingsItem) o).title)) {
                 if (i + 1 < out.size() && out.get(i + 1) == row && row != null) return;
-                boolean lk = Nv158Set.locked();   // r7-set #8: dimmed + note in Efisien
+                boolean lk = Nv158Set.locked();
                 if (row == null || rowLocked != lk) {
                     rowLocked = lk;
                     Painter icon = ((Material3SettingsItem) o).icon;
@@ -137,7 +131,7 @@ public final class Nv109W {
     static Function2 desc() {
         return new Function2() {
             public Object invoke(Object c, Object i) {
-                if (Nv158Set.locked()) { com.novarion.app.nvc.NvC.text(Nv158Set.lockedNote(), (Composer) c); return Unit.INSTANCE; }   // r7-set #8
+                if (Nv158Set.locked()) { com.novarion.app.nvc.NvC.text(Nv158Set.lockedNote(), (Composer) c); return Unit.INSTANCE; }
                 int k = style();
                 try { Object v = state().getValue(); if (v instanceof Integer) k = ((Integer) v).intValue(); } catch (Throwable ignored) {}
                 if (k < 0 || k >= N) k = 0;
@@ -157,7 +151,7 @@ public final class Nv109W {
         }
     }
 
-    // =================================================================== preview values (1.10 picker cards animate without music)
+
     static volatile boolean PV;
     static float pAmp, pBass, pKick, pPh, pFlow;
 
@@ -167,7 +161,7 @@ public final class Nv109W {
     static float ePh() { return PV ? pPh : NvVis.Engine.phase; }
     static float eFlow() { return PV ? pFlow : NvVis.Engine.flow; }
 
-    /** Main-thread only. Draws one strip of style sty with simulated music at time sec. */
+
     static void preview(Canvas c, St s, int sty, boolean left, int w, int h, float sec) {
         float k = (sec * 2f) % 1f;
         pAmp = 0.34f + 0.2f * (float) Math.sin(sec * 2.1f) + 0.1f * (float) Math.sin(sec * 5.3f);
@@ -209,7 +203,7 @@ public final class Nv109W {
         }
     }
 
-    // =================================================================== drawing
+
     static final class St {
         final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -220,15 +214,15 @@ public final class Nv109W {
         int[] pal = new int[]{0xff4f7cff, 0xff8a5cff, 0xffd14bff};
         LinearGradient vert;
         final LinearGradient[] aur = new LinearGradient[3];
-        // particles
+
         final float[] px = new float[36], py = new float[36], pv = new float[36], ps = new float[36], pa = new float[36];
         final int[] pc = new int[36];
         boolean seeded;
         long lastNs;
-        // smoothed levels per bar
+
         final float[] lv = new float[40];
         int orient = -1, insetL = -1, insetR = -1;
-        long layoutAt;   // r18-perf: layout/insets re-check throttle
+        long layoutAt;
 
         St() {
             fill.setStyle(Paint.Style.FILL);
@@ -247,7 +241,7 @@ public final class Nv109W {
         return s;
     }
 
-    /** First instruction of NvVis.Edge.onDraw: true = drawn here (skip original). */
+
     public static boolean draw(View v, Canvas c) {
         try {
             NvVis.Edge e = (NvVis.Edge) v;
@@ -257,8 +251,8 @@ public final class Nv109W {
             float amp = NvVis.Engine.amp;
             if (amp < 0.004f) return true;
             if (!e.outside && NvVis.Out.shown) return true;
-            // 246 (Nova 10:19): Waves di semua layer Kartu/Clasic/Piringan,
-            // warna mengikuti lagu (palette sampul). Efisien/Animasi Mati = mati.
+
+
             try {
                 if (Nv157Mode.efisien() || Nv174Ui.motionMode() == 2) return true;
             } catch (Throwable ignored) {}
@@ -282,12 +276,12 @@ public final class Nv109W {
         }
     }
 
-    // ---- landscape / insets: strips sit inside the navigation bar and camera cutout, a bit wider in landscape
+
     static void layout(final NvVis.Edge e, St s) {
         try {
             if (e.outside) return;
-            // r18-perf: insets/orientation only change on rotation or inset change; re-checking
-            // root insets on every draw of both strips was pure waste (response delay <= 250 ms)
+
+
             long nowMs = SystemClock.uptimeMillis();
             if (!Nv169PerfPure.layoutCheckDue(s.layoutAt, nowMs)) return;
             s.layoutAt = nowMs;
@@ -319,7 +313,7 @@ public final class Nv109W {
         }
     }
 
-    // ---- palette: >= 3 colours from the cover
+
     static void palette(St s, int w, int h) {
         int[] src = NvVis.Engine.colors;
         if (src == s.colsFor && h == s.hFor && w == s.wFor && s.vert != null) return;
@@ -370,7 +364,7 @@ public final class Nv109W {
 
     static float clamp(float v) { return v < 0f ? 0f : (v > 1f ? 1f : v); }
 
-    // ---- 0 Sound Wave (1.10): crisp oscilloscope lines (thin glowing strokes), one per cover colour, follow the loudness
+
     static void sound(Canvas c, St s, boolean left, int w, int h, float amp) {
         float ph = ePh(), kick = eKick();
         int seg = 48;
@@ -398,7 +392,7 @@ public final class Nv109W {
         }
     }
 
-    // ---- 1 Beat Sync: stacked horizontal bars
+
     static void beat(Canvas c, St s, boolean left, int w, int h, float amp) {
         int n = 30;
         float rowH = h / (float) n, bh = rowH * 0.58f;
@@ -418,7 +412,7 @@ public final class Nv109W {
         s.fill.setShader(null);
     }
 
-    // ---- 2 Frequency Spectrum: dotted columns rising from the bottom (outer = bass, middle = mid, inner = treble)
+
     static void freq(Canvas c, St s, boolean left, int w, int h, float amp) {
         float bass = eBass(), kick = eKick(), ph = ePh();
         int cols = 6;
@@ -443,7 +437,7 @@ public final class Nv109W {
         }
     }
 
-    // ---- 3 Particle Flow: particles rising along the edge, speed/size/brightness follow the music
+
     static void particles(View v, Canvas c, St s, boolean left, int w, int h, float amp) {
         long now = System.nanoTime();
         float dt = s.lastNs == 0 ? 0.016f : Math.min(0.05f, (now - s.lastNs) / 1e9f);
@@ -480,7 +474,7 @@ public final class Nv109W {
         s.pc[i] = r.nextInt(3);
     }
 
-    // ---- 4 Neon Ring: glowing arcs of big circles centred outside the screen edge
+
     static void ring(Canvas c, St s, boolean left, int w, int h, float amp) {
         float kick = eKick(), bass = eBass(), ph = ePh();
         float base = h * 0.42f;
@@ -501,7 +495,7 @@ public final class Nv109W {
         }
     }
 
-    // ---- 5 Energy Bars: slanted bars stacked along the edge
+
     static void energy(Canvas c, St s, boolean left, int w, int h, float amp) {
         int n = 16;
         float rowH = h / (float) n, bh = rowH * 0.55f, slant = bh * 0.9f;
@@ -510,7 +504,7 @@ public final class Nv109W {
             float env = (float) Math.sin(Math.PI * (i + 0.5) / n) * 0.5f + 0.5f;
             float wob = (float) (0.6 + 0.4 * Math.sin(i * 0.55 - ph * 1.6 + (left ? 0.4 : 2.0)));
             float target = clamp((0.18f + amp * 0.95f * wob + bass * 0.35f + kick * 0.25f) * env);
-            s.lv[i] += (target - s.lv[i]) * 0.22f; // smooth transitions
+            s.lv[i] += (target - s.lv[i]) * 0.22f;
             float len = w * 0.95f * s.lv[i];
             float y = i * rowH + (rowH - bh) / 2f;
             s.path.reset();
@@ -525,7 +519,7 @@ public final class Nv109W {
         }
     }
 
-    // ---- 6 Aurora Flow: three soft layered ribbons, each in its own cover colour
+
     static void aurora(Canvas c, St s, boolean left, int w, int h, float amp) {
         float ph = ePh(), bass = eBass(), kick = eKick();
         int seg = 40;

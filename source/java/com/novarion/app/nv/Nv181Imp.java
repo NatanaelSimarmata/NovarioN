@@ -28,18 +28,7 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.23 r28 task 3: Import RECREATE for Galeri Template (r25 v2 rebuilt).
- * Paste a TikTok / CapCut / Alight Motion / YouTube / templateviral link (or pick an
- * Alight Motion XML file) -> the video is downloaded with the r25 downloader engine
- * (no-watermark source when exposed) -> Gemini analyses sampled frames in the
- * background (existing AI rules: login/quota check first, token -1 ONLY on a usable
- * plan, no charge on any failure) -> a video project opens with parts/timing, media
- * slots, texts and effects ready; the user pastes photo/video/music and exports.
- * Alight XML: layers/keyframes/text translated where feasible, no AI token used.
- * Honest fallbacks: download failure and Gemini failure are reported as such, and a
- * basic slot project (no AI charge) is still offered from duration/metadata.
- */
+
 public final class Nv181Imp {
     private Nv181Imp() {}
 
@@ -95,11 +84,11 @@ public final class Nv181Imp {
     }
     static String t(String k) { return Nv105T.t(k); }
 
-    /** r29: import progress stages (Nv185Pure ST_*), reported from the worker thread. */
+
     interface Stage { void on(int stage); }
     static void stage(Stage s, int st) { if (s != null) try { s.on(st); } catch (Throwable ignored) {} }
 
-    // ============================================================ dialog
+
     public static void askImport(final Activity a) {
         if (a == null) return;
         Nv105T.p("imp185_s0", "Downloading video", "Mengunduh video", "Téléchargement", "Videó letöltése", "動画をダウンロード", "下載影片");
@@ -113,7 +102,7 @@ public final class Nv181Imp {
         col.addView(Nv120.tv(a, t("imp181_title"), 18, th.fg, true));
         col.addView(Nv120.tv(a, t("imp181_s"), 13, th.fg2, false));
         final EditText in = new EditText(a);
-        in.setHint(t("imp187_hint"));   // r31 paste-link field
+        in.setHint(t("imp187_hint"));
         in.setSingleLine(false); in.setMaxLines(3);
         in.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
         in.setTextColor(Nv120.on(th.card)); in.setHintTextColor(Nv120.on2(th.card));
@@ -123,8 +112,8 @@ public final class Nv181Imp {
         final TextView status = Nv120.tv(a, "", 13, th.fg2, false);
         status.setPadding(0, Nv120.dp(a, 10), 0, 0);
         col.addView(status);
-        // r29: animated progress — stage rows + percent + creeping/shimmering fill,
-        // clearly alive even while a stage (download/Gemini) reports no numbers.
+
+
         final LinearLayout progBox = new LinearLayout(a);
         progBox.setOrientation(LinearLayout.VERTICAL);
         progBox.setVisibility(View.GONE);
@@ -160,7 +149,7 @@ public final class Nv181Imp {
         final boolean[] animOn = {false};
         final Runnable[] animTick = new Runnable[1];
         final TextView go = Nv181Dl.btn(a, th, t("imp181_go"), true);
-        go.setTextSize(16);   // r31 templateviral-style flow: one big primary action
+        go.setTextSize(16);
         go.setPadding(0, Nv120.dp(a, 14), 0, Nv120.dp(a, 14));
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2);
         gl.topMargin = Nv120.dp(a, 14);
@@ -174,7 +163,7 @@ public final class Nv181Imp {
         col.addView(xs);
         final Dialog d = Nv120Pl.sheet(a, th, col);
         final boolean[] busy = {false};
-        // r29 progress engine: creep toward the stage cap, shimmer sweep, dots.
+
         animTick[0] = new Runnable() { public void run() {
             if (!animOn[0]) return;
             shownPct[0] = Nv185Pure.creep(shownPct[0], targetPct[0]);
@@ -284,7 +273,7 @@ public final class Nv181Imp {
     static void finish(Activity a, Dialog d, Outcome o) {
         if (o == null || !o.ok || o.data == null) { NvUtil.toast(o != null && o.msg.length() > 0 ? o.msg : t("imp181_fail")); return; }
         Nv180Gal.saveLocal(o.name, o.src, o.url, o.data);
-        // r30 task 3: open FIRST and check; failure keeps this dialog + honest toast
+
         int slots = o.data.optJSONArray("slots") == null ? 0 : o.data.optJSONArray("slots").length();
         boolean opened = false;
         try { opened = Nv138EdTpl.apply(a, o.data); } catch (Throwable e) { Log.w(NvCtx.TAG, "186 import open", e); }
@@ -293,7 +282,7 @@ public final class Nv181Imp {
         NvUtil.toast((o.msg.length() > 0 ? o.msg : t("imp181_done")) + " \u00B7 " + Nv105T.f("imp186_slots", slots));
     }
 
-    // ============================================================ link import (blocking)
+
     static Outcome importLink(Activity a, String url, Nv181Dl.Prog prog, Stage onStage) {
         Outcome o = new Outcome();
         o.url = url;
@@ -307,10 +296,10 @@ public final class Nv181Imp {
                 Nv181Pure.Plan plan = Nv181Pure.parseAlight(r.blob);
                 if (plan.ok()) { stage(onStage, Nv185Pure.ST_PROJECT); o.data = buildData(plan, o.src, o.name); o.ok = true; o.msg = t("imp184_done"); return o; }
             }
-            // r28: CapCut public metadata prior (clip count / duration / ratio).
+
             Nv184Pure.CapMeta meta = "capcut".equals(r.site) ? Nv184Pure.capcutMeta(r.blob) : new Nv184Pure.CapMeta();
             if (meta.title.length() > 0 && (r.title == null || r.title.length() == 0)) o.name = Nv180Pure.importTitle(meta.title, o.src);
-            // r27 cookie fix kept: try every video format in order (no-watermark first).
+
             java.util.List<Nv181Pure.Fmt> tries = new java.util.ArrayList<Nv181Pure.Fmt>();
             for (Nv181Pure.Fmt f : r.formats) if ("video".equals(f.kind)) tries.add(f);
             if (tries.isEmpty()) for (Nv181Pure.Fmt f : r.formats) if (!"audio".equals(f.kind)) tries.add(f);
@@ -320,8 +309,8 @@ public final class Nv181Imp {
                 catch (Throwable e) { Log.w(NvCtx.TAG, "184 import download try", e); vid = null; }
             }
             if (vid == null) {
-                // No preview video. A CapCut metadata skeleton is still a NEW template
-                // (never an existing one offered for picking); otherwise honest failure.
+
+
                 if (meta.clipCount > 1 && (meta.durMs > 0 || r.durMs > 0)) {
                     long d = meta.durMs > 0 ? meta.durMs : r.durMs;
                     Nv181Pure.Plan plan = skeletonPlan(meta, d);
@@ -338,7 +327,7 @@ public final class Nv181Imp {
             long realDur = probe(vid, wh);
             if (realDur > 0) durMs = realDur;
             if (durMs <= 0) durMs = 15000;
-            // ---- on-device DSP: cuts (frame-diff) + beats (audio onset) own the clock
+
             stage(onStage, Nv185Pure.ST_ANALYSE);
             Dsp dsp = analyse(vid, durMs);
             if (dsp == null || dsp.parts.isEmpty()) {
@@ -346,21 +335,21 @@ public final class Nv181Imp {
                 o.msg = t("imp184_analyse_fail");
                 return o;
             }
-            // reconcile with the CapCut clip-count prior when present
+
             if (meta.clipCount > 1) {
                 List<Long> cuts = Nv184Pure.reconcile(dsp.cuts, meta.clipCount, durMs, dsp.beats.times);
                 dsp.cuts = cuts;
                 dsp.parts = Nv184Pure.partsFromCuts(cuts, durMs);
             }
             stage(onStage, Nv185Pure.ST_GEMINI);
-            // ---- Gemini classifies semantics only; DSP times are never overridden
+
             Nv181Pure.Plan plan = geminiClassify(a, vid, durMs, wh, r.title, dsp);
             try { vid.delete(); } catch (Throwable ignored) {}
             boolean aiUsed = plan != null && plan.ok();
             if (!aiUsed) plan = dspPlan(dsp, durMs);
             plan.durMs = durMs;
             plan.parts.clear();
-            plan.parts.addAll(dsp.parts);   // DSP parts win over anything Gemini said
+            plan.parts.addAll(dsp.parts);
             ensureSlots(plan, dsp);
             if (wh[0] > 0 && wh[1] > 0) plan.ratio = wh[0] > wh[1] * 1.2f ? 2 : Math.abs(wh[0] - wh[1]) < wh[0] * 0.15f ? 1 : 0;
             else if (Nv184Pure.ratioIndex(meta.ratio) >= 0) plan.ratio = Nv184Pure.ratioIndex(meta.ratio);
@@ -385,10 +374,10 @@ public final class Nv181Imp {
         }
     }
 
-    /** Metadata-only NEW template skeleton (equal slots from clip count/duration). */
+
     static Nv181Pure.Plan skeletonPlan(Nv184Pure.CapMeta meta, long durMs) {
         Nv181Pure.Plan p = new Nv181Pure.Plan();
-        p.durMs = Math.max(3000L, Math.min(300000L, durMs));   // 297: satu bagian lagu maks 5 menit
+        p.durMs = Math.max(3000L, Math.min(300000L, durMs));
         int n = Math.max(2, Math.min(24, meta.clipCount));
         long each = Math.max(200L, p.durMs / n);
         long acc = 0;
@@ -407,7 +396,7 @@ public final class Nv181Imp {
         return p;
     }
 
-    /** DSP-only plan (Gemini unavailable/failed): slots at the detected timings. */
+
     static Nv181Pure.Plan dspPlan(Dsp dsp, long durMs) {
         Nv181Pure.Plan p = new Nv181Pure.Plan();
         p.durMs = durMs;
@@ -415,7 +404,7 @@ public final class Nv181Imp {
         return p;
     }
 
-    /** One replaceable slot per part, keeping Gemini's per-slot classification. */
+
     static void ensureSlots(Nv181Pure.Plan plan, Dsp dsp) {
         List<Nv181Pure.Slot> src = new ArrayList<Nv181Pure.Slot>(plan.slots);
         plan.slots.clear();
@@ -426,8 +415,8 @@ public final class Nv181Imp {
             Nv181Pure.Slot sl = classified ? src.get(i) : new Nv181Pure.Slot();
             if ("music".equals(sl.kind)) sl.kind = "photo";
             if (!classified) {
-                // r31 DSP-only slot: full-frame in source order (never a generic
-                // collage), gentle alternating zoom, on-device grade guess.
+
+
                 sl.layout = Nv187Pure.L_FULL;
                 sl.motion = i % 2 == 0 ? Nv187Pure.MO_ZOOM_IN : Nv187Pure.MO_ZOOM_OUT;
                 sl.grade = dsp.gradeAt(i);
@@ -441,27 +430,22 @@ public final class Nv181Imp {
         }
     }
 
-    // ============================================================ on-device DSP
+
     static final class Dsp {
         List<Long> cuts = new ArrayList<Long>();
         List<Long> parts = new ArrayList<Long>();
-        List<Integer> grades = new ArrayList<Integer>();   // r31 per-part grade guess
+        List<Integer> grades = new ArrayList<Integer>();
         Nv184Pure.Beats beats = new Nv184Pure.Beats();
         int gradeAt(int i) { return i >= 0 && i < grades.size() ? grades.get(i) : Nv187Pure.GR_NONE; }
     }
 
-    /**
-     * Cut detection: sample frames every 100 ms (max 90 s), 32x32 grayscale,
-     * adjacent-frame difference -> Nv184Pure.detectCuts. Beat detection: decode the
-     * audio track to PCM (MediaExtractor+MediaCodec), 20 ms RMS -> onset envelope
-     * -> autocorrelation tempo/phase. Cuts snap to beats within 120 ms.
-     */
+
     static Dsp analyse(File vid, long durMs) {
         try {
             long stepMs = 100;
             int n = (int) Math.max(2, Math.min(900, durMs / stepMs));
             List<int[]> frames = new ArrayList<int[]>();
-            List<float[]> means = new ArrayList<float[]>();   // r31 mean RGB per sample
+            List<float[]> means = new ArrayList<float[]>();
             MediaMetadataRetriever m = new MediaMetadataRetriever();
             int got = 0;
             try {
@@ -490,7 +474,7 @@ public final class Nv181Imp {
             } finally { try { m.release(); } catch (Throwable ignored) {} }
             if (got < 3) return null;
             Dsp dsp = new Dsp();
-            // r31: adjacent-peak + reference-drift cuts (same-grade beat edits)
+
             dsp.cuts = Nv187Pure.detectCuts(frames, stepMs, durMs);
             dsp.beats = audioBeats(vid, durMs);
             if (dsp.beats.ok()) dsp.cuts = Nv184Pure.snapToBeats(dsp.cuts, dsp.beats.times, 120, durMs, 240);
@@ -509,7 +493,7 @@ public final class Nv181Imp {
         }
     }
 
-    /** Decode audio to 20 ms RMS levels -> onset envelope -> beat grid. Best effort. */
+
     static Nv184Pure.Beats audioBeats(File vid, long durMs) {
         MediaExtractor ex = new MediaExtractor();
         MediaCodec codec = null;
@@ -631,14 +615,7 @@ public final class Nv181Imp {
         finally { try { m.release(); } catch (Throwable ignored) {} }
     }
 
-    // ============================================================ Gemini classification
-    /**
-     * Gemini classifies each DSP slot (kind/layout/animation/text/effects) from
-     * timestamped contact sheets. It is told the exact DSP cut/beat times and must
-     * not change them; the caller overwrites parts with the DSP parts regardless.
-     * Quota/login rules are the app's: check first, commit (token -1) ONLY after a
-     * usable classification parses; every failure returns null with no charge.
-     */
+
     static Nv181Pure.Plan geminiClassify(Context c, File vid, long durMs, int[] wh, String title, Dsp dsp) {
         try {
             if (!Nv144AiNet.online(c)) { Nv144AiNet.init(); return null; }
@@ -691,11 +668,8 @@ public final class Nv181Imp {
             }
             List<JSONObject> conv = new ArrayList<JSONObject>();
             conv.add(new JSONObject().put("role", "user").put("parts", parts));
-            // r31 research: DSP owns timing (Gemini video is ~1 fps and misses
-            // sub-second cuts); Gemini only semantics, constrained by a JSON
-            // responseSchema into NovarioN enums. Never gemini-2.5-pro (Nova rule;
-            // model choice stays in Nv142Ai config). Schema rejected -> one plain
-            // retry; token commits only on a usable classification either way.
+
+
             Nv181Pure.Plan plan = null;
             for (int attempt = 0; attempt < 2 && plan == null; attempt++) {
                 JSONObject body = Nv142AiCore.body(
@@ -711,7 +685,7 @@ public final class Nv181Imp {
                 String ans = Nv143AiPure.answer(r, Nv143AiPure.isGemma(r.optString("_model", null)));
                 if (ans == null) continue;
                 Nv181Pure.Plan p = Nv181Pure.parsePlan(ans, durMs);
-                // validate: usable slots, timestamps clamped in-range, DSP times win later
+
                 if (!p.ok() || p.slots.isEmpty()) continue;
                 for (Nv181Pure.Slot sl : p.slots) {
                     sl.startMs = Math.max(0, Math.min(durMs, sl.startMs));
@@ -720,7 +694,7 @@ public final class Nv181Imp {
                 plan = p;
             }
             if (plan == null) return null;
-            Nv143AiUse.commit(tk);   // usable classification: token -1, only now
+            Nv143AiUse.commit(tk);
             return plan;
         } catch (Throwable e) {
             Log.w(NvCtx.TAG, "184 gemini", e);
@@ -728,7 +702,7 @@ public final class Nv181Imp {
         }
     }
 
-    /** r31: Gemini responseSchema constraining classification to NovarioN enums. */
+
     static JSONObject slotSchema187() throws Exception {
         JSONObject slot = new JSONObject().put("type", "OBJECT");
         JSONObject sp = new JSONObject();
@@ -768,10 +742,7 @@ public final class Nv181Imp {
         return new JSONObject().put("type", "STRING").put("enum", a);
     }
 
-    /**
-     * Timestamped contact sheets: one labelled frame per slot (midpoint), 3 columns,
-     * max 12 slots per sheet, JPEG base64. Labels burn slot number + start time in.
-     */
+
     static List<String> contactSheets(File vid, Dsp dsp) {
         List<String> out = new ArrayList<String>();
         MediaMetadataRetriever m = new MediaMetadataRetriever();
@@ -781,7 +752,7 @@ public final class Nv181Imp {
             long[] starts = new long[total];
             long acc = 0;
             for (int i = 0; i < total; i++) { starts[i] = acc; acc += dsp.parts.get(i); }
-            for (int base = 0; base < total && out.size() < 4; base += 12) {   // r31: up to 48 slots classified
+            for (int base = 0; base < total && out.size() < 4; base += 12) {
                 int count = Math.min(12, total - base);
                 int cols = 3, rows = (count + cols - 1) / cols;
                 int cellW = 240, cellH = 320, labelH = 34;
@@ -794,14 +765,14 @@ public final class Nv181Imp {
                 paint.setTextSize(26f);
                 for (int k = 0; k < count; k++) {
                     int idx = base + k;
-                    // r31: 75% into the slot — collage builds are complete there,
-                    // the midpoint can still show a half-built layout
+
+
                     long midUs = (starts[idx] + dsp.parts.get(idx) * 3 / 4) * 1000L;
                     Bitmap bm = m.getFrameAtTime(midUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
                     int x = (k % cols) * cellW, y = (k / cols) * (cellH + labelH);
                     if (bm != null) {
-                        // r31: preserve aspect (letterbox in cell) so Gemini judges
-                        // the real layout, not a stretched one
+
+
                         float bs = Math.min(cellW / (float) Math.max(1, bm.getWidth()),
                                 cellH / (float) Math.max(1, bm.getHeight()));
                         int dw = Math.max(1, Math.round(bm.getWidth() * bs));
@@ -824,17 +795,10 @@ public final class Nv181Imp {
         return out;
     }
 
-    // ============================================================ plan -> editor template data
-    /**
-     * Editor template structure (same shape as gallery templates): parts = song slots
-     * with timing, slots = layer positions/size/rotation/animation for the user's own
-     * photo/video, texts kept as the lyric/custom text seed, effects mapped to fx flags.
-     */
+
     public static JSONObject buildData(Nv181Pure.Plan plan, String src, String title) throws Exception {
-        // r30 task 3 (root cause): cuts are NOT song parts. The old data made one
-        // song part per cut (often < 5 s, below the editor minimum, capped at 5),
-        // so after picking a song the project looked empty / nothing happened.
-        // Now: ONE song part for the whole template; cuts become timed slots.
+
+
         JSONArray ps = new JSONArray();
         ps.put(new JSONObject().put("len", Nv186Pure.importPartLen(plan.durMs)));
         JSONArray slots = new JSONArray();
@@ -852,7 +816,7 @@ public final class Nv181Imp {
                     .put("trans", Nv187Pure.normTrans(sl.trans))
                     .put("textCx", sl.textCx).put("textCy", sl.textCy);
             if (sl.anim >= 0) {
-                // layer animation set shape used by Nv131Anim.Set via Nv132Json reflection
+
                 o.put("an", new JSONObject()
                         .put("list", new JSONArray().put(new JSONObject().put("kind", 0).put("type", sl.anim)))
                         .put("dur", new JSONArray().put(1000).put(1000).put(2000)));
@@ -861,7 +825,7 @@ public final class Nv181Imp {
         }
         if (slots.length() == 0) {
             long d = Math.max(1000, plan.durMs);
-            // r31: no generic collage fallback — full-frame slots in order
+
             slots.put(new JSONObject().put("cx", 0.5).put("cy", 0.5).put("s", 1).put("rot", 0)
                     .put("t0", 0).put("t1", d / 2).put("kind", "photo").put("text", "")
                     .put("layout", Nv187Pure.L_FULL).put("motion", Nv187Pure.MO_ZOOM_IN));
@@ -870,9 +834,9 @@ public final class Nv181Imp {
                     .put("layout", Nv187Pure.L_FULL).put("motion", Nv187Pure.MO_ZOOM_OUT));
         }
         JSONObject st = new JSONObject();
-        st.put("ratio", plan.ratio);   // editor field (r24 wrote "size": wrong field + inverted value)
+        st.put("ratio", plan.ratio);
         if (!plan.texts.isEmpty()) st.put("custom", joinTexts(plan.texts));
-        // effects -> Nv122Fx flags (stars0 glow1 shatter2 clouds3 sun4 water5)
+
         boolean[] on = new boolean[6];
         for (String e : plan.effects) {
             if (e.contains("star")) on[0] = true;

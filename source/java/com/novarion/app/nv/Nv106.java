@@ -7,21 +7,15 @@ import org.json.JSONObject;
 
 import java.util.List;
 
-/**
- * NovarioN 1.06.
- *  (1) app language: NvCtx.lang() follows the in-app language setting (DataStore "appLanguage", default English),
- *      not the device / application-context locale. hl of every NovarioN request + all NovarioN Home row titles follow it.
- *  (3) Explore (NvDiscover / NvDiscoverView) is global: market "US" (international) for requests,
- *      charts = YouTube Music Global charts (formData "ZZ"); Home keeps following the content country.
- */
+
 public final class Nv106 {
     private Nv106() {}
 
-    // ------------------------------------------------------------------ (1) app language
+
     static volatile String cached;
     static volatile long cachedAt;
 
-    /** "en" | "id" | "fr" | "hu" | "ja" | "zh"; null = let NvCtx fall back to its old logic. */
+
     public static String lang() {
         long now = System.currentTimeMillis();
         String c = cached;
@@ -38,7 +32,7 @@ public final class Nv106 {
         }
     }
 
-    /** App-language codes are id, en-GB, en, ja, hu, zh-HK, fr; anything else / unset = English (app default). */
+
     static String norm(String v) {
         if (v == null) return "en";
         String s = v.trim();
@@ -50,14 +44,14 @@ public final class Nv106 {
         return "en";
     }
 
-    // ------------------------------------------------------------------ (3) global Explore
-    public static final String EXPLORE_GL = "US";   // request market (YouTube needs a real country in the context)
-    public static final String GLOBAL_CHARTS = "ZZ"; // YouTube Music "Global" charts
+
+    public static final String EXPLORE_GL = "US";
+    public static final String GLOBAL_CHARTS = "ZZ";
     static final ThreadLocal<String> OVR = new ThreadLocal<String>();
 
     public static String exploreGl() { return EXPLORE_GL; }
 
-    /** Patched into NvCtx.gl(): non-null while an Explore request runs on this thread. */
+
     public static String glOverride() { return OVR.get(); }
 
     public static JSONObject browse(String id, String params, String form) throws Exception {

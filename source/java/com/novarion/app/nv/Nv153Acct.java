@@ -27,15 +27,7 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.23 r2 (worker acct), tasks 14 / 15 / 16 — account side:
- *  - 15: name field helper (live "x/28" counter, confirm disabled + message when < 2 or > 28 visible characters).
- *  - 16: Bio (<= 150, <= 4 lines, Chat Global profanity + link filter, Google accounts only). Stored per NovarioN id in prefs,
- *        published as profiles/{me}.bio (rules 1.26). Until rules 1.26 are live the bio stays on the phone (no profile write breaks).
- *  - 14: public copy of the followed artists: profiles/{me}/arts/{artistId} {name, thumb, at}; diffed against the last published
- *        state (only changes are written, removed artists deleted). Cleared completely while Mode privat is on. Guests: nothing.
- * Names and bios are shown exactly as typed (never translated).
- */
+
 public final class Nv153Acct {
     private Nv153Acct() {}
 
@@ -77,15 +69,14 @@ public final class Nv153Acct {
     static SharedPreferences p() { return NvCtx.prefs(); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    /** Current NovarioN id without network (merged user id or the Firebase uid); null when unknown. */
+
     static String meLocal() {
         try { return NvFb.p().getString("user_id", NvFb.p().getString("uid", null)); } catch (Throwable t) { return null; }
     }
 
     static boolean google() { try { return !Nv137Guest.isGuest(); } catch (Throwable t) { return false; } }
 
-    // ================================================================== 15: name field
-    /** Live counter + message under a name EditText; bind(ok) after the dialog is shown. */
+
     static final class NameWatch implements TextWatcher {
         final EditText e; final TextView info; Button ok; final int grey;
         NameWatch(EditText e, TextView info, int grey) { this.e = e; this.info = info; this.grey = grey; }
@@ -97,7 +88,7 @@ public final class Nv153Acct {
         void update() {
             String s = e.getText().toString();
             int st = Nv153AcctPure.name(s);
-            boolean prof = Nv155Name.bad(s);   // 1.23 r4 item 4: forbidden word -> red message + confirm disabled
+            boolean prof = Nv155Name.bad(s);
             String cnt = Nv153AcctPure.counter(s, Nv153AcctPure.NAME_MAX);
             String msg = prof ? Nv155Name.msg() : st == Nv153AcctPure.SHORT ? t("acct153_name_short") : st == Nv153AcctPure.LONG ? t("acct153_name_long") : "";
             info.setText(msg.length() > 0 ? msg + "   " + cnt : cnt);
@@ -107,7 +98,7 @@ public final class Nv153Acct {
         }
     }
 
-    /** Adds the "x/28" line right after e inside parent. Input is capped at 40 so a too long paste still shows the message. */
+
     static NameWatch nameWatch(Context c, EditText e, LinearLayout parent) {
         try { e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(40)}); } catch (Throwable ignored) {}
         TextView info = new TextView(c);
@@ -123,13 +114,13 @@ public final class Nv153Acct {
         return w;
     }
 
-    // ================================================================== 16: bio
+
     static String bioKey(String me) { return "nv153_bio_" + me; }
     static String pubKey(String me) { return "nv153_biopub_" + me; }
-    static final String K_BIO_OK = "nv153_bio_ok";       // rules 1.26 seen (a bio write passed / server profile has a bio)
+    static final String K_BIO_OK = "nv153_bio_ok";
     static volatile long bioDeniedAt;
 
-    /** Local bio of the current account ("" = none / unknown). Main thread safe. */
+
     static String bio() {
         String me = meLocal();
         if (me == null) return "";
@@ -137,7 +128,7 @@ public final class Nv153Acct {
         return b == null ? "" : b;
     }
 
-    /** Background: the bio of this account, read once from the server when this phone doesn't know it yet. */
+
     static String ensureBio(String me) throws Exception {
         String b = p().getString(bioKey(me), null);
         if (b != null) return b;
@@ -146,13 +137,12 @@ public final class Nv153Acct {
         if (c != 200 && c != 404) throw new Exception("bio read " + c);
         String s = c == 200 ? Nv112Friends.fs(r, "bio") : null;
         SharedPreferences.Editor e = p().edit().putString(bioKey(me), s == null ? "" : s);
-        if (s != null) e.putString(pubKey(me), s).putBoolean(K_BIO_OK, true);   // a bio on the server = rules 1.26 are live
+        if (s != null) e.putString(pubKey(me), s).putBoolean(K_BIO_OK, true);
         e.apply();
         return s == null ? "" : s;
     }
 
-    /** Nv113Social.extraFields (inside Nv112Friends.publish, background). The full profile PATCH replaces the doc, so the bio
-     *  must be included every time once rules 1.26 are live; before that it is left out (rules 1.25 key list). */
+
     static void bioField(JSONObject f) throws Exception {
         if (!google()) return;
         String me = Nv112Friends.me();
@@ -160,7 +150,7 @@ public final class Nv153Acct {
         if (b.length() > 0 && p().getBoolean(K_BIO_OK, false)) f.put("bio", Nv112Friends.sv(b));
     }
 
-    /** 0 = published, 1 = kept on the phone (rules 1.26 not live yet), -1 = failed. Background only. */
+
     static int pushBio(String me, String b) {
         try {
             String url = Nv112Friends.FS() + "/profiles/" + me + "?updateMask.fieldPaths=bio&currentDocument.exists=true";
@@ -192,7 +182,7 @@ public final class Nv153Acct {
         }
     }
 
-    /** Akun page: edit dialog (Google accounts only). done runs on the main thread after a successful local save. */
+
     static void editBio(final Activity a, final Runnable done) {
         if (Nv137Guest.block(a, Nv137Guest.friends())) return;
         try {
@@ -264,14 +254,14 @@ public final class Nv153Acct {
         } catch (Throwable t) { Log.w(TAG, "edit bio", t); }
     }
 
-    // ================================================================== 14: public followed artists
+
     static final class Art { String id, name, thumb; long at; }
 
     static String artsKey(String me) { return "nv153_arts_" + me; }
     static volatile long artsDeniedAt, lastTick, lastPush;
     static volatile String lastWantSig;
 
-    /** Followed artists on this phone (newest first), only ids that can be a public document. */
+
     static List<Art> localArts() {
         List<Art> out = new ArrayList<Art>();
         try {
@@ -286,7 +276,7 @@ public final class Nv153Acct {
         return out;
     }
 
-    /** Someone's public artists (newest first). null = not readable (rules 1.26 not live / offline). Background only. */
+
     static List<Art> listArts(String uid) {
         List<Art> out = new ArrayList<Art>();
         try {
@@ -315,7 +305,7 @@ public final class Nv153Acct {
         return out;
     }
 
-    /** Called from Nv113Social.heartbeat (30 s app cycle, force after settings changes). Cheap when nothing changed. */
+
     static void tick(boolean force) {
         if (!google() || NvFb.disabled()) return;
         long now = System.currentTimeMillis();
@@ -323,15 +313,15 @@ public final class Nv153Acct {
         lastTick = now;
         String me;
         try { me = Nv112Friends.me(); } catch (Throwable t) { return; }
-        // bio: retry a bio that couldn't be published (rules 1.26 not live yet / offline)
+
         try {
             String b = p().getString(bioKey(me), null), pub = p().getString(pubKey(me), null);
             if (b != null && !b.equals(pub == null ? "" : pub) && (force || now - bioDeniedAt > 30 * 60000L)) pushBio(me, b);
         } catch (Throwable t) { Log.w(TAG, "bio retry " + t); }
-        // artists
+
         if (!force && now - artsDeniedAt < 30 * 60000L) return;
         boolean priv = Nv113Social.priv();
-        if (!priv) try { Nv114Artists.repair(); } catch (Throwable ignored) {}   // 253: pulihkan dari prefs sebelum membaca
+        if (!priv) try { Nv114Artists.repair(); } catch (Throwable ignored) {}
         List<Art> want = priv ? new ArrayList<Art>() : localArts();
         StringBuilder sb = new StringBuilder(me).append(priv ? "P" : "O");
         for (Art x : want) sb.append('|').append(x.id).append(Nv153AcctPure.artSig(x.name, x.thumb, x.at));
@@ -340,15 +330,11 @@ public final class Nv153Acct {
         if (syncArts(me, want, priv)) { lastWantSig = sig; lastPush = now; }
     }
 
-    /** Writes only the differences. true = server matches want.
-     *  253: lokal kosong + tidak privat + server punya artis = artis baru hilang di HP
-     *  ini (sync YTM/reset/restore), BUKAN perintah hapus — jangan hapus salinan publik
-     *  di server (dulu tick menghapus semuanya, termasuk run pertama di HP baru sebelum
-     *  restore). Mengosongkan daftar publik tetap bisa lewat mode privat. */
+
     static boolean syncArts(String me, List<Art> want, boolean priv) {
         try {
             Map<String, String> state = loadState(me);
-            if (state == null) {   // first run on this phone/account: what is on the server now
+            if (state == null) {
                 List<Art> srv = listArts(me);
                 if (srv == null) { artsDeniedAt = System.currentTimeMillis(); return false; }
                 state = new HashMap<String, String>();
@@ -361,7 +347,7 @@ public final class Nv153Acct {
             }
             Set<String> wantIds = new HashSet<String>();
             List<JSONObject> writes = new ArrayList<JSONObject>();
-            List<String[]> after = new ArrayList<String[]>();   // {id, sig or null(delete)}
+            List<String[]> after = new ArrayList<String[]>();
             String base = Nv112Friends.root() + "/profiles/" + me + "/arts/";
             for (Art x : want) {
                 wantIds.add(x.id);

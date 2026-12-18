@@ -1,9 +1,6 @@
-# 300 Crash Project video 1.21: mix hemat memori + OOM jujur.
-# Guard read-only/idempoten: akumulator float penuh / tahan semua bagian
-# / 3 salinan decode tidak boleh kembali di jalur mix Buat Proyek Video;
-# batas Nova 10/5 menit tidak boleh diturunkan; pesan OOM 6 bahasa dan
-# permukaan pratinjau/ekspor harus tetap ada. NOTES-300-crash-project.md.
-# JANGAN daftar sendiri ke patch137.py — koordinator yang mendaftarkan.
+
+
+
 _nv300 = 'java/com/novarion/app/nv/'
 _pure300 = open(os.path.join(B, _nv300 + 'Nv300MixPure.java'), encoding='utf-8').read()
 for _n in ['public final class Nv300MixPure', 'public static void addSat(',

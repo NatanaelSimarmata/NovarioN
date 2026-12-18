@@ -21,11 +21,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * 1.03 vc40 (worker "dl") — background download queue (one at a time, in-process thread; no new service/permission).
- * Progress notification only when notifications are already allowed (API 33+: POST_NOTIFICATIONS granted); otherwise
- * in-app progress (Account › Download) + toast when finished.
- */
+
 final class Nv140DlTask {
     private Nv140DlTask() {}
 
@@ -53,7 +49,7 @@ final class Nv140DlTask {
         return null;
     }
 
-    /** Only active / failed tasks are shown (finished ones live in the index). */
+
     static List<Task> visible() {
         List<Task> l = new ArrayList<Task>();
         for (Task t : TASKS) if (t.state == ST_WAIT || t.state == ST_RUN || t.state == ST_FAIL) l.add(t);
@@ -98,7 +94,7 @@ final class Nv140DlTask {
                 fail(c, t, Nv105T.f("dl140_space", Nv140YtDl.size(need))); return;
             }
             File dst = Nv140DlStore.unique(dir, base, ext);
-            // vc41: fetch watch-page details (description, likes, views, date, channel) in parallel; best effort
+
             final java.util.concurrent.FutureTask<Details> detF = new java.util.concurrent.FutureTask<Details>(new java.util.concurrent.Callable<Details>() {
                 public Details call() { Res<Details> rd = Nv140YtApi.details(c, t.v.id); return rd != null && rd.ok ? rd.v : null; }
             });
@@ -111,9 +107,8 @@ final class Nv140DlTask {
             if (t.cancel.get()) { t.state = ST_CANCEL; TASKS.remove(t); cancelNote(t); changed(); return; }
             if (!r.ok) { fail(c, t, r.err); return; }
             File f = r.v;
-            // 250: fallback progressive bisa mengubah ekstensi/kualitas file nyata
-            // (mis. pilihan 2K webm -> itag 18 mp4 360p); mime & nama ikut file
-            // sebenarnya, bukan pilihan awal, supaya simpan ke Movies benar.
+
+
             String realExt = f.getName().toLowerCase(java.util.Locale.US).endsWith(".webm") ? "webm" : "mp4";
             if (!realExt.equals(ext) || !f.getName().contains(" " + t.opt.height + "p")) {
                 File renamed = Nv140DlStore.unique(dir, Nv140DlStore.safeName(t.v.title) + " " + t.opt.height + "p", realExt);
@@ -129,7 +124,7 @@ final class Nv140DlTask {
             if (movies) {
                 t.stage = Nv140YtDl.S("dl140_st_save"); changed();
                 if (Nv140DlStore.publishMovies(c, f, it)) it.loc = "movies";
-                else { // keep it in the app instead of losing it
+                else {
                     File moved = Nv140DlStore.unique(Nv140DlStore.appDir(c), base, ext);
                     if (f.renameTo(moved)) it.path = moved.getPath();
                     t.movedToApp = true;
@@ -146,7 +141,7 @@ final class Nv140DlTask {
             Details det = null;
             try { det = detF.get(20, java.util.concurrent.TimeUnit.SECONDS); } catch (Throwable ignored) {}
             if (det == null) try { Res<Details> rd = Nv140YtApi.details(c, t.v.id); if (rd != null && rd.ok) det = rd.v; } catch (Throwable ignored) {}
-            Nv140YtDl.saveMetaAtDownload(c, t.v, det, it.thumbFile); // never throws; refreshMeta completes it later if det == null
+            Nv140YtDl.saveMetaAtDownload(c, t.v, det, it.thumbFile);
             Nv140DlStore.add(c, it);
             t.result = it; t.permille = 1000; t.state = ST_DONE; t.stage = Nv140YtDl.S("dl140_st_done");
             TASKS.remove(t);
@@ -178,7 +173,7 @@ final class Nv140DlTask {
         MAIN.post(new Runnable() { public void run() { try { Toast.makeText(c, msg, Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {} } });
     }
 
-    // ------------------------------------------------------------------ notification (only if already allowed)
+
     static boolean canNotify(Context c) {
         try {
             if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return false;

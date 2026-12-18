@@ -23,21 +23,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.23 r5 (worker ex, item 11): "Pengaturan ekspor" sheet shown before every MP4 export
- * (Video/Template editor Nv122Ed/Nv122Lv, Poster hidup MP4 Nv131Poster, old lyric video Nv121Ed).
- * Resolusi 720p/1080p/2K/4K · FPS 24/30/45/60/120 · Bitrate 7/12/15/20 Mbps, live size estimate, remembered choice,
- * options the phone's H.264 encoder can't do dimmed with a reason. Free, no lock.
- *
- * Interface for editors (all public, called from own Java):
- *   Pick p = Nv156Ex.gate(activity, durMs, baseW, baseH, hasAudio, again);  if (p == null) return;
- *     - first call shows the sheet and returns null; "Ekspor" re-runs `again` on the main thread, and that call
- *       returns the chosen Pick (one-shot), so the editor's export() continues unchanged.
- *   in the export job (worker thread):  Nv156Ex.use(p);  Nv121Export.run(ctx, out, p.w, p.h, ...)
- *     - frames must be rendered at p.w x p.h (all renderers are size-relative); Nv121Export reads fps/bitrate from
- *       the Pick and falls back to a lower setting automatically if the encoder still refuses (toast tells the user).
- *   Frame code that needs the frame rate: Nv121Export.fps() (valid on the export thread while run() is active).
- */
+
 public final class Nv156Ex {
     static final String TAG = "Nv156Ex";
     private Nv156Ex() {}
@@ -68,7 +54,7 @@ public final class Nv156Ex {
                 "Votre dernier choix a été adapté aux capacités de ce téléphone", "Az utolsó választás a telefon képességeihez igazítva", "前回の設定をこの端末で書き出せる内容に調整しました", "已依此手機的能力調整上次的選擇");
         Nv105T.p("ex156_fb", "This phone couldn't export %1$s, so it was exported at %2$s", "Ponsel ini tidak bisa mengekspor %1$s, jadi diekspor dengan %2$s",
                 "Ce téléphone ne pouvait pas exporter en %1$s, export en %2$s", "A telefon nem tudott %1$s beállítással exportálni, ezért %2$s lett", "この端末では %1$s で書き出せないため、%2$s で書き出しました", "此手機無法以 %1$s 匯出，已改用 %2$s 匯出");
-        // 303: toggle opsional "Siap TikTok (OBX)" (hanya sheet Buat Proyek Video, bawaan mati)
+
         Nv105T.p("ex303_obx", "TikTok-ready (OBX)", "Siap TikTok (OBX)", "Prêt pour TikTok (OBX)", "TikTokra kész (OBX)", "TikTok向け（OBX）", "TikTok 就緒（OBX）");
         Nv105T.p("ex303_obx_s", "Patches the MP4 container after export (1080p60 recommended) so TikTok may keep the original quality. Not guaranteed — TikTok can still compress the upload.",
                 "Menambal container MP4 setelah ekspor (disarankan 1080p60) supaya TikTok mungkin mempertahankan kualitas asli. Tidak dijamin — TikTok tetap bisa mengompres unggahan.",
@@ -79,7 +65,7 @@ public final class Nv156Ex {
         Nv105T.p("ex303_obx_fail", "OBX patch failed — the original export was kept", "Tambalan OBX gagal — hasil ekspor asli tetap disimpan",
                 "Échec du patch OBX — l'export d'origine est conservé", "Az OBX-javítás nem sikerült — az eredeti export megmaradt",
                 "OBXパッチに失敗しました。元の書き出しを保持しました", "OBX 修補失敗——已保留原始匯出檔案");
-        // 304: preset tujuan WhatsApp Status + Instagram (saling eksklusif dengan OBX, bawaan tanpa preset)
+
         Nv105T.p("ex304_title", "Destination preset (optional)", "Preset tujuan (opsional)", "Préréglage de destination (facultatif)",
                 "Cél-előbeállítás (opcionális)", "投稿先プリセット（任意）", "目的地預設（可選）");
         Nv105T.p("ex304_none", "No preset", "Tanpa preset", "Aucun préréglage", "Nincs előbeállítás", "プリセットなし", "無預設");
@@ -112,16 +98,15 @@ public final class Nv156Ex {
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
 
-    // ------------------------------------------------------------------ the chosen setting
-    /** Chosen export setting: output size (frames are rendered at w x h), fps, bitrate; base = the editor canvas size. */
+
     public static final class Pick {
         public final int w, h, fps, bps, baseW, baseH;
         public final Nv156ExPure.Sel sel;
         public final boolean real;
-        public final boolean obx;   // 303: patch OBX setelah ekspor (Nv303Obx), hanya Buat Proyek Video
-        public final int preset;    // 304: Nv304PresetPure.NONE/OBX/WA/IG (saling eksklusif)
-        public final boolean exact; // 304: w/h eksak preset (WA 720x1280 / IG 1080x1920), bukan aspek proyek
-        public final long maxDurMs; // 304: batas durasi ekspor preset (WA 90 dtk); 0 = tanpa batas
+        public final boolean obx;
+        public final int preset;
+        public final boolean exact;
+        public final long maxDurMs;
         Pick(Nv156ExPure.Sel s, int baseW, int baseH, boolean real) { this(s, baseW, baseH, real, false); }
         Pick(Nv156ExPure.Sel s, int baseW, int baseH, boolean real, boolean obx) {
             this(s, baseW, baseH, real, obx ? Nv304PresetPure.OBX : Nv304PresetPure.NONE, false);
@@ -137,33 +122,33 @@ public final class Nv156Ex {
             maxDurMs = Nv304PresetPure.maxDurMs(this.preset);
         }
     }
-    /** Placeholder for non-MP4 exports (still / GIF) so callers can keep one code path; never passed to use(). */
+
     public static final Pick NONE = new Pick(new Nv156ExPure.Sel(), 1080, 1920, false);
 
     static Pick pending;
     static final ThreadLocal<Pick> CUR = new ThreadLocal<Pick>();
 
-    /** Export thread: the next Nv121Export.run on this thread uses p. */
+
     public static void use(Pick p) { if (p != null && p.real) CUR.set(p); else CUR.remove(); }
-    /** Nv121Export: takes (and clears) the setting of this thread; null = legacy (30 FPS, old bitrate). */
+
     static Pick take() { Pick p = CUR.get(); CUR.remove(); return p; }
 
-    /** Human label "4K · 60 FPS · 20 Mbps" (304: override preset mis. "720p · 30 FPS · 1.3 Mbps"). */
+
     static String label(Nv156ExPure.Sel s) {
         String br = s.bpsX > 0 ? bpsText(s.bpsX, '.') : String.valueOf(Nv156ExPure.MBPS[s.b]);
         return Nv156ExPure.RES_LABEL[s.r] + " · " + Nv156ExPure.FPS[s.f] + " FPS · " + br + " Mbps";
     }
-    /** Bitrate bps -> teks Mbps ringkas ("1,3" / "20") dengan pemisah desimal bahasa. */
+
     static String bpsText(int bps, char dec) {
         int whole = bps / 1000000, tenth = (bps % 1000000) / 100000;
         return tenth == 0 ? String.valueOf(whole) : whole + "" + dec + tenth;
     }
 
-    // ------------------------------------------------------------------ encoder capabilities
+
     static final class Enc { String name; MediaCodecInfo.VideoCapabilities vc; boolean hw; }
     static volatile List<Enc> encs;
 
-    /** H.264 encoders, hardware first (same preference MediaCodec.createEncoderByType uses: list order). */
+
     static List<Enc> encoders() {
         List<Enc> l = encs;
         if (l != null) return l;
@@ -207,7 +192,7 @@ public final class Nv156Ex {
         return bps <= 0 || brOk(e.vc, bps);
     }
 
-    /** Name of the preferred encoder that supports the setting; null = none claims it (caller uses createEncoderByType). */
+
     static String codecFor(int w, int h, int fps, int bps) {
         for (Enc e : encoders()) if (encOk(e, w, h, fps, bps)) return e.name;
         return null;
@@ -216,7 +201,7 @@ public final class Nv156Ex {
     static final Nv156ExPure.Caps CAPS = new Nv156ExPure.Caps() {
         public boolean ok(int w, int h, int fps, int bps) {
             List<Enc> l = encoders();
-            if (l.isEmpty()) return true;   // caps unknown: don't dim, the export fallback still protects
+            if (l.isEmpty()) return true;
             for (Enc e : l) if (encOk(e, w, h, fps, bps)) return true;
             return false;
         }
@@ -244,16 +229,16 @@ public final class Nv156Ex {
         public boolean mem(int w, int h) {
             Runtime rt = Runtime.getRuntime();
             long avail = rt.maxMemory() - (rt.totalMemory() - rt.freeMemory());
-            // frame canvas + composite grab (bitmap + buffer) + renderer scratch, ARGB_8888
+
             return avail > (long) w * h * 4L * 4L;
         }
-        public int align() { return 2; }   // even sizes; the pre-r5 1080-wide exports already worked with this
+        public int align() { return 2; }
     };
 
-    // ------------------------------------------------------------------ prefs
+
     static SharedPreferences prefs(Context c) { return c.getApplicationContext().getSharedPreferences("nv156ex", Context.MODE_PRIVATE); }
-    // r8-tmpl item 7: lyric (built-in) templates have their OWN remembered export choice; its
-    // initial value is 120 FPS (Nv159TmplPure.initialSel). The normal choice is untouched.
+
+
     static Nv156ExPure.Sel saved(Context c) { return saved(c, false); }
     static Nv156ExPure.Sel saved(Context c, boolean lyricTpl) {
         try { return Nv159TmplPure.initialSel(lyricTpl, prefs(c).getString(Nv159TmplPure.selKey(lyricTpl), null)); }
@@ -263,15 +248,15 @@ public final class Nv156Ex {
     static void save(Context c, Nv156ExPure.Sel s, boolean lyricTpl) {
         try { prefs(c).edit().putString(Nv159TmplPure.selKey(lyricTpl), Nv156ExPure.enc(s)).apply(); } catch (Throwable ignored) {}
     }
-    // 303: pilihan OBX diingat, bawaan MATI
+
     static boolean savedObx(Context c) {
         try { return prefs(c).getBoolean("obx303", false); } catch (Throwable t) { return false; }
     }
     static void saveObx(Context c, boolean on) {
         try { prefs(c).edit().putBoolean("obx303", on).apply(); } catch (Throwable ignored) {}
     }
-    // 304: preset tujuan diingat (satu pilihan: NONE/OBX/WA/IG), bawaan tanpa preset;
-    // toggle OBX lama dimigrasi, dan obx303 tetap disinkronkan untuk build lama.
+
+
     static int savedPreset(Context c) {
         try {
             SharedPreferences p = prefs(c);
@@ -285,7 +270,7 @@ public final class Nv156Ex {
                     .putBoolean("obx303", p == Nv304PresetPure.OBX).apply();
         } catch (Throwable ignored) {}
     }
-    /** Pick jalur cadangan gate (sheet gagal/tidak ada activity): preset tersimpan tetap diarahkan. */
+
     static Pick presetPick(Context c, Nv156ExPure.Sel s, int baseW, int baseH, boolean offered) {
         int p = offered ? savedPreset(c) : Nv304PresetPure.NONE;
         Nv156ExPure.Sel d = s.copy();
@@ -293,42 +278,38 @@ public final class Nv156Ex {
         return new Pick(d, baseW, baseH, true, p, Nv304PresetPure.exactSize(p) != null);
     }
 
-    // ------------------------------------------------------------------ gate + sheet
+
     static boolean showing;
 
-    /**
-     * Editors call this at the start of their MP4 export. Returns the chosen Pick when re-entered from the sheet's
-     * "Ekspor" button; otherwise opens the sheet and returns null (the caller returns). If anything about the sheet
-     * fails, returns the remembered/default setting so the export is never blocked.
-     */
+
     public static Pick gate(final Activity a, final long durMs, final int baseW, final int baseH, final boolean audio, final Runnable again) {
-        return gate(a, durMs, baseW, baseH, audio, again, false);   // r8-tmpl
+        return gate(a, durMs, baseW, baseH, audio, again, false);
     }
 
-    /** r8-tmpl item 7: lyricTpl = a built-in lyric template (initial FPS 120, own remembered choice). */
+
     public static Pick gate(final Activity a, final long durMs, final int baseW, final int baseH, final boolean audio, final Runnable again, final boolean lyricTpl) {
         return gate(a, durMs, baseW, baseH, audio, again, lyricTpl, false);
     }
 
-    /** 303+304: obxOffered = tampilkan preset tujuan OBX/WA/IG (hanya Buat Proyek Video / Nv122Ed). */
+
     public static Pick gate(final Activity a, final long durMs, final int baseW, final int baseH, final boolean audio, final Runnable again, final boolean lyricTpl, final boolean obxOffered) {
         Pick p = pending;
         pending = null;
         if (p != null) return p;
         if (a == null || again == null)
-            return presetPick(NvCtx.ctx(), saved(NvCtx.ctx(), lyricTpl), baseW, baseH, obxOffered);   // 304
+            return presetPick(NvCtx.ctx(), saved(NvCtx.ctx(), lyricTpl), baseW, baseH, obxOffered);
         if (showing) return null;
         showing = true;
         new Thread(new Runnable() { public void run() {
-            encoders();   // MediaCodecList is slow on some phones: build it off the UI thread (cached afterwards)
+            encoders();
             NvUtil.MAIN.post(new Runnable() { public void run() {
                 try {
                     if (a.isFinishing()) { showing = false; return; }
-                    sheet(a, durMs, baseW, baseH, audio, again, lyricTpl, obxOffered);   // r8-tmpl + 303
+                    sheet(a, durMs, baseW, baseH, audio, again, lyricTpl, obxOffered);
                 } catch (Throwable t) {
                     Log.w(TAG, "sheet", t);
                     showing = false;
-                    pending = presetPick(a, saved(a, lyricTpl), baseW, baseH, obxOffered);   // r8-tmpl + 304
+                    pending = presetPick(a, saved(a, lyricTpl), baseW, baseH, obxOffered);
                     again.run();
                 }
             }});
@@ -336,18 +317,18 @@ public final class Nv156Ex {
         return null;
     }
 
-    static void sheet(final Activity a, final long durMs, final int baseW, final int baseH, final boolean audio, final Runnable again, final boolean lyricTpl, final boolean obxOffered) {   // r8-tmpl + 303
+    static void sheet(final Activity a, final long durMs, final int baseW, final int baseH, final boolean audio, final Runnable again, final boolean lyricTpl, final boolean obxOffered) {
         final Nv120.Th th = Nv120.th(a);
-        final Nv156ExPure.Sel s = saved(a, lyricTpl);   // r8-tmpl: lyric templates start at 120 FPS
-        final int wantF = s.f;   // r8-tmpl: an encoder-forced FPS drop is not a user choice (below)
+        final Nv156ExPure.Sel s = saved(a, lyricTpl);
+        final int wantF = s.f;
         final boolean[] fpsTouched = {false};
-        // 304 preset tujuan (pengganti toggle OBX 303, saling eksklusif): pilihan manual
-        // sebelum preset mengarahkan, supaya ingatan normal pengguna tidak tertimpa.
+
+
         final int[] preset = {obxOffered ? savedPreset(a) : Nv304PresetPure.NONE};
-        final boolean[] directed = {false};   // preset sedang mengarahkan slider
-        final boolean[] exact = {false};      // ukuran eksak WA/IG masih berlaku (slider resolusi belum disentuh)
-        final Nv156ExPure.Sel prePreset = s.copy();   // snapshot sebelum fix(): keinginan manual asli
-        final boolean[] rowTouched = {false, false, false};   // sentuhan slider sejak preset terakhir diterapkan
+        final boolean[] directed = {false};
+        final boolean[] exact = {false};
+        final Nv156ExPure.Sel prePreset = s.copy();
+        final boolean[] rowTouched = {false, false, false};
         final boolean adjusted = Nv156ExPure.fix(CAPS, baseW, baseH, s);
         final Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -367,7 +348,7 @@ public final class Nv156Ex {
         gl.gravity = Gravity.CENTER_HORIZONTAL; gl.bottomMargin = Nv120.dp(a, 8);
         box.addView(grip, gl);
 
-        // header: title + Ekspor
+
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = Nv120.one(a, t("ex156_title"), 19, th.fg, true);
@@ -402,8 +383,7 @@ public final class Nv156Ex {
             box.addView(step[i], sl);
         }
 
-        // 304: preset tujuan — satu pilihan saling eksklusif (Tanpa preset / OBX 303 /
-        // WhatsApp Status / Instagram), hanya Buat Proyek Video, bawaan tanpa preset, diingat.
+
         final LinearLayout[] presetRow = new LinearLayout[4];
         final TextView[] presetDot = new TextView[4];
         final TextView waCut = Nv120.tv(a, "", 12.5f, th.accFg, false);
@@ -416,7 +396,7 @@ public final class Nv156Ex {
             String[] pTitle = {t("ex304_none"), t("ex303_obx"), t("ex304_wa"), t("ex304_ig")};
             String[] pDesc = {t("ex304_none_s"), t("ex303_obx_s"), t("ex304_wa_s"), t("ex304_ig_s")};
             for (int i = 0; i < 4; i++) {
-                final int pv = i;   // urutan = konstanta Nv304PresetPure NONE/OBX/WA/IG
+                final int pv = i;
                 LinearLayout row = new LinearLayout(a);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(Nv120.dp(a, 12), Nv120.dp(a, 9), Nv120.dp(a, 12), Nv120.dp(a, 9));
@@ -470,7 +450,7 @@ public final class Nv156Ex {
             step[0].set(resL, e.res, s.r);
             step[1].set(fpsL, e.fps, s.f);
             step[2].set(brL, e.br, s.b);
-            // 304: ukuran eksak preset tampil apa adanya; estimasi ikut bitrate eksak + potongan WA
+
             int[] exWh = exact[0] ? Nv304PresetPure.exactSize(preset[0]) : null;
             int[] wh = exWh != null ? exWh : Nv156ExPure.size(baseW, baseH, Nv156ExPure.RES[s.r], 2);
             hint[0].setText(f("ex156_px", wh[0], wh[1]));
@@ -499,11 +479,11 @@ public final class Nv156Ex {
             final int k = i;
             step[i].on = new Nv156ExStep.On() {
                 public void sel(int v) {
-                    rowTouched[k] = true;   // 304
-                    // slider manual sesudah preset tetap menang: resolusi melepas ukuran
-                    // eksak, bitrate melepas override preset (WA 1,3 Mbps)
+                    rowTouched[k] = true;
+
+
                     if (k == 0) { s.r = v; exact[0] = false; }
-                    else if (k == 1) { s.f = v; fpsTouched[0] = true; }   // r8-tmpl
+                    else if (k == 1) { s.f = v; fpsTouched[0] = true; }
                     else { s.b = v; s.bpsX = 0; }
                     adj.setVisibility(View.GONE);
                     refresh[0].run();
@@ -515,11 +495,8 @@ public final class Nv156Ex {
                 }
             };
         }
-        // 304 preset: memilih preset mengarahkan baris slidernya (fix() di refresh
-        // menurunkan ke yang encoder dukung); baris yang tidak diarahkan preset baru
-        // kembali ke pilihan manual sebelum preset bila belum disentuh. Tanpa preset
-        // -> semua baris belum disentuh kembali ke manual. Slider tetap bisa diubah
-        // sesudahnya (sentuhan melepas bagian preset itu, lihat step listener).
+
+
         presetApply[0] = new Runnable() { public void run() {
             int p = presetWant[0];
             if (!Nv304PresetPure.valid(p)) p = Nv304PresetPure.NONE;
@@ -533,8 +510,8 @@ public final class Nv156Ex {
                 directed[0] = false;
             } else {
                 if (!directed[0]) {
-                    // snapshot manual saat ini (baris disentuh sebelum preset = pilihan
-                    // manual pengguna); baris belum disentuh tetap snapshot pra-fix di atas
+
+
                     if (rowTouched[0]) prePreset.r = s.r;
                     if (rowTouched[1]) prePreset.f = s.f;
                     if (rowTouched[2]) prePreset.b = s.b;
@@ -545,34 +522,33 @@ public final class Nv156Ex {
                 if (!dir[1] && !rowTouched[1]) s.f = prePreset.f;
                 if (!dir[2] && !rowTouched[2]) { s.b = prePreset.b; s.bpsX = 0; }
                 if (p == Nv304PresetPure.OBX) {
-                    s.r = 1;   // 1080p (303)
-                    s.f = 3;   // 60 FPS (303)
+                    s.r = 1;
+                    s.f = 3;
                     s.bpsX = 0;
-                } else Nv304PresetPure.direct(s, p);   // WA 720p30+1,3Mbps / IG 1080p+20Mbps
+                } else Nv304PresetPure.direct(s, p);
                 exact[0] = Nv304PresetPure.exactSize(p) != null;
                 directed[0] = true;
             }
             preset[0] = p;
             rowTouched[0] = rowTouched[1] = rowTouched[2] = false;
-            if (obxOffered) savePreset(a, p);   // 304: pilihan diingat walau sheet ditutup tanpa ekspor
+            if (obxOffered) savePreset(a, p);
             adj.setVisibility(View.GONE);
             refresh[0].run();
         }};
         if (obxOffered && preset[0] != Nv304PresetPure.NONE) {
             presetWant[0] = preset[0];
-            presetApply[0].run();   // preset tersimpan langsung mengarahkan seperti OBX 303
+            presetApply[0].run();
         } else refresh[0].run();
 
         go.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             Nv156ExPure.fix(CAPS, baseW, baseH, s);
-            // r8-tmpl: remember this kind of export separately; if the encoder forced the FPS down
-            // and the user never touched FPS, keep the wanted FPS for next time (e.g. 120 at a
-            // lower resolution) instead of silently turning the 120 default into 60 forever.
+
+
             Nv156ExPure.Sel remember = s.copy();
-            remember.bpsX = 0;   // 304: override preset bukan pilihan manual yang diingat
+            remember.bpsX = 0;
             if (!fpsTouched[0] && !directed[0]) remember.f = wantF;
-            // 304: arahan preset bukan pilihan normal pengguna — baris yang belum
-            // disentuh sesudah preset jangan menimpa ingatan manualnya
+
+
             if (directed[0]) {
                 if (!rowTouched[0]) remember.r = prePreset.r;
                 if (!rowTouched[1]) remember.f = prePreset.f;
@@ -607,7 +583,7 @@ public final class Nv156Ex {
         try { Nv122Ui.immersive(d); } catch (Throwable ignored) {}
     }
 
-    /** Reason text for one dimmed option (row 0 res, 1 fps, 2 bitrate); "" when it is available. */
+
     static String reason(int row, int i, Nv156ExPure.Eval e, Nv156ExPure.Sel s) {
         String cur = Nv156ExPure.RES_LABEL[s.r];
         if (row == 0) {
@@ -623,19 +599,19 @@ public final class Nv156Ex {
         return e.maxMbps > 0 ? f("ex156_r_brm", Nv156ExPure.MBPS[i], cur, e.maxMbps) : f("ex156_r_br", Nv156ExPure.MBPS[i], cur);
     }
 
-    /** All reasons for currently dimmed options (shown under the sliders). */
+
     static String reasons(Nv156ExPure.Eval e, Nv156ExPure.Sel s) {
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < e.res.length; i++) add(b, reason(0, i, e, s));
         int fi = -1; for (int i = 0; i < e.fps.length; i++) if (e.fps[i] != Nv156ExPure.OK) { fi = i; break; }
-        if (fi >= 0) add(b, reason(1, fi, e, s));   // the lowest refused fps says it all ("maks N FPS")
+        if (fi >= 0) add(b, reason(1, fi, e, s));
         int bi = -1; for (int i = 0; i < e.br.length; i++) if (e.br[i] != Nv156ExPure.OK) { bi = i; break; }
         if (bi >= 0) add(b, reason(2, bi, e, s));
         return b.toString();
     }
     static void add(StringBuilder b, String s) { if (s.length() == 0) return; if (b.length() > 0) b.append('\n'); b.append("• ").append(s); }
 
-    /** Nv121Export: tells the user (main thread) that a lower setting was used. */
+
     static void fellBack(final Nv156ExPure.Sel want, final Nv156ExPure.Sel used) {
         NvUtil.MAIN.post(new Runnable() { public void run() {
             try { NvUtil.toast(f("ex156_fb", label(want), label(used))); } catch (Throwable ignored) {}

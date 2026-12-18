@@ -8,25 +8,11 @@ import java.nio.FloatBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * NovarioN 259: Beat This! inference, runs ONLY in the ":nvai" process (called by
- * Nv131AiSvc beat mode) so a native crash / OOM can never take the player down.
- * Reuses the downloadable AI pack's ONNX Runtime: the engine jar (which carries
- * the ai.onnxruntime Java classes) is loaded with a DexClassLoader exactly like
- * the separation engines, and ORT is driven reflectively — the APK itself gains
- * no runtime, no model and no size. Mel front-end + peak picking + grid + key
- * DSP are Nv259BeatPure (in the APK, host-tested).
- *
- * In : mono 22050 Hz s16 PCM (short[]), startMs = media time of sample 0.
- * Out: text file "bpm=..;b0=..;per=..;d0=..;conf=..;beats=..;downs=..;kroot=..;kmin=..;kconf=.."
- * with beat0/down0 already shifted to media time.
- */
+
 public final class Nv259BeatEng {
     private Nv259BeatEng() {}
 
-    // Shared with Nv131AiSvc: the ONNX Runtime JNI library can bind to only one
-    // class loader per process, so beat analysis and vocal separation must load
-    // the engine jar through the very same DexClassLoader when they overlap.
+
     static final java.util.HashMap<String, ClassLoader> LOADERS = Nv131AiSvc.LOADERS;
 
     public static void run(String jar, String libs, String model, short[] pcm, long startMs,
@@ -37,11 +23,11 @@ public final class Nv259BeatEng {
         float[] mel = Nv259BeatPure.mel(x, chroma);
         x = null;
         int frames = mel.length / Nv259BeatPure.NMEL;
-        if (frames < 250) throw new Exception("too short: " + frames + " frames");   // < 5 s: no honest grid
+        if (frames < 250) throw new Exception("too short: " + frames + " frames");
         if (prog != null) prog.at(1, 10);
 
         File jf = new File(jar);
-        jf.setReadOnly();   // Android 14+: dynamically loaded code must not be writable
+        jf.setReadOnly();
         ClassLoader cl;
         synchronized (LOADERS) {
             cl = LOADERS.get(jar);

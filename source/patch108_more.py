@@ -1,22 +1,16 @@
-# 1.08 additions (Nova 16:53-17:38). exec'd from the end of patch107_tampilan.py (shares rd/wr/rep/smali/prepend/replace_method/LOG).
-# (i)  play in order: ListQueue.Companion.shuffled() returns an in-order queue right after the Play FAB was tapped
-# (j)  HideOnScrollFAB: lists whose FAB only had shuffle (nothing was drawn) now show a big Play FAB + small Shuffle FAB
-# (k)  Settings hub: "Privasi dan riwayat" tile removed
-# (l)  Nv102.banned(): + titles of rows removed in 1.08 (Auto-download on like)
-# (m)  Bahasa dan konten: Content language row removed; App language row moved to the top (its old group hidden)
-# (n)  Tentang: "Periksa pembaruan" row removed
-# (o)  automatic update check at app start disabled (no background check, no update dialog)
+
+
 
 _NV = 'Lcom/novarion/app/nv/Nv108;'
 
-# ---- (i)
+
 p = smali('com/metrolist/music/playback/queues/ListQueue$Companion')
 prepend(p, 'public final shuffled(Ljava/lang/String;Ljava/util/List;Lkotlin/random/Random;)Lcom/metrolist/music/playback/queues/ListQueue;',
         '    invoke-static {p1, p2}, %s->inOrder(Ljava/lang/String;Ljava/util/List;)Lcom/metrolist/music/playback/queues/ListQueue;\n\n'
         '    move-result-object v0\n\n    if-eqz v0, :nv108_go\n\n    return-object v0\n\n    :nv108_go\n' % _NV,
         tag='108 play in order: ListQueue.shuffled hook')
 
-# ---- (j)
+
 p = smali('com/metrolist/music/ui/component/HideOnScrollFABKt')
 rep(p, r'(    if-eqz v5, :cond_1d\n(?:\s*\.line \d+\n)*\s*)if-nez v0, :cond_1d\n',
     r'\1goto :cond_1d\n', regex=True, tag='108 FAB: shuffle-only lists are drawn')
@@ -30,19 +24,19 @@ rep(p, r'(    move-object v2, v7\n(?:\s*\.line \d+\n)*\s*move v4, v8\n(?:\s*\.li
 rep(p, r'(HideOnScrollFABKt\$\$ExternalSyntheticLambda3;-><init>\(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function0;I\)V\n(?:\s*\.line \d+\n)*\s*)move-object/from16 v18, v2\n',
     r'\1move-object/from16 v18, v7\n', regex=True, tag='108 FAB: restart block keeps original random action')
 
-# ---- (k)
+
 p = smali('com/metrolist/music/ui/screens/settings/SettingsHubKt')
 prepend(p, 'public static final SettingsHubBody(Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/internal/ComposableLambdaImpl;Landroidx/compose/runtime/Composer;I)V',
         '    invoke-static {p2}, %s->hubTiles(Ljava/util/List;)Ljava/util/List;\n\n    move-result-object p2\n' % _NV,
         tag='108 hub: drop Privasi dan riwayat tile')
 
-# ---- (l)
+
 p = smali('com/novarion/app/nv/Nv102')
 rep(p, r'(\n    :cond_2\n)(\s*sput-object v0, Lcom/novarion/app/nv/Nv102;->banned:Ljava/util/Set;\n)',
     r'\1    invoke-static {v0}, Lcom/novarion/app/nv/Nv108;->moreBanned(Ljava/util/Set;)V\n\n\2',
     regex=True, tag='108 banned: + Auto-download on like')
 
-# ---- (m)
+
 p = smali('com/metrolist/music/ui/screens/settings/ContentSettingsKt')
 _W = r'(?:\s*\.line \d+\n)*\s*'
 rep(p, r'(    new-instance v3, Lcom/metrolist/music/ui/screens/settings/AlarmSettingsKt\$\$ExternalSyntheticLambda6;\n' + _W +
@@ -67,18 +61,18 @@ rep(p, r'(    invoke-static/range \{v16 \.\. v16\}, Lokhttp3/HttpUrl\$Companion;
     r'\1invoke-static/range {v2 .. v7}, Lcom/novarion/app/nv/Nv102;->noGroup(',
     regex=True, tag='108 content: old App language group hidden')
 
-# ---- (n)
+
 p = smali('com/metrolist/music/ui/screens/settings/AboutScreenKt')
 rep(p, r'(    const/high16 v26, 0x41400000    # 12\.0f\n' + _W +
        r')invoke-static/range \{v2 \.\. v7\}, Lcom/metrolist/music/ui/component/Material3SettingsGroupKt;->Material3SettingsGroup\(',
     r'\1invoke-static/range {v2 .. v7}, Lcom/novarion/app/nv/Nv102;->noGroup(',
     regex=True, tag='108 about: Periksa pembaruan row hidden')
 
-# ---- (o)
+
 p = smali('com/metrolist/music/MainActivity$MetrolistApp$2$1')
 replace_method(p, 'public final invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;',
                '    .locals 0\n\n    sget-object p0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;\n\n    return-object p0',
                tag='108 no automatic update check at start')
 
-# ---- 1.09 additions
+
 exec(open(os.path.join(B, "patch109.py")).read())

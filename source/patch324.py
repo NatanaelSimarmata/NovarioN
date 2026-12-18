@@ -1,8 +1,6 @@
-#!/usr/bin/env python3
-# 324 Nova 2026-12-18: "Extreme Hi-Res" + "Impossible Master" (nama tier di atas
-# Lossless). Hanya nama tampil; ambang jujur TIDAK berubah:
-# Extreme Hi-Res = terbukti 24-bit/48-192 kHz, Impossible Master = DSD/DXD master,
-# label hanya dari header terbukti, fallback jujur, tidak upscale/relabel.
+
+
+
 import io, sys
 
 def sub(path, pairs):
@@ -16,19 +14,19 @@ def sub(path, pairs):
 
 AQ = 'java/com/novarion/app/nv/Nv146Aq.java'
 sub(AQ, [
-    # nama tier: semua bahasa sama persis pilihan Nova
+
     ('"Extreme (Hi-Res)"', '"Extreme Hi-Res"', 4),
     ('"Extreme（Hi-Res）"', '"Extreme Hi-Res"', 2),
     ('"Impossible (Master/DSD)"', '"Impossible Master"', 4),
     ('"Impossible（Master/DSD）"', '"Impossible Master"', 2),
-    # deskripsi Impossible: fallback menyebut nama baru
+
     ('else Extreme/Ultra fallback', 'else Extreme Hi-Res/Ultra fallback', 1),
     ('turun ke Extreme/Ultra', 'turun ke Extreme Hi-Res/Ultra', 1),
     ('sinon repli Extreme/Ultra', 'sinon repli Extreme Hi-Res/Ultra', 1),
     ('különben Extreme/Ultra', 'különben Extreme Hi-Res/Ultra', 1),
     ('なければ Extreme/Ultra', 'なければ Extreme Hi-Res/Ultra', 1),
     ('否則降至 Extreme/Ultra', '否則降至 Extreme Hi-Res/Ultra', 1),
-    # catatan anti-upscale memakai nama baru
+
     ('"Extreme and Impossible never upscale', '"Extreme Hi-Res and Impossible Master never upscale', 1),
     ('"Extreme dan Impossible tidak pernah', '"Extreme Hi-Res dan Impossible Master tidak pernah', 1),
     ('"Extreme et Impossible n’upscalent', '"Extreme Hi-Res et Impossible Master n’upscalent', 1),
@@ -39,7 +37,7 @@ sub(AQ, [
 
 DL = 'java/com/novarion/app/nv/Nv105Dl.java'
 sub(DL, [
-    # ubin Smart Download 5 tingkat
+
     ('{"Medium", "High", "Ultra", "Extreme", "Impossible"}',
      '{"Medium", "High", "Ultra", "Extreme Hi-Res", "Impossible Master"}', 1),
 ])

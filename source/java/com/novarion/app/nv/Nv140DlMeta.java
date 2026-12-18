@@ -9,28 +9,16 @@ import java.util.Map;
 import java.util.Set;
 import org.json.JSONObject;
 
-/**
- * 1.04 vc41 (worker "dl") — metadata of downloaded YouTube videos (description, likes, views, date, channel + avatar),
- * so the offline watch page can show the same "Deskripsi" sheet as online.
- * Plain Java (no android.*) so it is unit-tested on the VM (qa141/dl). Context wrappers live in Nv140YtDl.
- *
- * Storage: <filesDir>/nv140_dl_meta/
- *   <videoId>.json     record (one per video; shared by several downloads of the same video in other qualities)
- *   <videoId>_ch.jpg   channel avatar (small, s88)
- *   <videoId>_v.jpg    video thumbnail, only when the download record has no thumbnail file of its own
- * The 1.03 download index (nv140_dl.json) is NOT changed, so old downloads stay listed/playable; they simply have no
- * record until the watch page opens them online (refreshMeta).
- */
+
 final class Nv140DlMeta {
     private Nv140DlMeta() {}
 
-    static final long MAX_AGE = 7L * 24 * 3600 * 1000;   // refresh online metadata older than 7 days
-    static final long GC_GRACE = 10L * 60 * 1000;          // never GC records younger than 10 min (download in progress)
+    static final long MAX_AGE = 7L * 24 * 3600 * 1000;
+    static final long GC_GRACE = 10L * 60 * 1000;
     static final Object LOCK = new Object();
-    static final Map<String, Object[]> CACHE = new HashMap<String, Object[]>(); // vid -> {lastModified, DlMeta}
+    static final Map<String, Object[]> CACHE = new HashMap<String, Object[]>();
 
-    // ------------------------------------------------------------------ ids / files
-    /** Safe file key for a videoId, null if unusable. */
+
     static String key(String vid) {
         if (vid == null) return null;
         vid = vid.trim();
@@ -45,8 +33,7 @@ final class Nv140DlMeta {
     static boolean has(String s) { return s != null && s.trim().length() > 0; }
     static String pick(String nu, String old) { return has(nu) ? nu : old; }
 
-    // ------------------------------------------------------------------ build
-    /** Merge Details into an older record (new non-empty values win, empty ones never erase old data). */
+
     static DlMeta fromDetails(Details d, DlMeta old, long now) {
         DlMeta m = copy(old);
         Video v = d == null ? null : d.video;
@@ -75,12 +62,12 @@ final class Nv140DlMeta {
         }
         if (!has(m.views)) m.views = m.viewsFull;
         m.complete = d != null && (has(d.description) || has(d.likes) || has(d.viewsFull) || has(d.dateText));
-        if (old != null && old.complete) m.complete = true; // a failed/thin refresh never downgrades
+        if (old != null && old.complete) m.complete = true;
         m.savedAt = now;
         return m;
     }
 
-    /** Partial record from the tile (Details failed at download time; refreshMeta completes it later). */
+
     static DlMeta fromVideo(Video v, DlMeta old, long now) {
         DlMeta m = copy(old);
         if (v != null) {
@@ -103,14 +90,14 @@ final class Nv140DlMeta {
         return m;
     }
 
-    /** Does a downloaded video's record need (re)filling from online Details? */
+
     static boolean needsRefresh(DlMeta m, long now) {
         if (m == null || !m.complete) return true;
-        if (m.savedAt <= 0 || m.savedAt > now + 24L * 3600 * 1000) return true; // unknown / clock moved back
+        if (m.savedAt <= 0 || m.savedAt > now + 24L * 3600 * 1000) return true;
         return now - m.savedAt > MAX_AGE;
     }
 
-    // ------------------------------------------------------------------ json
+
     static JSONObject toJson(DlMeta m) {
         JSONObject o = new JSONObject();
         try {
@@ -135,8 +122,7 @@ final class Nv140DlMeta {
         return m;
     }
 
-    // ------------------------------------------------------------------ file io
-    /** Record for vid, with local image paths checked (missing files -> null). null if none / unreadable. */
+
     static DlMeta read(File dir, String vid) {
         vid = key(vid);
         if (vid == null || dir == null) return null;
@@ -166,7 +152,7 @@ final class Nv140DlMeta {
         }
     }
 
-    /** Atomic write. */
+
     static boolean write(File dir, DlMeta m) {
         String vid = key(m == null ? null : m.videoId);
         if (vid == null || dir == null) return false;
@@ -183,7 +169,7 @@ final class Nv140DlMeta {
         }
     }
 
-    /** Removes record + cached images of vid. */
+
     static void delete(File dir, String vid) {
         vid = key(vid);
         if (vid == null || dir == null) return;
@@ -194,7 +180,7 @@ final class Nv140DlMeta {
         }
     }
 
-    /** Deletes records/images of videos no longer downloaded (keep = videoIds still in the index or downloading). */
+
     static int gc(File dir, Set<String> keep, long now) {
         int n = 0;
         if (dir == null) return 0;
@@ -218,7 +204,7 @@ final class Nv140DlMeta {
         return n;
     }
 
-    // ------------------------------------------------------------------ images
+
     static String absUrl(String u) {
         if (u == null) return null;
         u = u.trim();
@@ -226,7 +212,7 @@ final class Nv140DlMeta {
         return u.startsWith("http") ? u : null;
     }
 
-    /** Fetches avatar (and video thumbnail if the record has no local one). Best effort; blocking (bg thread). */
+
     static void fetchImages(File dir, DlMeta m, boolean refresh) {
         String vid = key(m == null ? null : m.videoId);
         if (vid == null) return;
@@ -250,22 +236,20 @@ final class Nv140DlMeta {
         } catch (Throwable t) { tmp.delete(); return false; }
     }
 
-    // ------------------------------------------------------------------ file -> record
-    /** Same downloaded file? Exact/canonical path, else same name in a "NovarioN" folder with the same size. */
+
     static boolean samePath(String recordPath, long recordBytes, File f) {
         if (recordPath == null || f == null) return false;
         if (recordPath.equals(f.getPath())) return true;
         File r = new File(recordPath);
         try { if (r.getCanonicalPath().equals(f.getCanonicalPath())) return true; } catch (Throwable ignored) {}
-        // /storage/emulated/0/... vs /sdcard/... vs /storage/self/primary/... for Movies/NovarioN files
+
         if (!r.getName().equals(f.getName())) return false;
         File rp = r.getParentFile(), fp = f.getParentFile();
         if (rp == null || fp == null || !rp.getName().equals(fp.getName())) return false;
         return recordBytes <= 0 || !f.exists() || f.length() == recordBytes;
     }
 
-    // ------------------------------------------------------------------ list line
-    /** "Channel · 6 Mei 2026" (or relative date); null if nothing. Never repeats the channel. */
+
     static String listLine(String channel, DlMeta m) {
         String ch = m != null && has(m.channel) ? m.channel : channel;
         String date = m == null ? null : (has(m.dateText) ? m.dateText : m.published);

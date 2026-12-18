@@ -8,25 +8,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import java.lang.ref.WeakReference;
 
-/**
- * NovarioN 1.23 r33 worker B task 14: Turbo = max performance, battery be
- * damned — everything the APP can really do, nothing faked:
- *  - Window.setSustainedPerformanceMode(true) (API 24+): asks the SoC for
- *    sustained peak clocks instead of thermal/battery-saver throttling.
- *  - Highest display refresh rate at the current resolution re-asserted on
- *    every player step (Nv157Mode.apply only runs on activity resume; a
- *    system battery-saver cap applied later is overridden by the request —
- *    the OS may still cap it, that part is not ours to disable).
- *  - Faster controller loop, sooner lyrics fallback, sharper cover/blur
- *    (Nv189BPure, wired in Nv145Pl/Nv145PlView) + existing Turbo lookahead
- *    (3 next songs, Nv157Mode) and image upscale.
- * Honest limits: no new permission; the system Battery Saver itself cannot
- * be turned off by an app; ExoPlayer LoadControl is built by the original
- * MusicService and is not rebuilt here (that would restart playback), so
- * stream buffer durations are unchanged. Leaving Turbo restores the window
- * exactly (sustained off, refresh preference cleared if we set it).
- * PUBLIC: called from Nv145Pl.
- */
+
 public final class Nv189BTurbo {
     private Nv189BTurbo() {}
 
@@ -35,7 +17,7 @@ public final class Nv189BTurbo {
     private static boolean touched;
     private static int lastMode = -1;
 
-    /** Called from the player controller step; no-ops unless mode/activity changed. */
+
     public static void apply(Activity a) {
         try {
             if (a == null || a.isFinishing()) return;

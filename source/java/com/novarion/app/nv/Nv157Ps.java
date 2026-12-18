@@ -6,12 +6,7 @@ import android.widget.LinearLayout;
 import java.io.File;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * r6-ps item 5 (UI + export glue): the "Poster hidup" toggle is gone, motion is always on. One format row:
- * Live Photo (default for new posters) / MP4 / GIF / Gambar diam (PNG / JPG chips only under Gambar diam).
- * Old saved posters: live=false -> Gambar diam, live=true -> old liveFmt. Live Photo = Android Motion Photo written by Nv157Mp (worker mp).
- * MP4 + Live Photo get the poster song's audio (same fetch/decode path as the video editor) when obtainable, else silent + toast.
- */
+
 public final class Nv157Ps {
     private Nv157Ps() {}
     static final String TAG = "Nv157Ps";
@@ -41,14 +36,14 @@ public final class Nv157Ps {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    /** After a saved project was loaded (j = its JSON): map old live/liveFmt when the project predates r6; motion always on. */
+
     static void restored(Nv131PosterR.Ps st, org.json.JSONObject j) {
         if (j != null && !j.has("ofmt")) st.ofmt = Nv157PsPure.legacy(st.live, st.liveFmt);
         st.ofmt = Nv157PsPure.norm(st.ofmt);
         st.live = true;
     }
 
-    /** Format row (+ loop length or PNG/JPG) in the Efek tab. Replaces the old "Poster hidup" toggle + its two chip sets. */
+
     static void fmtUi(final Nv131Poster ed, LinearLayout panel) {
         init();
         final Nv131PosterR.Ps st = ed.st;
@@ -75,10 +70,7 @@ public final class Nv157Ps {
         }
     }
 
-    /**
-     * Worker thread. PCM of the poster song (the quote's song, else the first) for lenMs, or null (no audio obtainable / cancelled).
-     * Same source logic as the video editor (Nv122): phone songs from the device, others from the download cache or a temporary download.
-     */
+
     static Nv121Audio.Pcm audio(Context ac, Nv131PosterR.Ps s, long lenMs, AtomicBoolean cx, final Nv121Export.Prog prog) {
         try {
             if (s.songs.isEmpty()) return null;
@@ -98,7 +90,7 @@ public final class Nv157Ps {
             String q = s.quote ? s.quoteText : null;
             long start = Nv157PsPure.audioStart(tt, tx, synced, q, ps.s.dur > 0 ? ps.s.dur * 1000L : 0, lenMs);
             Nv121Audio.Pcm p = Nv121Audio.segment(f, start, start + lenMs, cx);
-            if (p == null || p.data == null || p.data.length < p.rate / 2) return null;   // < 0.25 s of sound -> treat as none
+            if (p == null || p.data == null || p.data.length < p.rate / 2) return null;
             return p;
         } catch (Throwable e) {
             android.util.Log.w(TAG, "poster audio", e);

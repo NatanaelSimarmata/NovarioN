@@ -1,13 +1,6 @@
 package com.novarion.app.nv;
 
-/**
- * NovarioN 1.21 task 243 — readable audio architecture map (auditability).
- *
- * One named place listing every native audio module, what it does, and which
- * Java class owns it, so the audio stack can be audited without guessing from
- * obfuscated names. Shown in Pengaturan › Suara › Audio Lanjutan. No secrets,
- * keys, or endpoints are listed here.
- */
+
 public final class NovarioNAudioArchitecture {
     private NovarioNAudioArchitecture() {}
 

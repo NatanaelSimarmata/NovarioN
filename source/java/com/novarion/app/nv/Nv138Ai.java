@@ -27,27 +27,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 1.01 vc38 task 7: manifest-driven AI model registry + the Instrumental model picker.
- *
- * Manifest = "nvai-manifest.json" in the GitHub PRE-RELEASE nvai-pack-2 (fallback: the built-in copy below = pack-1 SCNet only,
- * so vc38 works before / without pack-2). New models are added by editing the manifest in the release — no app update.
- * Files live in app-private storage: files/nvai-pack-2 (new downloads) and files/nvai-pack-1 (old vc32–vc37 installs, still used
- * as they are: an installed pack-1 SCNet shows as "Terunduh" and runs with the pack-1 engine). Every file is SHA-256 checked.
- * Choice (pref "sel"): one model id, or ENS = "Gabungkan (hasil terbaik)" (all downloaded models, combined by Nv138Mix).
- */
+
 public final class Nv138Ai {
     static final String TAG = "Nv138Ai", TAG2 = "nvai-pack-2", ENS = "ens";
     static final String MURL = "https://github.com/NatanaelSimarmata/NovarioN/releases/download/" + TAG2 + "/nvai-manifest.json";
     static final String PREF = "nv138_ai", K_SEL = "sel", K_ENS_OK = "ens_ok";
     static final String P1 = "https://github.com/NatanaelSimarmata/NovarioN/releases/download/nvai-pack-1/";
 
-    /**
-     * 1.23 vc23 C9: built-in manifest = the published nvai-pack-2 manifest (same ids / urls / sizes / sha256, copied 2026-12-12 from
-     * MURL, compact JSON), so every model (SCNet, SCNet-large, Mel-Band RoFormer) and "Gabungkan" show even offline / right after a
-     * reinstall. The live manifest still replaces it when it is fetched (new models without an app update).
-     * (Was: pack-1 SCNet only -> after a reinstall the picker showed only SCNet until the fetch succeeded.)
-     */
+
     static final String BUILTIN = ""
             + "{\"v\":1,\"pack\":\"nvai-pack-2\",\"ensemble\":{\"mode\":\"min_fft\"},\"runtime\":[{\"name\":\"libonnxruntime.so.gz\",\"local\":\"libonnxruntime.so\",\"size\":13720337,\"sha25"
             + "6\":\"391fca40aa93b6c9fffe339b37e022795be26d62d5664accdc5ca003a2f88f96\",\"gz\":true,\"urls\":[\"https://github.com/NatanaelSimarmata/NovarioN/releases/downlo"
@@ -97,7 +84,7 @@ public final class Nv138Ai {
             + "tep\":0.5,\"n_fft\":2048,\"hop\":441,\"win\":\"hann\",\"normalized\":0,\"frames\":801,\"stems\":1,\"target\":0,\"kind\":\"vocals\",\"in_layout\":\"B(CR)FT\",\"out_layout\":\"B(SC"
             + "R)FT\",\"norm\":\"none\",\"out\":\"spec\",\"fade\":\"linear\",\"beta\":0}}]}";
 
-    /** Old pack-1 engine (vc32–vc37 installs in files/nvai-pack-1). Used only for the pack-1 SCNet file when engine v2 is not installed. */
+
     static final String LEGACY_ENG = "v1", LEGACY_MODEL_SHA = "98228931494151762a1c4ab1ec7899a894b1f81fd4a509921a9d2f9bacc50845";
     static FileE legacyEngine() {
         FileE f = new FileE();
@@ -107,7 +94,7 @@ public final class Nv138Ai {
         return f;
     }
 
-    // ----------------------------------------------------------------------------------------------- model
+
     static final class FileE { String name, local, sha; long size; boolean gz; String[] urls; }
     static final class Model {
         String id, name, lic, engine, descEn, descId; boolean def; float speed = 1f;
@@ -125,9 +112,9 @@ public final class Nv138Ai {
 
     static volatile Man man;
     static volatile boolean fetching;
-    /** 1.23 C9: earliest time of the next manifest fetch (10 min after success, 30 s after a failure). */
+
     static volatile long nextFetchAt;
-    /** 1.23 C9: everyone who asked while a fetch was running gets told when the manifest changed (was: only the first caller). */
+
     static final java.util.concurrent.CopyOnWriteArrayList<Runnable> WAITERS = new java.util.concurrent.CopyOnWriteArrayList<Runnable>();
 
     static {
@@ -174,7 +161,7 @@ public final class Nv138Ai {
         Nv105T.p("ai138_prog1", "AI removing vocals… %1$d%%", "AI menghapus vokal… %1$d%%", "L'IA retire la voix… %1$d %%", "MI énekeltávolítás… %1$d%%", "AI がボーカル除去中… %1$d%%", "AI 移除人聲中… %1$d%%");
         Nv105T.p("ai138_progE", "Combining %2$d models… %1$d%%", "Menggabungkan %2$d model… %1$d%%", "Combinaison de %2$d modèles… %1$d %%", "%2$d modell kombinálása… %1$d%%", "%2$d モデルを合成中… %1$d%%", "合併 %2$d 個模型中… %1$d%%");
         Nv105T.p("ai138_old", "Without a model: old method (centre removal)", "Tanpa model: cara lama (hapus tengah)", "Sans modèle : ancienne méthode", "Modell nélkül: régi módszer", "モデルなし：従来の方法", "無模型：舊方法");
-        // 262: exact sizes on the one Alat AI page (Penyimpanan > Alat AI)
+
         Nv105T.p("ai138_exact", "Licence %1$s · model %2$s", "Lisensi %1$s · model %2$s", "Licence %1$s · modèle %2$s", "Licenc %1$s · modell %2$s", "ライセンス %1$s・モデル %2$s", "授權 %1$s · 模型 %2$s");
         Nv105T.p("ai138_used", "Using %1$s", "Terpakai %1$s", "%1$s utilisés", "%1$s használatban", "使用 %1$s", "使用 %1$s");
     }
@@ -188,7 +175,7 @@ public final class Nv138Ai {
     static File dir2(Context c) { File d = new File(c.getFilesDir(), TAG2); d.mkdirs(); return d; }
     static File dir1(Context c) { return new File(c.getFilesDir(), Nv132Pack.TAGV); }
 
-    // ----------------------------------------------------------------------------------------------- manifest
+
     static Man parse(String js) throws Exception {
         JSONObject o = new JSONObject(js);
         if (o.optInt("v", 0) < 1) throw new Exception("manifest v");
@@ -217,7 +204,7 @@ public final class Nv138Ai {
             for (int k = 0; k < fs.length(); k++) md.files.add(file(fs.getJSONObject(k)));
             md.params = x.optJSONObject("params");
             if (md.params == null) md.params = new JSONObject();
-            if (md.onnx() == null || !m.engines.containsKey(md.engine)) continue;   // unknown engine: needs a newer app
+            if (md.onnx() == null || !m.engines.containsKey(md.engine)) continue;
             m.models.add(md);
         }
         if (m.models.isEmpty()) throw new Exception("no models");
@@ -240,7 +227,7 @@ public final class Nv138Ai {
         return f;
     }
 
-    /** Only https from the release host / its asset CDN / Hugging Face. */
+
     static boolean hostOk(String u) {
         try {
             URL x = new URL(u);
@@ -250,7 +237,7 @@ public final class Nv138Ai {
         } catch (Throwable t) { return false; }
     }
 
-    /** Current manifest: cached pack-2 copy, else built-in. Never null. */
+
     static Man man(Context c) {
         Man m = man;
         if (m != null) return m;
@@ -263,10 +250,7 @@ public final class Nv138Ai {
         return m;
     }
 
-    /**
-     * Fetch the pack-2 manifest in the background (at most every 10 min after a success, retry 30 s after a failure — 1.23 C9).
-     * onDone runs on the main thread if the manifest changed; onFail (may be null) on the main thread when the fetch failed.
-     */
+
     static void refresh(final Context c, final Runnable onDone) { refresh(c, onDone, null); }
 
     static void refresh(final Context c, final Runnable onDone, final Runnable onFail) {
@@ -290,7 +274,7 @@ public final class Nv138Ai {
                 String old = f.exists() ? readAll(f) : null;
                 if (!js.equals(old)) { f.delete(); if (!part.renameTo(f)) throw new Exception("rename"); changed = true; }
                 else part.delete();
-                man = m;   // also when unchanged: replaces a built-in copy parsed before the cache existed
+                man = m;
                 ok = true;
             } catch (Throwable e) { Log.i(TAG, "manifest not available, retry in 30 s: " + e); }
             nextFetchAt = Nv152FixPure.nextAt(System.currentTimeMillis(), ok);
@@ -301,8 +285,7 @@ public final class Nv138Ai {
         }}, "nv138-man").start();
     }
 
-    // ----------------------------------------------------------------------------------------------- local state
-    /** Installed copy of f (pack-2 dir first, then the old pack-1 dir), or null. */
+
     static File locate(Context c, FileE f) {
         File[] dirs = {new File(c.getFilesDir(), TAG2), dir1(c)};
         for (File d : dirs) {
@@ -310,7 +293,7 @@ public final class Nv138Ai {
             if (!x.exists() || x.length() == 0) continue;
             if (f.gz) {
                 if (new File(d, f.local + ".v-" + f.sha.substring(0, 12)).exists()) return x;
-                if (new File(d, f.local + ".v").exists() && legacySha(f.sha)) return x;   // pack-1 marker: only for the identical pack-1 file
+                if (new File(d, f.local + ".v").exists() && legacySha(f.sha)) return x;
                 continue;
             }
             if (x.length() != f.size) continue;
@@ -319,7 +302,7 @@ public final class Nv138Ai {
         return null;
     }
 
-    /** sha256 of an installed file, checked once and remembered (by path + size + mtime). */
+
     static boolean verified(Context c, File x, String sha) {
         String k = "v:" + x.getPath() + ":" + x.length() + ":" + x.lastModified();
         SharedPreferences p = sp(c);
@@ -331,10 +314,10 @@ public final class Nv138Ai {
 
     static boolean legacySha(String sha) { for (Object[] r : Nv132Pack.FILES) if (sha.equals(r[3])) return true; return false; }
 
-    /** 1.23 C9: only files needed to run (native libs) — licence/notice texts never block a model (pack-1 had no ThirdPartyNotices). */
+
     static boolean rtReady(Context c, Man m) { for (FileE f : m.rt) if (Nv152FixPure.rtRequired(f.local) && locate(c, f) == null) return false; return true; }
 
-    /** 1.23 C9: engine id the model runs with (declared, or "v1" for an old pack-1 SCNet install without engine v2). */
+
     static String effEngine(Context c, Man m, Model md) {
         FileE e = m.engines.get(md.engine);
         boolean declOk = e != null && locate(c, e) != null;
@@ -376,7 +359,7 @@ public final class Nv138Ai {
     static String sel(Context c) { return sp(c).getString(K_SEL, ""); }
     static void setSel(Context c, String id) { sp(c).edit().putString(K_SEL, id).apply(); }
 
-    /** The models the next separation will run (empty = none usable -> old method). */
+
     static List<Model> plan(Context c) {
         List<Model> rd = readyModels(c);
         List<Model> r = new ArrayList<Model>();
@@ -390,7 +373,7 @@ public final class Nv138Ai {
         return r;
     }
 
-    /** Models usable together: the largest group sharing one engine (one ONNX Runtime per process). */
+
     static List<Model> ensModels(Context c) {
         List<Model> rd = readyModels(c), best = new ArrayList<Model>();
         Man m = man(c);
@@ -406,7 +389,7 @@ public final class Nv138Ai {
 
     static boolean anyReady(Context c) { return c != null && !plan(c).isEmpty(); }
 
-    /** Cache key of the current plan, so results of another model / Gabungkan are not reused. */
+
     static String planKey(List<Model> pl, Man m) {
         StringBuilder sb = new StringBuilder();
         for (Model md : pl) sb.append(md.id).append(':').append(md.onnx().sha, 0, 8).append('+');
@@ -414,13 +397,13 @@ public final class Nv138Ai {
         return sb.toString();
     }
 
-    /** Progress text for the Musik latar card (editor). */
+
     public static String progressLabel(Context c, int pct) {
         int n = c == null ? 1 : plan(c).size();
         return n > 1 ? f("ai138_progE", pct, n) : f("ai138_prog1", pct);
     }
 
-    /** One-line summary for the settings row. */
+
     static String summary(Context c) {
         if (!Nv132Pack.supported()) return t("ai132_na");
         if (job != null) return f("ai138_p", Math.max(0, job.pct));
@@ -440,7 +423,7 @@ public final class Nv138Ai {
         return s;
     }
 
-    /** Bytes still to download for md (missing runtime / engine counted). */
+
     static long need(Context c, Model md) {
         Man m = man(c);
         long s = 0;
@@ -453,8 +436,7 @@ public final class Nv138Ai {
     static long rtNeed(Context c, Model md) { return need(c, md) - mdNeed(c, md); }
     static long mdNeed(Context c, Model md) { long s = 0; for (FileE f : md.files) if (locate(c, f) == null) s += f.size; return s; }
 
-    // ------------------------------------------------------------------ 262: one Alat AI page helpers
-    /** True when the model's own .onnx file is on disk (even if the shared engine is missing). */
+
     static boolean modelFilePresent(Context c, Model md) {
         FileE o = md == null ? null : md.onnx();
         if (o == null) return false;
@@ -465,7 +447,7 @@ public final class Nv138Ai {
         return false;
     }
 
-    /** Storage actually used by this model's installed files (exact bytes). */
+
     static long modelInstalledBytes(Context c, Model md) {
         long s = 0;
         java.util.HashSet<String> seen = new java.util.HashSet<String>();
@@ -477,7 +459,7 @@ public final class Nv138Ai {
         return s;
     }
 
-    /** Exact bytes still missing of the shared runtime + engine v2 (downloaded once for all models). */
+
     static long runtimeNeedBytes(Context c) {
         Man m = man(c);
         long s = 0;
@@ -487,7 +469,7 @@ public final class Nv138Ai {
         return s;
     }
 
-    /** Storage actually used by the shared runtime + engines on disk (exact bytes, each file once). */
+
     static long runtimeInstalledBytes(Context c) {
         Man m = man(c);
         long s = 0;
@@ -505,10 +487,7 @@ public final class Nv138Ai {
         return s;
     }
 
-    /**
-     * Delete ONLY the shared runtime/engine files. Caller (Nv262AiTools) must
-     * have checked no installed model needs them; model files are never touched.
-     */
+
     static void deleteRuntimeFiles(Context c) {
         Man m = man(c);
         List<FileE> all = new ArrayList<FileE>(m.rt);
@@ -524,14 +503,14 @@ public final class Nv138Ai {
         new File(dir1(c), "ok").delete();
     }
 
-    // ----------------------------------------------------------------------------------------------- download / delete
+
     static final class Job { final String id; volatile int pct; final AtomicBoolean cancel = new AtomicBoolean(); Job(String id) { this.id = id; } }
     static volatile Job job;
     public interface Cb { void done(boolean ok); }
 
     static void download(final Context c, final Model md, final Cb cb) {
         if (md == null || job != null) return;
-        // 262: one AI download at a time — Beat/BTC downloads write the same shared runtime files
+
         if (Nv259Beat.job != null || Nv260Btc.downloading() || Nv264Amura.downloading()) { NvUtil.toast(Nv105T.t("ai262_wait")); return; }
         if (!Nv132Pack.supported()) { NvUtil.toast(t("ai132_na")); return; }
         final Job j = new Job(md.id);
@@ -592,12 +571,7 @@ public final class Nv138Ai {
         if (l != null) for (File x : l) if (x.getName().endsWith(".part")) x.delete();
     }
 
-    /**
-     * Delete one model's files. 262 safety: a file shared with another installed
-     * model (e.g. LICENSE-scnet.txt for SCNet + SCNet-large) stays, and the
-     * shared engine/runtime only go when NO installed AI model needs them —
-     * including Beat This! / BTC, which the old code would have silently broken.
-     */
+
     static void delete(Context c, Model md) {
         Man m = man(c);
         java.util.HashSet<String> shared = new java.util.HashSet<String>();
@@ -614,13 +588,13 @@ public final class Nv138Ai {
                 new File(d, f.local + ".part").delete();
             }
         }
-        new File(dir1(c), "ok").delete();   // old vc32–vc37 marker: pack-1 is no longer complete
+        new File(dir1(c), "ok").delete();
         boolean anyLeft = false;
         for (Model other : m.models) if (modelFilePresent(c, other)) { anyLeft = true; break; }
         if (!anyLeft && !Nv259Beat.modelFilePresent(c, 1) && !Nv259Beat.modelFilePresent(c, 2)
                 && !Nv260Btc.modelFilePresent(c)) {
             deleteRuntimeFiles(c);
-            // licence/notice leftovers of deleted models go too; manifest stays for offline sizes
+
             for (File d : new File[]{new File(c.getFilesDir(), TAG2), dir1(c)}) {
                 File[] l = d.listFiles();
                 if (l != null) for (File x : l)
@@ -632,7 +606,7 @@ public final class Nv138Ai {
         if (ENS.equals(sel(c)) && readyModels(c).size() < 2) setSel(c, "");
     }
 
-    /** Downloads (resume via Range, GitHub redirect https only, cancel). prog = {done0, total} for the overall percentage. */
+
     static void fetch(String url, File part, long size, long[] prog, Job j, boolean small) throws Exception {
         long have = part.exists() ? part.length() : 0;
         if (!small && have > size) { part.delete(); have = 0; }
@@ -679,8 +653,7 @@ public final class Nv138Ai {
         } finally { is.close(); }
     }
 
-    // ----------------------------------------------------------------------------------------------- separation plan (for Nv131AiSvc)
-    /** JSON handed to the :nvai process: lib dirs + one job per model (+ ensemble mode). Null when nothing is usable. */
+
     static String planJson(Context c, List<Model> pl) { return planJson(c, pl, false); }
     static String planJson(Context c, List<Model> pl, boolean vfExact) {
         try {
@@ -688,7 +661,7 @@ public final class Nv138Ai {
             JSONObject o = new JSONObject();
             String libs = "";
             for (FileE f : m.rt) {
-                if (!Nv152FixPure.rtRequired(f.local)) continue;   // 1.23 C9: notice texts are not libraries
+                if (!Nv152FixPure.rtRequired(f.local)) continue;
                 File x = locate(c, f); if (x == null) return null;
                 String p = x.getParentFile().getPath(); if (!libs.contains(p)) libs += (libs.length() > 0 ? File.pathSeparator : "") + p;
             }
@@ -700,9 +673,9 @@ public final class Nv138Ai {
                 FileE ef = engineFile(m, eng);
                 File jar = ef == null ? null : locate(c, ef), onnx = locate(c, md.onnx());
                 if (jar == null || onnx == null) return null;
-                if (vfExact && "v1".equals(eng)) return null;   // 1.20: legacy engine hardcodes beta=2, cannot make exact vocal stem
+                if (vfExact && "v1".equals(eng)) return null;
                 JSONObject prm = new JSONObject(md.params.toString());
-                if (vfExact) prm.put("beta", 0);   // 1.20: inst = orig - vocal exactly, editor subtraction = AI vocal only
+                if (vfExact) prm.put("beta", 0);
                 x.put("id", md.id).put("eng", eng).put("jar", jar.getPath()).put("model", onnx.getPath()).put("params", prm);
                 js.put(x);
             }
@@ -712,12 +685,7 @@ public final class Nv138Ai {
         } catch (Throwable e) { Log.w(TAG, "plan", e); return null; }
     }
 
-    // ----------------------------------------------------------------------------------------------- picker UI
-    /**
-     * Self-contained picker (own Android views, no Compose): list of models (size, licence, state Unduh / Terunduh ✓ / Hapus,
-     * download progress + Batal, Pakai) and "Gabungkan (hasil terbaik)" when ≥2 models are downloaded. onChange runs on the main
-     * thread after every change of choice / downloaded set. Refreshes itself while a download runs (only while attached).
-     */
+
     public static View buildPicker(final Context cx, final Runnable onChange) {
         init();
         final LinearLayout root = Nv120Pl.col(cx);
@@ -730,10 +698,7 @@ public final class Nv138Ai {
         return root;
     }
 
-    /**
-     * 1.23 C9: fetch the live manifest; on failure retry every 30 s while the picker is on screen (max 10 tries), and rebuild the
-     * picker as soon as a (changed) manifest arrives — including when another caller started the fetch.
-     */
+
     static void refreshWhileShown(final Context cx, final View root, final Runnable rebuild, final int tries) {
         refresh(cx, rebuild, new Runnable() { public void run() {
             if (tries >= 9) return;
@@ -773,7 +738,7 @@ public final class Nv138Ai {
             card.addView(Nv120.tv(cx, md.name + (have ? "  \u00b7  " + t("ai138_have") : ""), 15.5f, th.fg, true));
             String d = "id".equals(lang()) ? md.descId : md.descEn;
             if (d != null && d.length() > 0) card.addView(Nv120.tv(cx, d, 13f, th.fg2, false));
-            // 262: exact bytes, not rounded MB — model size, storage used, download still needed
+
             String info = f("ai138_exact", md.lic, Nv262AiToolsPure.exact(md.size()));
             if (have) info += "\n" + f("ai138_used",
                     Nv262AiToolsPure.exact(modelInstalledBytes(cx, md)));
@@ -825,7 +790,7 @@ public final class Nv138Ai {
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = Nv120.dp(cx, 8);
             root.addView(card, cl);
         }
-        // ---- Gabungkan (hasil terbaik): only with ≥2 downloaded models
+
         if (ens.size() >= 2) {
             final boolean on = pl.size() > 1;
             LinearLayout card = Nv120Pl.col(cx);
@@ -859,7 +824,7 @@ public final class Nv138Ai {
 
     static String lang() { try { return Nv105T.col() == 1 ? "id" : "en"; } catch (Throwable t) { return "id"; } }
 
-    /** Redraw every 500 ms while a download runs and the view is on screen. */
+
     static void follow(final View root, final Runnable rebuild) {
         if (root.getTag() != null) return;
         root.setTag(Boolean.TRUE);
@@ -870,8 +835,6 @@ public final class Nv138Ai {
         }}, 500);
     }
 
-    // 262: no standalone picker sheet any more — buildPicker is embedded only
-    // in the one Alat AI page (Nv262AiTools, Penyimpanan > Alat AI).
 
     static int defaultNeedMb(Context c) { Model md = defModel(c); return md == null ? 0 : mb(need(c, md)); }
 }

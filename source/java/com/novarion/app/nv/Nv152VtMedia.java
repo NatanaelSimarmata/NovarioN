@@ -13,24 +13,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * NovarioN 1.23 (C23–C27) worker vt: photos / clips picked for the built-in templates.
- * - stills: photo (scaled to a max side) or the first frame of a clip; cached by Uri string (survives undo / redo).
- * - preview frames: one background thread decodes the clip frame wanted for the current preview time (small size,
- *   MediaMetadataRetriever); the renderer gets the newest decoded frame (may lag a little behind while playing).
- * - export frames: {@link Seq} decodes sequentially and exactly for each export frame (getFramesAtIndex batches on API 28+,
- *   getFrameAtTime fallback). Bitmaps are never recycled while shared (GC frees them) so preview and export can share.
- */
+
 final class Nv152VtMedia {
     static final String TAG = "Nv152VtMedia";
 
     static final class Item {
         final String key; final Uri u; final boolean video;
-        volatile Bitmap still;      // photo / first frame
-        volatile long durMs;        // clip length
-        volatile int frames;        // clip frame count (0 = unknown)
+        volatile Bitmap still;
+        volatile long durMs;
+        volatile int frames;
         volatile boolean failed, loading;
-        // preview decoding
+
         volatile long want = -1, have = -1; volatile Bitmap cur;
         Item(String key, Uri u, boolean video) { this.key = key; this.u = u; this.video = video; }
     }
@@ -43,7 +36,7 @@ final class Nv152VtMedia {
 
     Nv152VtMedia(Context c) { this.c = c.getApplicationContext(); }
 
-    /** Item for a picked medium (starts loading its still once). maxPx = longest side kept for photos. */
+
     synchronized Item get(final Nv152VtMed m, final int maxPx) {
         if (m == null || m.u == null) return null;
         String k = m.key() + (m.video ? "#v" : "#p");
@@ -80,7 +73,7 @@ final class Nv152VtMedia {
         finally { try { r.release(); } catch (Throwable ignored) {} }
     }
 
-    /** Scales b down so its longest side is <= max (keeps alpha). */
+
     static Bitmap fit(Bitmap b, int max) {
         if (b == null) return null;
         int w = b.getWidth(), h = b.getHeight(), m = Math.max(w, h);
@@ -102,20 +95,17 @@ final class Nv152VtMedia {
         return b;
     }
 
-    // ------------------------------------------------------------------ preview
+
     final Map<String, MediaMetadataRetriever> mmr = new HashMap<String, MediaMetadataRetriever>();
     Thread dec;
     final Object lock = new Object();
 
-    /**
-     * Preview frame of item at clip-local ms (looped). Returns the newest decoded frame (or the still) and asks the
-     * decoder thread for this time. exact = paused preview (exact frame), else nearest sync frame (fast).
-     */
+
     Bitmap preview(Item it, long localMs, boolean exact) {
         if (it == null) return null;
         if (!it.video) return it.still;
         long l = Nv152VtPure.loop(localMs, it.durMs);
-        if (!exact) l = l / 66 * 66;   // ~15 fps steps while playing
+        if (!exact) l = l / 66 * 66;
         if (it.want != l) {
             it.want = l;
             synchronized (lock) { lock.notifyAll(); }
@@ -163,8 +153,7 @@ final class Nv152VtMedia {
         onChange = null;
     }
 
-    // ------------------------------------------------------------------ export: exact sequential frames
-    /** Exact frames of one clip for the export (one per clip, export thread only). */
+
     static final class Seq {
         final Context c; final Item it; final int max;
         MediaMetadataRetriever r; boolean idxOk = Build.VERSION.SDK_INT >= 28;
@@ -203,7 +192,7 @@ final class Nv152VtMedia {
         void release() { try { if (r != null) r.release(); } catch (Throwable ignored) {} r = null; batch = null; }
     }
 
-    // ------------------------------------------------------------------ drawing helpers for chips / cards
+
     static void drawThumb(Canvas c, Bitmap b, RectF r, Paint p) {
         if (b == null) return;
         float s = Math.max(r.width() / b.getWidth(), r.height() / b.getHeight());

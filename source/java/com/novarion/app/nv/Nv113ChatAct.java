@@ -45,18 +45,13 @@ import java.util.Date;
 import java.util.List;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.13 item 10 + 1.23 r22 task 13: 1-on-1 chat, IG DM style.
- * Header: avatar, name, active status, flag = pin chat, face = Listen Together room. No camera button.
- * Composer: + (song/photo/video/location), input, sticker, mic (voice), gallery; send replaces mic/gallery while typing.
- * History is local; polls every 5 s while open. Media/reactions ride the existing mailbox (Nv178ChatPure).
- */
+
 public final class Nv113ChatAct extends Activity {
     static volatile String OPEN;
 
     static void open(Context c, String id, String name) {
-        if (Nv137Guest.block(c, Nv137Guest.chat())) return;   // 1.00 vc37 guest
-        Nv178Chat.captureLtMgr();   // r22 task 13: MainActivity is in front now; remember its LT manager
+        if (Nv137Guest.block(c, Nv137Guest.chat())) return;
+        Nv178Chat.captureLtMgr();
         try {
             Intent i = new Intent(c, Nv113ChatAct.class).putExtra("id", id).putExtra("name", name);
             if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -86,7 +81,7 @@ public final class Nv113ChatAct extends Activity {
     final Runnable poll = new Runnable() { public void run() {
         NvUtil.MAIN.removeCallbacks(this);
         NvUtil.MAIN.postDelayed(this, 5000);
-        if (++pollTick % 6 == 0) loadPeer();   // active status refresh ~30 s
+        if (++pollTick % 6 == 0) loadPeer();
         Nv114.SOC.execute(new Runnable() { public void run() { Nv113Chat.sync(); } });
     }};
     final Runnable recTick = new Runnable() { public void run() {
@@ -125,7 +120,7 @@ public final class Nv113ChatAct extends Activity {
         root.setBackgroundColor(page);
         root.setFitsSystemWindows(true);
 
-        // ---- header: back, avatar, name + active status, flag (pin), face (Listen Together)
+
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(6), dp(8), dp(10), dp(8));
@@ -147,7 +142,7 @@ public final class Nv113ChatAct extends Activity {
         flagBtn = headerBtn("\u2691", t("ch178_pin"));
         flagBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { togglePin(); } });
         bar.addView(flagBtn);
-        // r23 task 11: header icon = Dengar Bersama logo (group/headphones), not a smiley
+
         android.widget.ImageView lt = new android.widget.ImageView(this);
         lt.setContentDescription(t("ch178_lt"));
         lt.setPadding(dp(9), dp(9), dp(9), dp(9));
@@ -169,7 +164,7 @@ public final class Nv113ChatAct extends Activity {
         sv.addView(list);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        // ---- composer: + , input, sticker, mic, gallery (send while typing)
+
         LinearLayout composer = new LinearLayout(this);
         composer.setOrientation(LinearLayout.VERTICAL);
         recBar = new LinearLayout(this);
@@ -203,7 +198,7 @@ public final class Nv113ChatAct extends Activity {
         input.setPadding(dp(16), dp(10), dp(16), dp(10));
         LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(0, -2, 1f); il.leftMargin = dp(8); il.rightMargin = dp(4);
         in.addView(input, il);
-        // r23 task 11: composer smiley removed -> location pin (sticker stays in the + picker chips)
+
         TextView sticker = iconBtn("\uD83D\uDCCD", t("ch178_loc"));
         sticker.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { locationSheet(); } });
         in.addView(sticker, new LinearLayout.LayoutParams(dp(40), dp(42)));
@@ -229,7 +224,7 @@ public final class Nv113ChatAct extends Activity {
         });
         composer.addView(in);
         root.addView(composer);
-        Nv157Am.guard(this, root, composer);   // r6-am: muted -> notice instead of the composer
+        Nv157Am.guard(this, root, composer);
         return root;
     }
 
@@ -326,12 +321,12 @@ public final class Nv113ChatAct extends Activity {
         if (scroll) sv.post(new Runnable() { public void run() { sv.fullScroll(View.FOCUS_DOWN); } });
     }
 
-    /** Bubble + reaction pill under its corner. Long-press = react sheet, double-tap = heart. */
+
     View bubbleWrap(final Nv113Chat.Msg m) {
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
-        // r24 task 7: fixed bubble width per kind — interaction/reaction/render can
-        // never re-measure and squash (gepeng) photo/video/song/message bubbles.
+
+
         String kind0 = Nv178ChatPure.envKind(m.song);
         boolean song0 = m.song != null && m.song.length() > 0 && kind0.length() == 0;
         int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels
@@ -351,12 +346,12 @@ public final class Nv113ChatAct extends Activity {
             pill.setBackground(g);
             LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2);
             pl.gravity = m.mine ? Gravity.END : Gravity.START;
-            pl.topMargin = dp(2);   // r23: no negative overlap squashing media bubbles
+            pl.topMargin = dp(2);
             if (m.mine) pl.rightMargin = dp(8); else pl.leftMargin = dp(8);
             wrap.addView(pill, pl);
         } else {
-            // reserve the reaction row height always: adding a reaction must not
-            // change the bubble's measured size (gepeng on interaction)
+
+
             View spacer = new View(this);
             wrap.addView(spacer, new LinearLayout.LayoutParams(1, dp(4)));
         }
@@ -365,9 +360,8 @@ public final class Nv113ChatAct extends Activity {
         };
         setHold(b, hold);
         final long[] lastTap = {0};
-        // r24 task 7: ONE tap handler for the whole bubble (children no longer compete):
-        // song card tap anywhere = play immediately; photo/video = fullscreen preview;
-        // voice = toggle; location = maps; text double-tap = heart.
+
+
         View.OnClickListener tapAll = new View.OnClickListener() {
             public void onClick(View v) {
                 String kind = Nv178ChatPure.envKind(m.song);
@@ -476,7 +470,7 @@ public final class Nv113ChatAct extends Activity {
             st.addView(pl);
             LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(dp(170), -2); stl.leftMargin = dp(10);
             sc.addView(st, stl);
-            b.addView(sc);   // r24: tap anywhere on bubble plays (bubbleWrap tapAll)
+            b.addView(sc);
         } catch (Throwable ignored) {}
     }
 
@@ -486,7 +480,7 @@ public final class Nv113ChatAct extends Activity {
         final int dur = e.optInt("dur");
         final File f = Nv178Chat.findMedia(this, m.id);
         if ("voice".equals(kind)) {
-            // r23 task 11: redesigned voice bubble — round play button, waveform, duration
+
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(4), dp(4), dp(10), dp(4));
@@ -504,15 +498,15 @@ public final class Nv113ChatAct extends Activity {
             TextView d = new TextView(this);
             d.setText(Nv178ChatPure.fmtDur(dur)); d.setTextSize(12.5f); d.setTextColor(col2);
             row.addView(d);
-            b.addView(row);   // r24: unified bubble tap toggles voice
+            b.addView(row);
             return;
         }
-        // photo / video / video preview: thumbnail, tap opens
+
         FrameLayout fr = new FrameLayout(this);
         ImageView iv = new ImageView(this);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
         int w = e.optInt("w"), h = e.optInt("h");
-        // r24 task 7: real bitmap aspect wins over envelope w/h (mismatch = gepeng)
+
         if (f != null && ("img".equals(kind) || "vidprev".equals(kind))) {
             try {
                 BitmapFactory.Options o = new BitmapFactory.Options();
@@ -557,7 +551,7 @@ public final class Nv113ChatAct extends Activity {
         final String lp = e.optString("lp");
         final java.io.File localOrig = lp != null && lp.length() > 0 ? new java.io.File(lp) : null;
         final boolean hasLocal = localOrig != null && localOrig.exists();
-        b.addView(fr);   // r24: tap anywhere = fullscreen preview (bubbleWrap tapAll)
+        b.addView(fr);
         if ("vidprev".equals(kind) && Nv179Pure.vidPreviewNote(m.mine, hasLocal)) {
             TextView note = new TextView(this);
             note.setText(t("ch178_vid_prev")); note.setTextSize(11.5f); note.setTextColor(col2);
@@ -593,13 +587,12 @@ public final class Nv113ChatAct extends Activity {
             st.addView(sub);
             LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(dp(180), -2); stl.leftMargin = dp(8);
             row.addView(st, stl);
-            // r24: unified bubble tap opens maps
+
             b.addView(row);
         } catch (Throwable ignored) {}
     }
 
-    // r26: WhatsApp-style preview header (back, avatar, sender + time) with ONE
-    // round download button at the top-right. Replaces the r25 big bottom pill.
+
     View downloadBtn(final File f, final boolean video) {
         TextView b = new TextView(this);
         b.setText("\u2193");
@@ -632,7 +625,7 @@ public final class Nv113ChatAct extends Activity {
         return DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(at)) + " " + time;
     }
 
-    /** Header overlay: back arrow, avatar, sender name + sent time, download top-right. */
+
     View previewHeader(final Nv113Chat.Msg m, final File f, final boolean video,
                        final Dialog[] dlg) {
         LinearLayout bar = new LinearLayout(this);
@@ -640,7 +633,7 @@ public final class Nv113ChatAct extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(4), dp(10), dp(12), dp(10));
         bar.setBackgroundColor(0x66000000);
-        bar.setClickable(true);   // taps on the header must not reach the media zoom layer
+        bar.setClickable(true);
         TextView back = new TextView(this);
         back.setText("\u2039"); back.setTextSize(32f); back.setTextColor(0xFFFFFFFF);
         back.setGravity(Gravity.CENTER);
@@ -671,12 +664,7 @@ public final class Nv113ChatAct extends Activity {
         return bar;
     }
 
-    /** r27 root cause of the top-quarter preview (r26): AlertDialog.setView puts the
-     *  custom root inside its panel with wrap-content height, so the MATCH_PARENT media
-     *  measured to its intrinsic size and floated at the top. Fix: plain Dialog (no
-     *  panel), root + window sized explicitly in REAL display px (Nv183Pure.previewSize;
-     *  display-size % changes density only, never px, so 85/100/125/150% all match),
-     *  gravity TOP|LEFT at 0,0, re-applied after show and on the next frame. */
+
     void showFullscreen(Dialog d, final FrameLayout root) {
         try {
             android.view.Window win = d.getWindow();
@@ -722,14 +710,14 @@ public final class Nv113ChatAct extends Activity {
         return d;
     }
 
-    /** Pinch/pan/double-tap zoom applied as scale+translation on the media view. */
+
     View.OnTouchListener zoomTouch(final View media, final Runnable singleTap) {
         final float[] zoom = {1f}, panX = {0f}, panY = {0f}, lastX = {0f}, lastY = {0f};
         final long[] lastTap = {0};
         final android.view.ScaleGestureDetector sgd = new android.view.ScaleGestureDetector(this,
                 new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
                     @Override public boolean onScale(android.view.ScaleGestureDetector d) {
-                        zoom[0] = Nv181Pure.zoomClamp(zoom[0] * d.getScaleFactor());   // r29: r27 sensitivity restored (r28 +10% was jumpy)
+                        zoom[0] = Nv181Pure.zoomClamp(zoom[0] * d.getScaleFactor());
                         applyZoom(media, zoom, panX, panY);
                         return true;
                     }
@@ -780,8 +768,8 @@ public final class Nv113ChatAct extends Activity {
     }
 
     void viewPhoto(final File f, boolean vidPreview, final Nv113Chat.Msg m) {
-        // r26: fullscreen like WhatsApp — black, photo centred full width, header
-        // (sender + time) on top, one download button top-right; pinch zoom kept.
+
+
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
         ImageView iv = new ImageView(this);
@@ -810,13 +798,13 @@ public final class Nv113ChatAct extends Activity {
     }
 
     void viewVideo(final File f, final Nv113Chat.Msg m) {
-        // r26: fullscreen like WhatsApp — black, video centred full width, header
-        // (sender + time) on top, one download button top-right; pinch zoom kept.
+
+
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
         final VideoView vv = new VideoView(this);
-        // r29: capture the real MediaPlayer for exact seeking (VideoView.seekTo
-        // alone restarted from the beginning on tap-to-middle for Nova).
+
+
         final android.media.MediaPlayer[] mpRef = new android.media.MediaPlayer[1];
         vv.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
             public void onPrepared(android.media.MediaPlayer mp) { mpRef[0] = mp; }
@@ -831,14 +819,13 @@ public final class Nv113ChatAct extends Activity {
         d.setOnDismissListener(new DialogInterface.OnDismissListener() {
             public void onDismiss(DialogInterface di) { vv.stopPlayback(); }
         });
-        // r28 S2: own seek bar (the MediaController never showed: zoomTouch eats the
-        // touches). Bottom overlay: play/pause, current time, scrub bar, duration.
-        // It is clickable itself, so scrubbing never reaches the zoom layer.
+
+
         final View seekBar = videoSeekBar(vv, mpRef);
         FrameLayout.LayoutParams sbl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         sbl.bottomMargin = dp(18); sbl.leftMargin = dp(10); sbl.rightMargin = dp(10);
         root.addView(seekBar, sbl);
-        // r25 task 3 kept: pinch zoom on the video surface, tap = play/pause
+
         vv.setOnTouchListener(zoomTouch(vv, new Runnable() { public void run() {
             try { if (vv.isPlaying()) vv.pause(); else vv.start(); } catch (Throwable ignored) {}
         }}));
@@ -846,8 +833,7 @@ public final class Nv113ChatAct extends Activity {
         vv.start();
     }
 
-    /** r28 S2 + r29: fullscreen video seek bar — tap/drag anywhere on the track
-     *  seeks to exactly that position (middle = middle), live while scrubbing. */
+
     View videoSeekBar(final VideoView vv, final android.media.MediaPlayer[] mpRef) {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -856,7 +842,7 @@ public final class Nv113ChatAct extends Activity {
         GradientDrawable bg = new Nv225Gd();
         bg.setCornerRadius(dp(24)); bg.setColor(0x99000000);
         bar.setBackground(bg);
-        bar.setClickable(true);   // scrub touches must not reach the zoom layer
+        bar.setClickable(true);
         final TextView pp = new TextView(this);
         pp.setText("\u23F8"); pp.setTextColor(0xFFFFFFFF); pp.setTextSize(19f);
         pp.setGravity(Gravity.CENTER);
@@ -866,7 +852,7 @@ public final class Nv113ChatAct extends Activity {
         bar.addView(cur, new LinearLayout.LayoutParams(-2, -2));
         final SeekBar sb = new SeekBar(this);
         sb.setMax(1000);
-        sb.setPadding(dp(8), dp(16), dp(8), dp(16));   // r29: fat touch target
+        sb.setPadding(dp(8), dp(16), dp(8), dp(16));
         try {
             sb.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF3DF5C4));
             sb.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFF3DF5C4));
@@ -879,8 +865,8 @@ public final class Nv113ChatAct extends Activity {
         bar.addView(tot, new LinearLayout.LayoutParams(-2, -2));
         final boolean[] scrubbing = {false}, wasPlaying = {false};
         final long[] lastScrubSeek = {0}, seekGuardUntil = {0};
-        // r29 exact seek: MediaPlayer.SEEK_CLOSEST lands on the requested ms
-        // (sync-sample seeking could snap back toward the start).
+
+
         pp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             try { if (vv.isPlaying()) vv.pause(); else vv.start(); } catch (Throwable ignored) {}
         }});
@@ -901,7 +887,7 @@ public final class Nv113ChatAct extends Activity {
                 int dur = 0;
                 try { dur = mpRef[0] != null ? mpRef[0].getDuration() : vv.getDuration(); } catch (Throwable ignored) {}
                 cur.setText(Nv184Pure.mmss(Nv185Pure.seekTargetMs(p, dur)));
-                // live scrub: the frame follows the finger (throttled)
+
                 long now = android.os.SystemClock.uptimeMillis();
                 if (scrubbing[0] && Nv185Pure.scrubSeekDue(lastScrubSeek[0], now)) {
                     lastScrubSeek[0] = now;
@@ -914,7 +900,7 @@ public final class Nv113ChatAct extends Activity {
             }
             public void onStopTrackingTouch(SeekBar s) {
                 scrubbing[0] = false;
-                seekNow(s.getProgress());   // tap-to-middle lands in the middle
+                seekNow(s.getProgress());
                 if (wasPlaying[0]) { try { vv.start(); } catch (Throwable ignored) {} }
                 wasPlaying[0] = false;
             }
@@ -922,7 +908,7 @@ public final class Nv113ChatAct extends Activity {
         final Runnable tick = new Runnable() {
             public void run() {
                 try {
-                    if (!bar.isShown()) return;   // dialog dismissed: stop updating
+                    if (!bar.isShown()) return;
                     int dur = vv.getDuration(), pos = vv.getCurrentPosition();
                     if (dur > 0) {
                         tot.setText(Nv184Pure.mmss(dur));
@@ -981,7 +967,7 @@ public final class Nv113ChatAct extends Activity {
         player = null; playingId = null;
     }
 
-    // ------------------------------------------------------------------ sheets
+
     void reactSheet(final Nv113Chat.Msg m) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -1051,8 +1037,8 @@ public final class Nv113ChatAct extends Activity {
     }
 
     void attachSheet() {
-        // r23 task 12: "+" = multi-song picker (tabs + search + multi-select);
-        // photo/video/location/sticker remain as chips inside the picker.
+
+
         final String caption = input.getText().toString().trim();
         Nv179Pick.show(this, new Nv179Pick.Sender() {
             public void send(final List<String> jsons) {
@@ -1112,14 +1098,14 @@ public final class Nv113ChatAct extends Activity {
                 }).show();
     }
 
-    // ------------------------------------------------------------------ picking + sending media
+
     void pick(int req, String[] types) {
         try {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType(types.length == 1 ? types[0] : "*/*");
             if (types.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types);
-            startActivityForResult(i, req);   // gallery/document picker only, never the camera
+            startActivityForResult(i, req);
         } catch (Throwable t) { Toast.makeText(this, t("ch178_media_fail"), Toast.LENGTH_SHORT).show(); }
     }
 
@@ -1163,7 +1149,7 @@ public final class Nv113ChatAct extends Activity {
             frame = r.getFrameAtTime(0);
             r.release();
         } catch (Throwable ignored) {}
-        // full video only when it honestly fits the mailbox cap; otherwise a thumbnail preview
+
         if (Nv178ChatPure.mimeOk("vid", mime)) {
             try {
                 InputStream in = getContentResolver().openInputStream(uri);
@@ -1177,8 +1163,8 @@ public final class Nv113ChatAct extends Activity {
         int[] wh = new int[2];
         byte[] jpg = Nv178Chat.shrinkJpeg(frame, wh);
         if (jpg == null) return "ch178_media_fail";
-        // r23 task 11: keep the sender's original video locally so own video plays in full;
-        // receiver still gets the honest preview (mailbox cap unchanged).
+
+
         String lp = null;
         try {
             java.io.File dir = new java.io.File(getFilesDir(), "nv178media"); dir.mkdirs();
@@ -1195,7 +1181,7 @@ public final class Nv113ChatAct extends Activity {
         return Nv113Chat.sendMedia(peer, peerName, "vidprev", "image/jpeg", jpg, dur, wh[0], wh[1], caption, lp);
     }
 
-    // ------------------------------------------------------------------ voice recording
+
     void startRec() {
         if (recorder != null) return;
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -1272,7 +1258,7 @@ public final class Nv113ChatAct extends Activity {
         }
     }
 
-    // ------------------------------------------------------------------ text / song / LT
+
     void askDelete(final Nv113Chat.Msg m) {
         new AlertDialog.Builder(this).setTitle(t("ch113_del"))
                 .setNegativeButton(t("ak112_cancel"), null)
@@ -1293,7 +1279,7 @@ public final class Nv113ChatAct extends Activity {
     void sendSong() {
         String j = Nv113Chat.currentSongJson();
         if (j == null) { Toast.makeText(this, t("ch113_nosong"), Toast.LENGTH_SHORT).show(); return; }
-        String caption = input.getText().toString().trim();   // sender message rides with the song card
+        String caption = input.getText().toString().trim();
         input.setText("");
         doSend(caption.length() > 0 ? caption : null, j);
     }
@@ -1308,7 +1294,7 @@ public final class Nv113ChatAct extends Activity {
         }});
     }
 
-    /** Face button: create a Listen Together room (or reuse the current one) and invite this friend. */
+
     void listenTogether() {
         if (Nv113.roomCode() != null) { inviteHere(); return; }
         if (!Nv178Chat.createRoom()) { Toast.makeText(this, t("ch178_lt_fail"), Toast.LENGTH_LONG).show(); return; }
@@ -1339,7 +1325,7 @@ public final class Nv113ChatAct extends Activity {
     @Override protected void onResume() {
         super.onResume();
         OPEN = peer;
-        Nv157Am.refreshAsync();   // r6-am
+        Nv157Am.refreshAsync();
         Nv113Chat.LISTENERS.add(listener);
         NvUtil.MAIN.post(poll);
     }

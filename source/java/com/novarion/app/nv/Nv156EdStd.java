@@ -3,20 +3,7 @@ package com.novarion.app.nv;
 import android.view.View;
 import android.widget.LinearLayout;
 
-/**
- * NovarioN 1.23 r5 (worker ed) item 5: Buat Proyek > Video > Template "Standar" starts EMPTY.
- *
- * Before r5 the Standar look always painted the playlist layout (song rows with cover / green title / check + dots, two glowing
- * lines, synced lyric under the playing row — Nv122PvR.content) as soon as a song was added. Nova: adding a song must not build
- * that layout; the canvas starts with the background only and the user builds what he wants (Teks / Overlay layers from worker
- * vid, plus the two old parts as opt-in switches here).
- *
- * - New project (Nv156EdPure.freshProject): st.sin.std = 1, both parts off.
- * - Saved projects from before r5 have no "std" in their JSON -> 0 -> they open exactly as they were saved.
- * - Switches (Standar only; hidden for Gaya Spotify and the built-in templates):
- *     Template panel: "Daftar lagu" (rows + glowing lines)       Lirik panel (top): "Lirik di video"
- *   Saved in the project (Nv132Sin fields, Nv132Json), part of undo/redo snapshots; preview and export use the same renderer.
- */
+
 public final class Nv156EdStd {
     private Nv156EdStd() {}
 
@@ -37,14 +24,14 @@ public final class Nv156EdStd {
     }
     static void init() {}
 
-    /** Standar look = no built-in template and no Gaya Spotify. */
+
     static boolean isStd(Nv122LvR.St st) { return st != null && !st.tp.on() && !st.sin.any(); }
 
-    /** Renderer (Nv122PvR.content, Standar path only): draw the rows / the lyric? */
+
     static boolean rows(Nv122LvR.St st) { return st == null || Nv156EdPure.stdRows(st.sin.std, st.sin.sRows); }
     static boolean lyric(Nv122LvR.St st) { return st == null || Nv156EdPure.stdLyric(st.sin.std, st.sin.sLyr); }
 
-    /** Called from Nv122Pv.controls (inside show(): after restore / gallery apply, before the first song is picked). */
+
     static void onOpen(Nv122Lv e) {
         try {
             if (Nv156EdPure.freshProject(e.projId, e.restLayers != null, e.tplParts != null, e.clips.size())) {
@@ -55,7 +42,7 @@ public final class Nv156EdStd {
 
     static final class Boxes { LinearLayout tpl, lyr; }
 
-    /** Builds the two (initially empty) boxes: Template panel (after the chooser) and the top of the Lirik panel. */
+
     static Boxes build(Nv122Lv e, LinearLayout tplCol) {
         Boxes b = new Boxes();
         b.tpl = new LinearLayout(e.a); b.tpl.setOrientation(LinearLayout.VERTICAL);
@@ -65,7 +52,7 @@ public final class Nv156EdStd {
         return b;
     }
 
-    /** Refills both boxes for the current look (called from Nv122Pv.rebuild -> every rebuildControls). */
+
     static void refresh(final Nv122Lv e, final Boxes b) {
         if (b == null || b.tpl == null) return;
         b.tpl.removeAllViews(); b.lyr.removeAllViews();
@@ -80,7 +67,7 @@ public final class Nv156EdStd {
         Nv138Style.toggle(e.ui, b.lyr, "ed156_lyr", "ed156_lyr_s", Nv156EdPure.stdLyric(s.std, s.sLyr), new Runnable() { public void run() { flip(e, false); } });
     }
 
-    /** Template card picture of Standar: an empty canvas (dashed frame + "+"), drawn on the card's dark background. */
+
     static void mockEmpty(android.graphics.Canvas c, int W, int H, int acc) {
         android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         float u = Math.min(W, H);
@@ -104,6 +91,6 @@ public final class Nv156EdStd {
         boolean[] r = Nv156EdPure.flip(s.std, s.sRows, s.sLyr, rowsPart);
         s.std = 1; s.sRows = r[0]; s.sLyr = r[1];
         e.rebuildControls();
-        e.redraw();   // redraw() -> dirty() -> undo checkpoint
+        e.redraw();
     }
 }

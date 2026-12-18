@@ -2,14 +2,10 @@ package com.novarion.app.nv;
 
 import android.graphics.drawable.GradientDrawable;
 
-/** 225 Jumlah kaca Tinggi: gelembung kaca otomatis untuk SEMUA permukaan
- *  GradientDrawable kosong-ctor di layar nv (kartu, tombol, baris, chip,
- *  tab, menu, sheet, dialog, kolom isian, ubin, kartu artis/album/
- *  playlist, pesan obrolan) seperti 8 foto contoh Nova 18:03+18:17.
- *  Normal/Rendah: persis perilaku GradientDrawable biasa, tidak diubah. */
+
 public class Nv225Gd extends GradientDrawable {
     public Nv225Gd() { super(); }
-    /** 237: permukaan gradien eksplisit (40 situs) ikut gelembung Tinggi. */
+
     public Nv225Gd(Orientation o, int[] colors) {
         super(o, colors);
         if (tinggi() && colors != null && colors.length > 0) setColors(colors);
@@ -41,36 +37,36 @@ public class Nv225Gd extends GradientDrawable {
         int rgb = fill & 0x00FFFFFF;
         guard = true;
         super.setOrientation(Orientation.TOP_BOTTOM);
-        // cembung: sorotan putih atas -> bening warna permukaan -> gelap bawah
+
         super.setColors(new int[]{
-                mixWhite(capA(fill, 0xB3), 0.68f),   // 240 batas gelembung tegas
+                mixWhite(capA(fill, 0xB3), 0.68f),
                 capA(fill, 0x66),
                 capA(fill, 0x4D),
                 0x26000000 | rgb});
         guard = false;
         int lum = (((fill>>16)&0xFF)*3 + ((fill>>8)&0xFF)*6 + (fill&0xFF)) / 10;
-        super.setStroke(7, lum > 170 ? 0xE69FB6C9 : 0xFFFFFFFF);   // 240 tepi terang tebal, batas jelas
+        super.setStroke(7, lum > 170 ? 0xE69FB6C9 : 0xFFFFFFFF);
     }
 
     @Override public void setColors(int[] colors) {
         if (guard || !tinggi() || colors == null || colors.length == 0) {
             super.setColors(colors); return;
         }
-        // gradien eksplisit permukaan: beningkan + sorotan atas, tetap
-        // bergradasi halus agar tidak mencolok dan teks terbaca
+
+
         int[] out = new int[colors.length + 2];
-        out[0] = mixWhite(capA(colors[0], 0xB3), 0.68f);   // 240
-        for (int i = 0; i < colors.length; i++) out[i + 1] = capA(colors[i], 0x80);   // 240
+        out[0] = mixWhite(capA(colors[0], 0xB3), 0.68f);
+        for (int i = 0; i < colors.length; i++) out[i + 1] = capA(colors[i], 0x80);
         out[colors.length + 1] = 0x26000000 | (colors[colors.length - 1] & 0x00FFFFFF);
         guard = true;
         super.setColors(out);
         guard = false;
-        super.setStroke(7, 0xFFFFFFFF);   // 240
+        super.setStroke(7, 0xFFFFFFFF);
     }
 
     @Override public void setStroke(int width, int color) {
         if (!tinggi()) { super.setStroke(width, color); return; }
-        if (width <= 0) { super.setStroke(7, 0xFFFFFFFF); return; }   // 240
-        super.setStroke(Math.max(width, 7), mixWhite(color | 0xFF000000, 0.55f));   // 240
+        if (width <= 0) { super.setStroke(7, 0xFFFFFFFF); return; }
+        super.setStroke(Math.max(width, 7), mixWhite(color | 0xFF000000, 0.55f));
     }
 }

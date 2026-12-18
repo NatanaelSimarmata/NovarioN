@@ -9,24 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 259: Smart AutoMix model packs — download / status / analysis client.
- *
- * Tinggi (level 1) = Beat This! small0 ONNX (10,555,642 B) + DSP key.
- * Ultra  (level 2) = Beat This! final0 ONNX (83,162,700 B) + DSP key + the
- * existing Ultra DSP structure/phrase refinement. Stem (SCNet-large) and
- * structure (All-In-One) AI are NOT wired into AutoMix yet — the UI says so
- * instead of claiming them (NOTES-259). S-KEY / SongFormer / Demucs are not
- * used at all (non-commercial weights, NOTES-250). No Rubber Band: no native
- * time-stretch is shipped, phase alignment stays the existing seek-based one.
- *
- * Models download separately (APK size unchanged) from Hugging Face with the
- * SHA-256 pinned in Nv259BeatPure; a file that does not match is deleted, never
- * installed. The ONNX Runtime + engine jar are the AI pack's (nvai-pack-2
- * manifest via Nv138Ai): shared when already downloaded, otherwise fetched as
- * part of this download and counted in the size the UI shows. Inference runs
- * in the ":nvai" process (Nv131AiSvc beat mode -> Nv259BeatEng).
- */
+
 public final class Nv259Beat {
     private Nv259Beat() {}
 
@@ -52,7 +35,7 @@ public final class Nv259Beat {
     static File dir(Context c) { File d = new File(c.getFilesDir(), "nv259automix"); d.mkdirs(); return d; }
     static File modelFile(Context c, int level) { return new File(dir(c), Nv259BeatPure.MODEL_FILE[level]); }
 
-    /** Installed + sha-verified model file, or null. Verification is cached by Nv138Ai.verified. */
+
     static File locateModel(Context c, int level) {
         if (c == null || level < 1 || level > 2) return null;
         File x = modelFile(c, level);
@@ -60,7 +43,7 @@ public final class Nv259Beat {
         return Nv138Ai.verified(c, x, Nv259BeatPure.MODEL_SHA[level]) ? x : null;
     }
 
-    /** Runtime libs + engine jar from the AI-pack manifest, when all present: {jarPath, libsPath} or null. */
+
     static String[] runtime(Context c) {
         try {
             Nv138Ai.Man m = Nv138Ai.man(c);
@@ -84,21 +67,21 @@ public final class Nv259Beat {
                 && locateModel(c, level) != null && runtime(c) != null;
     }
 
-    /** 262: model file on disk at the exact pinned size (even if the shared engine is missing). */
+
     static boolean modelFilePresent(Context c, int level) {
         if (c == null || level < 1 || level > 2) return false;
         File x = modelFile(c, level);
         return x.exists() && x.length() == Nv259BeatPure.MODEL_SIZE[level];
     }
 
-    /** 262: storage actually used by this model + its licence (exact bytes). */
+
     static long installedBytes(Context c, int level) {
         long s = 0;
         File x = modelFile(c, level);
         if (x.exists()) s += x.length();
         File lic = new File(dir(c), Nv259BeatPure.LICENSE_FILE);
         if (lic.exists() && (modelFilePresent(c, 1) || modelFilePresent(c, 2))) {
-            // licence shared by both levels: count it once, on the first present level
+
             int first = modelFilePresent(c, 1) ? 1 : 2;
             if (level == first) s += lic.length();
         }
@@ -108,7 +91,7 @@ public final class Nv259Beat {
     static volatile boolean capCache;
     static volatile long capCacheAt;
 
-    /** True when the selected level's model can really run right now (capture gate for the tap, 2 s cache). */
+
     static boolean captureWanted() {
         long now = System.currentTimeMillis();
         if (now - capCacheAt < 2000) return capCache;
@@ -130,7 +113,7 @@ public final class Nv259Beat {
         return ready(c, level) ? ST_READY : ST_MISSING;
     }
 
-    /** Exact bytes still to download for this level (model + shared runtime/engine when missing). */
+
     static long needBytes(Context c, int level) {
         long s = 0;
         if (locateModel(c, level) == null) s += Nv259BeatPure.MODEL_SIZE[level];
@@ -149,14 +132,14 @@ public final class Nv259Beat {
         return String.format(java.util.Locale.ROOT, "%.1f MB", bytes / 1048576.0);
     }
 
-    // ------------------------------------------------------------------ download / delete
+
     static final class Job { final int level; volatile int pct; final AtomicBoolean cancel = new AtomicBoolean(); Job(int l) { level = l; } }
     static volatile Job job;
     public interface Cb { void done(boolean ok); }
 
     static void download(final Context c, final int level, final Cb cb) {
         if (level < 1 || level > 2 || job != null) return;
-        // 262: one AI download at a time — all of them write the same shared runtime files
+
         if (Nv138Ai.job != null || Nv260Btc.downloading() || Nv264Amura.downloading()) { NvUtil.toast(Nv105T.t("ai262_wait")); return; }
         if (!Nv132Pack.supported()) { NvUtil.toast(t("bt259_na")); return; }
         final Job j = new Job(level);
@@ -165,8 +148,8 @@ public final class Nv259Beat {
         new Thread(new Runnable() { public void run() {
             boolean ok = false;
             try {
-                // 1) shared runtime + engine jar (AI-pack manifest files, into the pack-2 dir
-                //    so the Instrumental AI picker sees them too — same files, same sha256)
+
+
                 Nv138Ai.Man m = Nv138Ai.man(ac);
                 List<Nv138Ai.FileE> todo = new ArrayList<Nv138Ai.FileE>();
                 for (Nv138Ai.FileE fe : m.rt) if (Nv138Ai.locate(ac, fe) == null) todo.add(fe);
@@ -178,7 +161,7 @@ public final class Nv259Beat {
                     fetchVerified(ac, fe, packDir, j, done, total);
                     done += fe.size;
                 }
-                // 2) the Beat This! model itself (hash-pinned, see Nv259BeatPure)
+
                 if (locateModel(ac, level) == null) {
                     Nv138Ai.FileE mf = new Nv138Ai.FileE();
                     mf.name = mf.local = Nv259BeatPure.MODEL_FILE[level];
@@ -188,7 +171,7 @@ public final class Nv259Beat {
                     fetchVerified(ac, mf, dir(ac), j, done, total);
                     done += mf.size;
                 }
-                // 3) MIT licence text (official repo, hash-pinned)
+
                 File lic = new File(dir(ac), Nv259BeatPure.LICENSE_FILE);
                 if (!lic.exists() || lic.length() != Nv259BeatPure.LICENSE_SIZE) {
                     Nv138Ai.FileE lf = new Nv138Ai.FileE();
@@ -213,7 +196,7 @@ public final class Nv259Beat {
         }}, "nv259-dl").start();
     }
 
-    /** One hash-pinned file with resume/retry, same contract as Nv138Ai.download. */
+
     static void fetchVerified(Context ac, Nv138Ai.FileE fe, File destDir, Job j, long done0, long total) throws Exception {
         File part = new File(destDir, fe.local + ".part"), fin = new File(destDir, fe.local);
         boolean got = false;
@@ -221,7 +204,7 @@ public final class Nv259Beat {
             if (j.cancel.get()) throw new InterruptedException("cancel");
             if (attempt > 0) Thread.sleep(1500L * attempt);
             String url = fe.urls[attempt % fe.urls.length];
-            Nv138Ai.Job prog = new Nv138Ai.Job("nv259");   // progress carrier for Nv138Ai.fetch
+            Nv138Ai.Job prog = new Nv138Ai.Job("nv259");
             try {
                 Nv138Ai.fetch(url, part, fe.size, new long[]{done0, Math.max(1, total)}, prog, false);
             } catch (InterruptedException ie) { throw ie; }
@@ -251,19 +234,14 @@ public final class Nv259Beat {
         File x = modelFile(c, level);
         if (x.exists()) { x.setWritable(true); x.delete(); }
         new File(dir(c), Nv259BeatPure.MODEL_FILE[level] + ".part").delete();
-        // runtime/engine stay: shared with the Instrumental AI pack
+
         NvUtil.toast(f("bt259_del", Nv259BeatPure.MODEL_NAME[level]));
     }
 
-    // ------------------------------------------------------------------ analysis client (":nvai" process)
+
     static final AtomicBoolean ANALYSING = new AtomicBoolean();
 
-    /**
-     * Analyse captured mono 22050 Hz PCM in the :nvai process. Blocks — call off
-     * the main thread. Returns the result text (see Nv259BeatEng) or null on any
-     * failure/timeout/cancel; the caller then honestly keeps the DSP analysis.
-     * One analysis at a time (memory), shared with nothing else.
-     */
+
     static String analyse(Context c, int level, short[] mono, long startMs, AtomicBoolean cancel) {
         if (c == null || mono == null || mono.length < 22050 * 10) return null;
         File model = locateModel(c, level);
@@ -283,7 +261,7 @@ public final class Nv259Beat {
                     .putExtra("mode", "beat").putExtra("in", in.getPath())
                     .putExtra("out", out.getPath()).putExtra("plan", in.getPath() + ".plan");
             c.startService(it);
-            long deadline = System.currentTimeMillis() + 180000;   // 3 min hard cap, then DSP stays
+            long deadline = System.currentTimeMillis() + 180000;
             while (System.currentTimeMillis() < deadline) {
                 if (cancel != null && cancel.get()) { Nv131Ai.writeText(x, "1"); return null; }
                 if (out.exists()) return Nv131Ai.readFull(out);

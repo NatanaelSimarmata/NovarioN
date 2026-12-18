@@ -4,17 +4,7 @@ import android.icu.text.Transliterator;
 import android.os.SystemClock;
 import android.util.Log;
 
-/**
- * 250-F: display-side romanization for the nv lyric surfaces (panel rows,
- * quick line Kartu/Piringan/Clasic, mini line, translation sub-line).
- * Nv250RomPure does the per-segment transliteration; leftover non-Latin
- * segments it has no table for (Hanzi, Ethiopic, Khmer, ...) go through
- * Android ICU "Any-Latin" (API 24+, minSdk 26) one segment at a time, so
- * Latin parts of a mixed line are never touched. Kanji next to kana is NOT
- * sent to ICU (that would give Chinese pinyin for Japanese text); the app's
- * own romanized text, preferred by Nv151LyFx, covers Japanese when enabled.
- * Package-private: only called from the nv package, never from smali.
- */
+
 final class Nv250Rom {
     private Nv250Rom() {}
 
@@ -23,13 +13,13 @@ final class Nv250Rom {
     private static Transliterator icu;
     private static boolean icuTried;
 
-    /** Romanize one displayed line, segment by segment. Null/blank/Latin pass through. */
+
     static String romanize(String s) {
         if (s == null || s.isEmpty()) return s;
         try {
             String out = Nv250RomPure.romanize(s);
             if (!Nv250RomPure.hasNonLatin(out)) return out;
-            if (hasKana(s)) return out;                 // Japanese: no pinyin for kanji
+            if (hasKana(s)) return out;
             return icuLeftover(out);
         } catch (Throwable t) {
             Log.w(TAG, "romanize", t);
@@ -37,7 +27,7 @@ final class Nv250Rom {
         }
     }
 
-    /** Romanize only while the per-song "Romanisasi lirik lagu saat ini" toggle is on. */
+
     static String maybe(String s) {
         return s == null || s.isEmpty() || !on() ? s : romanize(s);
     }
@@ -45,7 +35,7 @@ final class Nv250Rom {
     private static volatile boolean onCache;
     private static volatile long onAt;
 
-    /** Toggle state, cached 800 ms (the quick-line renderer asks every frame). */
+
     static boolean on() {
         long now = SystemClock.uptimeMillis();
         if (now - onAt < 800) return onCache;
@@ -59,7 +49,7 @@ final class Nv250Rom {
         return false;
     }
 
-    /** ICU-transliterate each remaining non-Latin run; Latin text stays verbatim. */
+
     static String icuLeftover(String s) {
         Transliterator tr = icu();
         if (tr == null) return s;

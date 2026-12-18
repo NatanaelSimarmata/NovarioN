@@ -21,26 +21,7 @@ import android.view.ViewGroup;
 import java.io.InputStream;
 import java.util.Random;
 
-/**
- * NovarioN 1.15 patch194/195 — themed splash animation overlay (background
- * follows the ACTIVE theme; hijau -> hijau, Blue Frost -> biru muda, hitam
- * -> gelap, krem -> krem, galeri/custom -> warna dominan/aksen).
- * 195: animation = Nova's final pick "gabungan 1" (tools/
- * make_splash_combo4.py variant 1, ~2.4 s): star particles converge from
- * all directions into the logo (0-1.2 s, fade 1.05-1.5 s), logo appears
- * growing from 0.65 s, one clean neon light sweep 0.95-1.95 s, "NovarioN"
- * letter by letter from 1.35 s. No ring/glow/rising particles.
- *
- * The overlay sits ON TOP of the old Compose splash (which finishes by
- * itself underneath in ~1.44 s); login/maintenance gates are Dialogs and
- * stay above it. Cold start only: skipped when the old splash already showed
- * this process or the intent is a deep link / share / voice search. Tap
- * anywhere skips; pause/destroy removes it. It never touches
- * NovarionSplashState.shown/appReady and does not consume Back. Every entry
- * point is try/catch: on any failure the old splash simply shows as before.
- *
- * Called from smali (patch194_splash.py) -> both entry points are PUBLIC.
- */
+
 public final class NvSplash {
     private NvSplash() {}
 
@@ -53,7 +34,7 @@ public final class NvSplash {
 
     private static volatile boolean done;
 
-    /** Window background = active theme colour, set before setContent (anti-flash). */
+
     public static void windowBg(Activity a) {
         try {
             if (a == null) return;
@@ -61,11 +42,11 @@ public final class NvSplash {
         } catch (Throwable ignored) {}
     }
 
-    /** Attach the animation overlay as the topmost content view (cold start only). */
+
     public static void attach(Activity a) {
         try {
             if (a == null || done) return;
-            done = true; // one cold-start attempt per process, whatever happens next
+            done = true;
             if (a.isFinishing() || a.isDestroyed()) return;
             if (oldSplashShown()) return;
             String action = null;
@@ -73,7 +54,7 @@ public final class NvSplash {
             if (NvSplashPure.skipAction(action)) return;
 
             Bitmap logo = loadLogo();
-            if (logo == null) return; // old splash stays
+            if (logo == null) return;
             int[] c = colors();
             SplashView v = new SplashView(a, logo, c[0], c[1], c[2], c[3]);
             a.addContentView(v, new ViewGroup.LayoutParams(
@@ -82,7 +63,7 @@ public final class NvSplash {
         } catch (Throwable ignored) {}
     }
 
-    /** {bg, accent, ink, logoAcc} for the effective theme (NvSplashPure.resolve). */
+
     private static int[] colors() {
         int mode = -1, pal = 6, hex = 0xFF1E2A3A, bgAcc = 0, bgAcc2 = 0, live = 0;
         try { mode = Nv160Set.effMode(); } catch (Throwable ignored) {}
@@ -109,7 +90,7 @@ public final class NvSplash {
             catch (Throwable t) { cls = Class.forName("com.metrolist.music.ui.component.NovarionSplashState"); }
             return cls.getField("shown").getBoolean(null);
         } catch (Throwable t) {
-            return false; // the static `done` guard still limits us to one overlay per process
+            return false;
         }
     }
 
@@ -128,10 +109,10 @@ public final class NvSplash {
         }
     }
 
-    // ================================================================== overlay view
+
     static final class SplashView extends View implements Application.ActivityLifecycleCallbacks {
         private final Bitmap logo;
-        private final Bitmap glow; // logo downscaled once; drawn enlarged = soft blur
+        private final Bitmap glow;
         private final int bg, accent, ink, logoAcc;
         private final long start = SystemClock.uptimeMillis();
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -139,8 +120,7 @@ public final class NvSplash {
         private final RectF rect = new RectF();
         private final Path clip = new Path();
 
-        // 195 converge particles (seeded): start angle/radius, end offset
-        // around the logo centre, colour slot 0 accent / 1 logoAcc / 2 ink.
+
         private static final int NP = 100;
         private final float[] pAng = new float[NP], pRad = new float[NP],
                 pEx = new float[NP], pEy = new float[NP];
@@ -152,7 +132,7 @@ public final class NvSplash {
             @Override public void run() { dismiss(); }
         };
 
-        // cached layout for the current size
+
         private int lw, lh;
         private float cx, cy, logoSize, unit, wordY, subY, wordX;
         private final float[] letterW = new float[8];
@@ -168,12 +148,12 @@ public final class NvSplash {
             Random rnd = new Random(42);
             for (int i = 0; i < NP; i++) {
                 pAng[i] = rnd.nextFloat() * 6.283f;
-                pRad[i] = 240f + rnd.nextFloat() * 190f;      // 240..430 (ref 540 wide)
+                pRad[i] = 240f + rnd.nextFloat() * 190f;
                 pEx[i] = -155f + rnd.nextFloat() * 310f;
                 pEy[i] = -155f + rnd.nextFloat() * 310f;
                 pCol[i] = rnd.nextInt(3);
             }
-            setClickable(true);   // tap = skip (only); not focusable, Back stays normal
+            setClickable(true);
             setFocusable(false);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
@@ -181,7 +161,7 @@ public final class NvSplash {
         void arm(Activity a) {
             act = a;
             try { a.getApplication().registerActivityLifecycleCallbacks(this); } catch (Throwable ignored) {}
-            postDelayed(safety, 3000); // never outstay the animation, even if frames stall
+            postDelayed(safety, 3000);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -221,7 +201,7 @@ public final class NvSplash {
             catch (Throwable ignored) {}
         }
 
-        // pause/destroy: leave at once, never hold the app hostage
+
         @Override public void onActivityPaused(Activity a) { if (a == act) removeNow(); }
         @Override public void onActivityDestroyed(Activity a) { if (a == act) removeNow(); }
         @Override public void onActivityCreated(Activity a, Bundle b) {}
@@ -235,7 +215,7 @@ public final class NvSplash {
             lw = w; lh = h;
             boolean portrait = h >= w;
             logoSize = portrait ? Math.min(w * 0.78f, h * 0.44f) : Math.min(h * 0.56f, w * 0.42f);
-            unit = logoSize / 880f; // reference frame: 1080x1920, logo 880
+            unit = logoSize / 880f;
             cx = w / 2f;
             cy = portrait ? h * 0.427f : h * 0.40f;
             wordY = cy + logoSize * 0.58f + 92f * unit;
@@ -258,7 +238,7 @@ public final class NvSplash {
             try {
                 drawSplash(cv);
             } catch (Throwable t) {
-                removeNow(); // drawing must never break entry; old splash is underneath
+                removeNow();
                 return;
             }
             if (!removed) postInvalidateOnAnimation();
@@ -271,7 +251,7 @@ public final class NvSplash {
             float t = (SystemClock.uptimeMillis() - start) / 1000f;
             if (t >= NvSplashPure.DUR && !dismissing) dismiss();
 
-            // background: radial theme gradient + soft waves at the bottom
+
             paint.setShader(grad);
             paint.setStyle(Paint.Style.FILL);
             paint.setAlpha(255);
@@ -285,7 +265,7 @@ public final class NvSplash {
             rect.set(-w * 0.28f, h * 0.911f, w * 1.28f, h + h * 0.26f);
             cv.drawOval(rect, paint);
 
-            // 195 converge particles 0-1.2 s, fade out 1.05-1.5 s (ref 540x960)
+
             float u = w / 540f;
             float pFade = 1f - NvSplashPure.phase(t, 1.05f, 0.45f);
             if (pFade > 0f) {
@@ -302,7 +282,7 @@ public final class NvSplash {
                 }
             }
 
-            // logo appears growing from 0.65 s (scale 0.76 -> 1.00, fade 0.6 s)
+
             float lt = NvSplashPure.ease(NvSplashPure.phase(t, 0.65f, 0.75f));
             float size = logoSize * (0.76f + 0.24f * lt);
             int logoAlpha = (int) (255f * NvSplashPure.phase(t, 0.65f, 0.6f));
@@ -319,7 +299,7 @@ public final class NvSplash {
                 cv.restoreToCount(save);
             }
 
-            // one clean neon light sweep 0.95-1.95 s across the logo area
+
             if (t > 0.95f && t < 1.95f) {
                 float st = (t - 0.95f) / 1.0f;
                 float sx = cx - 300f * u + 600f * u * st;
@@ -338,7 +318,7 @@ public final class NvSplash {
             }
             bmpPaint.setAlpha(255);
 
-            // wordmark letter by letter from 1.35 s, INK then LOGO_ACC
+
             paint.setTypeface(Typeface.DEFAULT_BOLD);
             paint.setTextSize(92f * unit);
             String word = "NovarioN";
@@ -352,7 +332,7 @@ public final class NvSplash {
                 x += letterW[i] + 6f * unit;
             }
 
-            // subtitle from 2.1 s
+
             float sa = NvSplashPure.phase(t, 2.1f, 0.4f);
             if (sa > 0f) {
                 String sub = null;

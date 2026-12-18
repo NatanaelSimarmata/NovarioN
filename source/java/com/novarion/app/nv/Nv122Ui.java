@@ -29,7 +29,7 @@ import java.io.InputStream;
 import java.net.URL;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** NovarioN 1.22: small themed UI kit shared by the two project editors. */
+
 final class Nv122Ui {
     static final String TAG = "Nv122Ui";
     final Activity a; final Nv120.Th th;
@@ -49,7 +49,7 @@ final class Nv122Ui {
                 "點選預覽中的項目以選取 · 拖曳移動 · 兩指縮放與旋轉");
     }
 
-    /** Full-screen window that respects the status / navigation bars. */
+
     void fullWindow(Dialog d) {
         Window w = d.getWindow();
         if (w == null) return;
@@ -66,10 +66,7 @@ final class Nv122Ui {
         immersive(d);
     }
 
-    /**
-     * 1.22b task 10: hide the navigation bar while a Buat Proyek screen is open (immersive sticky: a swipe from the edge shows
-     * it for a moment), so Pratinjau / Ekspor video are never covered. The bars come back when the screen closes.
-     */
+
     static void immersive(final Dialog d) {
         final Window w = d.getWindow();
         if (w == null) return;
@@ -85,7 +82,7 @@ final class Nv122Ui {
                 dv.setSystemUiVisibility(dv.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
             }
         } catch (Throwable ignored) {}
-        // restore when this screen goes away (the activity window keeps its own bars; this is a safety net)
+
         try {
             w.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 public void onViewAttachedToWindow(View v) {}
@@ -194,7 +191,7 @@ final class Nv122Ui {
         }
     }
 
-    /** Simple custom colour: hue + brightness sliders. */
+
     void customColor(LinearLayout col, int cur, final Nv120List.Cb<Integer> cb) {
         final float[] hsv = new float[3];
         android.graphics.Color.colorToHSV(cur, hsv);
@@ -221,7 +218,7 @@ final class Nv122Ui {
 
     int previewH() { return Math.round(a.getResources().getDisplayMetrics().heightPixels * 0.40f); }
 
-    // =================================================================== bitmaps
+
     static Bitmap loadCover(String url) {
         if (url == null || url.length() == 0) return null;
         try {
@@ -263,7 +260,7 @@ final class Nv122Ui {
         } catch (Throwable t) { Log.w(TAG, "photo", t); return null; }
     }
 
-    /** Video size (rotation applied) and a first frame for the layer thumbnail. */
+
     static int[] videoSize(Context c, Uri u) {
         android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
         try {
@@ -277,19 +274,15 @@ final class Nv122Ui {
         finally { try { r.release(); } catch (Throwable ignored) {} }
     }
 
-    // =================================================================== waveform segment picker for one clip
-    /** 1.22b: per-clip limit of the segment length (ms) — min 5 s, max 30 s and what the project total still allows. */
+
     interface Lim { long min(Nv122.Clip c); long max(Nv122.Clip c); }
 
-    /**
-     * Waveform with a free segment (1.22b task 6): drag the left / right handle to set start and end (min 5 s, max 30 s),
-     * drag inside to move the whole segment, tap outside to centre it there.
-     */
+
     final class Wave extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Nv122.Clip c; final Runnable changed; final Lim lim; float lastX;
         long playPos = -1;
-        int mode;   // 0 none, 1 move, 2 left handle, 3 right handle
+        int mode;
         Wave(Nv122.Clip c, Lim lim, Runnable changed) { super(a); this.c = c; this.lim = lim; this.changed = changed; }
 
         @Override protected void onDraw(Canvas cv) {
@@ -318,7 +311,7 @@ final class Nv122Ui {
                 p.setColor(in ? th.accFg : Nv120.alpha(Nv120.on2(th.card2), 150));
                 cv.drawRoundRect(new RectF(x - bw * 0.3f, (H - bh) / 2, x + bw * 0.3f, (H + bh) / 2), dp(1), dp(1), p);
             }
-            // frame + two handles
+
             p.setColor(th.accFg); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2));
             cv.drawRect(new RectF(x0, dp(1), x1, H - dp(1)), p);
             p.setStyle(Paint.Style.FILL);
@@ -364,12 +357,12 @@ final class Nv122Ui {
                     if (mode == 1) {
                         c.start += (long) ((x - lastX) / W * dur);
                         c.clamp();
-                    } else if (mode == 2) {          // left handle: end stays
+                    } else if (mode == 2) {
                         long end = c.start + c.len;
                         long ns = Math.max(0, Math.min(ms, end - minL()));
                         if (end - ns > maxL()) ns = end - maxL();
                         c.start = ns; c.len = end - ns;
-                    } else if (mode == 3) {          // right handle: start stays
+                    } else if (mode == 3) {
                         long ne = Math.min(dur, Math.max(ms, c.start + minL()));
                         if (ne - c.start > maxL()) ne = c.start + maxL();
                         c.len = ne - c.start;
@@ -386,7 +379,7 @@ final class Nv122Ui {
         }
     }
 
-    // =================================================================== export dialog (progress + Batal) and result (Bagikan)
+
     interface Job { Uri run(AtomicBoolean cancel, Nv121Export.Prog prog) throws Exception; }
 
     void export(final Job job, final Runnable after) {
@@ -426,13 +419,13 @@ final class Nv122Ui {
                 try { pd.dismiss(); } catch (Throwable ignored) {}
                 if (after != null) after.run();
                 if (cancel.get()) return;
-                if (fe != null || fu == null) { NvUtil.toast(t(fe instanceof OutOfMemoryError ? "pj300_oom" : "lv121_fail")); return; }   // 300: OOM jujur
+                if (fe != null || fu == null) { NvUtil.toast(t(fe instanceof OutOfMemoryError ? "pj300_oom" : "lv121_fail")); return; }
                 done(fu);
             }});
         }}, "nv122-export").start();
     }
 
-    // 1.22 vc31 task 9: Poster saves pictures / GIFs too; shareNow = open the share sheet right away (header share button)
+
     String doneMime = "video/mp4";
     boolean shareNow;
 

@@ -13,21 +13,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 1.23 vc23 worker "yt" (C4): the watch-page ⚙ as a YouTube-style settings sheet (tasks/next-1.23-yt-watch-gear.jpg):
- *   Kualitas · current        -> the existing quality picker (unchanged behaviour)
- *   Teks · current            -> Nonaktif / every caption track (incl. auto-generated) / Terjemahkan otomatis › language
- *   Kecepatan pemutaran · x   -> 0.25 0.5 0.75 Normal 1.25 1.5 1.75 2 2.5 3 (pitch kept)
- * Captions choice is remembered across videos and app restarts (prefs nv152_cc). Speed follows YouTube: it stays for the
- * following videos of this app session (watch page only, not Shorts); a live stream starts at Normal.
- * Live rule (Nova 21:48): slower anytime (falls behind -> "Kembali ke LIVE"), faster only while behind the live edge, back to
- * Normal automatically at the edge (engine.tickLive).
- */
+
 final class Nv152YtSheet {
     private Nv152YtSheet() {}
 
     static final String TAG = "Nv152YtSheet";
-    /** Speed of this app session for watch-page videos (YouTube keeps the chosen speed for the next videos). */
+
     static volatile float sessionSpeed = 1f;
     static boolean autoplay() { try { return NvCtx.prefs().getBoolean("nv247_yt_autoplay", true); } catch (Throwable t) { return true; } }
 
@@ -35,14 +26,14 @@ final class Nv152YtSheet {
 
     static String speedLabel(float s) { return Nv152YtPure.speedLabel(s, t("yt152_normal"), Nv152Yt.comma()); }
 
-    /** "Otomatis" / "Otomatis (720p)" are the engine's internal labels -> shown in the app language. */
+
     static String qDisplay(String l) {
         if (l == null) return "";
         if (l.startsWith("Otomatis")) return t("pl140_auto") + l.substring("Otomatis".length());
         return l;
     }
 
-    // ================================================================== ⚙ sheet
+
     static void gear(final Nv140PlView v) {
         final Activity a = v.a;
         final Nv140PlKit.Pal p = Nv140PlKit.Pal.of(a);
@@ -72,7 +63,7 @@ final class Nv152YtSheet {
 
     static void dismiss(Dialog d) { try { if (d != null) d.dismiss(); } catch (Throwable ignored) {} }
 
-    /** Icon · label ............ value (grey), like YouTube's player settings rows. */
+
     static View row(Activity a, Nv140PlKit.Pal p, String icon, String label, String value, View.OnClickListener l) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -92,7 +83,7 @@ final class Nv152YtSheet {
         return r;
     }
 
-    // ================================================================== speed
+
     static void speed(final Nv140PlView v) {
         final List<String> labels = new ArrayList<String>();
         for (float s : Nv152YtPure.SPEEDS) labels.add(speedLabel(s));
@@ -109,13 +100,13 @@ final class Nv152YtSheet {
         }});
     }
 
-    // ================================================================== captions
+
     static void captions(final Nv140PlView v) {
         if (v.ccTracks == null || v.ccTracks.isEmpty()) return;
         final List<String> labels = new ArrayList<String>();
         final List<Nv140WtCc.Track> map = new ArrayList<Nv140WtCc.Track>();
         labels.add(Nv140PlKit.t("wt141_cc_off")); map.add(null);
-        if (v.ccSel != null && v.ccSel.tlang != null) { labels.add(v.ccSel.name); map.add(v.ccSel); }   // current translation stays listed
+        if (v.ccSel != null && v.ccSel.tlang != null) { labels.add(v.ccSel.name); map.add(v.ccSel); }
         for (Nv140WtCc.Track t : v.ccTracks) { labels.add(t.name); map.add(t); }
         final Nv140WtCc.Track src = source(v);
         final String trLabel = t("yt152_auto_tr") + "  \u203A";
@@ -132,7 +123,7 @@ final class Nv152YtSheet {
         }});
     }
 
-    /** Track to translate from: the selected one (its original), else the first manual track, else the first auto-generated. */
+
     static Nv140WtCc.Track source(Nv140PlView v) {
         List<Nv140WtCc.Track> ts = v.ccTracks;
         if (ts == null || ts.isEmpty()) return null;
@@ -147,7 +138,7 @@ final class Nv152YtSheet {
         switch (c) { case 1: return new Locale("id"); case 2: return Locale.FRENCH; case 3: return new Locale("hu"); case 4: return Locale.JAPANESE; case 5: return Locale.forLanguageTag("zh-HK"); default: return Locale.ENGLISH; }
     }
 
-    /** Language name in the app language (YouTube's own name as fallback). */
+
     static String langName(String code, String yt) {
         try {
             Locale l = Locale.forLanguageTag(Nv152YtPure.localeTag(code));
@@ -167,7 +158,7 @@ final class Nv152YtSheet {
         for (String[] x : raw) langs.add(new String[]{x[0], langName(x[0], x[1])});
         final Locale ui = appLocale();
         Collections.sort(langs, new Comparator<String[]>() { public int compare(String[] x, String[] y) { return x[1].compareToIgnoreCase(y[1]); } });
-        // the app language first (most likely choice), like YouTube puts the device language on top
+
         String mine = ui.getLanguage();
         for (int i = 0; i < langs.size(); i++) if (langs.get(i)[0].equals(mine) || mine.equals("zh") && langs.get(i)[0].equals("zh-Hant")) { langs.add(0, langs.remove(i)); break; }
         final List<String> labels = new ArrayList<String>();
@@ -190,26 +181,26 @@ final class Nv152YtSheet {
         return t;
     }
 
-    // ---- persistence
+
     static void save(Nv140WtCc.Track t) {
         try { Nv152Yt.prefs().edit().putString(Nv152Yt.K_CC, t == null ? "off" : Nv152YtPure.ccEncode(t.lang, t.asr, t.tlang)).apply(); } catch (Throwable ignored) {}
         Nv140WtCc.sessionLang = t == null ? null : t.lang;
         Nv140WtCc.sessionAsr = t != null && t.asr;
     }
 
-    /** New video: the remembered caption choice (or null = captions stay off). */
+
     static Nv140WtCc.Track remembered(List<Nv140WtCc.Track> ts) {
         if (ts == null || ts.isEmpty()) return null;
         String raw = null;
         try { raw = Nv152Yt.prefs().getString(Nv152Yt.K_CC, null); } catch (Throwable ignored) {}
-        if (raw == null) {   // never chosen in 1.23: the old session-only choice of this run still applies
+        if (raw == null) {
             return Nv140WtCc.sessionLang == null ? null : Nv140WtCc.pick(ts, Nv140WtCc.sessionLang, Nv140WtCc.sessionAsr);
         }
         String[] d = Nv152YtPure.ccDecode(raw);
         if (d == null) return null;
         String tl = d[2];
         if (tl.length() > 0) {
-            for (Nv140WtCc.Track t : ts) if (!t.asr && tl.equals(t.lang)) return t;          // a real track in the target language wins
+            for (Nv140WtCc.Track t : ts) if (!t.asr && tl.equals(t.lang)) return t;
             Nv140WtCc.Track base = Nv140WtCc.pick(ts, d[0], "1".equals(d[1]));
             if (base == null || !base.translatable) {
                 base = null;

@@ -22,21 +22,13 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.23 r6 #4 (worker set): Pengaturan › Tampilan rows "Ukuran tampilan" + "Mode" (end of the Tampilan theme group,
- * the group that holds "Ikon aplikasi"). One row each, never twice.
- *  - Ukuran tampilan 85/100/125/150 %: r13 recalibration — 100 % = the old 125 % look (density 1.0625, also the
- *    fresh-install default and the Efisien lock), 85 % = old 100 % (0.85), 125 % = old 150 %, 150 % = new larger
- *    step. Saved pre-r13 choices migrate one step down (migrate164) so the look does not jump. MainActivity's own
- *    rememberPreference(DensityScaleKey) re-provides LocalDensity live.
- *  - Mode: Nv157Mode (central API). Glass/blur and iOS motion prefs follow it through Nv107Lock.
- */
+
 public final class Nv157Set {
     private Nv157Set() {}
 
     static final String TAG = "NvSet157";
     static final String K_SIZE = "nv157_size";
-    // r13 recalibration (NOTES-164): one-time migration flag + legacy flag for migrated old-85 users.
+
     static final String K_MIG164 = "nv164_size_mig";
     static final String K_LEGACY85 = "nv164_size_legacy85";
     static final String AS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$AppearanceSettingsKt";
@@ -74,12 +66,12 @@ public final class Nv157Set {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ------------------------------------------------------------------ Ukuran tampilan
+
     static SharedPreferences sp() { return NvCtx.prefs(); }
 
     static volatile int sizeCache = -1; static volatile long sizeCacheAt; static volatile boolean legacyCache;
     public static int sizePct() {
-        long now = System.currentTimeMillis();   // r23 task 4: TTL cache, no prefs+migration check per frame
+        long now = System.currentTimeMillis();
         if (sizeCache > 0 && now - sizeCacheAt < 2000) return sizeCache;
         migrate164();
         int v = Nv157SetPure.SIZE_DEFAULT;
@@ -87,18 +79,10 @@ public final class Nv157Set {
         sizeCache = v; sizeCacheAt = now; return v;
     }
 
-    /** Migrated old-85 user: label reads 85 % but the exact pre-r13 85 % density is kept until they pick a step. */
-    static boolean legacy85() { sizePct(); return legacyCache; }   // r23: shares the TTL cache
 
-    /**
-     * r13 one-time migration (idempotent, K_MIG164). Existing install: saved choice (and the Efisien
-     * snapshot size, if any) move one step down so the look is unchanged; no saved choice means the
-     * user was on the old 100 % default, so 85 % is written. Fresh install / fresh login (no pre-r13
-     * marker): default = new 100 % (old 125 % look), written explicitly.
-     * "Existing" markers are all written before r13 and none is written before this runs on a fresh
-     * r13 install: Nv158Set.init calls this from Nv105.init BEFORE the t8_def_v110 default-theme block
-     * and before Nv107Lock.apply, so a fresh install has none of them yet.
-     */
+    static boolean legacy85() { sizePct(); return legacyCache; }
+
+
     public static void migrate164() {
         try {
             SharedPreferences p = sp();
@@ -107,7 +91,7 @@ public final class Nv157Set {
                     || p.contains(K_SIZE) || p.contains("nv158_pre_size") || p.contains("nv157_mode");
             SharedPreferences.Editor e = p.edit();
             if (existing) {
-                int old = p.contains(K_SIZE) ? p.getInt(K_SIZE, 100) : 100;   // absent = old 100 % default look
+                int old = p.contains(K_SIZE) ? p.getInt(K_SIZE, 100) : 100;
                 e.putInt(K_SIZE, Nv157SetPure.migrateOldSize(old));
                 e.putBoolean(K_LEGACY85, Nv157SetPure.migrateOldLegacy(old));
                 if (p.contains("nv158_pre_size")) {
@@ -118,7 +102,7 @@ public final class Nv157Set {
                 Log.i(TAG, "r13 size migration: existing, old=" + old + " -> " + Nv157SetPure.migrateOldSize(old)
                         + (Nv157SetPure.migrateOldLegacy(old) ? " (legacy 85 density kept)" : ""));
             } else {
-                e.putInt(K_SIZE, Nv157SetPure.SIZE_DEFAULT);   // fresh: new 100 % (old 125 % look)
+                e.putInt(K_SIZE, Nv157SetPure.SIZE_DEFAULT);
                 e.putBoolean(K_LEGACY85, false);
                 Log.i(TAG, "r13 size migration: fresh install, default new 100%");
             }
@@ -127,13 +111,11 @@ public final class Nv157Set {
         } catch (Throwable t) { Log.w(TAG, "migrate164", t); }
     }
 
-    /** Value Nv134.lock keeps in DataStore density_scale_factor (new 100 % = 1.0625 = old 125 % look).
-     *  r7-set #8 + r13: Efisien forces new 100 % (same look as the old 125 % lock; saved choice kept,
-     *  restored when leaving Efisien). Legacy old-85 density applies only outside Efisien. */
+
     public static float density() {
         int eff = Nv158SetPure.effectiveSize(Nv157Mode.mode(), sizePct());
         float base = (eff == 85 && legacy85()) ? Nv157SetPure.LEGACY_85_DENSITY : Nv157SetPure.density(eff);
-        // r21: Kepadatan tampilan (Rapat/Nyaman/Lega) multiplies Ukuran tampilan; default Nyaman = x1.0 (unchanged)
+
         try { return base * Nv174UiPure.densityFactor(Nv174Ui.densityMode()); } catch (Throwable ignored) { return base; }
     }
 
@@ -147,8 +129,7 @@ public final class Nv157Set {
     static String modeName(int m) { return m == Nv157SetPure.EFISIEN ? t("set157_eff") : m == Nv157SetPure.TURBO ? t("set157_tur") : t("set157_neu"); }
     static String modeDesc(int m) { return m == Nv157SetPure.EFISIEN ? t("set157_eff_d") : m == Nv157SetPure.TURBO ? t("set157_tur_d") : t("set157_neu_d"); }
 
-    // ------------------------------------------------------------------ apply
-    /** Re-run the start-up lock (writes density_scale_factor / glassBlur / glassLens / iosMotion only where they differ). */
+
     static void relock() {
         final Context c = NvCtx.ctx();
         if (c == null) return;
@@ -160,15 +141,15 @@ public final class Nv157Set {
 
     static void chooseSize(final Activity a) {
         if (a == null) return;
-        if (Nv158Set.locked()) { Nv158Set.toastLocked(); return; }   // r7-set #8
+        if (Nv158Set.locked()) { Nv158Set.toastLocked(); return; }
         final int[] s = Nv157SetPure.SIZES;
         String[] items = new String[s.length];
         for (int i = 0; i < s.length; i++) items[i] = sizeLabel(s[i]);
-        // r7-set #10: themed sheet (was plain-white AlertDialog)
+
         Nv158Set.choice(a, t("set157_size"), items, null, Nv157SetPure.sizeIndex(sizePct()), new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface d, int w) {
                 if (w < 0 || w >= s.length) return;
-                if (s[w] == sizePct() && !legacy85()) return;   // legacy old-85: tapping 85% applies the real new 85% step
+                if (s[w] == sizePct() && !legacy85()) return;
                 try { sp().edit().putInt(K_SIZE, s[w]).putBoolean(K_LEGACY85, false).apply(); } catch (Throwable t) { Log.w(TAG, "size", t); }
                 changed();
                 relock();
@@ -195,7 +176,7 @@ public final class Nv157Set {
         int sel = 1;
         int cur = Nv157Mode.mode();
         for (int i = 0; i < order.length; i++) { items[i] = modeName(order[i]); subs[i] = modeDesc(order[i]); if (order[i] == cur) sel = i; }
-        // r7-set #10 themed sheet; #8 transition (snapshot/force/restore) in Nv158Set.setMode
+
         Nv158Set.choice(a, t("set157_mode"), items, subs, sel, new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface d, int w) {
                 if (w < 0 || w >= order.length || order[w] == Nv157Mode.mode()) return;
@@ -211,9 +192,9 @@ public final class Nv157Set {
         return a;
     }
 
-    // ------------------------------------------------------------------ rows
+
     private static List<Object> rows;
-    private static int builtMode = -1;   // r7-set #8
+    private static int builtMode = -1;
     private static String lastLog;
 
     interface Desc { String get(); }
@@ -238,9 +219,9 @@ public final class Nv157Set {
         return new Function0() { public Object invoke() { try { r.run(); } catch (Throwable t) { Log.w(TAG, "row click", t); } return Unit.INSTANCE; } };
     }
 
-    /** true = this group is the Tampilan theme group (holds "Ikon aplikasi", the theme row or the waves picker). */
+
     static boolean isThemeGroup(List out) {
-        Object themeMark = Nv109.field(AS, "lambda$-1329842309");   // Nv147Ic.THEME_MARKS
+        Object themeMark = Nv109.field(AS, "lambda$-1329842309");
         for (Object o : out) {
             if (!(o instanceof Material3SettingsItem)) continue;
             Material3SettingsItem it = (Material3SettingsItem) o;
@@ -252,18 +233,18 @@ public final class Nv157Set {
         return false;
     }
 
-    /** Hook in Nv109 (after Nv137Hub.addTampilan): our two rows at the end of the Tampilan theme group, never twice. */
+
     public static void add(List<Object> out) {
         if (out == null || out.isEmpty()) return;
         try {
             if (Nv109.mode != Nv109.MODE_NORMAL && Nv109.mode != Nv109.MODE_TAMPILAN) return;
             Painter icon = null;
             for (Object o : out) {
-                if (rows != null && rows.contains(o)) return;   // already here
+                if (rows != null && rows.contains(o)) return;
                 if (icon == null && o instanceof Material3SettingsItem && ((Material3SettingsItem) o).icon != null) icon = ((Material3SettingsItem) o).icon;
             }
             if (!isThemeGroup(out)) return;
-            if (rows != null && builtMode != Nv157Mode.mode()) rows = null;   // r7-set #8: locked state follows Mode
+            if (rows != null && builtMode != Nv157Mode.mode()) rows = null;
             if (rows == null) { rows = build(icon); builtMode = Nv157Mode.mode(); }
             out.addAll(rows);
             String msg = "set157 rows @" + (out.size() - rows.size()) + "/" + out.size();
@@ -273,7 +254,7 @@ public final class Nv157Set {
 
     static List<Object> build(Painter icon) {
         List<Object> l = new ArrayList<Object>();
-        // r7-set #8: dimmed + locked note in Efisien (click still explains via chooseSize guard if enabled rendering allows)
+
         l.add(new Material3SettingsItem(icon, text("set157_size"), live(new Desc() { public String get() {
             if (Nv158Set.locked()) return sizeLabel(effectiveSizePct()) + " · " + Nv158Set.lockedNote();
             return sizeLabel(sizePct()) + " · " + t("set157_size_d");

@@ -15,24 +15,20 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 
-/**
- * r6-mp: saves an Android Motion Photo ("Live Photo" chip in Poster) = JPEG still + XMP + appended MP4 (with its audio if it has one) into
- * Pictures/NovarioN as image/jpeg "NovarioN_<ts>.MP.jpg". Same storage path/permission logic as Nv131Poster.saveImage (no new permission).
- * Call from a background thread (the poster export Job). Returns the gallery Uri (content:// on Android 10+, file:// on 8–9) or null on failure.
- */
+
 public final class Nv157Mp {
     private Nv157Mp() {}
 
-    /** Long side cap of the still JPEG (the video keeps the size chosen by the export). */
+
     static final int STILL_MAX = 2160;
     static final int JPEG_Q = 92;
 
-    /** API for ps (Poster). displayName is only used for the log/title; the file name follows the Motion Photo convention. */
+
     public static Uri save(Activity a, File mp4, Bitmap still, long stillUs, String displayName) {
         return save(a == null ? null : a.getApplicationContext(), mp4, still, stillUs, displayName);
     }
 
-    /** Same without a still time (reader uses the middle of the video, -1 = unset per the spec). */
+
     public static Uri save(Activity a, File mp4, Bitmap still, String displayName) {
         return save(a, mp4, still, -1L, displayName);
     }
@@ -83,7 +79,7 @@ public final class Nv157Mp {
                 return u;
             } catch (Exception e) { try { cr.delete(u, null, null); } catch (Throwable ignored) {} throw e; }
         }
-        // Android 8–9: public Pictures/NovarioN when storage access was granted, else the app's own Pictures folder (as Nv131Poster.saveImage)
+
         File dir;
         if (c.checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE") == android.content.pm.PackageManager.PERMISSION_GRANTED)
             dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "NovarioN");

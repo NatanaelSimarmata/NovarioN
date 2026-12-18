@@ -12,7 +12,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 
-/** Small vector drawing helpers (icons + neon boxes) for NovarioN 1.05 screens. */
+
 public final class Nv105Draw {
     private Nv105Draw() {}
 
@@ -23,7 +23,7 @@ public final class Nv105Draw {
 
     static float dp(Context c, float v) { return v * c.getResources().getDisplayMetrics().density; }
 
-    /** Rounded neon panel: glow, dark fill, cyan stroke. */
+
     public static final class Neon extends Drawable {
         final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -51,8 +51,8 @@ public final class Nv105Draw {
             }
             fill.setShader(new LinearGradient(0, b.top, 0, b.bottom, top, bottom, Shader.TileMode.CLAMP));
             cv.drawRoundRect(b, r, r, fill);
-            // 224 gelembung kaca Tinggi: sorotan atas cembung + kilau
-            // diagonal + tepi terang tebal, seperti contoh Nova
+
+
             boolean bubble = false;
             try { bubble = Nv174Ui.glassAmtMode() == 0; } catch (Throwable ignored) {}
             if (bubble) {
@@ -61,7 +61,7 @@ public final class Nv105Draw {
                 clip.addRoundRect(b, r, r, android.graphics.Path.Direction.CW);
                 cv.clipPath(clip);
                 Paint hi = new Paint(Paint.ANTI_ALIAS_FLAG);
-                hi.setColor(0x59FFFFFF);   // 225 sorotan lebih jelas
+                hi.setColor(0x59FFFFFF);
                 cv.drawRoundRect(new RectF(b.left + 3, b.top + 2, b.right - 3,
                         b.top + b.height() * 0.46f), r, r, hi);
                 hi.setColor(0x40FFFFFF);
@@ -88,7 +88,7 @@ public final class Nv105Draw {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** Icon view drawn with paths. */
+
     public static final class Icon extends View {
         public String kind;
         public int color;
@@ -115,12 +115,12 @@ public final class Nv105Draw {
     static void stroke(Paint p, float w) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(w); }
     static void fill(Paint p) { p.setStyle(Paint.Style.FILL); }
 
-    /** Draws icon `k` into a square of size s. */
+
     public static void drawIcon(Canvas c, String k, float s, Paint p) {
         float u = s / 24f;
         Path path = new Path();
         switch (k) {
-            case "hex": { // hexagon outline + download arrow
+            case "hex": {
                 stroke(p, 1.6f * u);
                 hexPath(path, s / 2f, s / 2f, s * 0.46f);
                 c.drawPath(path, p);
@@ -174,7 +174,7 @@ public final class Nv105Draw {
                 c.drawLine(9.4f * u, 9.4f * u, 19 * u, 7.4f * u, p);
                 break;
             }
-            case "mix": { // diamond with four arrow points
+            case "mix": {
                 stroke(p, 1.8f * u);
                 path.moveTo(12 * u, 6.5f * u); path.lineTo(17.5f * u, 12 * u); path.lineTo(12 * u, 17.5f * u); path.lineTo(6.5f * u, 12 * u); path.close();
                 c.drawPath(path, p);

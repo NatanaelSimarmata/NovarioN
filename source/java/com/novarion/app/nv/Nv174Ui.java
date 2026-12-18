@@ -27,25 +27,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.23 r21 (Nova: "Upgrade UI/UX NovarioN" + "Tambahin fitur-fitur setingan UI/UX
- * juga di pengaturan"): Pengaturan > Tampilan > "Tampilan & antarmuka", one row in the
- * Tampilan theme group (never twice), opening an own page (Nv120Pl.page / NavHost route).
- *
- * Every setting is real and persisted (SharedPreferences via NvCtx.prefs), defaults =
- * pre-r21 look:
- *  - Kepadatan Rapat/Nyaman/Lega: factor on Nv157Set.density() (Compose LocalDensity via
- *    DataStore density_scale_factor, live) + Nv120.dp for own-code views.
- *  - Sudut kartu Tajam/Lembut/Bulat: Nv120.box radius scale (own cards/sheets/dialogs).
- *  - Animasi Penuh/Dikurangi/Mati: DataStore iosMotion + own sheet window animations.
- *  - Efek kaca Penuh/Lembut/Mati: DataStore glassBlur/glassLens (Efisien still forces off).
- *  - Getaran sentuh: light haptic on own-code taps (hub, menus, sheets, this page).
- *  - Teks lebih jelas: stronger secondary text + dividers in Nv120.th (own surfaces).
- *  - Target sentuh besar: own settings/menu rows 56 -> 64dp minimum height.
- * Locked Nova rules are NOT duplicated here: bottom-nav labels stay shown (slimNavBar off, 269),
- * grid cell stays Kecil, Ukuran tampilan/Mode stay their own rows.
- * The page also explains camera/microphone/overlay permissions (optional, asked on use).
- */
+
 public final class Nv174Ui {
     private Nv174Ui() {}
 
@@ -57,10 +39,10 @@ public final class Nv174Ui {
     static final String K_HAPTIC = "nv174_haptic";
     static final String K_CONTRAST = "nv174_contrast";
     static final String K_BIG = "nv174_big_touch";
-    static final String K_GLOW = "nv213_glow";       // 213 Cahaya tombol pemutar
-    static final String K_FX3D = "nv213_fx3d";       // 213 Efek 3D
-    static final String K_FXV = "nv213_fxvinyl";     // 213 Efek piringan
-    static final String K_GLASSAMT = "nv219_glass_amt";   // 219 Jumlah kaca
+    static final String K_GLOW = "nv213_glow";
+    static final String K_FX3D = "nv213_fx3d";
+    static final String K_FXV = "nv213_fxvinyl";
+    static final String K_GLASSAMT = "nv219_glass_amt";
 
     static {
         Nv105T.p("ui174_title", "Display & interface", "Tampilan & antarmuka", "Affichage et interface", "Megjelenés és felület", "表示とインターフェース", "顯示與介面");
@@ -137,7 +119,7 @@ public final class Nv174Ui {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ------------------------------------------------------------------ store
+
     static SharedPreferences sp() { try { return NvCtx.prefs(); } catch (Throwable e) { return null; } }
 
     static int getInt(String k, int def) {
@@ -149,18 +131,17 @@ public final class Nv174Ui {
         return def;
     }
 
-    // r23 task 4 (Back delay): volatile TTL cache — Nv120.dp/box/th called these per view/frame
-    // during sheet collapse, each a synchronized SharedPreferences read on the main thread.
+
     static volatile long cacheAt; static volatile int cDen=-1,cRad=-1,cMot=-1,cGla=-1,cHap=-1,cCon=-1,cBig=-1;
-    static volatile int cGlow=0,cFx3d=0,cFxV=0,cGlassAmt=1;   // 213/219 Normal default
+    static volatile int cGlow=0,cFx3d=0,cFxV=0,cGlassAmt=1;
     static boolean fresh() { return cacheAt>0 && System.currentTimeMillis()-cacheAt<2000; }
     static void fill() {
         cDen=getInt(K_DENSITY,Nv174UiPure.DENSITY_DEFAULT); cRad=getInt(K_RADIUS,Nv174UiPure.RADIUS_DEFAULT);
         cMot=getInt(K_MOTION,Nv174UiPure.MOTION_DEFAULT); cGla=getInt(K_GLASS,Nv174UiPure.GLASS_DEFAULT);
         cHap=getBool(K_HAPTIC,Nv174UiPure.HAPTIC_DEFAULT)?1:0; cCon=getBool(K_CONTRAST,Nv174UiPure.CONTRAST_DEFAULT)?1:0;
         cBig=getBool(K_BIG,Nv174UiPure.BIG_TOUCH_DEFAULT)?1:0;
-        cGlow=getInt(K_GLOW,0); cFx3d=getInt(K_FX3D,0); cFxV=getInt(K_FXV,0);   // 213 default Penuh/3D
-        cGlassAmt=getInt(K_GLASSAMT,1);   // 219 Normal = saat ini
+        cGlow=getInt(K_GLOW,0); cFx3d=getInt(K_FX3D,0); cFxV=getInt(K_FXV,0);
+        cGlassAmt=getInt(K_GLASSAMT,1);
         cacheAt=System.currentTimeMillis();
     }
     public static int densityMode() { if(!fresh()) fill(); return cDen; }
@@ -171,11 +152,11 @@ public final class Nv174Ui {
     public static boolean contrastOn() { if(!fresh()) fill(); return cCon==1; }
     public static boolean bigTouch() { if(!fresh()) fill(); return cBig==1; }
     public static int minRowDp() { return Nv174UiPure.minRowDp(bigTouch()); }
-    /** 213: 0 Penuh/3D, 1 Normal, 2 Nonaktif. */
+
     public static int glowMode() { if(!fresh()) fill(); return cGlow; }
     public static int fx3dMode() { if(!fresh()) fill(); return cFx3d; }
     public static int fxVinylMode() { if(!fresh()) fill(); return cFxV; }
-    /** 219 Jumlah kaca: 0 Tinggi, 1 Normal (persis sekarang), 2 Rendah tanpa kaca. */
+
     public static int glassAmtMode() { if(!fresh()) fill(); return cGlassAmt; }
     public static String layerOffNote() { return t("ui213_layer_off"); }
 
@@ -183,18 +164,16 @@ public final class Nv174Ui {
     public static float ver() { try { return VER.getFloatValue(); } catch (Throwable e) { return 0f; } }
 
     static void changed() {
-        cacheAt = 0;   // r23: invalidate TTL cache at once on any UI-setting change
+        cacheAt = 0;
         try { VER.setFloatValue(VER.getFloatValue() + 1f); } catch (Throwable ignored) {}
-        // density / glass / motion live in DataStore: re-run the startup lock (writes only diffs)
+
         try { Nv157Set.relock(); } catch (Throwable ignored) {}
     }
 
-    // 212 (Nova 15:45): Mode presets — Efisien rata kanan terkunci,
-    // Netral rata tengah, Turbo rata kiri (keduanya bebas diubah sesudahnya)
+
     public static boolean uiLocked() { return Nv157Mode.efisien(); }
 
-    /** Apply the Mode preset for Tampilan & antarmuka. Called on every mode
-     *  change (Nv158Set.setMode) and at start while Efisien (lock holds). */
+
     public static void applyModePreset(int mode) {
         try {
             SharedPreferences p = sp(); if (p == null) return;
@@ -205,17 +184,17 @@ public final class Nv174Ui {
                  .putBoolean(K_HAPTIC, true).putBoolean(K_CONTRAST, true)
                  .putBoolean(K_BIG, false)
                  .putInt(K_GLOW, 2).putInt(K_FX3D, 2).putInt(K_FXV, 2)
-                 .putInt(K_GLASSAMT, 2);   // 219 Efisien Rendah terkunci
+                 .putInt(K_GLASSAMT, 2);
             } else if (mode == Nv157SetPure.TURBO) {
                 e.putInt(K_DENSITY, 0).putInt(K_RADIUS, 0)
                  .putInt(K_MOTION, 0).putInt(K_GLASS, 0)
                  .putInt(K_GLOW, 0).putInt(K_FX3D, 0).putInt(K_FXV, 0)
-                 .putInt(K_GLASSAMT, 0);   // 219 Turbo Tinggi
+                 .putInt(K_GLASSAMT, 0);
             } else {
                 e.putInt(K_DENSITY, 1).putInt(K_RADIUS, 1)
                  .putInt(K_MOTION, 1).putInt(K_GLASS, 1)
                  .putInt(K_GLOW, 1).putInt(K_FX3D, 1).putInt(K_FXV, 1)
-                 .putInt(K_GLASSAMT, 1);   // 219 Netral Normal
+                 .putInt(K_GLASSAMT, 1);
             }
             e.apply();
             changed();
@@ -223,17 +202,17 @@ public final class Nv174Ui {
     }
 
     static void putInt(String k, int v) {
-        if (uiLocked()) { Nv158Set.toastLocked(); return; }   // 212
+        if (uiLocked()) { Nv158Set.toastLocked(); return; }
         try { SharedPreferences p = sp(); if (p != null) p.edit().putInt(k, Nv174UiPure.sanitize(v, 0)).apply(); } catch (Throwable e) { Log.w(TAG, "put " + k, e); }
         changed();
     }
     static void putBool(String k, boolean v) {
-        if (uiLocked()) { Nv158Set.toastLocked(); return; }   // 212
+        if (uiLocked()) { Nv158Set.toastLocked(); return; }
         try { SharedPreferences p = sp(); if (p != null) p.edit().putBoolean(k, v).apply(); } catch (Throwable e) { Log.w(TAG, "put " + k, e); }
         changed();
     }
 
-    /** Light tap feedback for own-code surfaces, only when the user keeps it on. */
+
     public static void haptic(View v) {
         if (v == null || !hapticOn()) return;
         try { v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); } catch (Throwable ignored) {}
@@ -248,7 +227,7 @@ public final class Nv174Ui {
         return densityName(densityMode()) + " · " + radiusName(radiusMode()) + " · " + motionName(motionMode());
     }
 
-    // ------------------------------------------------------------------ settings row (Tampilan theme group)
+
     private static List<Object> rows;
     private static String lastLog;
 
@@ -256,14 +235,14 @@ public final class Nv174Ui {
         return new Function2() { public Object invoke(Object c, Object i) { com.novarion.app.nvc.NvC.text(t(key), (Composer) c); return Unit.INSTANCE; } };
     }
 
-    /** Hook in Nv109.filter after Nv157Set.add: our row at the end of the Tampilan theme group, never twice. */
+
     public static void add(List<Object> out) {
         if (out == null || out.isEmpty()) return;
         try {
             if (Nv109.mode != Nv109.MODE_NORMAL && Nv109.mode != Nv109.MODE_TAMPILAN) return;
             Painter icon = null;
             for (Object o : out) {
-                if (rows != null && rows.contains(o)) return;   // already here
+                if (rows != null && rows.contains(o)) return;
                 if (icon == null && o instanceof Material3SettingsItem && ((Material3SettingsItem) o).icon != null)
                     icon = ((Material3SettingsItem) o).icon;
             }
@@ -272,7 +251,7 @@ public final class Nv174Ui {
                 rows = new ArrayList<Object>();
                 Function2 desc = new Function2() {
                     public Object invoke(Object c, Object i) {
-                        ver();   // snapshot read: summary recomposes on change
+                        ver();
                         com.novarion.app.nvc.NvC.text(summary() + " · " + t("ui174_sub"), (Composer) c);
                         return Unit.INSTANCE;
                     }
@@ -291,14 +270,14 @@ public final class Nv174Ui {
         } catch (Throwable e) { Log.w(TAG, "add", e); }
     }
 
-    // ------------------------------------------------------------------ page
+
     static Dialog pageDlg;
-    static ScrollView pageSc;   // 1.32: ScrollView yang sama dipakai ulang saat refresh (scroll tidak reset)
+    static ScrollView pageSc;
 
     public static void open(final Activity a) {
         if (a == null) return;
         try {
-            pageSc = null;   // buka baru = mulai dari atas
+            pageSc = null;
             Nv120.Th th = Nv120.th(a);
             pageDlg = Nv120Pl.page(a, th, content(a));
             pageDlg.show();
@@ -308,19 +287,15 @@ public final class Nv174Ui {
     static void refresh(final Activity a) {
         try {
             if (pageDlg == null || !pageDlg.isShowing()) return;
-            // 1.32 (Nova 12:58): toggle/pilihan dulu membangun ScrollView BARU lewat
-            // setContentView, jadi scrollY reset 0 dan menu lompat ke atas. Sekarang
-            // ScrollView yang sama dipakai ulang (hanya isinya diganti) + jangkar kartu
-            // teratas dipulihkan setelah layout, jadi perubahan tinggi konten (mis.
-            // Kepadatan Lega/Rapat mengubah tinggi semua kartu di atas) tidak
-            // menggeser kartu yang sedang dilihat dari posisi layarnya.
+
+
             int[] an = scrollAnchor(pageSc);
             pageDlg.setContentView(content(a));
             restoreScroll(pageSc, an);
         } catch (Throwable e) { Log.w(TAG, "refresh", e); }
     }
 
-    /** {scrollY, indeks anak teratas yang terlihat, offset anak itu dari atas viewport} atau null di atas. */
+
     static int[] scrollAnchor(ScrollView sc) {
         try {
             if (sc == null) return null;
@@ -382,7 +357,7 @@ public final class Nv174Ui {
         sc.removeAllViews();
         sc.addView(col, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // header: back + title + subtitle
+
         LinearLayout head = new LinearLayout(a);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -405,13 +380,13 @@ public final class Nv174Ui {
         htl.leftMargin = Nv120.dp(a, 14);
         head.addView(ht, htl);
         col.addView(head);
-        if (uiLocked()) {   // 212: jelas terkunci di Efisien
+        if (uiLocked()) {
             TextView lk = Nv120.tv(a, "\uD83D\uDD12 " + Nv158Set.lockedNote(), 13.5f, th.fg2, true);
             lk.setPadding(Nv120.dp(a, 4), Nv120.dp(a, 12), Nv120.dp(a, 4), 0);
             col.addView(lk);
         }
 
-        // choice cards
+
         col.addView(choiceCard(a, th, t("ui174_density"), t("ui174_density_d"),
                 new String[]{t("ui174_rapat"), t("ui174_nyaman"), t("ui174_lega")}, densityMode(),
                 new Setter() { public void set(int v) { putInt(K_DENSITY, v); } }));
@@ -424,20 +399,20 @@ public final class Nv174Ui {
         col.addView(choiceCard(a, th, t("ui174_glass"), t("ui174_glass_d"),
                 new String[]{t("ui174_penuh"), t("ui174_lembut"), t("ui174_mati")}, glassMode(),
                 new Setter() { public void set(int v) { putInt(K_GLASS, v); } }));
-        col.addView(choiceCard(a, th, t("ui219_glass_amt"), t("ui219_glass_amt_d"),   // 219
+        col.addView(choiceCard(a, th, t("ui219_glass_amt"), t("ui219_glass_amt_d"),
                 new String[]{t("ui219_tinggi"), t("ui213_normal"), t("ui219_rendah")}, glassAmtMode(),
                 new Setter() { public void set(int v) { putInt(K_GLASSAMT, v); } }));
-        col.addView(choiceCard(a, th, t("ui213_glow"), t("ui213_glow_d"),   // 213
+        col.addView(choiceCard(a, th, t("ui213_glow"), t("ui213_glow_d"),
                 new String[]{t("ui174_penuh"), t("ui213_normal"), t("ui213_nonaktif")}, glowMode(),
                 new Setter() { public void set(int v) { putInt(K_GLOW, v); } }));
-        col.addView(choiceCard(a, th, t("ui213_3d"), t("ui213_3d_d"),   // 213
+        col.addView(choiceCard(a, th, t("ui213_3d"), t("ui213_3d_d"),
                 new String[]{t("ui213_3d_opt"), t("ui213_normal"), t("ui213_nonaktif")}, fx3dMode(),
                 new Setter() { public void set(int v) { putInt(K_FX3D, v); } }));
-        col.addView(choiceCard(a, th, t("ui213_vinyl"), t("ui213_vinyl_d"),   // 213
+        col.addView(choiceCard(a, th, t("ui213_vinyl"), t("ui213_vinyl_d"),
                 new String[]{t("ui174_penuh"), t("ui213_normal"), t("ui213_nonaktif")}, fxVinylMode(),
                 new Setter() { public void set(int v) { putInt(K_FXV, v); } }));
 
-        // toggle card
+
         LinearLayout toggles = card(a, th);
         toggles.addView(toggleRow(a, th, t("ui174_haptic"), t("ui174_haptic_d"), hapticOn(),
                 new Toggle() { public void set(boolean v) { putBool(K_HAPTIC, v); } }));
@@ -449,7 +424,7 @@ public final class Nv174Ui {
                 new Toggle() { public void set(boolean v) { putBool(K_BIG, v); } }));
         col.addView(toggles);
 
-        // permission rationale
+
         TextView pt = Nv120.tv(a, t("ui174_perm"), 18f, th.fg, true);
         pt.setPadding(Nv120.dp(a, 4), Nv120.dp(a, 28), Nv120.dp(a, 4), Nv120.dp(a, 6));
         col.addView(pt);
@@ -535,14 +510,14 @@ public final class Nv174Ui {
             chip.setClickable(true);
             chip.setContentDescription(title + ": " + labels[i]);
             if (sel) chip.setBackground(Nv120.box(th.acc, Nv120.dp(a, 13), 0, 0));
-            if (uiLocked() && !sel) chip.setAlpha(0.45f);   // 212
+            if (uiLocked() && !sel) chip.setAlpha(0.45f);
             chip.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
-                    if (uiLocked()) { Nv158Set.toastLocked(); return; }   // 212
+                    if (uiLocked()) { Nv158Set.toastLocked(); return; }
                     if (idx == selected) return;
                     setter.set(idx);
                     haptic(v);
-                    refresh(a);   // show the new density/radius/contrast on this page at once
+                    refresh(a);
                 }
             });
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -578,11 +553,11 @@ public final class Nv174Ui {
         pl.leftMargin = Nv120.dp(a, 14);
         r.addView(pill, pl);
         r.setClickable(true);
-        if (uiLocked()) r.setAlpha(0.75f);   // 212
+        if (uiLocked()) r.setAlpha(0.75f);
         r.setContentDescription(title + ": " + (on ? t("ui174_on") : t("ui174_mati")));
         r.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                if (uiLocked()) { Nv158Set.toastLocked(); return; }   // 212
+                if (uiLocked()) { Nv158Set.toastLocked(); return; }
                 toggle.set(!on);
                 haptic(v);
                 refresh(a);

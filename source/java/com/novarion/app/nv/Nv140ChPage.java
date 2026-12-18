@@ -45,16 +45,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 1.04 vc41 worker "chan": channel page like the current YouTube app (Nova's reference image/27/27ccfd96…):
- * top bar ← + search-in-channel; header = banner, round photo LEFT + big bold name + verified badge,
- * "@handle · subs · videos", one-line description "...selengkapnya" and "Instagram dan N link lainnya" (both open the
- * Deskripsi channel sheet), Subscribe (red) / "Disubscribe ▼" grey pill (bell options + Berhenti subscribe), Gabung
- * only when the channel offers memberships (official join page). Scrollable full-label tabs Beranda · Video · Shorts ·
- * Live · Playlist · Postingan · Toko (only those the channel has), sort chips Terbaru / Populer / Terlama from
- * YouTube's own chips. One ListView: header + rows (video rows recycled, other rows built once, images loaded lazily).
- * No ads: data comes from Nv140CoreChan, which never reads ad / promo / merch-as-ad renderers.
- */
+
 final class Nv140ChPage {
     private Nv140ChPage() {}
 
@@ -86,7 +77,7 @@ final class Nv140ChPage {
         Nv105T.p("ch141_join_fail", "Can't open the join page", "Tidak bisa membuka halaman Gabung", "Impossible d'ouvrir la page d'adhésion", "A csatlakozási oldal nem nyitható meg", "メンバーシップページを開けません", "無法開啟加入頁面");
         Nv105T.p("ch141_votes", "%s votes", "%s suara", "%s votes", "%s szavazat", "%s 票", "%s 票");
         Nv105T.p("ch141_likes", "%s likes", "%s suka", "%s j'aime", "%s kedvelés", "高評価 %s", "%s 個喜歡");
-        // icons (same 24x24 DSL as Nv140UiKit; registered here, rendered by Nv140UiKit.Ic)
+
         Map<String, String> I = Nv140UiKit.ICONS;
         String bell = "S M6 16.5 V11 C6 7.7 8.7 5 12 5 C15.3 5 18 7.7 18 11 V16.5 L19.5 18 H4.5 Z | S M10 20.5 H14 | S M12 3 V5";
         I.put("ch_bell", bell);
@@ -108,26 +99,26 @@ final class Nv140ChPage {
 
     static String t(String k) { return Nv140UiKit.t(k); }
 
-    /** Full channel page incl. top bar (pushed by Nv140UiPages.channel). */
+
     static View build(Nv140UiPages.Host h, String channelId) { return new ChUi(h, channelId).root; }
 
-    // ================================================================== tab state
+
     static final class St {
         final String key; String query;
-        final List<Object> rows = new ArrayList<Object>();   // Video (recycled row) or VRow
-        final List<Object> carry = new ArrayList<Object>();  // grid leftovers waiting for the next page
+        final List<Object> rows = new ArrayList<Object>();
+        final List<Object> carry = new ArrayList<Object>();
         String cont; boolean loading, started, end, failed; String err;
         List<Chip> chips; int chip = -1; int gen;
         St(String key) { this.key = key; }
     }
 
-    /** A pre-built row; images are loaded the first time it is shown. */
+
     static final class VRow {
         final View v; Runnable load; boolean loaded;
         VRow(View v, Runnable load) { this.v = v; this.load = load; }
     }
 
-    // ================================================================== page
+
     static final class ChUi {
         final Nv140UiPages.Host h; final Activity a; final Nv140UiKit.Pal p; final Context c; final String id;
         final LinearLayout root;
@@ -150,18 +141,18 @@ final class Nv140ChPage {
             h = host; a = host.act(); p = host.pal(); c = a.getApplicationContext(); id = channelId;
             root = new LinearLayout(a);
             root.setOrientation(LinearLayout.VERTICAL);
-            Nv177YtTheme.apply(root, p.bg, p.dark);   // r22 task 10: full theme imagery
+            Nv177YtTheme.apply(root, p.bg, p.dark);
             root.setClickable(true);
-            // 1.07 vc44 (ai): hardware/gesture Back closes the in-channel search first (like the top ←)
+
             Nv144AiBack.set(root, new Nv144AiBack.Fn() { public boolean onBack() {
                 if (searchBox.getVisibility() == View.VISIBLE || (cur != null && "search".equals(cur.key))) { closeSearch(); return true; }
                 return false;
             }});
 
-            // ---- top bar: ← , (name when scrolled), 🔍 search in channel
+
             LinearLayout bar = new LinearLayout(a);
             bar.setGravity(Gravity.CENTER_VERTICAL);
-            bar.setBackgroundColor(0);   // r22 task 10: imagery shows through
+            bar.setBackgroundColor(0);
             Nv140UiKit.Ic back = Nv140UiKit.icon(a, "back", p.text);
             back.pad = 0.25f;
             back.setContentDescription(t("yt140_back"));
@@ -198,7 +189,7 @@ final class Nv140ChPage {
             searchIc.pad = 0.25f;
             searchIc.setContentDescription(t("ch141_search"));
             Nv140UiKit.press(searchIc, p, 0, dp(24));
-            searchIc.setVisibility(View.GONE);   // shown once the channel says it has a search tab
+            searchIc.setVisibility(View.GONE);
             searchIc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSearch(); } });
             bar.addView(searchIc, new LinearLayout.LayoutParams(dp(48), dp(48)));
             et.setOnEditorActionListener(new TextView.OnEditorActionListener() {
@@ -209,10 +200,10 @@ final class Nv140ChPage {
             });
             root.addView(bar, new LinearLayout.LayoutParams(-1, dp(52)));
 
-            // ---- header
+
             head = new LinearLayout(a);
             head.setOrientation(LinearLayout.VERTICAL);
-            head.setBackgroundColor(0);   // r22 task 10: imagery shows through
+            head.setBackgroundColor(0);
             FrameLayout bb = new Nv140UiList.Ratio(a, 1f / 6.2f);
             banner = new ImageView(a);
             banner.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -284,7 +275,7 @@ final class Nv140ChPage {
             head.addView(chipScroll, new LinearLayout.LayoutParams(-1, -2));
             head.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
 
-            // ---- list
+
             lv = new ListView(a);
             lv.setDivider(null);
             lv.setSelector(new android.graphics.drawable.ColorDrawable(0));
@@ -311,7 +302,7 @@ final class Nv140ChPage {
             loadInfo();
         }
 
-        // ------------------------------------------------------------ channel info / header
+
         void loadInfo() {
             if (infoLoading) return;
             infoLoading = true;
@@ -356,7 +347,7 @@ final class Nv140ChPage {
             if (ch.description != null && ch.description.trim().length() > 0) {
                 desc.setVisibility(View.VISIBLE);
                 fitMore(desc, oneLine(ch.description));
-            } else if (in.aboutCont != null) {   // no preview text but an about sheet: still offer it
+            } else if (in.aboutCont != null) {
                 desc.setVisibility(View.VISIBLE);
                 fitMore(desc, "");
             }
@@ -366,7 +357,7 @@ final class Nv140ChPage {
             buildTabs();
         }
 
-        /** Description preview in max 2 lines ending with a bold "...selengkapnya" (tap = about sheet). */
+
         void fitMore(final TextView tv, final String text) {
             tv.post(new Runnable() { public void run() {
                 int w = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
@@ -401,7 +392,7 @@ final class Nv140ChPage {
 
         String oneLine(String s) { return s.replace('\n', ' ').replaceAll("\\s+", " ").trim(); }
 
-        // ------------------------------------------------------------ Subscribe / Disubscribe ▼ / Gabung
+
         void buildButtons() {
             btnRow.removeAllViews();
             final Channel ch = in.ch;
@@ -461,7 +452,7 @@ final class Nv140ChPage {
             return "ch_bell";
         }
 
-        /** ▼ of the subscribed pill: bell options (when YouTube sent them) + Berhenti subscribe (with confirm). */
+
         void subMenu() {
             try {
                 final Channel ch = in.ch;
@@ -504,7 +495,7 @@ final class Nv140ChPage {
                     }});
         }
 
-        // ------------------------------------------------------------ tabs + chips
+
         final Map<String, View[]> tabViews = new HashMap<String, View[]>();
 
         void buildTabs() {
@@ -564,7 +555,7 @@ final class Nv140ChPage {
             renderChips();
             footer.setVisibility(s.loading ? View.VISIBLE : View.GONE);
             ad.notifyDataSetChanged();
-            // keep the tab bar in view when switching from a scrolled list
+
             try {
                 if (lv.getFirstVisiblePosition() > 0 || (head.getTop() < -tabScroll.getTop())) lv.setSelectionFromTop(0, -tabScroll.getTop());
             } catch (Throwable ignored) {}
@@ -607,7 +598,7 @@ final class Nv140ChPage {
             }
         }
 
-        // ------------------------------------------------------------ search in channel
+
         void openSearch() {
             if (in == null || in.searchParams == null) return;
             searchBox.setVisibility(View.VISIBLE);
@@ -645,7 +636,7 @@ final class Nv140ChPage {
             }
         }
 
-        // ------------------------------------------------------------ paging
+
         void load(final St s, final String cont) {
             if (s.loading || in == null) return;
             s.loading = true;
@@ -716,7 +707,7 @@ final class Nv140ChPage {
             if (v.channel == null && in.ch.id != null && in.ch.id.equals(v.channelId)) { v.channel = in.ch.name; if (v.channelThumb == null) v.channelThumb = in.ch.thumb; }
         }
 
-        // ================================================================== adapter
+
         final class Ad extends BaseAdapter {
             View status;
             public int getCount() { St s = cur; return s == null ? 0 : s.rows.size() + (statusText(s) != null ? 1 : 0); }
@@ -772,14 +763,13 @@ final class Nv140ChPage {
 
         void detach(View v, ViewGroup parent) { if (v.getParent() instanceof ViewGroup && v.getParent() != parent) ((ViewGroup) v.getParent()).removeView(v); }
 
-        // ================================================================== rows
-        /** Video / Live row like the reference: rounded 16:9 thumb + duration / LIVE badge, 3-line title, views · time, ⋯. */
+
         final class VH {
             final LinearLayout root; final ImageView th; final TextView badge, title, sub; Video v;
             VH() {
                 root = new LinearLayout(a);
                 root.setPadding(dp(16), dp(8), dp(4), dp(8));
-                Nv140UiKit.press(root, p, 0, 0);   // r22 task 10
+                Nv140UiKit.press(root, p, 0, 0);
                 FrameLayout tf = new FrameLayout(a);
                 th = new ImageView(a);
                 th.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -821,13 +811,13 @@ final class Nv140ChPage {
             }
         }
 
-        /** Beranda featured video: big card (same card as the YouTube-mode feeds). */
+
         VRow featured(final Video v) {
             final Nv140UiList.Holder hd = Nv140UiList.Holder.card(a, p, null);
             return new VRow(hd.root, new Runnable() { public void run() { hd.bind(v); } });
         }
 
-        /** Beranda shelf: title + horizontal tiles (videos / Shorts / playlists / channels). */
+
         VRow shelf(final Shelf f) {
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
@@ -999,7 +989,7 @@ final class Nv140ChPage {
             return new VRow(wrap, new Runnable() { public void run() { for (Runnable r : l) r.run(); } });
         }
 
-        /** Shorts (3 columns, 9:16) or Toko products (2 columns). */
+
         VRow gridRow(List<Object> items, int cols) {
             LinearLayout row = new LinearLayout(a);
             int pad = dp(12), gap = dp(4);
@@ -1058,7 +1048,7 @@ final class Nv140ChPage {
             LinearLayout r = new LinearLayout(a);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPadding(dp(16), dp(8), dp(16), dp(8));
-            Nv140UiKit.press(r, p, 0, 0);   // r22 task 10: transparent over imagery
+            Nv140UiKit.press(r, p, 0, 0);
             FrameLayout tf = new FrameLayout(a);
             final ImageView th = new ImageView(a);
             th.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -1085,7 +1075,7 @@ final class Nv140ChPage {
         VRow playlistRow(final Item it) {
             LinearLayout r = new LinearLayout(a);
             r.setPadding(dp(16), dp(8), dp(16), dp(8));
-            Nv140UiKit.press(r, p, 0, 0);   // r22 task 10: transparent over imagery
+            Nv140UiKit.press(r, p, 0, 0);
             List<Runnable> loads = new ArrayList<Runnable>();
             FrameLayout tf = playlistThumb(it, dp(168), loads);
             r.addView(tf, new LinearLayout.LayoutParams(dp(168), dp(94)));
@@ -1105,7 +1095,7 @@ final class Nv140ChPage {
             return new VRow(r, new Runnable() { public void run() { for (Runnable x : l) x.run(); } });
         }
 
-        /** Postingan: read-only community post (author, time, text, images / video / poll, likes). */
+
         VRow postRow(final Item it) {
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
@@ -1202,7 +1192,7 @@ final class Nv140ChPage {
             return new VRow(col, new Runnable() { public void run() { for (Runnable r : loads) r.run(); } });
         }
 
-        // ================================================================== actions
+
         void openPlaylist(final Item it) {
             try {
                 if (it.id == null) return;
@@ -1224,7 +1214,7 @@ final class Nv140ChPage {
             } catch (Throwable t) { Nv140UiKit.toast(t("ch141_open_fail")); }
         }
 
-        // ================================================================== Deskripsi channel sheet
+
         void aboutSheet() {
             if (in == null) return;
             try {
@@ -1328,7 +1318,7 @@ final class Nv140ChPage {
         }
     }
 
-    // ================================================================== helpers
+
     static void roundClip(View v, final int r) {
         v.setClipToOutline(true);
         v.setOutlineProvider(new android.view.ViewOutlineProvider() {
@@ -1336,7 +1326,7 @@ final class Nv140ChPage {
         });
     }
 
-    /** Verified badge: filled circle + check cut in the background colour (drawn, no emoji / no bitmap). */
+
     static final class Verified extends Drawable {
         final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), chk = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path path = new Path();

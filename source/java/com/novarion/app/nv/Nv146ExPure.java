@@ -4,22 +4,17 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * NovarioN 1.09 vc46 worker "ex" (task 9, Jelajahi picture cards): pure logic, no Android classes, so it is testable
- * on the VM (qa146/ex). Category colours, Indonesian/6-language mood names, fallback icon choice, cover-cache entries,
- * duotone tint parameters and the "near the screen" test used for lazy loading.
- */
+
 public final class Nv146ExPure {
     private Nv146ExPure() {}
 
-    // ------------------------------------------------------------------ colours
-    /** Rich Spotify-like colours (white bold text stays readable on all of them). */
+
     static final int[] PALETTE = {
             0xFFE13300, 0xFF1E3264, 0xFF8D67AB, 0xFFE8115B, 0xFF148A08, 0xFFBA5D07, 0xFF509BF5, 0xFF27856A,
             0xFFAF2896, 0xFF0D73EC, 0xFF777777, 0xFFDC148C, 0xFF477D95, 0xFFE91429, 0xFF8C1932, 0xFF006450,
             0xFFB49BC8, 0xFF7358FF, 0xFFF59B23, 0xFF608108};
 
-    /** Fixed colours for the built-in genre tiles (GenreTile.label is a constant, language independent). */
+
     static final Map<String, Integer> GENRE = new HashMap<String, Integer>();
     static {
         g("pop", 0xFFE8115B); g("dangdut", 0xFFE13300); g("hip hop", 0xFFBA5D07); g("rock", 0xFFE91429);
@@ -35,7 +30,7 @@ public final class Nv146ExPure {
         return s == null ? "" : s.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
     }
 
-    /** Stable FNV-1a hash (String.hashCode would also be stable, but FNV spreads short keys better). */
+
     static int fnv(String s) {
         int h = 0x811C9DC5;
         for (int i = 0; i < s.length(); i++) { h ^= s.charAt(i); h *= 0x01000193; }
@@ -47,7 +42,7 @@ public final class Nv146ExPure {
         return PALETTE[i];
     }
 
-    /** YouTube Music gives moods a "leftStripeColor" (stored by NvYtm.navButton as decimal text in Item.subtitle). */
+
     static int ytColor(String subtitle) {
         if (subtitle == null) return 0;
         try {
@@ -61,7 +56,7 @@ public final class Nv146ExPure {
         }
     }
 
-    /** Mood colour: YouTube's own colour when present, else hash palette of the stable key. */
+
     static int moodColor(String ytSubtitle, String key) {
         int c = ytColor(ytSubtitle);
         return c != 0 ? c : paletteColor(key);
@@ -72,7 +67,7 @@ public final class Nv146ExPure {
         return c != null ? c : paletteColor("genre:" + label);
     }
 
-    // ------------------------------------------------------------------ mood names (en, id, fr, hu, ja, zh)
+
     static final Map<String, String[]> MOOD = new HashMap<String, String[]>();
     static final Map<String, String> ALIAS = new HashMap<String, String>();
     static {
@@ -93,8 +88,8 @@ public final class Nv146ExPure {
         m("travel", "Travel", "Perjalanan", "Voyage", "Utazás", "旅行", "旅行");
         m("happy", "Happy", "Bahagia", "Joyeux", "Vidám", "ハッピー", "快樂");
         m("relax", "Relax", "Rileks", "Relax", "Pihenés", "リラックス", "放鬆");
-        m("study", "Study", "Belajar", "Étudier", "Tanulás", "勉強", "學習");   // r23 task 10: 12th mood
-        // best-effort aliases: titles YouTube may already return localized (when the English name is not known yet)
+        m("study", "Study", "Belajar", "Étudier", "Tanulás", "勉強", "學習");
+
         a("energy", "energize"); a("energise", "energize"); a("feel-good", "feel good"); a("feelgood", "feel good");
         a("santai", "chill"); a("bepergian", "commute"); a("perjalanan pulang pergi", "commute");
         a("energi", "energize"); a("semangat", "energize"); a("semangat!", "energize"); a("penyemangat", "energize");
@@ -109,7 +104,7 @@ public final class Nv146ExPure {
     }
     private static void a(String alias, String k) { ALIAS.put(alias, k); }
 
-    /** Canonical mood key for an English name (preferred) or a title; null when unknown. */
+
     static String moodKey(String english, String title) {
         String e = norm(english);
         if (MOOD.containsKey(e)) return e;
@@ -120,7 +115,7 @@ public final class Nv146ExPure {
         return null;
     }
 
-    /** col: 0 en, 1 id, 2 fr, 3 hu, 4 ja, 5 zh (Nv105T.col()). null = unknown mood (caller keeps its old logic). */
+
     static String moodName(String english, String title, int col) {
         String k = moodKey(english, title);
         if (k == null) return null;
@@ -129,7 +124,7 @@ public final class Nv146ExPure {
         return v[col];
     }
 
-    // ------------------------------------------------------------------ fallback icons (drawn by Nv146ExCard)
+
     static final int IC_NOTE = 0, IC_MOON = 1, IC_HEART = 2, IC_BOLT = 3, IC_PAD = 4, IC_STAR = 5, IC_WAVE = 6,
             IC_TARGET = 7, IC_DROP = 8, IC_ROAD = 9;
 
@@ -149,13 +144,13 @@ public final class Nv146ExPure {
         return IC_NOTE;
     }
 
-    // ------------------------------------------------------------------ cover cache entries ("<ts>|<url>", url "-" = failed)
-    static final long OK_TTL = 3L * 24 * 3600 * 1000;   // a found cover is reused for 3 days
-    static final long FAIL_TTL = 2L * 60 * 1000;         // a failed/empty lookup is retried after 2 minutes
+
+    static final long OK_TTL = 3L * 24 * 3600 * 1000;
+    static final long FAIL_TTL = 2L * 60 * 1000;
 
     static String encode(String url, long ts) { return ts + "|" + (url == null || url.isEmpty() ? "-" : url); }
 
-    /** Returns {tsString, url} or null if malformed. url "-" means failed. */
+
     static String[] decode(String s) {
         if (s == null) return null;
         int i = s.indexOf('|');
@@ -164,26 +159,25 @@ public final class Nv146ExPure {
         return new String[]{s.substring(0, i), s.substring(i + 1)};
     }
 
-    /** Usable entry: the cover url ("" = known failure still fresh); null = must (re)fetch. */
+
     static String fresh(String entry, long now) {
         String[] d = decode(entry);
         if (d == null) return null;
         long ts = Long.parseLong(d[0]);
         boolean fail = "-".equals(d[1]);
         long age = now - ts;
-        if (age < 0) return null;                       // clock went back: refetch
+        if (age < 0) return null;
         if (fail) return age < FAIL_TTL ? "" : null;
         return age < OK_TTL ? d[1] : null;
     }
 
-    /** YouTube thumbnail url resized to px (same rule as NvUtil.big, testable here). */
+
     static String sized(String url, int px) {
         if (url == null) return null;
         return url.replaceAll("=w\\d+-h\\d+", "=w" + px + "-h" + px);
     }
 
-    // ------------------------------------------------------------------ drawing math
-    /** Duotone tint: 4x5 ColorMatrix rows mapping luminance 0..1 to colour*0.16 .. mix(colour, white, 0.30). */
+
     static float[] duotone(int color) {
         float[] m = new float[20];
         int[] ch = {(color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF};
@@ -197,11 +191,11 @@ public final class Nv146ExPure {
             m[r * 5 + 3] = 0f;
             m[r * 5 + 4] = lo;
         }
-        m[18] = 1f; // alpha unchanged
+        m[18] = 1f;
         return m;
     }
 
-    /** Apply the duotone matrix to one opaque RGB pixel (tests). */
+
     static int applyDuotone(float[] m, int rgb) {
         int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
         int[] o = new int[3];
@@ -217,16 +211,16 @@ public final class Nv146ExPure {
         return (c & 0xFF000000) | (r << 16) | (g << 8) | b;
     }
 
-    /** Lazy load window: card top (screen y) and height vs screen height; one card of look-ahead each way. */
+
     static boolean nearScreen(int top, int h, int screenH) {
         if (h <= 0 || screenH <= 0) return false;
         return top < screenH + h && top + h > -h;
     }
 
-    /** Card height from width (reference cards are ~314 x 182). */
+
     static int cardHeight(int w) { return Math.round(w * 0.58f); }
 
-    /** Strip a leading emoji/symbol run (NvGenre.header() = "🎵 Semua Musik"). */
+
     static String plainHeader(String s) {
         if (s == null) return "";
         int i = 0;

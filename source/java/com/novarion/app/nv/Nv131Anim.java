@@ -12,17 +12,12 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.22 vc31 task 5: per-layer animations (our own set, not copied from any app).
- * Tabs: Masuk (in) / Keluar (out) / Kombinasi (loop). Categories: Dasar / Cahaya / Glitch / 3D.
- * Every layer (photo, video, lyrics block, song sticker, playlist list) owns one Set; all default empty (off).
- * Effects can be stacked. The same eval() feeds the preview and the export, so both look the same.
- */
+
 final class Nv131Anim {
     static final int IN = 0, OUT = 1, LOOP = 2;
     static final long UNTIL_END = -1;
 
-    // effect types
+
     static final int FADE = 0, SL_L = 1, SL_R = 2, SL_U = 3, SL_D = 4, ZOOM_IN = 5, ZOOM_OUT = 6, SPIN = 7, BOUNCE = 8,
             FLASH = 9, BRIGHT = 10, FLICKER = 11,
             GLITCH = 12, SHAKE = 13, SIGNAL = 14,
@@ -90,7 +85,7 @@ final class Nv131Anim {
         Set copy() { Set s = new Set(); for (E e : list) s.list.add(new E(e.kind, e.type)); System.arraycopy(dur, 0, s.dur, 0, 3); return s; }
     }
 
-    /** Result of eval: offsets in units of min(W, H), scale, degrees, alpha 0..1, brightness 0..1, glitch 0..1. */
+
     static final class S {
         float dx, dy, sc = 1, rot, rx, ry, alpha = 1, bright, glitch; int seed;
         void reset() { dx = dy = rot = rx = ry = bright = glitch = 0; sc = 1; alpha = 1; }
@@ -100,14 +95,14 @@ final class Nv131Anim {
     static float clamp(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
     static float easeOut(float x) { x = clamp(x); return 1 - (1 - x) * (1 - x) * (1 - x); }
     static float easeIn(float x) { x = clamp(x); return x * x * x; }
-    /** Deterministic noise -1..1 (preview and export give the same values). */
+
     static float noise(long step, int seed, int ch) {
         long h = step * 0x9E3779B97F4A7C15L + seed * 0xC2B2AE3D27D4EB4FL + ch * 0x165667B19E3779F9L;
         h ^= (h >>> 31); h *= 0xBF58476D1CE4E5B9L; h ^= (h >>> 29);
         return ((h >>> 40) & 0xFFFF) / 32767.5f - 1f;
     }
 
-    /** T = time in the video (ms), total = video length (ms). */
+
     static void eval(Set set, long T, long total, int seed, S o) {
         o.reset(); o.seed = seed;
         if (set == null || set.list.isEmpty()) return;
@@ -119,13 +114,13 @@ final class Nv131Anim {
             else if (e.kind == OUT) { long st = total - d; if (T < st) continue; p = (T - st) / (float) d; a = easeIn(p); }
             else { p = (T % d) / (float) d; a = (float) (1 - Math.cos(2 * Math.PI * p)) / 2f; }
             boolean loop = e.kind == LOOP;
-            float m = loop ? 0.12f : 1f;   // loops move a little, in/out move all the way
+            float m = loop ? 0.12f : 1f;
             switch (e.type) {
                 case FADE: o.alpha *= loop ? 1 - 0.6f * a : 1 - a; break;
                 case SL_L: o.dx += (e.kind == IN ? -0.9f : e.kind == OUT ? -0.9f : -1f) * a * m; break;
                 case SL_R: o.dx += 0.9f * a * m; break;
-                case SL_U: o.dy += (e.kind == OUT ? -0.9f : 0.9f) * a * m; break;    // in: rises from below; out: leaves upwards
-                case SL_D: o.dy += (e.kind == OUT ? 0.9f : -0.9f) * a * m; break;    // in: drops from above; out: falls down
+                case SL_U: o.dy += (e.kind == OUT ? -0.9f : 0.9f) * a * m; break;
+                case SL_D: o.dy += (e.kind == OUT ? 0.9f : -0.9f) * a * m; break;
                 case ZOOM_IN: o.sc *= loop ? 1 + 0.08f * a : 1 - 0.85f * a; if (!loop) o.alpha *= 1 - 0.5f * a; break;
                 case ZOOM_OUT: o.sc *= loop ? 1 - 0.08f * a : 1 + 1.2f * a; if (!loop) o.alpha *= 1 - a; break;
                 case SPIN: o.rot += loop ? 360f * p : (e.kind == IN ? -200f : 200f) * a; if (!loop) o.sc *= 1 - 0.6f * a; break;
@@ -133,7 +128,7 @@ final class Nv131Anim {
                     if (loop) { o.dy -= 0.05f * (float) Math.abs(Math.sin(Math.PI * 2 * p)); }
                     else {
                         float q = e.kind == IN ? clamp(p) : 1 - clamp(p);
-                        float s = (float) (1 - Math.exp(-6 * q) * Math.cos(q * 4.5 * Math.PI));   // overshoots then settles
+                        float s = (float) (1 - Math.exp(-6 * q) * Math.cos(q * 4.5 * Math.PI));
                         o.sc *= Math.max(0f, s);
                     }
                     break;
@@ -173,7 +168,7 @@ final class Nv131Anim {
         if (o.alpha < 0) o.alpha = 0;
     }
 
-    /** Full transform about pivot (px, py) in a W x H picture (U = min(W, H)); same for canvas, GL corners and TextureView. */
+
     static Matrix matrix(S s, float px, float py, float U) {
         Matrix m = new Matrix();
         m.postTranslate(-px, -py);
@@ -181,7 +176,7 @@ final class Nv131Anim {
         m.postRotate(s.rot);
         if (s.rx != 0 || s.ry != 0) {
             Camera cam = new Camera();
-            cam.setLocation(0, 0, -3.2f * U / 72f);   // camera distance follows the picture size, so preview = export
+            cam.setLocation(0, 0, -3.2f * U / 72f);
             cam.rotateX(s.rx);
             cam.rotateY(s.ry);
             Matrix c3 = new Matrix();
@@ -198,7 +193,7 @@ final class Nv131Anim {
 
     final Paint lp = new Paint(Paint.FILTER_BITMAP_FLAG);
 
-    /** Draws one canvas layer with its animation. */
+
     void draw(Canvas c, Set set, long T, long total, int seed, float px, float py, float U, Draw d) {
         if (set == null || !set.any()) { d.draw(c); return; }
         S s = new S();
@@ -207,7 +202,7 @@ final class Nv131Anim {
         int sv = c.save();
         c.concat(matrix(s, px, py, U));
         if (s.glitch > 0.01f) {
-            // RGB split: a red copy and a cyan copy shifted sideways, then the normal picture
+
             float off = U * 0.022f * s.glitch * (noise(T / 60, seed, 7) > 0 ? 1 : -1);
             layer(c, s.alpha * 0.75f, 0, channel(true));
             c.translate(off, 0); d.draw(c); c.translate(-off, 0);
@@ -243,7 +238,7 @@ final class Nv131Anim {
         return m;
     }
 
-    /** Video layers: animated pixel corners (TL, TR, BL, BR) + alpha; returns false when hidden. */
+
     static boolean corners(Set set, long T, long total, int seed, float[] base, float px, float py, float U, float[] out, float[] alpha) {
         S s = new S();
         eval(set, T, total, seed, s);
@@ -259,7 +254,7 @@ final class Nv131Anim {
         return true;
     }
 
-    // =================================================================== editor section
+
     interface Target { String name(); Set set(); }
 
     static final class Ui {

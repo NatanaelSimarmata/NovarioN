@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """NovarioN 1.22 vc22 — Rebrand A (Nova 2026-12-11 19:48): final pass on work/ (after patches + baksmali, before apktool b).
 Renames the Metrolist package tree com.metrolist.* -> com.novarion.* and Metrolist-named identifiers, consistently in
 smali, manifest, resources and META-INF/services. NOT touched on purpose:
@@ -10,7 +10,7 @@ import os, re, sys, shutil, glob
 
 W = sys.argv[1] if len(sys.argv) > 1 else 'work'
 
-# order matters: longer / specific first
+
 TEXT = [
     ('Lcom/metrolist/', 'Lcom/novarion/'),
     ('com/metrolist/', 'com/novarion/'),
@@ -38,7 +38,7 @@ def sub(s, pairs):
 
 stats = {'moved_dirs': 0, 'renamed_files': 0, 'smali_changed': 0, 'other_changed': 0}
 
-# 1. move package dirs
+
 for sd in sorted(glob.glob(os.path.join(W, 'smali*'))):
     src = os.path.join(sd, 'com', 'metrolist')
     if not os.path.isdir(src):
@@ -53,7 +53,7 @@ for sd in sorted(glob.glob(os.path.join(W, 'smali*'))):
         stats['moved_dirs'] += 1
     os.rmdir(src)
 
-# 2. smali text + file names
+
 for sd in sorted(glob.glob(os.path.join(W, 'smali*'))):
     for root, dirs, files in os.walk(sd):
         for f in files:
@@ -76,7 +76,7 @@ for sd in sorted(glob.glob(os.path.join(W, 'smali*'))):
                 os.rename(p, np_)
                 stats['renamed_files'] += 1
 
-# 3. manifest, resources, META-INF/services
+
 others = [os.path.join(W, 'AndroidManifest.xml')]
 others += glob.glob(os.path.join(W, 'res', '**', '*.xml'), recursive=True)
 for base in ('META-INF/services', 'original/META-INF/services', 'unknown/META-INF/services'):
@@ -97,7 +97,7 @@ for p in others:
             fh.write(t)
         stats['other_changed'] += 1
 
-# 4. report leftovers (descriptor-like only = must be 0)
+
 left = 0
 for sd in glob.glob(os.path.join(W, 'smali*')):
     for root, dirs, files in os.walk(sd):

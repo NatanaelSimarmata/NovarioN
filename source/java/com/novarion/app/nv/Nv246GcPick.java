@@ -1,6 +1,6 @@
 package com.novarion.app.nv;
 import android.app.Activity;import android.app.Fragment;import android.content.Intent;import android.net.Uri;import android.util.Log;
-/** 1.23 Chat Global media picker (headless fragment, no manifest change). */
+
 public final class Nv246GcPick extends Fragment{
  public interface Cb{void on(Uri u,String mime);}
  static volatile Cb CB;static volatile String TYPE;

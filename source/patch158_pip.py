@@ -1,13 +1,5 @@
-# Truth Final r7 worker "pip" (#2 YouTube video picture-in-picture, #3 draggable mini is pure Java).
-# exec'd from patch137.py (globals: smali, rd, wr, LOG, W, os).
-# 1) Manifest: MainActivity android:supportsPictureInPicture="true" (configChanges already carries
-#    orientation|screenLayout|screenSize|smallestScreenSize, so PiP resize never recreates the activity).
-#    No new permission. Name is still com.metrolist.* here; rebrand151 renames later.
-# 2) MainActivity gains three thin overrides forwarding to public Nv158Pip (logic + guards live there):
-#    onUserLeaveHint (Home/recents gesture -> enter PiP when a YouTube video is playing),
-#    onPictureInPictureModeChanged (expand vs dismiss), onResume (restore dialogs after a dismissed PiP).
-#    None of the three exists in MainActivity today (checked: only onCreate/onDestroy/onNewIntent/onStart/
-#    dispatchTouchEvent), so these are pure additions; super calls keep the original behaviour.
+
+
 
 _mf158 = os.path.join(W, 'AndroidManifest.xml')
 _s158 = rd(_mf158)

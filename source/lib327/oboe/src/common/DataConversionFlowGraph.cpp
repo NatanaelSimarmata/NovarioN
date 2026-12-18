@@ -1,18 +1,5 @@
-/*
- * Copyright (C) 2019 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #include <memory>
 
@@ -60,20 +47,7 @@ static MultiChannelResampler::Quality convertOboeSRQualityToMCR(SampleRateConver
     }
 }
 
-// Chain together multiple processors.
-// Callback Output
-//     Use SourceCaller that calls original app callback from the flowgraph.
-//     The child callback from FilteredAudioStream read()s from the flowgraph.
-// Callback Input
-//     Child callback from FilteredAudioStream writes()s to the flowgraph.
-//     The output of the flowgraph goes through a BlockWriter to the app callback.
-// Blocking Write
-//     Write buffer is set on an AudioSource.
-//     Data is pulled through the graph and written to the child stream.
-// Blocking Read
-//     Reads in a loop from the flowgraph Sink to fill the read buffer.
-//     A SourceCaller then does a blocking read from the child Stream.
-//
+
 Result DataConversionFlowGraph::configure(AudioStream *sourceStream, AudioStream *sinkStream) {
 
     FlowGraphPortFloatOutput *lastOutput = nullptr;
@@ -101,9 +75,7 @@ Result DataConversionFlowGraph::configure(AudioStream *sourceStream, AudioStream
             sourceFramesPerCallback, sinkFramesPerCallback,
             oboe::convertToText(sourceStream->getSampleRateConversionQuality()));
 
-    // Source
-    // IF OUTPUT and using a callback then call back to the app using a SourceCaller.
-    // OR IF INPUT and NOT using a callback then read from the child stream using a SourceCaller.
+
     bool isDataCallbackSpecified = sourceStream->isDataCallbackSpecified();
     if ((isDataCallbackSpecified && isOutput)
         || (!isDataCallbackSpecified && isInput)) {
@@ -134,8 +106,8 @@ Result DataConversionFlowGraph::configure(AudioStream *sourceStream, AudioStream
         mSourceCaller->setStream(sourceStream);
         lastOutput = &mSourceCaller->output;
     } else {
-        // IF OUTPUT and NOT using a callback then write to the child stream using a BlockWriter.
-        // OR IF INPUT and using a callback then write to the app using a BlockWriter.
+
+
         switch (sourceFormat) {
             case AudioFormat::Float:
                 mSource = std::make_unique<SourceFloat>(sourceChannelCount);
@@ -157,7 +129,7 @@ Result DataConversionFlowGraph::configure(AudioStream *sourceStream, AudioStream
             int32_t actualSinkFramesPerCallback = (sinkFramesPerCallback == kUnspecified)
                     ? sinkStream->getFramesPerBurst()
                     : sinkFramesPerCallback;
-            // The BlockWriter is after the Sink so use the SinkStream size.
+
             mBlockWriter.open(actualSinkFramesPerCallback * sinkStream->getBytesPerFrame());
             mAppBuffer = std::make_unique<uint8_t[]>(
                     kDefaultBufferSize * sinkStream->getBytesPerFrame());
@@ -165,8 +137,7 @@ Result DataConversionFlowGraph::configure(AudioStream *sourceStream, AudioStream
         lastOutput = &mSource->output;
     }
 
-    // If we are going to reduce the number of channels then do it before the
-    // sample rate converter.
+
     if (sourceChannelCount > sinkChannelCount) {
         if (sinkChannelCount == 1) {
             mMultiToMonoConverter = std::make_unique<MultiToMonoConverter>(sourceChannelCount);
@@ -181,22 +152,22 @@ Result DataConversionFlowGraph::configure(AudioStream *sourceStream, AudioStream
         }
     }
 
-    // Sample Rate conversion
+
     if (sourceSampleRate != sinkSampleRate) {
-        // Create a resampler to do the math.
+
         mResampler.reset(MultiChannelResampler::make(lastOutput->getSamplesPerFrame(),
                                                      sourceSampleRate,
                                                      sinkSampleRate,
                                                      convertOboeSRQualityToMCR(
                                                              sourceStream->getSampleRateConversionQuality())));
-        // Make a flowgraph node that uses the resampler.
+
         mRateConverter = std::make_unique<SampleRateConverter>(lastOutput->getSamplesPerFrame(),
                                                                *mResampler.get());
         lastOutput->connect(&mRateConverter->input);
         lastOutput = &mRateConverter->output;
     }
 
-    // Expand the number of channels if required.
+
     if (sourceChannelCount < sinkChannelCount) {
         if (sourceChannelCount == 1) {
             mMonoToMultiConverter = std::make_unique<MonoToMultiConverter>(sinkChannelCount);
@@ -211,7 +182,7 @@ Result DataConversionFlowGraph::configure(AudioStream *sourceStream, AudioStream
         }
     }
 
-    // Sink
+
     switch (sinkFormat) {
         case AudioFormat::Float:
             mSink = std::make_unique<SinkFloat>(sinkChannelCount);
@@ -242,18 +213,18 @@ int32_t DataConversionFlowGraph::read(void *buffer, int32_t numFrames, int64_t t
     return numRead;
 }
 
-// This is similar to pushing data through the flowgraph.
+
 int32_t DataConversionFlowGraph::write(void *inputBuffer, int32_t numFrames) {
-    // Put the data from the input at the head of the flowgraph.
+
     mSource->setData(inputBuffer, numFrames);
     while (true) {
-        // Pull and read some data in app format into a small buffer.
+
         int32_t framesRead = mSink->read(mAppBuffer.get(), flowgraph::kDefaultBufferSize);
         if (framesRead <= 0) break;
-        // Write to a block adapter, which will call the destination whenever it has enough data.
+
         int32_t bytesRead = mBlockWriter.write(mAppBuffer.get(),
                                                framesRead * mFilterStream->getBytesPerFrame());
-        if (bytesRead < 0) return bytesRead; // TODO review
+        if (bytesRead < 0) return bytesRead;
     }
     return numFrames;
 }
@@ -261,6 +232,6 @@ int32_t DataConversionFlowGraph::write(void *inputBuffer, int32_t numFrames) {
 int32_t DataConversionFlowGraph::onProcessFixedBlock(uint8_t *buffer, int32_t numBytes) {
     int32_t numFrames = numBytes / mFilterStream->getBytesPerFrame();
     mCallbackResult = mFilterStream->getDataCallback()->onAudioReady(mFilterStream, buffer, numFrames);
-    // TODO handle STOP from callback, process data remaining in the block adapter
+
     return numBytes;
 }

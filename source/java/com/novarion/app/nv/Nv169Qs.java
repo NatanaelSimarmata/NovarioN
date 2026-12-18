@@ -18,45 +18,17 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-/**
- * 1.23 r18 worker D (QS listening effect, non-pausing): the same listening effect as r17
- * (Nv168Qs: dim navy, violet-blue glow, 7 white bars, "Sebentar lagi...", X top-left) moved
- * OFF the trampoline activity onto a WindowManager overlay window.
- *
- * Why: phone evidence r17 — hosted on RecognitionLaunchActivity, which stayed the top
- * resumed activity for the whole listen, the effect paused/killed the TikTok video
- * underneath and it could not restart. Before the effect, TikTok kept playing, so the
- * recognition logic is correct and untouched (Nv159QsSvc/Nv146Rc/timing/result routing);
- * only this surface changes. No activity flag fixes that (a top activity pauses the one
- * below whatever its touch/focus flags); an overlay window is not an activity, so the app
- * underneath stays resumed and its video keeps playing, and FLAG_NOT_FOCUSABLE leaves focus
- * (and Back) with it. SYSTEM_ALERT_WINDOW is already declared (original Metrolist manifest,
- * Dynamic Island uses it), so permissions stay 19 — but the runtime grant may be absent.
- * r18 then deliberately showed NO effect at all (pre-r17 invisible trampoline +
- * notification, proven non-pausing); 301 supersedes that: Nova's 1.21 QS test worked (T)
- * with no animation on screen, so a false return from show() now routes the listen into
- * the in-app Kenali lagu panel (Nv159Qs.trampoline, same bars) instead of listening
- * invisibly. The overlay path when granted is unchanged.
- *
- * Lifecycle mirrors r17: shown from Nv159Qs.trampoline before the unchanged 150 ms service
- * start delay, built on the application context so it survives the trampoline finishing as
- * soon as the microphone FGS confirms (Nv159Qs.serviceForeground, back to pre-r17), and
- * dismissed by polling the flow's own flags (Nv168QsPure.shouldDismiss) exactly when
- * listening ends — result opens Jelajahi as before, stop via tile/notification/X, blocked
- * fallback, watchdog. X = stop through the existing stopListening path; tap elsewhere hides
- * just the effect and listening continues. Back is not intercepted (not-focusable window):
- * it goes to the app underneath.
- */
+
 public final class Nv169Qs {
     private Nv169Qs() {}
 
     static final String TAG = "Nv169Qs";
 
     static {
-        // Same key as Nv168Qs (already in TEXT_CLASSES); re-registering is the safety net.
+
         Nv105T.p("qs168_soon", "Just a moment...", "Sebentar lagi...", "Un instant...",
                 "Egy pillanat...", "少々お待ちください...", "請稍候...");
-        // 298: Google Song Search prompt (same key as the in-app panel)
+
         Nv105T.p("rc298_prompt", "Play, sing, or hum a song...", "Putar, nyanyikan, atau senandungkan lagu...",
                 "Jouez, chantez ou fredonnez un titre...", "Játssz le, énekelj vagy dúdolj egy dalt...",
                 "曲を再生・歌唱・ハミング...", "播放、唱出或哼唱一首歌...");
@@ -65,19 +37,19 @@ public final class Nv169Qs {
     private static volatile View overlay;
     private static volatile WindowManager wm;
     private static volatile boolean seenRunning;
-    /** 298: newest REAL microphone level 0..1 (Ambient RMS / speech RMS). */
+
     private static volatile float micLevel;
 
-    /** 298: feed the bars with the real microphone amplitude. Public: cross-class. */
+
     public static void setLevel(float level) {
         micLevel = (float) Nv168QsPure.clampLevel(level);
     }
     private static volatile int generation;
 
-    /** True while the overlay effect is up. */
+
     static boolean isShowing() { return overlay != null; }
 
-    /** 301: draw-over-apps grant present? Public: cross-class (Nv159Qs direct fallback). */
+
     public static boolean canOverlay(Context c) {
         try {
             Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
@@ -85,15 +57,7 @@ public final class Nv169Qs {
         } catch (Throwable e) { return false; }
     }
 
-    /**
-     * Put the effect up as an overlay window. Called from Nv159Qs.trampoline before the
-     * existing 150 ms service-start delay (unchanged; the pending flag is set right after
-     * on the same main-thread call stack, before the dismiss poll can run), and
-     * 301 also from Nv159QsSvc for listens that never passed the trampoline (direct tile /
-     * old notification start). Returns false when the draw-over-apps grant is absent or
-     * anything fails; 301: the trampoline caller then opens the in-app panel instead of
-     * listening invisibly (the return value must never be ignored again).
-     */
+
     static boolean show(final Context a) {
         try {
             final Context app = a.getApplicationContext() != null ? a.getApplicationContext() : a;
@@ -102,7 +66,7 @@ public final class Nv169Qs {
                 Log.i(TAG, "overlay shown=false granted=" + granted + " (301: panel fallback)");
                 return false;
             }
-            hide(); // never two effects; a stale one from a previous listen goes first
+            hide();
             micLevel = 0f;
             seenRunning = Nv159Qs.svcRunning;
             final int gen = ++generation;
@@ -140,14 +104,14 @@ public final class Nv169Qs {
             closeLp.topMargin = dp(app, 28);
             root.addView(close, closeLp);
 
-            // X = stop, through the exact same path as the notification Berhenti action.
+
             close.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     try { Nv159Qs.stopListening(app); } catch (Throwable ignored) {}
                     hide();
                 }
             });
-            // Tap elsewhere = hide the effect only; listening continues in the background.
+
             root.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { hide(); }
             });
@@ -179,7 +143,7 @@ public final class Nv169Qs {
             overlay = root;
             Log.i(TAG, "overlay shown=true granted=true");
 
-            // Dismiss exactly when the existing flow stops listening (see Nv168QsPure).
+
             final Runnable[] poll = new Runnable[1];
             poll[0] = new Runnable() { public void run() {
                 if (gen != generation || overlay == null) return;
@@ -202,27 +166,18 @@ public final class Nv169Qs {
         }
     }
 
-    /**
-     * Service confirmed foreground (Nv159Qs.serviceForeground). Running: the listen really
-     * started, keep the effect until the flow ends. Not running: the OS blocked it and the
-     * fallback notification owns the flow — hide now so its tap is not covered by the effect.
-     */
+
     static void onServiceForeground(boolean running) {
         if (running) seenRunning = true;
         else hide();
     }
 
-    /**
-     * 1.23 (Nova 10:06): result card OUTSIDE the app. Listening ends, the found song
-     * shows as an overlay card over the user's app; only tapping the card opens
-     * NovarioN search. No overlay grant -> false, caller posts the result
-     * notification instead (tap opens the same search). Auto-hides after 15 s.
-     */
+
     static boolean showResult(Context c, String title, String sub, final android.content.Intent tap) {
         return showCard(c, title, sub, tap);
     }
 
-    /** Honest permission prompt card outside the app; tap opens the panel to grant. */
+
     static boolean showPrompt(Context c, String title, String sub, final android.content.Intent tap) {
         return showCard(c, title, sub, tap);
     }
@@ -308,7 +263,7 @@ public final class Nv169Qs {
         }
     }
 
-    /** Remove the overlay now (visual only; listening state is never touched here). */
+
     static void hide() {
         generation++;
         View v = overlay;
@@ -324,24 +279,24 @@ public final class Nv169Qs {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
     }
 
-    /** Dim + glow + animated white bars, identical drawing to r17. ~30 fps, only while attached. */
+
     private static final class BarsView extends View {
         private final long startedAt;
         private final Paint dim = new Paint();
         private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
         private boolean attached;
-        private double shownLevel; // 298 smoothed real mic level
+        private double shownLevel;
 
         BarsView(Context c, long startedAt) {
             super(c);
             this.startedAt = startedAt;
-            dim.setColor(0x8C060A18); // deep navy dim over the app behind (reference look)
+            dim.setColor(0x8C060A18);
             bar.setColor(Color.WHITE);
             bar.setStyle(Paint.Style.STROKE);
             bar.setStrokeCap(Paint.Cap.ROUND);
-            bar.setShadowLayer(26f, 0f, 0f, 0xCC4D9FFF); // 298 blue glow
-            setLayerType(LAYER_TYPE_SOFTWARE, null); // shadowLayer needs software rendering
+            bar.setShadowLayer(26f, 0f, 0f, 0xCC4D9FFF);
+            setLayerType(LAYER_TYPE_SOFTWARE, null);
         }
 
         @Override protected void onAttachedToWindow() {
@@ -362,7 +317,7 @@ public final class Nv169Qs {
             float cx = w / 2f, cy = h / 2f - dpF(28);
             float glowR = Math.min(w, h) * 0.42f;
             shownLevel = Nv168QsPure.smoothLevel(shownLevel, micLevel);
-            float glowBoost = 0.75f + 0.45f * (float) shownLevel; // glow grows with the sound
+            float glowBoost = 0.75f + 0.45f * (float) shownLevel;
             glow.setShader(new RadialGradient(cx, cy, glowR * glowBoost,
                     new int[]{0x662E7CF6, 0x334D9FFF, 0x00000000},
                     new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
@@ -375,7 +330,7 @@ public final class Nv169Qs {
             long t = System.currentTimeMillis() - startedAt;
             for (int i = 0; i < Nv168QsPure.BARS; i++) {
                 float x = cx - total / 2f + gap * i;
-                // 298: bar length follows the real microphone amplitude
+
                 float half = (float) (maxH * Nv168QsPure.levelBarHeight(i, t, shownLevel)) / 2f;
                 if (half < barW / 2f) half = barW / 2f;
                 c.drawLine(x, cy - half, x, cy + half, bar);

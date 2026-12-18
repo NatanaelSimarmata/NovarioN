@@ -4,14 +4,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 
-/**
- * NovarioN 1.23 r2 (worker loc): MP3 file writer on top of LAME 3.100 (libnvlame.so, LGPL-2.0-or-later, lib153/lame/).
- * Writes: ID3v2.3 tag (title / artist, UTF-16) + MP3 frames (CBR 128–320 kbps or VBR, joint stereo or mono) + the final Xing/LAME
- * tag frame over LAME's placeholder (exact length, gapless info, seek table). No android.* (host-JVM tested).
- * One instance = one file, used by one thread. Always close() (also after errors); a failed file should be deleted by the caller.
- */
+
 public final class Nv153LocMp3 {
-    static volatile int loaded;   // 0 unknown, 1 ok, -1 missing
+    static volatile int loaded;
 
     public static boolean available() {
         if (loaded == 0) {
@@ -24,7 +19,7 @@ public final class Nv153LocMp3 {
         return loaded == 1;
     }
 
-    /** e.g. "3.100" (or "" if the library is missing). */
+
     public static String version() { try { return available() ? nVersion() : ""; } catch (Throwable t) { return ""; } }
 
     static native long nOpen(int inRate, int ch, int outRate, int kbps, int vbrQ);
@@ -43,15 +38,12 @@ public final class Nv153LocMp3 {
     long frames;
     boolean finished;
 
-    /** ch = encoder channels (1 or 2); pcm passed to write() must have exactly ch channels at inRate. CBR 192 kbps. */
+
     public Nv153LocMp3(File out, int inRate, int ch, String title, String artist) throws IOException {
         this(out, inRate, ch, title, artist, Nv153LocPure.KBPS, -1);
     }
 
-    /**
-     * patch325: kbps = CBR bitrate (128/192/256/320) when vbrQ &lt; 0; vbrQ 0..9 = LAME VBR quality (kbps then only a hint).
-     * Invalid values fall back to CBR 192 (vbrQ -1), never to a broken encoder.
-     */
+
     public Nv153LocMp3(File out, int inRate, int ch, String title, String artist, int kbps, int vbrQ) throws IOException {
         if (!available()) throw new IOException("MP3 encoder missing");
         if (ch < 1 || ch > 2) throw new IOException("channels " + ch);
@@ -77,7 +69,7 @@ public final class Nv153LocMp3 {
 
     public int outRate() { return h == 0 ? 0 : nOutRate(h); }
 
-    /** Encodes n frames of interleaved 16-bit PCM (ch channels). */
+
     public void write(short[] pcm, int n) throws IOException {
         if (h == 0 || finished) throw new IOException("closed");
         int off = 0;
@@ -95,7 +87,7 @@ public final class Nv153LocMp3 {
         frames += n;
     }
 
-    /** Flushes the encoder and writes the final Xing/LAME tag frame. */
+
     public void finish() throws IOException {
         if (h == 0 || finished) return;
         finished = true;

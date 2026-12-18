@@ -11,27 +11,20 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * NovarioN 1.12 vc49 (worker lm) — Musik lokal: pure logic (no Android), unit-tested in qa149/lm.
- * Media ids of our songs (all start with "nvl:" — Nv149LmSrc.isLocal):
- *   nvl:m:<mediaStoreId>          phone file read through the MediaStore content uri (formats Android can't play itself)
- *   nvl:d:<enc document uri>      file inside a folder the user granted with the system folder picker (SAF)
- *   nvl:s:<serverId>:<enc path>   WebDAV / SMB file; path is server-relative ("/Music/a.flac" or "share/Music/a.flac")
- * Normal phone songs keep Metrolist's own "LOCAL_<id>" ids (content:// playback path, already YouTube-free).
- */
+
 public final class Nv149LmPure {
     private Nv149LmPure() {}
 
     public static final String P = "nvl:";
 
-    // =================================================================== ids
+
     public static boolean isLocal(String id) { return id != null && id.startsWith(P); }
 
     public static String idMs(long msId) { return "nvl:m:" + msId; }
     public static String idDoc(String docUri) { return "nvl:d:" + enc(docUri); }
     public static String idSrv(String srv, String path) { return "nvl:s:" + srv + ":" + enc(path); }
 
-    /** {kind, a, b} or null. kind m: a=id; d: a=uri; s: a=server, b=path. */
+
     public static String[] parse(String id) {
         if (!isLocal(id) || id.length() < 6 || id.charAt(5) != ':') return null;
         char k = id.charAt(4);
@@ -48,7 +41,7 @@ public final class Nv149LmPure {
         }
     }
 
-    /** Percent-encode everything except unreserved chars and '/', so ids stay readable and contain no ':' after the prefix. */
+
     public static String enc(String s) {
         if (s == null) return "";
         StringBuilder b = new StringBuilder();
@@ -77,7 +70,7 @@ public final class Nv149LmPure {
         return new String(o.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
     }
 
-    // =================================================================== files
+
     public static String ext(String name) {
         if (name == null) return "";
         int s = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
@@ -94,7 +87,7 @@ public final class Nv149LmPure {
         return p.substring(s + 1);
     }
 
-    /** Title from a file name: "03 - Artist - Song.flac" -> "Artist - Song" (track number dropped). */
+
     public static String titleFromFile(String name) {
         String n = fileName(name);
         int d = n.lastIndexOf('.');
@@ -104,12 +97,12 @@ public final class Nv149LmPure {
         return n.length() == 0 ? fileName(name) : n;
     }
 
-    /** Formats the player can decode by itself (ExoPlayer extractors + Android codecs). */
+
     public static final String[] AUDIO = {"mp3", "flac", "ogg", "oga", "opus", "m4a", "mp4", "aac", "wav", "wave", "mka", "webm", "amr", "3gp", "aif", "aiff"};
 
     public static boolean playableExt(String e) { for (String a : AUDIO) if (a.equals(e)) return true; return false; }
 
-    /** Parent folder label of a MediaStore relative_path ("Music/Rock/") -> "Music/Rock". */
+
     public static String folderOf(String relPath) {
         if (relPath == null || relPath.length() == 0) return "/";
         String p = relPath.replace('\\', '/');
@@ -117,14 +110,14 @@ public final class Nv149LmPure {
         return p.length() == 0 ? "/" : p;
     }
 
-    /** Is folder f (as from folderOf) inside one of the excluded roots? */
+
     public static boolean excluded(String f, java.util.Collection<String> ex) {
         if (ex == null || f == null) return false;
         for (String e : ex) if (f.equals(e) || f.startsWith(e + "/")) return true;
         return false;
     }
 
-    // =================================================================== duplicates
+
     public static String norm(String s) {
         if (s == null) return "";
         String x = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
@@ -133,7 +126,7 @@ public final class Nv149LmPure {
         return x;
     }
 
-    /** Same title + artist + duration (±2 s) = duplicate. Returns groups (index lists) with ≥ 2 songs, biggest first. */
+
     public static List<List<Integer>> duplicates(List<String> titles, List<String> artists, List<Long> durMs) {
         Map<String, List<Integer>> m = new LinkedHashMap<String, List<Integer>>();
         int n = titles.size();
@@ -148,7 +141,7 @@ public final class Nv149LmPure {
         List<List<Integer>> out = new ArrayList<List<Integer>>();
         for (List<Integer> l : m.values()) {
             if (l.size() < 2) continue;
-            // split by duration: neighbours within 2 s belong together
+
             final List<Long> d = durMs;
             List<Integer> s = new ArrayList<Integer>(l);
             Collections.sort(s, new Comparator<Integer>() { public int compare(Integer a, Integer b) { return Long.compare(d.get(a), d.get(b)); } });
@@ -165,7 +158,7 @@ public final class Nv149LmPure {
         return out;
     }
 
-    // =================================================================== natural sort
+
     public static final Comparator<String> NATURAL = new Comparator<String>() {
         public int compare(String a, String b) {
             if (a == null) a = ""; if (b == null) b = "";
@@ -190,12 +183,7 @@ public final class Nv149LmPure {
         }
     };
 
-    // =================================================================== cleartext policy (1.23 r20, patch173)
-    /**
-     * True for an address that is not on the public internet: loopback, RFC1918 private,
-     * link-local, CGNAT 100.64/10 (Tailscale-style overlays) and IPv6 loopback / ULA /
-     * link-local (incl. IPv4-mapped). Pure: the caller passes InetAddress.getAddress().
-     */
+
     public static boolean privateIp(byte[] a) {
         if (a == null) return false;
         if (a.length == 4) {
@@ -219,13 +207,7 @@ public final class Nv149LmPure {
         return false;
     }
 
-    /**
-     * Name-only cleartext check (no DNS): localhost, *.local (mDNS), a single-label LAN
-     * hostname ("nas"), or a private IP literal. A public hostname is NOT accepted here;
-     * Nv149LmHttp additionally resolves the name and requires every address privateIp(),
-     * so a public name that resolves onto the LAN (split-horizon DNS) still works while
-     * a name resolving to the internet is refused for plain HTTP.
-     */
+
     public static boolean localHostName(String host) {
         if (host == null) return false;
         String h = host.trim().toLowerCase(Locale.ROOT);
@@ -253,11 +235,10 @@ public final class Nv149LmPure {
         return p.length == 1;
     }
 
-    // =================================================================== servers
-    /** Server types. */
+
     public static final int WEBDAV = 1, SMB = 2;
 
-    /** Normalised WebDAV base url ("https://host:port/dav/") or null if not http(s). */
+
     public static String davBase(String url) {
         if (url == null) return null;
         String u = url.trim();
@@ -275,7 +256,7 @@ public final class Nv149LmPure {
         return u;
     }
 
-    /** "host/share/sub" or "\\host\share" or "smb://host/share/sub" -> {host, share, sub} (sub "" or "a/b"). null if no host/share. */
+
     public static String[] smbSplit(String s) {
         if (s == null) return null;
         String x = s.trim().replace('\\', '/');
@@ -287,7 +268,7 @@ public final class Nv149LmPure {
         return new String[]{p[0], p[1], p.length > 2 ? p[2] : ""};
     }
 
-    /** Join a folder path and a child name with exactly one '/'. */
+
     public static String join(String dir, String child) {
         if (dir == null || dir.length() == 0) return child;
         if (child == null || child.length() == 0) return dir;
@@ -307,7 +288,7 @@ public final class Nv149LmPure {
         return x.substring(0, s + 1);
     }
 
-    // =================================================================== WebDAV PROPFIND
+
     public static final class DavEntry {
         public String href, name, type; public boolean dir; public long size = -1, mtime;
         public String toString() { return (dir ? "D " : "F ") + href + " " + size; }
@@ -326,7 +307,7 @@ public final class Nv149LmPure {
         return s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&").trim();
     }
 
-    /** Path part of an href (absolute url or path), percent-decoded. */
+
     public static String hrefPath(String href) {
         String h = href.trim();
         int s = h.indexOf("://");
@@ -334,10 +315,7 @@ public final class Nv149LmPure {
         return dec(h);
     }
 
-    /**
-     * Multistatus -> entries; the folder itself (same path as selfPath) is skipped. Only 2xx propstat props are used.
-     * selfPath: decoded server path of the listed folder, e.g. "/dav/Music/".
-     */
+
     public static List<DavEntry> parsePropfind(String xml, String selfPath) {
         List<DavEntry> out = new ArrayList<DavEntry>();
         if (xml == null) return out;
@@ -349,7 +327,7 @@ public final class Nv149LmPure {
             if (href == null || href.length() == 0) continue;
             String path = hrefPath(href);
             if (trimSlash(path).equals(self)) continue;
-            // props from the 200 propstat (servers list 404 props in a second propstat)
+
             String props = b;
             Matcher ps = Pattern.compile("<(?:[A-Za-z0-9_]+:)?propstat\\b[^>]*>(.*?)</(?:[A-Za-z0-9_]+:)?propstat>", Pattern.DOTALL).matcher(b);
             while (ps.find()) {
@@ -380,8 +358,7 @@ public final class Nv149LmPure {
     public static final String PROPFIND_BODY = "<?xml version=\"1.0\" encoding=\"utf-8\"?><d:propfind xmlns:d=\"DAV:\"><d:prop>"
             + "<d:resourcetype/><d:getcontentlength/><d:getcontenttype/><d:displayname/></d:prop></d:propfind>";
 
-    // =================================================================== HTTP auth
-    /** Parse "Digest realm=\"x\", nonce=\"y\", qop=\"auth,auth-int\", algorithm=MD5" -> map (lower-case keys). */
+
     public static Map<String, String> authParams(String h) {
         Map<String, String> m = new HashMap<String, String>();
         if (h == null) return m;
@@ -398,7 +375,7 @@ public final class Nv149LmPure {
         return (sp < 0 ? h : h.substring(0, sp)).trim().toLowerCase(Locale.ROOT);
     }
 
-    /** Pick the strongest challenge we support from several WWW-Authenticate headers: Digest (MD5 / SHA-256) > Basic. */
+
     public static String pickChallenge(List<String> hs) {
         String basic = null;
         for (String h : hs) {
@@ -438,7 +415,7 @@ public final class Nv149LmPure {
         } catch (Exception e) { throw new RuntimeException(e); }
     }
 
-    /** RFC 7616 / 2617 Digest Authorization header (qop=auth or none). */
+
     public static String digest(String challenge, String user, String pass, String method, String uri, String cnonce, int nc) {
         Map<String, String> p = authParams(challenge);
         String realm = p.get("realm"), nonce = p.get("nonce"), qop = p.get("qop"), opaque = p.get("opaque"), al = p.get("algorithm");
@@ -460,7 +437,7 @@ public final class Nv149LmPure {
         return b.toString();
     }
 
-    // =================================================================== misc
+
     public static String size(long b) {
         if (b < 0) return "";
         if (b < 1024) return b + " B";
@@ -469,7 +446,7 @@ public final class Nv149LmPure {
         return String.format(Locale.ROOT, "%.2f GB", b / 1073741824.0);
     }
 
-    /** Sort key letter for list section headers (A–Z, # for others). */
+
     public static String letter(String s) {
         String n = norm(s);
         if (n.length() == 0) return "#";
@@ -477,7 +454,7 @@ public final class Nv149LmPure {
         return c >= 'A' && c <= 'Z' ? String.valueOf(c) : "#";
     }
 
-    /** Case-insensitive contains on normalised strings (search box). */
+
     public static boolean match(String q, String... fields) {
         String nq = norm(q);
         if (nq.length() == 0) return true;

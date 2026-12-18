@@ -31,23 +31,13 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN patch325 (pekerja D) — "Fondasi Ultra": satu sheet status jujur fondasi
- * audio Ultra. TIDAK menggantikan apa pun: exclusive/bit-perfect tetap milik
- * Nv148Bp (Android 14) + Nv151Usb (driver USB) + Nv242Aaudio (AAudio), gerbang
- * DSP Nv172BitPerfectPipeline, decode ALAC/WavPack/DSD Nv149Ff/Nv172DsdDecoder.
- * Yang baru di sini hanya pembacaan status yang belum ada: route output aktif
- * (speaker/kabel/Bluetooth+codec/USB DAC+vid:pid/HDMI), sample rate + frames
- * per buffer perangkat -> perkiraan latency, peringatan Bluetooth tidak
- * bit-perfect, dan matriks format lossless. Tanpa DAC fisik semua jalur
- * exclusive/USB/DSD tetap P (belum terbukti di perangkat) — sheet mengatakannya.
- */
+
 public final class Nv325Ultra {
     private Nv325Ultra() {}
     static final String TAG = "Nv325Ultra";
 
     static {
-        // ID + EN asli; fr/hu/ja/zh fallback EN (keputusan patch325).
+
         Nv105T.p("u325_title", "Ultra foundation", "Fondasi Ultra", "Ultra foundation", "Ultra foundation", "Ultra foundation", "Ultra foundation");
         Nv105T.p("u325_sub", "Output route, sample rate, latency and lossless formats — honest status",
                 "Route output, sample rate, latency dan format lossless — status jujur",
@@ -108,7 +98,7 @@ public final class Nv325Ultra {
                 "Android 14 bit-perfect applied", "Android 14 bit-perfect applied");
         Nv105T.p("u325_path_aaudio", "Oboe exclusive engaged", "Oboe eksklusif aktif",
                 "Oboe exclusive engaged", "Oboe exclusive engaged", "Oboe exclusive engaged", "Oboe exclusive engaged");
-        // patch327: Google Oboe asli, exclusive + low-latency, grant dibaca balik
+
         Nv105T.p("u326_aa_title", "Google Oboe exclusive low-latency (SharingMode::Exclusive + PerformanceMode::LowLatency; status below is the OS grant, not the request)",
                 "Google Oboe eksklusif low-latency (SharingMode::Exclusive + PerformanceMode::LowLatency; status di bawah adalah grant OS, bukan permintaan)",
                 "Google Oboe exclusive low-latency (SharingMode::Exclusive + PerformanceMode::LowLatency; status below is the OS grant, not the request)",
@@ -162,7 +152,7 @@ public final class Nv325Ultra {
     }
     static String t(String k) { return Nv105T.t(k); }
 
-    // ============================================================ route reading
+
     static final class Route {
         int route = Nv325UltraPure.ROUTE_UNKNOWN;
         String name = "";
@@ -175,7 +165,7 @@ public final class Nv325Ultra {
         catch (Throwable t) { return null; }
     }
 
-    /** Route aktif: Android 14 getAudioDevicesForAttributes bila ada, else tebakan prioritas (ditandai). */
+
     static Route activeRoute(Context c) {
         Route r = new Route();
         try {
@@ -230,13 +220,13 @@ public final class Nv325Ultra {
         return base;
     }
 
-    /** "vid:pid" DAC USB audio pertama (hex), "" bila tidak ada/tidak terbaca. */
+
     static String usbVidPid(Context c) {
         try {
             UsbManager um = (UsbManager) c.getSystemService(Context.USB_SERVICE);
             if (um == null) return "";
             for (UsbDevice d : um.getDeviceList().values()) {
-                boolean audio = d.getDeviceClass() == 1;   // USB_CLASS_AUDIO
+                boolean audio = d.getDeviceClass() == 1;
                 for (int i = 0; !audio && i < d.getInterfaceCount(); i++)
                     audio = d.getInterface(i).getInterfaceClass() == 1;
                 if (audio) return String.format("%04x:%04x", d.getVendorId(), d.getProductId());
@@ -273,7 +263,7 @@ public final class Nv325Ultra {
         } catch (Throwable t) { return t("u325_unknown"); }
     }
 
-    /** Ringkasan satu baris untuk subtitle baris pengaturan. */
+
     static String summary(Context c) {
         Route r = activeRoute(c);
         StringBuilder sb = new StringBuilder(routeLabel(r));
@@ -282,14 +272,10 @@ public final class Nv325Ultra {
         return sb.toString();
     }
 
-    // ============================================================ Bluetooth codec (refleksi aman, async)
+
     interface CodecCb { void onCodec(int codec); }
 
-    /**
-     * Codec A2DP aktif via refleksi BluetoothA2dp.getCodecStatus (hidden API; di banyak
-     * HP ditolak). Gagal/izin tidak ada -> BT_UNKNOWN, jujur "tidak bisa dibaca".
-     * Tidak pernah meminta izin baru.
-     */
+
     static void readBtCodec(final Context c, final CodecCb cb) {
         try {
             if (Build.VERSION.SDK_INT >= 31
@@ -329,7 +315,7 @@ public final class Nv325Ultra {
         } catch (Throwable t) { cb.onCodec(Nv325UltraPure.BT_UNKNOWN); }
     }
 
-    // ============================================================ sheet
+
     public static void sheet(final Activity a) {
         if (a == null) return;
         try {
@@ -364,7 +350,7 @@ public final class Nv325Ultra {
                     public void onCodec(final int codec) {
                         a.runOnUiThread(new Runnable() { public void run() {
                             String name = Nv325UltraPure.btCodecName(codec);
-                            if (name.length() == 0) return;   // tetap "tidak bisa dibaca"
+                            if (name.length() == 0) return;
                             int[] ceil = Nv325UltraPure.btCodecCeiling(codec);
                             btCard.setText(t("u325_bt_warn") + "\n" + t("u325_bt_codec")
                                     .replaceFirst("%s", name)
@@ -390,7 +376,7 @@ public final class Nv325Ultra {
                     .replaceFirst("%s", String.valueOf(lat[1]))));
 
             col.addView(card(a, th, t("u325_exclusive") + ": " + exclusiveLabel() + "\n" + t("u325_p_note")));
-            String aa = aaudioCardText();   // patch326
+            String aa = aaudioCardText();
             if (aa.length() > 0) col.addView(card(a, th, aa));
             col.addView(card(a, th, t("u325_formats") + "\n" + t("u325_fmt_body")));
 
@@ -401,7 +387,7 @@ public final class Nv325Ultra {
         } catch (Throwable t) { Log.w(TAG, "sheet", t); }
     }
 
-    /** patch326: kartu AAudio hanya bila mode itu dipilih/aktif; angka live dari Nv242Aaudio.state(). */
+
     static String aaudioCardText() {
         try {
             boolean chosen = Nv172BitPerfectPipeline.mode() == Nv172BitPerfectPure.MODE_AAUDIO;
@@ -413,7 +399,7 @@ public final class Nv325Ultra {
             else if (Nv242Aaudio.lastReason == Nv242Aaudio.R_FAIL
                     || Nv242Aaudio.lastReason == Nv242Aaudio.R_NOLIB) body = t("u326_aa_fail");
             else body = t("u326_aa_wait");
-            String dg = Nv242Aaudio.diag;   // 328: requested->granted per attempt + route
+            String dg = Nv242Aaudio.diag;
             return t("u326_aa_title") + "\n" + body
                     + (dg != null && dg.length() > 0 ? "\n" + dg : "");
         } catch (Throwable t) { return ""; }
@@ -430,10 +416,10 @@ public final class Nv325Ultra {
         return v;
     }
 
-    // ============================================================ settings row (Suara)
+
     private static List<Object> rows;
 
-    /** Menambah baris "Fondasi Ultra" sekali (pola Nv184Focus.addRow, tidak pernah double). */
+
     public static List addRow(List out) {
         if (out == null || out.isEmpty()) return out;
         try {

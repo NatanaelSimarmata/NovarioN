@@ -1,6 +1,6 @@
 package com.novarion.app.nv;
 
-/** 329 PC Connect pure helpers: PIN check, command parsing, HTML escaping. */
+
 final class Nv329PcPure {
     private Nv329PcPure() {}
 
@@ -11,7 +11,7 @@ final class Nv329PcPure {
         return diff == 0;
     }
 
-    /** Query param value (URL-decoded minimally), null when absent. */
+
     static String param(String query, String key) {
         if (query == null) return null;
         for (String part : query.split("&")) {

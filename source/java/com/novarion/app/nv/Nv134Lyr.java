@@ -29,12 +29,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.22 vc33 task 1: "Pilih dari lirik" opens a full-screen view made like the player lyrics screen
- * (blurred song cover background, big bold app font, player lyric size / spacing / position / blur settings,
- * lines of the moment lit, others dimmed). Tap a line = start, tap another = end (Nv132Moment.tap: 5 s – 5 min limits (297),
- * the trimmer still works). The ⋮ sheet (same items and texts as the player lyrics menu) opens ONLY from ⋮.
- */
+
 final class Nv134Lyr {
     private Nv134Lyr() {}
 
@@ -56,9 +51,9 @@ final class Nv134Lyr {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    /** App string resource by name (same texts as the player menu). */
+
     static String rs(Context c, String name, String fb) {
-        if (!(c instanceof android.app.Activity)) { String s152 = Nv152Tx.res(name); if (s152 != null) return s152; }   // 1.23 C8
+        if (!(c instanceof android.app.Activity)) { String s152 = Nv152Tx.res(name); if (s152 != null) return s152; }
         try { int id = c.getResources().getIdentifier(name, "string", c.getPackageName()); if (id != 0) return c.getString(id); } catch (Throwable ignored) {}
         return fb;
     }
@@ -83,14 +78,14 @@ final class Nv134Lyr {
 
     static void putBool(String k, boolean v) { try { NvDs.putAsync(k, Boolean.valueOf(v), null); } catch (Throwable t) { Log.w(TAG, "134 lyr pref", t); } }
 
-    // ================================================================== open
+
     static void open(final Nv122Ed ed, final Nv122.Clip c, final Runnable refreshCard) {
         final Activity a = ed.a;
         final Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         final FrameLayout root = new FrameLayout(a);
         root.setBackgroundColor(0xFF101114);
-        // song background (blurred cover, like the player)
+
         ImageView bg = new ImageView(a);
         bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
         Bitmap cov = c.cover;
@@ -124,7 +119,7 @@ final class Nv134Lyr {
         sv.addView(list);
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
 
-        // top bar: close, song, ⋮
+
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(a, 8), dp(a, 28), dp(a, 8), dp(a, 8));
@@ -143,7 +138,7 @@ final class Nv134Lyr {
         top.setBackground(tg);
         root.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
-        // bottom: hint + range + Selesai
+
         LinearLayout bot = new LinearLayout(a);
         bot.setOrientation(LinearLayout.VERTICAL);
         bot.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -271,7 +266,7 @@ final class Nv134Lyr {
         return v < 0.8f || v > 3f ? 1.1f : v;
     }
 
-    // ================================================================== ⋮ sheet (same items as the player lyrics menu)
+
     static void menu(final Nv122Ed ed, final Nv122.Clip c, final Runnable changed) {
         final Activity a = ed.a;
         final Dialog d = new Dialog(a);
@@ -287,11 +282,11 @@ final class Nv134Lyr {
         GradientDrawable hg = new Nv225Gd(); hg.setColor(0x6615181C); hg.setCornerRadius(dp(a, 3)); handle.setBackground(hg);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(dp(a, 36), dp(a, 5)); hl.gravity = Gravity.CENTER_HORIZONTAL; hl.bottomMargin = dp(a, 16);
         col.addView(handle, hl);
-        // four tiles
+
         LinearLayout tiles = new LinearLayout(a);
-        // r6-lyr: Search tile removed — manual search lives only inside the Lyrics source sheet (Nv157Lyr), no duplicate
-        String[][] T = {{"\u270E", rs(a, "edit", "Ubah")}, {"\u21BB", rs(a, "refetch", "Muat ulang")}, {"\u2750", rs(a, "copy", "Salin")}};   // r6-lyr
-        for (int i = 0; i < T.length; i++) {   // r6-lyr
+
+        String[][] T = {{"\u270E", rs(a, "edit", "Ubah")}, {"\u21BB", rs(a, "refetch", "Muat ulang")}, {"\u2750", rs(a, "copy", "Salin")}};
+        for (int i = 0; i < T.length; i++) {
             final int k = i;
             LinearLayout tl = new LinearLayout(a);
             tl.setOrientation(LinearLayout.VERTICAL); tl.setGravity(Gravity.CENTER);
@@ -305,29 +300,29 @@ final class Nv134Lyr {
             tl.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 d.dismiss();
                 if (k == 0) editDialog(ed, c, changed);
-                else if (k == 1) Nv157Lyr.refetch(ed, c, changed);   // r6-lyr: chosen source again (or Automatic)
-                else copy(a, c);   // r6-lyr: k == 2
+                else if (k == 1) Nv157Lyr.refetch(ed, c, changed);
+                else copy(a, c);
             } });
         }
         col.addView(tiles);
-        // rows card
+
         LinearLayout rows = new LinearLayout(a);
         rows.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable rg = new Nv225Gd(); rg.setColor(card); rg.setCornerRadius(dp(a, 22)); rows.setBackground(rg);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); rl.topMargin = dp(a, 18);
         col.addView(rows, rl);
-        // 323: toggle Terjemahan lirik AI dihapus (pref tidak pernah dibaca; terjemahan asli per lagu di pemutar)
+
         switchRow(a, rows, rs(a, "respect_agent_positioning", "Ikuti posisi agen"), rs(a, "respect_agent_positioning_desc", null), "\u2637",
                 bool(a, "respectAgentPositioning", true), fg, fg2, new Cb() { public void on(boolean v) { putBool("respectAgentPositioning", v); } });
         switchRow(a, rows, rs(a, "show_interval_indicator", "Tampilkan indikator interval"), rs(a, "show_interval_indicator_desc", null), "\u2637",
                 bool(a, "showIntervalIndicator", true), fg, fg2, new Cb() { public void on(boolean v) { putBool("showIntervalIndicator", v); changed.run(); } });
         Nv121Lrc.Lyrics L = c.L;
         valueRow(a, rows, rs(a, "novarion_lyrics_sources_title", "Sumber lirik"), L != null && L.source != null ? L.source : "\u2014", "\u2315", fg, new View.OnClickListener() {
-            public void onClick(View v) { d.dismiss(); Nv157Lyr.sheet(ed, c, changed); } });   // r6-lyr: the player's Lyrics source sheet
+            public void onClick(View v) { d.dismiss(); Nv157Lyr.sheet(ed, c, changed); } });
         final long off = OFFSET.containsKey(c) ? OFFSET.get(c) : 0L;
         valueRow(a, rows, rs(a, "novarion_lyrics_timing_title", "Waktu lirik"), off == 0 ? rs(a, "novarion_lyrics_timing_value_zero", "Tidak digeser") : (off > 0 ? "+" : "") + (off / 1000.0) + " s", "\u23E9", fg,
                 new View.OnClickListener() { public void onClick(View v) { d.dismiss(); timingDialog(ed, c, changed); } });
-        // 323: toggle Romanisasi dihapus (pref tidak pernah dibaca; romanisasi asli per lagu di pemutar)
+
         d.setContentView(col);
         Window w = d.getWindow();
         if (w != null) {
@@ -383,7 +378,7 @@ final class Nv134Lyr {
         return d;
     }
 
-    // ------------------------------------------------------------------ actions (only for this project's copy of the lyrics)
+
     static final java.util.Map<Nv122.Clip, Long> OFFSET = new java.util.WeakHashMap<Nv122.Clip, Long>();
 
     static void copy(Context a, Nv122.Clip c) {

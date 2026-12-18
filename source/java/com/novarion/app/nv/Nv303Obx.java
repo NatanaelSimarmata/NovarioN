@@ -11,38 +11,21 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 303 (Nova 2026-12-17): "Siap TikTok (OBX)" — patch container MP4 hasil ekspor
- * Buat Proyek Video, TANPA re-encode video (sample video tidak disentuh).
- *
- * Metode OBX terinspirasi proyek open-source tiktok-lossless-upload oleh
- * buwryme (lisensi MIT, kredit di Lisensi & kredit / Nv144Lc):
- * https://github.com/buwryme/tiktok-lossless-upload
- * Implementasi ulang sendiri di Java (tidak ada kode Python mereka disalin):
- * MP4 non-fragmented + track AAC; 4 sample audio terakhir ditulis ulang
- * dengan frame ekor metode (PCE + 2 CPE) bila cukup besar, kalau tidak
- * ditambah mdat baru berisi 4 sample ekor + tabel audio diperbarui;
- * moov lama menjadi free, moov baru ditambah di akhir + komentar ©cmt.
- * Media asli tetap di tempat, jadi chunk offset lama tetap valid.
- *
- * Jujur: ini tidak menjamin TikTok tidak mengompres ulang unggahan.
- * Gagal di titik mana pun -> file ekspor asli utuh (kerja di file temp,
- * diganti hanya setelah hasil lengkap tertulis), pemanggil menampilkan toast.
- */
+
 public final class Nv303Obx {
     private Nv303Obx() {}
 
     static final String WATERMARK = "Patched by https://git.buwryy.net/buwryy/tiktok-lossless-upload";
-    static final long MAX_MOOV = 64L * 1024 * 1024;   // moov ekspor kita jauh di bawah ini; lebih besar = tolak jujur
+    static final long MAX_MOOV = 64L * 1024 * 1024;
     static final int MAX_SAMPLES = 5000000;
 
-    /** Patch file MP4 di tempat. true = berhasil; false = file asli tidak berubah sama sekali. */
+
     public static boolean patch(File in) {
         if (in == null || !in.isFile() || in.length() < 64) return false;
         File tmp = new File(in.getParentFile(), in.getName() + ".obx303.tmp");
         try {
-            byte[] tail;            // frame ekor 15 byte
-            List<long[]> edits = new ArrayList<long[]>();        // {offset, len} + bytes di editBytes
+            byte[] tail;
+            List<long[]> edits = new ArrayList<long[]>();
             List<byte[]> editBytes = new ArrayList<byte[]>();
             byte[] extraMdat = null;
             byte[] newMoov;
@@ -50,7 +33,7 @@ public final class Nv303Obx {
             RandomAccessFile raf = new RandomAccessFile(in, "r");
             try {
                 fileLen = raf.length();
-                // ---- box tingkat atas (header saja, file bisa besar)
+
                 List<Top> tops = new ArrayList<Top>();
                 long pos = 0;
                 byte[] hdr = new byte[16];
@@ -71,7 +54,7 @@ public final class Nv303Obx {
                     else size = size32;
                     if (size < header || pos + size > fileLen) return false;
                     if (type.equals("moof") || type.equals("mfra") || type.equals("sidx") || type.equals("ssix"))
-                        return false;   // fragmented / bukan MP4 biasa
+                        return false;
                     Top t = new Top();
                     t.type = type; t.at = pos; t.size = size; t.header = header; t.zero = zero;
                     tops.add(t);
@@ -85,7 +68,7 @@ public final class Nv303Obx {
                 }
                 if (moov == null || mdats.isEmpty() || moov.size > MAX_MOOV) return false;
 
-                // ---- pohon moov di memori
+
                 byte[] moovBytes = new byte[(int) moov.size];
                 raf.seek(moov.at);
                 raf.readFully(moovBytes);
@@ -138,7 +121,7 @@ public final class Nv303Obx {
                 boolean inPlace = true;
                 for (int i = 0; i < 4; i++) if (len4[i] < tail.length) inPlace = false;
                 if (inPlace) {
-                    // jangan timpa sample track lain yang tumpang tindih
+
                     for (Box tr : tracks) {
                         if (tr == audio) continue;
                         try {
@@ -156,14 +139,14 @@ public final class Nv303Obx {
 
                 if (inPlace) {
                     for (int i = 0; i < 4; i++) {
-                        byte[] rep = new byte[len4[i]];   // ekor + padding nol, ukuran sample tetap
+                        byte[] rep = new byte[len4[i]];
                         System.arraycopy(tail, 0, rep, 0, tail.length);
                         edits.add(new long[]{off4[i], len4[i]});
                         editBytes.add(rep);
                     }
                 } else {
-                    // potong 4 sample terakhir dari tabel, tambah chunk baru di mdat tambahan
-                    List<long[]> kept = new ArrayList<long[]>();   // {offset, count}
+
+                    List<long[]> kept = new ArrayList<long[]>();
                     for (Chunk c : chunks.list) {
                         int count = Math.min(c.count, Math.max(0, last - c.first));
                         if (count > 0) kept.add(new long[]{c.offset, count});
@@ -193,7 +176,7 @@ public final class Nv303Obx {
                     extraMdat = box("mdat", concat(tail, tail, tail, tail));
                 }
 
-                // ---- komentar ©cmt di udta/meta/ilst (watermark metode)
+
                 Box udta = child(root, "udta");
                 if (udta == null) {
                     udta = new Box();
@@ -208,7 +191,7 @@ public final class Nv303Obx {
 
                 newMoov = serialize(root);
 
-                // moov lama jadi free; box ukuran-0 ditulis ukuran aslinya
+
                 edits.add(new long[]{moov.at + 4, 4});
                 editBytes.add(ascii("free"));
                 for (Top t : tops) if (t.zero) {
@@ -220,7 +203,7 @@ public final class Nv303Obx {
                 try { raf.close(); } catch (Throwable ignored) {}
             }
 
-            // ---- tulis hasil ke temp: salin asli + edits, lalu mdat tambahan + moov baru
+
             sortEdits(edits, editBytes);
             OutputStream out = new BufferedOutputStream(new FileOutputStream(tmp), 65536);
             try {
@@ -247,12 +230,12 @@ public final class Nv303Obx {
             long expect = fileLen + (extraMdat == null ? 0 : extraMdat.length) + newMoov.length;
             if (tmp.length() != expect) return false;
 
-            // ---- ganti asli hanya setelah hasil lengkap (cadangan sampai rename berhasil)
+
             File bak = new File(in.getParentFile(), in.getName() + ".obx303.bak");
             try { bak.delete(); } catch (Throwable ignored) {}
             if (!in.renameTo(bak)) return false;
             if (!tmp.renameTo(in)) {
-                bak.renameTo(in);   // pulihkan asli
+                bak.renameTo(in);
                 return false;
             }
             try { bak.delete(); } catch (Throwable ignored) {}
@@ -264,41 +247,36 @@ public final class Nv303Obx {
         }
     }
 
-    // ------------------------------------------------------------------ frame ekor AAC
-    /**
-     * Frame ekor metode OBX (15 byte): raw_data_block berisi PCE (program
-     * config element, sampling index sesuai track) + dua CPE + END.
-     * Urutan field mengikuti metode aslinya; penulis bit ini sendiri.
-     */
+
     static byte[] tailFrame(int rateIndex) {
         Bits b = new Bits();
-        // PCE
-        b.put(5, 3);            // id PCE
-        b.put(0, 4);            // element_instance_tag
-        b.put(1, 2);            // profile
-        b.put(rateIndex, 4);    // sampling_frequency_index
-        b.put(0, 4);            // num_front_channel_elements
-        b.put(0, 4);            // num_side_channel_elements
-        b.put(0, 4);            // num_back_channel_elements
-        b.put(2, 2);            // num_lfe_channel_elements
-        b.put(0, 3);            // num_assoc_data_elements
-        b.put(0, 4);            // num_valid_cc_elements
-        b.put(0, 1);            // mono_mixdown_present
-        b.put(0, 1);            // stereo_mixdown_present
-        b.put(0, 1);            // matrix_mixdown_idx_present
-        b.put(2, 4);            // lfe element tag
-        b.put(5, 4);            // lfe element tag
+
+        b.put(5, 3);
+        b.put(0, 4);
+        b.put(1, 2);
+        b.put(rateIndex, 4);
+        b.put(0, 4);
+        b.put(0, 4);
+        b.put(0, 4);
+        b.put(2, 2);
+        b.put(0, 3);
+        b.put(0, 4);
+        b.put(0, 1);
+        b.put(0, 1);
+        b.put(0, 1);
+        b.put(2, 4);
+        b.put(5, 4);
         b.align();
-        b.put(0, 8);            // comment_field_bytes
-        // dua CPE diam (tag 2 dan 5)
+        b.put(0, 8);
+
         for (int tag : new int[]{2, 5}) {
-            b.put(3, 3);        // id CPE
+            b.put(3, 3);
             b.put(tag, 4);
             b.put(0, 8);
             b.put(0, 11);
             b.put(0, 3);
         }
-        b.put(7, 3);            // id END
+        b.put(7, 3);
         b.align();
         return b.bytes();
     }
@@ -317,14 +295,14 @@ public final class Nv303Obx {
         }
     }
 
-    // ------------------------------------------------------------------ pohon box moov
+
     static final class Top { String type; long at, size; int header; boolean zero; }
 
     static final class Box {
         String type;
-        byte[] data;            // payload daun (atau payload mentah udta dsb)
-        byte[] raw;             // box utuh asli bila belum diubah (daun)
-        List<Box> kids;         // != null untuk container
+        byte[] data;
+        byte[] raw;
+        List<Box> kids;
         void setData(byte[] d) { data = d; raw = null; kids = null; }
     }
 
@@ -333,7 +311,7 @@ public final class Nv303Obx {
                 || t.equals("stbl") || t.equals("edts") || t.equals("dinf");
     }
 
-    /** Parse satu box di b[off..off+len); null bila struktur tidak valid. */
+
     static Box parse(byte[] b, int off, int len, int depth) {
         if (depth > 16 || len < 8) return null;
         long size32 = u32(b, off);
@@ -410,7 +388,7 @@ public final class Nv303Obx {
         return minf == null ? null : child(minf, "stbl");
     }
 
-    /** dref harus url self-contained (media di file ini). */
+
     static boolean selfContained(Box trak) {
         Box mdia = child(trak, "mdia");
         Box minf = mdia == null ? null : child(mdia, "minf");
@@ -430,8 +408,7 @@ public final class Nv303Obx {
         return seen == count && seen > 0;
     }
 
-    // ------------------------------------------------------------------ stsd AAC
-    /** sampling_frequency_index dari AudioSpecificConfig di esds; -1 bila bukan AAC-LC yang dikenal. */
+
     static int aacRateIndex(Box stbl) {
         Box stsd = child(stbl, "stsd");
         if (stsd == null) return -1;
@@ -439,10 +416,10 @@ public final class Nv303Obx {
         if (e.length < 44 || u32(e, 0) != 0 || u32(e, 4) != 1) return -1;
         int entryLen = (int) u32(e, 8);
         if (entryLen != e.length - 8 || !type(e, 12).equals("mp4a")) return -1;
-        if (e[24] != 0 || e[25] != 0) return -1;                    // version/revision
+        if (e[24] != 0 || e[25] != 0) return -1;
         int channels = (e[32] & 0xFF) << 8 | (e[33] & 0xFF);
         if (channels != 1 && channels != 2) return -1;
-        // box anak mp4a mulai setelah 36 byte header sample entry (relatif payload stsd: 8 + 36)
+
         Box esds = null;
         int p = 44;
         while (p < e.length) {
@@ -462,7 +439,7 @@ public final class Nv303Obx {
             int[] d = descriptor(o, pos, c[2]);
             if (d == null) return -1;
             if (d[0] == 4) {
-                if (d[2] - d[1] < 13 || (o[d[1]] & 0xFF) != 64) return -1;   // MPEG-4 Audio
+                if (d[2] - d[1] < 13 || (o[d[1]] & 0xFF) != 64) return -1;
                 int inner = d[1] + 13;
                 while (inner < d[2]) {
                     int[] g = descriptor(o, inner, d[2]);
@@ -478,13 +455,13 @@ public final class Nv303Obx {
             pos = d[2];
         }
         if (asc == null || asc.length < 2) return -1;
-        if ((asc[0] >> 3) != 2) return -1;                          // AAC-LC
+        if ((asc[0] >> 3) != 2) return -1;
         int rateIndex = ((asc[0] & 7) << 1) | ((asc[1] & 0xFF) >> 7);
         if (rateIndex >= 13) return -1;
         int chCfg = (asc[1] >> 3) & 15;
         if (chCfg != 1 && chCfg != 2) return -1;
         if ((asc[1] & 7) != 0) return -1;
-        // sisa bit (GASpecificConfig) harus nol, atau pola sinyal SBR/PS yang dikenal metode
+
         StringBuilder bits = new StringBuilder();
         for (int i = 2; i < asc.length; i++)
             for (int j = 7; j >= 0; j--) bits.append(((asc[i] >> j) & 1) != 0 ? '1' : '0');
@@ -493,7 +470,7 @@ public final class Nv303Obx {
         return rateIndex;
     }
 
-    /** Descriptor MPEG-4: {tag, payloadStart, payloadEnd} atau null. */
+
     static int[] descriptor(byte[] o, int start, int limit) {
         if (start >= limit || start >= o.length) return null;
         int tag = o[start] & 0xFF;
@@ -511,7 +488,7 @@ public final class Nv303Obx {
         return null;
     }
 
-    // ------------------------------------------------------------------ tabel sample/chunk
+
     static final class Sizes { Box box; int[] values; }
     static final class Chunk { long offset, length; int first, count; }
     static final class Chunks { Box offsets, sc; boolean wide; List<Chunk> list; }
@@ -604,7 +581,7 @@ public final class Nv303Obx {
         return (int) count;
     }
 
-    // ------------------------------------------------------------------ byte helpers
+
     static long u32(byte[] b, int off) {
         return ((b[off] & 0xFFL) << 24) | ((b[off + 1] & 0xFFL) << 16)
                 | ((b[off + 2] & 0xFFL) << 8) | (b[off + 3] & 0xFFL);

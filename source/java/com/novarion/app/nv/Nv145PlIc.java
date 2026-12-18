@@ -5,19 +5,19 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-/** NovarioN 1.08 vc45 (worker pl): line icons of the Piringan hitam / landscape player, drawn in a 24-unit box. */
+
 final class Nv145PlIc {
     private Nv145PlIc() {}
 
     static void stroke(Paint p, float w) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(w); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); }
     static void fill(Paint p) { p.setStyle(Paint.Style.FILL); }
 
-    /** Draws icon k centred in a square of side s whose top-left is (0,0). */
+
     static void draw(Canvas c, String k, float s, Paint p) {
         float u = s / 24f;
         Path h = new Path();
         switch (k) {
-            case "vinyl":   // 1.10 view pill: small record (ring, grooves, label dot)
+            case "vinyl":
                 stroke(p, 1.8f * u);
                 c.drawCircle(12 * u, 12 * u, 9.6f * u, p);
                 stroke(p, 1.0f * u);
@@ -105,7 +105,7 @@ final class Nv145PlIc {
                 c.drawRoundRect(new RectF(3.2f * u, 12 * u, 8 * u, 20 * u), 1.8f * u, 1.8f * u, p);
                 c.drawRoundRect(new RectF(16 * u, 12 * u, 20.8f * u, 20 * u), 1.8f * u, 1.8f * u, p);
                 break;
-            case "moon":   // r22: ambient mode in the Vinyl heart/headset pill
+            case "moon":
                 stroke(p, 1.9f * u);
                 h.moveTo(15 * u, 3.5f * u);
                 h.cubicTo(7 * u, 4 * u, 4 * u, 13 * u, 9 * u, 18 * u);
@@ -142,14 +142,14 @@ final class Nv145PlIc {
                 stroke(p, 2f * u);
                 c.drawLine(6.5f * u, 6.5f * u, 17.5f * u, 17.5f * u, p); c.drawLine(17.5f * u, 6.5f * u, 6.5f * u, 17.5f * u, p);
                 break;
-            case "moreh":   // 200: horizontal ... (Gambar reference)
+            case "moreh":
                 fill(p);
                 c.drawCircle(5.5f * u, 12 * u, 1.9f * u, p);
                 c.drawCircle(12 * u, 12 * u, 1.9f * u, p);
                 c.drawCircle(18.5f * u, 12 * u, 1.9f * u, p);
                 break;
-            case "spk_lo":   // 200: speaker, small (volume left end)
-            case "spk_hi": { // 200: speaker, large with waves (volume right end)
+            case "spk_lo":
+            case "spk_hi": {
                 fill(p);
                 h.moveTo(3.5f * u, 9.8f * u); h.lineTo(7.5f * u, 9.8f * u);
                 h.lineTo(12.5f * u, 5.5f * u); h.lineTo(12.5f * u, 18.5f * u);
@@ -162,7 +162,7 @@ final class Nv145PlIc {
                 }
                 break;
             }
-            case "lyricq":   // 200: quote bubble (Gambar bottom-left, reference)
+            case "lyricq":
                 stroke(p, 1.8f * u);
                 c.drawRoundRect(new RectF(3.5f * u, 5 * u, 20.5f * u, 16.5f * u), 3 * u, 3 * u, p);
                 h.moveTo(8 * u, 16.5f * u); h.lineTo(8 * u, 20.5f * u); h.lineTo(13 * u, 16.5f * u);
@@ -171,7 +171,7 @@ final class Nv145PlIc {
                 c.drawCircle(9 * u, 10.8f * u, 1.5f * u, p);
                 c.drawCircle(15 * u, 10.8f * u, 1.5f * u, p);
                 break;
-            case "list":   // 200: plain list lines (Gambar bottom-right, reference)
+            case "list":
                 stroke(p, 1.9f * u);
                 c.drawLine(8.5f * u, 6 * u, 20.5f * u, 6 * u, p);
                 c.drawLine(8.5f * u, 12 * u, 20.5f * u, 12 * u, p);
@@ -181,7 +181,7 @@ final class Nv145PlIc {
                 c.drawCircle(4.5f * u, 12 * u, 1.4f * u, p);
                 c.drawCircle(4.5f * u, 18 * u, 1.4f * u, p);
                 break;
-            case "globe":   // 261: terjemahan lirik (mode lirik lebar)
+            case "globe":
                 stroke(p, 1.8f * u);
                 c.drawCircle(12 * u, 12 * u, 8.6f * u, p);
                 c.drawLine(3.4f * u, 12 * u, 20.6f * u, 12 * u, p);

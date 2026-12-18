@@ -6,27 +6,11 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * NovarioN 1.23 r25 pure logic (qa181). No Android classes. Public: cross-package rule.
- * Own implementation only (page/API parsing written for NovarioN; no Seal/yt-dlp code).
- *  1 DI portrait-lock geometry (window surface must be the swapped rect, child drawn rotated inside)
- *  2 merged/flush expanded shrink in landscape
- *  3 chat media pinch-zoom clamps
- *  4 Import v2: Gemini plan + Alight XML -> editor slots
- *  5 social downloader extraction parsers (TikTok/IG/YouTube/CapCut/generic)
- */
+
 public final class Nv181Pure {
     private Nv181Pure() {}
 
-    // ============================================================ 1: DI portrait lock
-    /**
-     * r24 root cause of the tiny sliver: the WINDOW was pw x ph and the root view rotated
-     * +-90 inside it, so the window surface clipped the rotated pill to a ph-tall strip.
-     * r25: window = swapped rect ph x pw flush to the camera short edge, vertically centred;
-     * the view keeps portrait coordinates and rotates its canvas inside the window, so the
-     * full portrait pill is visible. rotation 3 = camera edge RIGHT, else LEFT.
-     * Returns {x, y, winW, winH, canvasDeg}.
-     */
+
     public static int[] lockWindow(int rotation, int pw, int ph, int screenW, int screenH) {
         boolean right = rotation == 3;
         int winW = Math.max(1, ph), winH = Math.max(1, pw);
@@ -34,18 +18,13 @@ public final class Nv181Pure {
         int y = clamp((screenH - winH) / 2, 0, Math.max(0, screenH - winH));
         return new int[]{x, y, winW, winH, right ? 90 : -90};
     }
-    /** Portrait pill size for the lock: full portrait size, only capped so it fits the short edge. */
+
     public static int lockPw(int wantPw, int screenH, int marginPx, int minPw) {
         int cap = Math.max(minPw, screenH - Math.max(0, marginPx));
         return clamp(wantPw, Math.min(minPw, cap), cap);
     }
 
-    // ============================================================ 2: expanded shrink (landscape)
-    /**
-     * Merged/flush expanded card in landscape must stay portrait-proportioned: at most
-     * 300 dp wide and at most 42% of the landscape height (was 320 dp wide, full card
-     * height ~180 dp = over half of a ~360 dp landscape screen).
-     */
+
     public static float expandedScale(int cardW, int cardH, int screenH, float density) {
         if (cardW <= 0 || cardH <= 0 || screenH <= 0) return 1f;
         float s = Math.min(1f, Math.min(300f * density / cardW, 0.42f * screenH / cardH));
@@ -53,9 +32,9 @@ public final class Nv181Pure {
     }
     public static int scaledPx(int px, float scale) { return Math.max(1, Math.round(px * scale)); }
 
-    // ============================================================ 3: chat zoom
+
     public static float zoomClamp(float z) { return Math.max(1f, Math.min(5f, z)); }
-    /** Pan clamp so the zoomed media cannot be dragged fully off screen. */
+
     public static float panClamp(float pan, float zoom, int viewPx) {
         float max = Math.max(0f, (zoomClamp(zoom) - 1f) * viewPx / 2f);
         return Math.max(-max, Math.min(max, pan));
@@ -68,8 +47,7 @@ public final class Nv181Pure {
         return Math.max(lo, Math.min(hi, v));
     }
 
-    // ============================================================ 5: downloader classification
-    /** First http(s) URL inside pasted share text, or "" . */
+
     public static String cleanUrl(String s) {
         if (s == null) return "";
         Matcher m = Pattern.compile("https?://[^\\s\"'<>]+").matcher(s.trim());
@@ -87,7 +65,7 @@ public final class Nv181Pure {
         j = u.indexOf(':'); if (j >= 0) u = u.substring(0, j);
         return u.startsWith("www.") ? u.substring(4) : u;
     }
-    /** Site key for a link, "" when not a link at all. */
+
     public static String site(String url) {
         String h = host(url);
         if (h.length() == 0) return "";
@@ -116,7 +94,7 @@ public final class Nv181Pure {
         if ("templateviral".equals(site)) return "TemplateViral";
         return "Link";
     }
-    /** YouTube video id from watch/shorts/youtu.be/embed/live links, else "". */
+
     public static String youtubeId(String url) {
         String u = cleanUrl(url);
         Matcher m = Pattern.compile("(?:youtube\\.com/(?:watch\\?[^#]*v=|shorts/|embed/|live/|v/)|youtu\\.be/)([A-Za-z0-9_-]{6,20})").matcher(u);
@@ -124,9 +102,9 @@ public final class Nv181Pure {
     }
     public static boolean youtubeShorts(String url) { return cleanUrl(url).contains("/shorts/"); }
 
-    /** One downloadable format. kind: video (muxed) / videoOnly / audio / image. */
+
     public static final class Fmt {
-        public String label = "", url = "", mime = "video/mp4", kind = "video", ref = "";   // r27: page referer for CDN
+        public String label = "", url = "", mime = "video/mp4", kind = "video", ref = "";
         public int w, h; public long br; public boolean noWm;
         public Fmt() {}
         public Fmt(String label, String url, String mime, String kind, boolean noWm) {
@@ -142,7 +120,7 @@ public final class Nv181Pure {
         }
     }
 
-    /** JSON string unescape (\\uXXXX, \\/, \\", \\\\, \\n ...). */
+
     public static String unjson(String s) {
         if (s == null) return "";
         StringBuilder b = new StringBuilder(s.length());
@@ -168,7 +146,7 @@ public final class Nv181Pure {
     }
 
     static final Pattern P_JSONSTR = Pattern.compile("\"([A-Za-z0-9_]+)\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
-    /** All values of a JSON string key in a page blob, unescaped, in order. */
+
     public static List<String> jsonVals(String blob, String key) {
         List<String> out = new ArrayList<String>();
         if (blob == null) return out;
@@ -207,15 +185,11 @@ public final class Nv181Pure {
         return r > 0 ? r + "p" : "";
     }
 
-    /**
-     * TikTok formats from the share page blob. playAddr / bitrate PlayAddr = the clean
-     * (no-watermark) source TikTok itself plays; downloadAddr carries the watermark and
-     * is only offered labelled as such, never preferred.
-     */
+
     public static List<Fmt> tiktokFormats(String blob) {
         List<Fmt> out = new ArrayList<Fmt>();
         if (blob == null) return out;
-        // bitrate variants first (quality choice): each PlayAddr UrlList near a Bitrate/Width
+
         Matcher bm = Pattern.compile("\"(?:PlayAddr|playAddr)\"\\s*:\\s*\\{[^}]*?\"UrlList\"\\s*:\\s*\\[\\s*\"((?:\\\\.|[^\"\\\\])*)\"").matcher(blob);
         while (bm.find()) {
             String u = unjson(bm.group(1));
@@ -239,14 +213,14 @@ public final class Nv181Pure {
         for (String u : jsonVals(blob, "downloadAddr")) {
             if (looksMedia(u)) addFmt(out, new Fmt("Dengan watermark", u, "video/mp4", "video", false));
         }
-        // music / audio track when exposed
+
         Matcher mm = Pattern.compile("\"music\"\\s*:\\s*\\{.{0,1200}?\"playUrl\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"", Pattern.DOTALL).matcher(blob);
         if (mm.find()) addFmt(out, new Fmt("Audio saja", unjson(mm.group(1)), "audio/mp4", "audio", true));
         sortFormats(out);
         return out;
     }
 
-    /** Instagram / Facebook / generic embedded JSON formats. */
+
     public static List<Fmt> socialFormats(String blob, String site) {
         List<Fmt> out = new ArrayList<Fmt>();
         if (blob == null) return out;
@@ -258,7 +232,7 @@ public final class Nv181Pure {
         for (String[] k : keys) for (String u : jsonVals(blob, k[0])) {
             if (looksMedia(u)) addFmt(out, new Fmt(k[1] + " · tanpa watermark", u, "video/mp4", "video", true));
         }
-        // video_versions: [{url,width,height}...] quality choice
+
         Matcher vm = Pattern.compile("\"url\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"\\s*,\\s*\"width\"\\s*:\\s*(\\d+)\\s*,\\s*\"height\"\\s*:\\s*(\\d+)").matcher(blob);
         while (vm.find()) {
             String u = unjson(vm.group(1));
@@ -286,7 +260,7 @@ public final class Nv181Pure {
         }
     }
 
-    /** CapCut / TemplateViral / generic page: og:video + embedded mp4/m3u8 URLs. */
+
     public static List<Fmt> genericFormats(String blob) {
         List<Fmt> out = new ArrayList<Fmt>();
         if (blob == null) return out;
@@ -305,11 +279,7 @@ public final class Nv181Pure {
         return out;
     }
 
-    /**
-     * YouTube formats from an Innertube player response (own parsing). Only entries with a
-     * direct url are offered; signatureCipher-only entries are skipped (honest limit: some
-     * videos/formats need cipher deciphering and are not offered).
-     */
+
     public static List<Fmt> youtubeFormats(String playerJson) {
         List<Fmt> out = new ArrayList<Fmt>();
         if (playerJson == null) return out;
@@ -326,7 +296,7 @@ public final class Nv181Pure {
             long br = jsonNumNear(ctx, 0, ctx.length(), "bitrate");
             boolean audio = mime.startsWith("audio");
             boolean muxed = !audio && (mime.contains("mp4a") || mime.contains("opus") && mime.contains("vp9") && ctx.contains("audioQuality"));
-            // muxed entries live in "formats", adaptive (video-only) in "adaptiveFormats"
+
             int fi = playerJson.lastIndexOf("\"adaptiveFormats\"", m.start());
             int fj = playerJson.lastIndexOf("\"formats\"", m.start());
             if (!audio) muxed = fj > fi;
@@ -342,7 +312,7 @@ public final class Nv181Pure {
         return out;
     }
 
-    /** Best first: muxed no-watermark, then resolution/bitrate; watermark + audio last. */
+
     public static void sortFormats(List<Fmt> out) {
         java.util.Collections.sort(out, new java.util.Comparator<Fmt>() {
             public int compare(Fmt a, Fmt b) {
@@ -361,7 +331,7 @@ public final class Nv181Pure {
         if (f.noWm) s += 10;
         return s;
     }
-    /** Dedupe near-identical labels keeping the best (first after sort). */
+
     public static List<Fmt> dedupeLabels(List<Fmt> in) {
         List<Fmt> out = new ArrayList<Fmt>();
         for (Fmt f : in) {
@@ -386,8 +356,8 @@ public final class Nv181Pure {
     public static long pageDurMs(String blob) {
         if (blob == null) return 0;
         long d = jsonNumNear(blob, 0, blob.length(), "duration");
-        if (d > 0 && d < 10000) return d * 1000L;          // seconds
-        if (d >= 10000) return d;                           // already ms
+        if (d > 0 && d < 10000) return d * 1000L;
+        if (d >= 10000) return d;
         d = jsonNumNear(blob, 0, blob.length(), "lengthSeconds");
         return d > 0 ? d * 1000L : 0;
     }
@@ -397,21 +367,20 @@ public final class Nv181Pure {
         return t.length() == 0 ? fallback : t;
     }
 
-    // ============================================================ 4: Import v2 plan
-    /** One replaceable slot from Gemini / Alight. kind: photo/video/text/music. */
+
     public static final class Slot {
         public String kind = "photo", text = "", label = "";
         public float cx = 0.5f, cy = 0.5f, s = 0.7f, rot = 0f;
-        public int anim = -1;              // Nv131Anim type, -1 = none
+        public int anim = -1;
         public long startMs, endMs;
-        // r31 fidelity: per-slot recreation enums (Nv187Pure L_*/MO_*/GR_*/TR_*)
+
         public int layout = Nv187Pure.L_FULL, motion = Nv187Pure.MO_NONE;
         public int grade = Nv187Pure.GR_NONE, trans = Nv187Pure.TR_NONE;
-        public float textCx = 0.5f, textCy = 0.5f;   // overlay text centre (frame fractions)
+        public float textCx = 0.5f, textCy = 0.5f;
     }
     public static final class Plan {
         public long durMs;
-        public int ratio = 0;              // editor ratio: 0=9:16, 2=16:9, 1=1:1
+        public int ratio = 0;
         public final List<Long> parts = new ArrayList<Long>();
         public final List<Slot> slots = new ArrayList<Slot>();
         public final List<String> texts = new ArrayList<String>();
@@ -420,7 +389,7 @@ public final class Nv181Pure {
         public boolean ok() { return !parts.isEmpty() || !slots.isEmpty(); }
     }
 
-    /** Animation name (Gemini/Alight wording) -> Nv131Anim type index, -1 unknown. */
+
     public static int animIndex(String name) {
         if (name == null) return -1;
         String n = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
@@ -478,10 +447,7 @@ public final class Nv181Pure {
         try { return Double.parseDouble(m.group(1)); } catch (Throwable e) { return def; }
     }
 
-    /**
-     * Parse Gemini's JSON plan (tolerant: code fences / surrounding prose allowed).
-     * Everything clamped to editor ranges; unknown fields ignored.
-     */
+
     public static Plan parsePlan(String text, long fallbackDurMs) {
         Plan p = new Plan();
         if (text == null) return p;
@@ -492,7 +458,7 @@ public final class Nv181Pure {
         p.durMs = (long) numVal(s, "durationMs", 0);
         if (p.durMs <= 0) p.durMs = (long) (numVal(s, "durationSec", 0) * 1000);
         if (p.durMs <= 0) p.durMs = fallbackDurMs;
-        p.durMs = Math.max(3000L, Math.min(300000L, p.durMs > 0 ? p.durMs : 15000L));   // 297: satu bagian lagu maks 5 menit
+        p.durMs = Math.max(3000L, Math.min(300000L, p.durMs > 0 ? p.durMs : 15000L));
         String ratio = jsonVal(s, "ratio");
         p.ratio = "16:9".equals(ratio) ? 2 : "1:1".equals(ratio) ? 1 : 0;
         p.note = jsonVal(s, "note");
@@ -509,7 +475,7 @@ public final class Nv181Pure {
             }
         }
         for (String o : objects(section(s, "slots"))) {
-            if (p.slots.size() >= 40) break;   // r31: beat edits have many slots
+            if (p.slots.size() >= 40) break;
             Slot sl = new Slot();
             String kind = jsonVal(o, "kind").toLowerCase(Locale.ROOT);
             sl.kind = kind.contains("video") ? "video" : kind.contains("text") ? "text"
@@ -528,8 +494,8 @@ public final class Nv181Pure {
             sl.textCy = clampF((float) numVal(o, "textCy", sl.cy), 0.05f, 0.95f);
             sl.text = jsonVal(o, "text");
             sl.label = jsonVal(o, "label");
-            // r31: Gemini timestamps are validated/clamped to the real duration
-            // (DSP cut/beat times own timing; hallucinated times never widen slots)
+
+
             sl.startMs = Math.min(p.durMs, Math.max(0L, (long) numVal(o, "startMs", 0)));
             sl.endMs = Math.min(p.durMs, Math.max(sl.startMs, (long) numVal(o, "endMs", 0)));
             p.slots.add(sl);
@@ -548,7 +514,7 @@ public final class Nv181Pure {
         return p;
     }
 
-    /** Normalise part lengths so they sum to the plan duration (last part absorbs drift). */
+
     public static long[] normParts(Plan p) {
         if (p == null || p.parts.isEmpty()) {
             long d = p == null ? 15000L : p.durMs;
@@ -566,12 +532,7 @@ public final class Nv181Pure {
         return out;
     }
 
-    /**
-     * Alight Motion project XML -> plan, best effort with a tolerant reader (own code):
-     * layers with start/end times, text layers, transform location/scale/rotation and
-     * keyframe counts are translated to editor slots; media itself is never copied.
-     * Times may be ms or seconds (values < 1000 treated as seconds when fractional).
-     */
+
     public static Plan parseAlight(String xml) {
         Plan p = new Plan();
         if (xml == null || xml.length() < 20) return p;
@@ -584,7 +545,7 @@ public final class Nv181Pure {
             int w = Integer.parseInt(wm.group(1)), h = Integer.parseInt(wm.group(2));
             p.ratio = w > h * 1.2f ? 2 : Math.abs(w - h) < w * 0.15f ? 1 : 0;
         }
-        // layer-ish elements: <layer ...>...</layer>, <text ...>, <media ...>, <shape ...>
+
         Matcher lm = Pattern.compile("(?is)<(layer|text|media|image|video|shape|group)\\b([^>]*)>(.*?)</\\1>").matcher(s);
         while (lm.find() && p.slots.size() < 40) {
             String tag = lm.group(1).toLowerCase(Locale.ROOT), attrs = lm.group(2), body = lm.group(3);
@@ -601,7 +562,7 @@ public final class Nv181Pure {
                 else if ("text".equals(tag) && body.trim().length() > 0 && !body.contains("<")) txt = unxml(body);
             }
             sl.text = txt.trim();
-            // transform: location x/y (normalised or px), scale, rotation; keyframes counted
+
             double x = attrNum(body + attrs, "x", Double.NaN), y = attrNum(body + attrs, "y", Double.NaN);
             if (!Double.isNaN(x)) sl.cx = clampF((float) (x > 2 ? x / 1080.0 : x), 0.05f, 0.95f);
             if (!Double.isNaN(y)) sl.cy = clampF((float) (y > 2 ? y / 1920.0 : y), 0.05f, 0.95f);
@@ -614,15 +575,15 @@ public final class Nv181Pure {
             sl.anim = eff.contains("fade") ? 0 : eff.contains("scale") || kf > 1 ? 5
                     : eff.contains("rotate") || eff.contains("rotation") ? 7 : kf > 0 ? 0 : -1;
             sl.label = attr(attrs, "name");
-            // r31: Alight layer size/pos -> layout (big centred = full frame, else centre tile)
+
             sl.layout = sl.s >= 0.95f ? Nv187Pure.L_FULL : sl.s <= 0.45f ? Nv187Pure.L_PIP : Nv187Pure.L_CENTER;
             sl.motion = kf > 1 ? Nv187Pure.MO_ZOOM_IN : Nv187Pure.MO_NONE;
             sl.textCx = sl.cx; sl.textCy = sl.cy;
             p.slots.add(sl);
             if (sl.text.length() > 0 && !p.texts.contains(sl.text)) p.texts.add(sl.text);
         }
-        p.durMs = Math.max(3000L, Math.min(300000L, dur > 0 ? dur : 15000L));   // 297: satu bagian lagu maks 5 menit
-        // parts from slot boundaries (unique cut points), else thirds
+        p.durMs = Math.max(3000L, Math.min(300000L, dur > 0 ? dur : 15000L));
+
         List<Long> cuts = new ArrayList<Long>();
         for (Slot sl : p.slots) {
             if (sl.startMs > 500 && sl.startMs < p.durMs - 500 && !cuts.contains(sl.startMs)) cuts.add(sl.startMs);

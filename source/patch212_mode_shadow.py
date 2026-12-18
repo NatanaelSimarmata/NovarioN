@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """212 (Nova 2026-12-15 15:45-15:46): 1.15g items 1-5 ALL T.
 1) Kartu shadow follows the drag: water shadow, depth edge, reflection and
    ambient glow shift with kartuRotX/Y (same direction as the finger),
@@ -22,9 +22,9 @@ def edit(name, pairs):
         s = s.replace(old, new, 1)
     open(p, 'w').write(s); print('OK212', name)
 
-# ---- 1) Kartu shadow follows drag direction
+
 edit('Nv145PlView.java', [
-# ambient glow + water shadow shift with rotation (drag right -> shadow right)
+
 ("""            glow(c, w / 2f, (cy0 + cy1) / 2f, cardW * 0.95f, gamA, 130);
             glow(c, w / 2f, cy1, cardW * 0.72f, gamB, 90);""",
  """            // 212: shadow/glow follow the drag (Nova saran item 1)
@@ -39,12 +39,12 @@ edit('Nv145PlView.java', [
             float tilt = Math.min(1f, (Math.abs(kartuRotY) + Math.abs(kartuRotX)) / 36f);
             glow(c, w / 2f + shX, cy1 + dp(10) + shY, cardW * (0.55f + tilt * 0.10f),
                     0xFF000000, 170 + (int) (tilt * 60));"""),
-# reflection strips lean with the card
+
 ("""                        float dx = (float) Math.sin(ph * 2.6f - i * 0.55f)
                                 * dp(2 + t * 9);""",
  """                        float dx = (float) Math.sin(ph * 2.6f - i * 0.55f)
                                 * dp(2 + t * 9) + shX * (0.35f + t * 0.45f);   // 212"""),
-# depth edge offset follows angle
+
 ("""            kartuQuad.rewind();
             kartuQuad.moveTo(q[0] + dp(9), q[1] + dp(7));
             kartuQuad.lineTo(q[2] + dp(9), q[3] + dp(7));
@@ -56,7 +56,7 @@ edit('Nv145PlView.java', [
             kartuQuad.lineTo(q[2] + deX, q[3] + deY);
             kartuQuad.lineTo(q[4] + deX, q[5] + deY);
             kartuQuad.lineTo(q[6] + deX, q[7] + deY);"""),
-# pill: locked segments dimmed in Efisien (Clasic only)
+
 ("""            for (int i = 0; i < n; i++) {
                 float sx = r.left + pad + segW * (i + 0.5f);
                 boolean on = i == sel;
@@ -68,7 +68,7 @@ edit('Nv145PlView.java', [
                 int col = on ? 0xFFFFFFFF : (effLock && i != 2) ? 0x4DFFFFFF : 0xB3FFFFFF;"""),
 ])
 
-# ---- 2a) Efisien effective view = Clasic (VIEW_GAMBAR)
+
 edit('Nv176PlayerPure.java', [
 ("""    public static int effView(boolean efisienLocked, int rawView) {
         return Nv147PtPure.view(rawView);   // 202: Efisien no longer locks Clasic (legacy Video lock removed)
@@ -90,7 +90,7 @@ edit('Nv159SetPure.java', [
     }"""),
 ])
 
-# ---- 2b) pill tap guard + note text Clasic
+
 edit('Nv147Pt.java', [
 ("""    static void apply(Function1 onSelect, int disp) {
         // 196: no tap path to Video in any mode; a stale Video state is forced back to Piringan""",
@@ -120,9 +120,9 @@ edit('Nv157Set.java', [
  'Clasic view only (all restored in Neutral)'),
 ])
 
-# ---- 2c) UI presets + lock in Nv174Ui
+
 edit('Nv174Ui.java', [
-# preset API + lock guard on writes
+
 ("""    static void putInt(String k, int v) {""",
  """    // 212 (Nova 15:45): Mode presets — Efisien rata kanan terkunci,
     // Netral rata tengah, Turbo rata kiri (keduanya bebas diubah sesudahnya)
@@ -156,7 +156,7 @@ edit('Nv174Ui.java', [
 ("""    static void putBool(String k, boolean v) {""",
  """    static void putBool(String k, boolean v) {
         if (uiLocked()) { Nv158Set.toastLocked(); return; }   // 212"""),
-# locked note under header + dim cards
+
 ("""        col.addView(head);
 
         // choice cards""",
@@ -168,7 +168,7 @@ edit('Nv174Ui.java', [
         }
 
         // choice cards"""),
-# choice chips dimmed + click explains when locked
+
 ("""            chip.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     if (idx == selected) return;""",
@@ -177,7 +177,7 @@ edit('Nv174Ui.java', [
                 public void onClick(View v) {
                     if (uiLocked()) { Nv158Set.toastLocked(); return; }   // 212
                     if (idx == selected) return;"""),
-# toggle rows dimmed + click explains when locked
+
 ("""        r.setClickable(true);
         r.setContentDescription(title + ": " + (on ? t("ui174_on") : t("ui174_mati")));
         r.setOnClickListener(new View.OnClickListener() {
@@ -192,7 +192,7 @@ edit('Nv174Ui.java', [
                 toggle.set(!on);"""),
 ])
 
-# ---- 2d) hook preset into mode change + start-while-Efisien
+
 edit('Nv158Set.java', [
 ("""        Nv159Set.beforeMode(old, newMode);   // r8-set #4: snapshot theme/view/video before the flip
         Nv157Mode.set(newMode);""",

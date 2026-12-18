@@ -23,7 +23,7 @@ import java.util.List;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function4;
 
-/** NovarioN 1.13 items 10 + 11: NavHost content of the "obrolan" route (conversation list, animated empty state). */
+
 public final class Nv113Page implements Function4 {
     final NavHostController nav;
     public Nv113Page(NavHostController nav) { this.nav = nav; }
@@ -84,7 +84,7 @@ public final class Nv113Page implements Function4 {
             int top = 0;
             try { top = getRootWindowInsets() != null ? getRootWindowInsets().getSystemWindowInsetTop() : dp(24); } catch (Throwable t) { top = dp(24); }
             col.setPadding(dp(18), top + dp(64), dp(18), dp(220));
-            if (Nv137Guest.isGuest()) { Nv120.Th gt = Nv120.th(c); col.addView(Nv137Guest.lockedView(c, Nv137Guest.chat(), gt.fg, gt.fg2, gt.acc, gt.onAcc)); return; }   // 1.00 vc37 guest
+            if (Nv137Guest.isGuest()) { Nv120.Th gt = Nv120.th(c); col.addView(Nv137Guest.lockedView(c, Nv137Guest.chat(), gt.fg, gt.fg2, gt.acc, gt.onAcc)); return; }
             int page = Nv110Lib.pageC(c), fg = Nv111.on(page), fg2 = Nv111.onV(page), card = Nv110Lib.cardC(c), cfg = Nv111.on(card), cfg2 = Nv111.onV(card);
             int acc = Nv110Lib.acc() | 0xFF000000;
 
@@ -96,9 +96,9 @@ public final class Nv113Page implements Function4 {
             fb.setOnClickListener(new OnClickListener() { public void onClick(android.view.View v) { openFind(v.getContext()); } });
             hd.addView(fb);
             col.addView(hd);
-            try { col.addView(Nv152Gc.entry(c)); } catch (Throwable ignored) {}   // 1.23 C10: Chat Global (pinned)
+            try { col.addView(Nv152Gc.entry(c)); } catch (Throwable ignored) {}
 
-            // mutual avatars row
+
             Nv113Social.Graph g = Nv113Social.LAST;
             List<Nv113Social.Edge> mu = g == null ? null : g.mutual();
             if (mu != null && !mu.isEmpty()) {
@@ -120,7 +120,7 @@ public final class Nv113Page implements Function4 {
                     n.setMaxWidth(dp(70)); n.setEllipsize(android.text.TextUtils.TruncateAt.END); n.setPadding(0, dp(4), 0, 0);
                     it.addView(n);
                     it.setOnClickListener(new OnClickListener() { public void onClick(android.view.View v) { Nv113ChatAct.open(v.getContext(), e.id, e.name); } });
-                    it.setOnLongClickListener(new android.view.View.OnLongClickListener() { public boolean onLongClick(android.view.View v) { Nv153AcctProf.open(v.getContext(), e.id, e.name); return true; } });   // 1.23 r2 acct: profile
+                    it.setOnLongClickListener(new android.view.View.OnLongClickListener() { public boolean onLongClick(android.view.View v) { Nv153AcctProf.open(v.getContext(), e.id, e.name); return true; } });
                     LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(dp(72), -2);
                     row.addView(it, il);
                 }
@@ -142,14 +142,14 @@ public final class Nv113Page implements Function4 {
                 Nv112.Round av = new Nv112.Round(c, false);
                 av.forName = p.name == null ? "?" : p.name;
                 face(av, p.id);
-                av.setOnClickListener(new OnClickListener() { public void onClick(android.view.View v) { Nv153AcctProf.open(v.getContext(), p.id, p.name); } });   // 1.23 r2 acct: photo = profile, row = chat
+                av.setOnClickListener(new OnClickListener() { public void onClick(android.view.View v) { Nv153AcctProf.open(v.getContext(), p.id, p.name); } });
                 r.addView(av, new LinearLayout.LayoutParams(dp(48), dp(48)));
                 LinearLayout tx = new LinearLayout(c);
                 tx.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout top1 = new LinearLayout(c);
                 TextView n = new TextView(c); n.setText(av.forName); n.setTextSize(16f); n.setTypeface(Typeface.DEFAULT_BOLD); n.setTextColor(cfg); n.setSingleLine(true);
                 top1.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-                if (p.pinned) {   // r22 task 13: flag = pinned chat (pinned chats sort first)
+                if (p.pinned) {
                     TextView fl = new TextView(c); fl.setText("\u2691"); fl.setTextSize(14f); fl.setTextColor(acc);
                     fl.setContentDescription(t("ch178_pinned")); fl.setPadding(0, 0, dp(6), 0);
                     top1.addView(fl);
@@ -177,7 +177,7 @@ public final class Nv113Page implements Function4 {
                     } catch (Throwable ignored) {}
                     build();
                     return true;
-                }});   // r22 task 13: long-press a chat to pin/unpin
+                }});
                 LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); rl.bottomMargin = dp(8);
                 col.addView(r, rl);
             }
@@ -232,7 +232,7 @@ public final class Nv113Page implements Function4 {
     }
 
     static void openFind(Context c) {
-        if (Nv137Guest.block(c, Nv137Guest.friends())) return;   // 1.00 vc37 guest
+        if (Nv137Guest.block(c, Nv137Guest.friends())) return;
         try {
             Intent i = new Intent(c, Nv112Akun.class);
             i.putExtra("find", true);
@@ -241,7 +241,7 @@ public final class Nv113Page implements Function4 {
         } catch (Throwable t) { Log.w(NvCtx.TAG, "113 find", t); }
     }
 
-    /** Item 11: two chat bubbles + floating music notes in the theme accent. */
+
     static final class Anim extends android.view.View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final int acc;
@@ -253,24 +253,24 @@ public final class Nv113Page implements Function4 {
             float cx = w / 2f, cy = h / 2f;
             double tw = Math.PI * 2;
             int a2 = Nv111.mix(acc, 0xFFFFFFFF, 0.45f);
-            // glow
+
             p.setColor((acc & 0x00FFFFFF) | 0x22000000);
             c.drawCircle(cx, cy, 86 * s * (1f + 0.04f * (float) Math.sin(ph * tw)), p);
-            // bubble 1 (left, accent)
+
             float b1 = (float) Math.sin(ph * tw) * 5 * s;
             bubble(c, cx - 58 * s, cy - 44 * s + b1, 82 * s, 54 * s, acc, false, s);
-            // bubble 2 (right, light)
+
             float b2 = (float) Math.sin(ph * tw + 2.1) * 5 * s;
             bubble(c, cx - 14 * s, cy + 4 * s + b2, 78 * s, 50 * s, a2, true, s);
-            // dots inside bubble 1 (typing)
+
             for (int i = 0; i < 3; i++) {
                 float k = (float) Math.max(0, Math.sin(ph * tw * 2 - i * 0.9));
                 p.setColor(Nv111.on(acc));
                 c.drawCircle(cx - 38 * s + i * 20 * s, cy - 17 * s + b1 - k * 4 * s, 4.5f * s, p);
             }
-            // note inside bubble 2
+
             note(c, cx + 24 * s, cy + 36 * s + b2, 1.0f * s, Nv111.on(a2), 255);
-            // floating notes
+
             for (int i = 0; i < 4; i++) {
                 float q = (ph + i * 0.25f) % 1f;
                 float x = cx + (float) Math.sin(i * 1.7 + q * 3) * 80 * s + (i % 2 == 0 ? -10 : 30) * s;

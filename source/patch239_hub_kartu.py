@@ -1,11 +1,6 @@
-# NovarioN 1.17 patch239: Nova 21:13 koreksi — Spotify & Akun
-# NovarioN di hub pengaturan HILANG, kembalikan. Akar: 237
-# menetralkan YtmAccountSection seluruhnya, padahal method itu
-# merender AccountBlock (tile Spotify + Akun NovarioN via
-# Nv113.accounts) DAN daftar item YTM (sinkronisasi + Keluar).
-# Fix: YtmAccountSection tetap jalan (tile kembali), daftar item
-# dikosongkan sebelum AccountBlock -> hanya bagian YouTube Music
-# (sinkronisasi otomatis + Keluar) yang hilang, tanpa ruang kosong.
+
+
+
 _p239 = smali('com/metrolist/music/ui/screens/settings/YtmAccountSectionKt')
 _s239 = rd(_p239)
 assert '239 YTM items removed' not in _s239, '239 already patched'

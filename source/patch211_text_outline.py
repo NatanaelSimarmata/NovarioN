@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """211 (Nova 2026-12-15 15:17): text stays readable on any song theme —
 thin black edge, white/colour fill inside ("pinggiran warna hitam
 dalamnya putih"), e.g. white/bright covers. Player text() draws a black

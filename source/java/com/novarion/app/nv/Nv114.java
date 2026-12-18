@@ -7,11 +7,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * NovarioN 1.14 shared bits.
- * (2) SOC = dedicated pool for social / chat / Google link / supporter calls. 1.13 ran them on NvUtil.NET
- *     (fixed pool of 3 threads shared with Home, lyrics, mixes, polling) -> they queued behind Home loading.
- */
+
 public final class Nv114 {
     private Nv114() {}
 
@@ -31,19 +27,19 @@ public final class Nv114 {
 
     static void touch() {}
 
-    /** (3) FlameTile "Tinggal %d lagi" line: hidden for the secret item until it is unlocked (name/how-to show "(?)"). */
+
     public static String tierTogo(String s) {
         try { if (Nv113.lastSecret && !Nv113.supporter()) return ""; } catch (Throwable ignored) {}
         return s;
     }
 
-    /** Reason text of the last social failure, shown as " (reason)". */
+
     static volatile String why = "";
     static void why(String w) { if (w != null && w.length() > 0) why = w; }
     static void resetWhy() { why = ""; }
     static String whyS() { String w = why; return w == null || w.length() == 0 ? "" : " (" + w + ")"; }
 
-    /** "net GET followers" style: last path segment without query or ids-looking parts. */
+
     static String seg(String url) {
         try {
             String u = url;
@@ -52,7 +48,7 @@ public final class Nv114 {
             for (int i = p.length - 1; i >= 0; i--) {
                 String s = p[i];
                 if (s.length() == 0) continue;
-                if (s.length() > 18 || s.matches(".*[0-9].*[0-9].*[0-9].*")) continue;   // skip ids
+                if (s.length() > 18 || s.matches(".*[0-9].*[0-9].*[0-9].*")) continue;
                 return s;
             }
         } catch (Throwable ignored) {}

@@ -1,8 +1,7 @@
-# NovarioN 1.22 vc32 hooks — exec'd from the end of patch122e.py (same globals: smali, rd, wr, rep, LOG, W, B)
+
 import os, glob
 
-# ---- task 1: the changelog list (Updater.getAllReleases, /releases?page=) must never show the AI pack pre-release.
-# checkForUpdate uses /releases/latest, which GitHub never answers with a pre-release, so it needs no change.
+
 _f = os.path.join(W, 'smali_classes2', 'com', 'metrolist', 'music', 'utils', 'Updater$getAllReleases$2.smali')
 s = rd(_f)
 _old = '    invoke-interface {v1, v12}, Ljava/util/List;->add(Ljava/lang/Object;)Z\n'
@@ -17,8 +16,7 @@ s = s.replace(_old,
     '\n    :nv132_skip_nvai\n', 1)
 wr(_f, s); LOG.append('OK 132-1 changelog skips tags nvai-*')
 
-# ---- task 1 (safety): if the AI pack were ever published as a normal release, /releases/latest could return it; the update
-# check then fails quietly (Result.Failure = "no update info") instead of offering a non-app release.
+
 _f = os.path.join(W, 'smali_classes2', 'com', 'metrolist', 'music', 'utils', 'Updater$getLatestRelease$2.smali')
 s = rd(_f)
 _a = s.index('const-string p1, "tag_name"')
@@ -35,18 +33,17 @@ s = s[:_e] + ('\n    const-string p1, "nvai-"\n\n'
               '    :nv132_tag_ok\n') + s[_e:]
 wr(_f, s); LOG.append('OK 132-1 update check ignores tags nvai-*')
 
-# ---- task 6: Tampilan > "Playlist otomatis" group (Tampilkan playlist Disukai/Diunduh/Teratas/Diunggah) not drawn any more.
-# Only the group() call is dropped; the prefs keep their stored values, so what Pustaka shows does not change.
+
 _p = smali('com/metrolist/music/ui/screens/settings/AppearanceSettingsKt')
 s = rd(_p)
-_a = s.index('const v1, 0x7f110191')          # @string/auto_playlists = section title
+_a = s.index('const v1, 0x7f110191')
 _g = '    invoke-static/range {v2 .. v7}, Lcom/novarion/app/nv/Nv102;->group(Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V\n'
 _b = s.index(_g, _a)
 assert s.count('0x7f110191') == 1 and 'Nv102;->group' not in s[_a:_b]
 s = s[:_b] + '    # nv132: Playlist otomatis group removed\n' + s[_b + len(_g):]
 wr(_p, s); LOG.append('OK 132-6 Playlist otomatis section removed')
 
-# ---- task 2: "Klasik" card = the old poster card painter; PosterAssets lost its constructor to R8 (it was inlined), add it back
+
 _p = smali('com/metrolist/music/poster/PosterAssets')
 s = rd(_p)
 assert '.method public constructor <init>()V' not in s

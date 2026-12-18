@@ -1,25 +1,25 @@
-# NovarioN 1.06 patches (exec'd at the end of patch105_part3.py; uses rd/wr/rep/smali/W/LOG from patch105.py)
+
 import glob as _g
 
-# ---------------------------------------------------------------- (1) app language drives NvCtx.lang() (NovarioN hl + texts)
+
 p = smali('com/novarion/app/nv/NvCtx')
 rep(p, '.method public static lang()Ljava/lang/String;\n    .locals 4\n',
     '.method public static lang()Ljava/lang/String;\n    .locals 4\n\n'
     '    invoke-static {}, Lcom/novarion/app/nv/Nv106;->lang()Ljava/lang/String;\n\n    move-result-object v0\n\n'
     '    if-eqz v0, :nv106_lang_skip\n\n    return-object v0\n\n    :nv106_lang_skip\n', tag='106-1 NvCtx.lang -> app language')
-# (3) Explore requests run with a thread-local market override
+
 rep(p, '.method public static gl()Ljava/lang/String;\n    .locals 4\n',
     '.method public static gl()Ljava/lang/String;\n    .locals 4\n\n'
     '    invoke-static {}, Lcom/novarion/app/nv/Nv106;->glOverride()Ljava/lang/String;\n\n    move-result-object v0\n\n'
     '    if-eqz v0, :nv106_gl_skip\n\n    return-object v0\n\n    :nv106_gl_skip\n', tag='106-3 NvCtx.gl override hook')
 
-# (1) YouTube's own responses (InnerTube hl): always the app language, never the device locale / content-language pref
+
 p = smali('com/metrolist/music/utils/NovarionLocale')
 rep(p, '.method public static resolveLanguage(Ljava/lang/String;Ljava/util/Locale;)Ljava/lang/String;\n    .locals 3\n',
     '.method public static resolveLanguage(Ljava/lang/String;Ljava/util/Locale;)Ljava/lang/String;\n    .locals 3\n\n    const/4 p0, 0x0\n',
     tag='106-1 InnerTube hl = app language')
 
-# ---------------------------------------------------------------- (3) Explore = global
+
 n_gl = n_net = 0
 for f in sorted(_g.glob(os.path.join(W, 'smali*', 'com/novarion/app/nv/NvDiscover*.smali'))):
     s = rd(f); o = s
@@ -41,7 +41,7 @@ rep(p, '    const-string v0, "charts"\n', '    const-string v0, "charts106"\n', 
 rep(p, '    const-string v1, "trending"\n', '    const-string v1, "trending106"\n', tag='106-3 new trending cache key')
 LOG.append('OK 106-3 Explore global: %d gl calls -> exploreGl, %d network calls -> Nv106 wrappers' % (n_gl, n_net))
 
-# ---------------------------------------------------------------- (6) Theme: drop Shaded effect + Font cards
+
 p = smali('com/metrolist/music/ui/screens/settings/ThemeScreenKt')
 s = rd(p)
 a = len(re.findall(r'    invoke-static \{v\d+, v\d+, v\d+\}, Lcom/metrolist/music/ui/screens/settings/CoverShadeCardKt;->CoverShadeCard\(Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I\)V\n', s))
@@ -51,12 +51,12 @@ s = re.sub(r'    invoke-static \{v\d+, v\d+, v\d+\}, Lcom/metrolist/music/ui/scr
 s = re.sub(r'    invoke-static \{v\d+, v\d+, v\d+\}, Lcom/metrolist/music/ui/screens/settings/FontSettingsCardKt;->FontSettingsCard\(Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I\)V\n', '', s)
 wr(p, s); LOG.append('OK 106-6 Theme screen: Shaded effect + Font cards removed')
 
-# ---------------------------------------------------------------- (7) Backup & restore: drop "Sync with NovarioN PC" row
+
 p = smali('com/novarion/app/nv/Nv103')
 rep(p, '    const/4 v4, 0x6\n\n    invoke-interface {v1, v4}, Ljava/util/List;->get(I)Ljava/lang/Object;\n\n    move-result-object v4\n\n    invoke-virtual {v3, v4}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z\n',
     '', tag='106-7 Backup group: item 6 (Sync with NovarioN PC) not added')
 
-# ---------------------------------------------------------------- version texts 1.04 -> 1.06 (About, updater, Firebase, dev)
+
 nv = 0
 for rel in ['com/novarion/app/nv/NvDev', 'com/novarion/app/nv/NvFb', 'com/novarion/app/upd/NvUpdate',
             'com/metrolist/music/ui/screens/settings/AboutScreenKt', 'com/metrolist/music/ui/screens/settings/AboutScreenKt$AboutScreen$1$2$1$1']:
@@ -67,8 +67,7 @@ for rel in ['com/novarion/app/nv/NvDev', 'com/novarion/app/nv/NvFb', 'com/novari
 assert nv == 10, nv
 LOG.append('OK 106 version texts -> 1.14 (%d)' % nv)
 
-# ================================================================ (8) Explore search: "YouTube | Spotify" (official Spotify Web API), local search -> Library
-# tab label: search_source_device -> "Spotify" in every language
+
 ns = 0
 for f in sorted(_g.glob(os.path.join(W, 'res', 'values*', 'strings.xml'))):
     s = rd(f); o = s
@@ -116,9 +115,9 @@ l_old = ('    const-string v5, "nv_smart_dl"\n'
          '    invoke-virtual {v6, v5, v8, v3}, Landroidx/compose/foundation/lazy/LazyListIntervalContent;->item(Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;)V\n')
 rep(p, l_old, l_old.replace('nv_smart_dl', 'nv_lib_search').replace('Nv105Dl;->LIB', 'Nv106Sp;->LIB') + l_old, tag='106-8 Library list: search row')
 
-# ---------------------------------------------------------------- (2b, Nova 14:02) gallery background = SHARP (no blur); bundled default stays blurred (asset)
+
 p = smali('com/novarion/app/nv/NvBg')
-# drop the 1/12 downscale + 3x boxBlur; keep full-resolution rotated bitmap in p1 (v2=w, v3=h)
+
 rep(p, r'    \.line 145\n    div-int/lit8 v2, v2, 0xc\n[\s\S]*?    invoke-static \{p1, v5\}, Lcom/novarion/app/nv/NvBg;->boxBlur\(Landroid/graphics/Bitmap;I\)V\n\n    invoke-static \{p1, v5\}, Lcom/novarion/app/nv/NvBg;->boxBlur\(Landroid/graphics/Bitmap;I\)V\n\n    invoke-static \{p1, v5\}, Lcom/novarion/app/nv/NvBg;->boxBlur\(Landroid/graphics/Bitmap;I\)V\n\n    const/high16 v5, 0x44340000    # 720\.0f\n',
     '    const/high16 v5, 0x44870000    # 1080.0f\n', regex=True, tag='106-2b gallery bg: no blur, 1080 wide')
 rep(p, '    const/16 v3, 0x2d0\n', '    const/16 v3, 0x438\n', tag='106-2b gallery bg width 1080')

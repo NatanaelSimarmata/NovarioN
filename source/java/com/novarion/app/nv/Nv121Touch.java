@@ -9,16 +9,7 @@ import androidx.navigation.Navigator;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.21 bug 8: a tap made while a screen transition is running landed on the OUTGOING screen (it is still drawn
- * on top while it animates out, and Pengaturan rows share positions). Now:
- *  - a touch that STARTS during a NavHost transition is never given to the outgoing screen; the gesture is held and
- *    delivered as soon as the transition ends, so it lands on the new screen;
- *  - no fixed timer: release happens on the frame the transition finishes, and at the latest after 400 ms (lag-safe),
- *    and a transition state that never clears (stuck) is ignored after 1.2 s, so touch can never stay blocked;
- *  - touches outside transitions are passed straight through (zero cost).
- * Called from MainActivity.dispatchTouchEvent (patch121).
- */
+
 public final class Nv121Touch {
     static final String TAG = "Nv121Touch";
     static final long MAX_HOLD = 400, STUCK = 1200;
@@ -72,7 +63,7 @@ public final class Nv121Touch {
         Q.clear(); holding = false; holdAct = null;
     }
 
-    /** True while the NavHost's ComposeNavigator has entries in transition (enter/exit animation running). */
+
     static boolean transitioning() {
         NavHostController nav = Nv120Pg.navc();
         if (nav == null || nav.impl == null) return false;

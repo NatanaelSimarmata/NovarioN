@@ -1,7 +1,6 @@
-# NovarioN 1.20 vc24 (fix build after 1.20 vc23) — exec'd from the end of patch120.py
 
-# Fix 2: our playlist / Favorit / Unduhan page is a NavHost destination ("nv120page"), so the mini player, sheets,
-# dialogs and the Buat poster screen layer above it like on every other page. Not a top-level route.
+
+
 p = smali('com/metrolist/music/MainActivity$$ExternalSyntheticLambda57')
 _s = rd(p)
 _rx = r'(    const-string v2, "obrolan"\n(?:.*\n){0,24}?    invoke-static/range \{v1 \.\. v9\}, Landroidx/sqlite/SQLite;->composable\$default\([^\n]*\n)'
@@ -19,13 +18,13 @@ _ins = ('\n    new-instance v2, Lcom/novarion/app/nv/Nv120Pg$Host;\n\n'
 wr(p, re.sub(_rx, lambda m: m.group(1) + _ins, _s))
 LOG.append('OK 124-2 NavHost route "nv120page" (Nv120Pg.Host)')
 
-# Fix 5: local cover files (file://…?v=mtime) decoded by Nv120Img instead of NvUtil's network fetcher
+
 p = smali('com/novarion/app/nv/NvUtil')
 prepend(p, 'static image(Landroid/widget/ImageView;Ljava/lang/String;I)V',
         '    invoke-static {p0, p1, p2}, Lcom/novarion/app/nv/Nv120Img;->file(Landroid/widget/ImageView;Ljava/lang/String;I)Z\n\n'
         '    move-result v0\n\n    if-eqz v0, :nv124_img\n\n    return-void\n\n    :nv124_img\n', tag='124-5 NvUtil.image local files')
 
-# Fix 3: Lagu (Pustaka songs) — mood / genre / decade chips after Metrolist's chips, list filtered in place
+
 p = smali('com/metrolist/music/ui/screens/library/LibrarySongsScreenKt$$ExternalSyntheticLambda9')
 rep(p, '    invoke-static/range {v11 .. v19}, Lcom/metrolist/music/ui/component/ChipsRowKt;->ChipsRow-yrwZFoE(',
     '    invoke-static {v11, v12, v13}, Lcom/novarion/app/nv/Nv120Chips;->libList(Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/util/List;\n\n'
@@ -40,14 +39,13 @@ rep(p, r'(    :cond_21\n(?:\s*\.line \d+\n|\s*\n)*)(    new-instance v2, Ljava/u
     r'\1    invoke-static {v6}, Lcom/novarion/app/nv/Nv120Chips;->filterSongs(Ljava/util/List;)Ljava/util/List;\n\n    move-result-object v6\n\n\2',
     regex=True, tag='124-3 Lagu filter')
 
-# Fix 6: YouTube Music playlist pages (shared HeroHeader): cover starts below the status bar (no art text under the
-# clock/icons), and the title is no longer pulled 72dp up over the cover art (drawn once, readable)
+
 p = smali('com/metrolist/music/ui/component/HeroHeaderKt')
 rep(p, r'(    move-object v9, v8\n(?:\s*\.line \d+\n|\s*\n)*)    move v8, v5\n', r'\1    const/4 v8, 0x0\n',
     regex=True, tag='124-6 hero cover below status bar')
 rep(p, '    const/high16 v3, 0x42900000    # 72.0f\n', '    const/4 v3, 0x0\n', tag='124-6 hero title not over the cover')
 
-# Fix 7: album / playlist ⋯ menus -> Nv120LM glass sheet (each feature once)
+
 p = smali('com/metrolist/music/ui/menu/AlbumMenuKt')
 prepend(p, 'public static final AlbumMenu(Lcom/metrolist/music/db/entities/Album;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V',
         '    move-object/from16 v0, p0\n\n    move-object/from16 v1, p1\n\n'

@@ -1,14 +1,6 @@
-#!/usr/bin/env python3
-# 323b (1.22 vc22): sisa hantu terbukti dari audit 2026-12-17 malam.
-# - Toggle Terjemahan lirik AI + Romanisasi di sheet Pilih dari lirik: pref
-#   nv134_ly_ai/nv134_ly_rom tidak dibaca di mana pun (mekanisme asli per lagu).
-# - Gaya ikon aplikasi: applyIcon mengabaikan pilihan. Desain mini-player baru:
-#   forceStyles memaksa ON tiap start. Keduanya dibanned (pola Nv134.BANNED),
-#   pencarian pengaturan sudah menyembunyikannya (Nv110.HIDDEN110).
-# - Sampul bernapas: konsumen hanya jalur STYLE_DEFAULT+alpha0 yang praktis
-#   tidak pernah tampil (Kartu/Piringan/Clasic menutup player asli).
-# - Teks basi: crossfeed di subtitle, game di tile Perangkat, urutan/catatan
-#   Sumber yang tidak menyebut GD Studio/Internet Archive/addon-dulu.
+
+
+
 import io
 
 def edit(path, pairs):
@@ -22,7 +14,7 @@ def edit(path, pairs):
 
 J = 'java/com/novarion/app/nv/'
 
-# Nv134Lyr sudah diedit pada jalan pertama
+
 edit(J + 'Nv134.java', [
     ('''            {PS, "lambda$478659339"},    // Lompatan progresif -> OFF''',
      '''            {PS, "lambda$478659339"},    // Lompatan progresif -> OFF

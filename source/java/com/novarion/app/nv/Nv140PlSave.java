@@ -15,7 +15,7 @@ import com.novarion.app.nv.Nv140Yt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 1.03 vc40 worker "player": "Simpan" sheet — Tonton nanti + the user's playlists (checkbox add/remove) + create playlist. */
+
 final class Nv140PlSave {
     private Nv140PlSave() {}
 
@@ -39,7 +39,7 @@ final class Nv140PlSave {
 
         final View div = new View(a); div.setBackgroundColor(p.line);
         col.addView(div, new LinearLayout.LayoutParams(-1, Math.max(1, Nv140PlKit.dp(a, 0.7f))));
-        // create playlist (inline)
+
         final LinearLayout create = new LinearLayout(a);
         create.setOrientation(LinearLayout.VERTICAL);
         final LinearLayout newRow = row(a, p, "plus", Nv140PlKit.t("pl140_new_pl"), p.text);

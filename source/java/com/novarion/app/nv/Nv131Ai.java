@@ -12,30 +12,26 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 1.22 vc31 task 1 (main process side; vc32: engine + model come from the downloadable AI pack, Nv132Pack): decode the song, hand it to Nv131AiSvc (":nvai" process), wait for the
- * instrumental. Any failure / timeout / process death / cancel -> null, and the caller falls back to the old centre cancellation.
- * Results are cached per song file, so a second card / reopening the editor is instant.
- */
+
 public final class Nv131Ai {
     static final String TAG = "Nv131Ai", EXT = ".nvraw";
     static final int RATE = 44100;
-    static final long MAX_MS = 7 * 60 * 1000L;           // songs longer than 7 min: first 7 min only (memory)
-    static final long STALL_MS = 150 * 1000L;            // no progress for 2.5 min -> give up
-    static final Object LOCK = new Object();             // one separation at a time (memory)
+    static final long MAX_MS = 7 * 60 * 1000L;
+    static final long STALL_MS = 150 * 1000L;
+    static final Object LOCK = new Object();
 
     public interface Cb { void progress(int pct); }
-    /** 1.22 vc32: progress / cancel contract shared with the downloadable engine (Nv132Eng, loaded from the AI pack). */
+
     public interface Prog { void at(int done, int total); boolean cancelled(); }
 
     static File dir(Context c) { File d = new File(c.getCacheDir(), "nvai"); d.mkdirs(); return d; }
 
-    /** The instrumental of `song` as a raw file (from second 0), or null. Blocks; call off the main thread. */
+
     static File separateVf(Context ac, File song, int durS, Cb cb, AtomicBoolean cancel, AtomicBoolean stop) { return separateX(ac, song, durS, cb, cancel, stop, true); }
     static File separate(Context ac, File song, int durS, Cb cb, AtomicBoolean cancel, AtomicBoolean stop) { return separateX(ac, song, durS, cb, cancel, stop, false); }
     static File separateX(Context ac, File song, int durS, Cb cb, AtomicBoolean cancel, AtomicBoolean stop, boolean vf) {
         if (song == null || !song.exists()) return null;
-        // 1.01 vc38 task 7: the chosen model(s) from the manifest registry (Nv138Ai); none downloaded -> old method
+
         final java.util.List<Nv138Ai.Model> plan = Nv138Ai.plan(ac);
         if (plan.isEmpty()) return null;
         final String pj = Nv138Ai.planJson(ac, plan, vf);
@@ -47,7 +43,7 @@ public final class Nv131Ai {
     }
 
     static final AtomicBoolean RUNNING = new AtomicBoolean();
-    /** 1.01 vc38: a separation is running (models must not be deleted meanwhile). */
+
     static boolean running() { return RUNNING.get(); }
 
     static File separate0(Context ac, File song, int durS, Cb cb, AtomicBoolean cancel, AtomicBoolean stop, String planJson, String planKey) {
@@ -106,7 +102,7 @@ public final class Nv131Ai {
         return o;
     }
 
-    // ------------------------------------------------------------------ raw files (44.1 kHz stereo s16 little-endian)
+
     static void writeAll(File f, short[] s) throws Exception {
         FileOutputStream os = new FileOutputStream(f);
         try {
@@ -135,7 +131,7 @@ public final class Nv131Ai {
         return s;
     }
 
-    /** Same contract as Nv122.seg: exactly (toMs - fromMs) of audio, zero-padded past the end. */
+
     static short[] readRaw(File f, long fromMs, long toMs) throws Exception {
         long want = Math.max(0, (toMs - fromMs) * RATE / 1000L);
         short[] o = new short[(int) want * 2];

@@ -9,14 +9,7 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.12 vc49 worker "acct".
- *  task 4: msg(err) — clear explanation for Google-login errors (6 languages) instead of "Belum tersedia (EMAIL_EXISTS)".
- *  task 6: one-time migration Negara konten -> US (pref nv149_us_done), afterwards the user may change it.
- *  task 8: the ∞ (creator) account's join date is always REC_JOINED (08 Nov 2008) locally, and its profile is fixed to it
- *          with the rules-1.24 creator PATCH (only joined + jl) when the server holds anything else.
- * tick() is called from Nv143Ac.audit() (Nv116.gate, throttled to 15 s).
- */
+
 public final class Nv149Acct {
     private Nv149Acct() {}
 
@@ -101,8 +94,7 @@ public final class Nv149Acct {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== task 4
-    /** Explanation + what to do, then the short code in brackets (never the code alone). */
+
     static String msg(String err) {
         String key = Nv149AcctPure.errKey(err);
         String m = t("acct149_e_" + key);
@@ -113,17 +105,17 @@ public final class Nv149Acct {
 
     static String browserMsg() { return t("acct149_e_browser"); }
 
-    // ================================================================== background
+
     static final ScheduledExecutorService EX = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
         public Thread newThread(Runnable r) { Thread t = new Thread(r, "nv149-acct"); t.setDaemon(true); return t; } });
 
     static volatile boolean usRunning;
-    static volatile long fixAt;          // next allowed join-fix attempt (0 = now)
-    static volatile boolean fixOk;       // fixed / verified in this process
+    static volatile long fixAt;
+    static volatile boolean fixOk;
 
     static boolean creator() { try { return Nv143Ac.isCreatorToken(); } catch (Throwable t) { return false; } }
 
-    /** From Nv143Ac.audit (main thread, every 15 s). Cheap; network work goes to EX. */
+
     static void tick() {
         try { migrateCountry(); } catch (Throwable t) { Log.w(TAG, "us", t); }
         try {
@@ -138,8 +130,7 @@ public final class Nv149Acct {
         } catch (Throwable t) { Log.w(TAG, "tick", t); }
     }
 
-    // ---------------------------------------------------------------- task 6
-    /** Everyone once: Bahasa & Konten › Negara konten = United States (US). Later changes by the user stay. */
+
     static void migrateCountry() {
         final SharedPreferences p = NvCtx.prefs();
         if (!Nv149AcctPure.needUsMigration(p.getBoolean(K_US, false)) || usRunning) return;
@@ -159,8 +150,7 @@ public final class Nv149Acct {
         }});
     }
 
-    // ---------------------------------------------------------------- task 8
-    /** ∞ account: local join date always REC_JOINED (Nv112.joined reads nv116_joined). */
+
     static void enforceLocalJoined() {
         try {
             SharedPreferences p = NvCtx.prefs();
@@ -168,11 +158,10 @@ public final class Nv149Acct {
         } catch (Throwable ignored) {}
     }
 
-    /** Value shown on the Akun page. */
+
     static long shownJoined(long v) { return Nv149AcctPure.infJoined(creator(), v); }
 
-    /** Background: the ∞ profile on the server gets joined = REC_JOINED, jl = true (rules 1.24 creator + member PATCH,
-     *  only these two fields). Nothing else is written; a refused PATCH is retried at most every 10 minutes. */
+
     static void joinFix() {
         try {
             if (!creator()) return;
@@ -184,7 +173,7 @@ public final class Nv149Acct {
             if (c < 300 && r != null && !r.has("fields")) c = 404;
             long j = c == 200 ? Nv112Friends.fl(r, "joined") : 0;
             boolean jl = c == 200 && Nv116.bool(r, "jl");
-            if (c == 404) return;   // profile not published yet: next tick (publish writes the profile first)
+            if (c == 404) return;
             if (!Nv149AcctPure.needJoinFix(true, c, j, jl)) { if (c == 200) fixOk = true; return; }
             JSONObject f = new JSONObject().put("joined", Nv112Friends.iv(Nv143AcPure.REC_JOINED))
                     .put("jl", new JSONObject().put("booleanValue", true));
@@ -196,7 +185,7 @@ public final class Nv149Acct {
         } catch (Throwable t) { Log.w(TAG, "joinFix " + t); }
     }
 
-    /** After a publish of the creator profile (from Nv116.serverJoined): check again soon. */
+
     static void joinFixSoon() {
         try {
             if (fixOk) return;

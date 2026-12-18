@@ -19,19 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 313 (Nova 2026-12-17, foto Pengaturan > Penyimpanan): "Penyimpanan
- * buat lagu tersimpan di cache" — daftar nyata lagu di cache lagu
- * (playerCache SimpleCache, kunci = id lagu + salinan nvaq:<id> untuk
- * kualitas tinggi/lossless; lihat Nv313CachePure). Bukan double dengan
- * "Lagu yang diunduh": itu downloadCache terpisah dan tidak pernah
- * disentuh di sini; lagu yang juga terunduh ditandai apa adanya.
- * Ketuk lagu = putar (antrean daftar ini), Hapus per lagu / semua =
- * SimpleCache.removeResource pada playerCache saja (API yang sama
- * dengan DownloadUtil.removeFromPlayerCache + penegakan batas 189).
- * Kunci yang bukan lagu dikenal (URI / id tanpa baris song.db)
- * dihitung jujur sebagai data cache lain, bukan diberi judul karangan.
- */
+
 public final class Nv313Cache {
     private Nv313Cache() {}
 
@@ -120,7 +108,7 @@ public final class Nv313Cache {
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
     public static void init() {}
 
-    // ------------------------------------------------------------------ data
+
     static final class KeyInfo {
         String key, id; boolean alt; long bytes, touch;
     }
@@ -136,9 +124,9 @@ public final class Nv313Cache {
         long totalBytes, otherBytes; int otherKeys;
     }
 
-    /** Off the main thread. Null = player cache unavailable right now. */
+
     static Snapshot load() {
-        SimpleCache pc = Nv189Set.playerCache();   // never downloadCache: downloads stay
+        SimpleCache pc = Nv189Set.playerCache();
         if (pc == null) return null;
         Snapshot snap = new Snapshot();
         try { snap.totalBytes = pc.getCacheSpace(); } catch (Throwable ignored) {}
@@ -150,11 +138,11 @@ public final class Nv313Cache {
                 try {
                     for (Object so : pc.getCachedSpans(key)) {
                         SimpleCacheSpan s = (SimpleCacheSpan) so;
-                        if (s.isCached && s.length > 0) bytes += s.length;   // hole spans are not saved audio
+                        if (s.isCached && s.length > 0) bytes += s.length;
                         if (s.lastTouchTimestamp > touch) touch = s.lastTouchTimestamp;
                     }
                 } catch (Throwable ignored) {}
-                if (bytes <= 0) continue;   // metadata-only key: no saved song bytes
+                if (bytes <= 0) continue;
                 String id = Nv313CachePure.songIdOf(key);
                 if (id == null) { snap.otherBytes += bytes; snap.otherKeys++; continue; }
                 Entry e = byId.get(id);
@@ -168,7 +156,7 @@ public final class Nv313Cache {
             }
         } catch (Throwable th) { Log.w(TAG, "load keys", th); return null; }
 
-        // judul/artis nyata dari song.db; id tanpa baris = data cache lain (jujur, tanpa judul karangan)
+
         Map<String, String[]> rows = new HashMap<String, String[]>();
         List<String> ids = new ArrayList<String>(byId.keySet());
         for (int i = 0; i < ids.size(); i += 400) {
@@ -192,7 +180,7 @@ public final class Nv313Cache {
                 long len = -1;
                 try { len = ContentMetadata.getContentLength(pc.getContentMetadata(ki.key)); }
                 catch (Throwable ignored) {}
-                if (len <= 0 && !ki.alt) len = fmtLen;   // format table = YouTube copy only, never the alt file
+                if (len <= 0 && !ki.alt) len = fmtLen;
                 boolean wholeCopy = false;
                 if (len > 0) { try { wholeCopy = pc.isCached(0L, len, ki.key); } catch (Throwable ignored) {} }
                 if (Nv313CachePure.whole(ki.bytes, len, wholeCopy)) e.whole = true;
@@ -209,7 +197,7 @@ public final class Nv313Cache {
         return snap;
     }
 
-    // ------------------------------------------------------------------ Penyimpanan row summary
+
     private static volatile int sumCount = -1;
     private static volatile long sumBytes = -1, sumAt;
     private static volatile boolean sumBusy;
@@ -228,7 +216,7 @@ public final class Nv313Cache {
         sumAt = System.currentTimeMillis();
     }
 
-    /** Throttled background refresh for the Penyimpanan row subtitle; done runs on the main thread. */
+
     static void refreshSummary(final Runnable done) {
         long now = System.currentTimeMillis();
         if (sumBusy || (sumCount >= 0 && now - sumAt < 4000)) return;
@@ -242,7 +230,7 @@ public final class Nv313Cache {
         }});
     }
 
-    // ------------------------------------------------------------------ page (bottom sheet, like Alat AI)
+
     static final class Page {
         Activity a; Nv120.Th th; LinearLayout root; Dialog d; Runnable onChange; Snapshot snap;
     }
@@ -391,7 +379,7 @@ public final class Nv313Cache {
         return r;
     }
 
-    /** Ketuk lagu / Putar semua: antrean = daftar yang tampil, mulai dari lagu yang diketuk. */
+
     static void play(final Page pg, final int start) {
         if (pg.snap == null || pg.snap.entries.isEmpty()) return;
         if (Nv120.pc() == null) { NvUtil.toast(t("cache313_fail")); return; }
@@ -407,7 +395,7 @@ public final class Nv313Cache {
         }});
     }
 
-    /** Hapus satu lagu: semua kuncinya (<id> + nvaq:<id>) dari playerCache saja. */
+
     static void deleteOne(final Page pg, final Entry e) {
         Nv120.IO.execute(new Runnable() { public void run() {
             SimpleCache pc = Nv189Set.playerCache();
@@ -420,7 +408,7 @@ public final class Nv313Cache {
         }});
     }
 
-    /** Hapus semua isi cache lagu (termasuk data lain); unduhan di downloadCache tidak disentuh. */
+
     static void deleteAll(final Page pg) {
         long total = pg.snap == null ? 0 : pg.snap.totalBytes;
         Nv120Pl.confirm(pg.a, f("cache313_del_all_q", Nv262AiToolsPure.shortSize(total)),

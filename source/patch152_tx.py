@@ -1,10 +1,6 @@
-# NovarioN 1.23 (vc23) worker "tx" — item C8: full translation audit (Nova 2026-12-12).
-# exec'd from patch137.py (globals of patch105.py: W, B, smali, rd, wr, rep, method_span, LOG).
-#  152-tx-1  work/res: Indonesian "streak" -> "runtutan" everywhere a streak is meant ("Bagikan streak" -> "Bagikan runtutan"),
-#            Japanese "ストリーク" -> "連続記録" (same word as the flame tiles / 連続記録と実績). Only replaces values, never deletes keys.
-#  152-tx-2  original-app Compose literals that bypassed every translation table -> Nv152Tx.ui(String) right after the
-#            const-string (invoke-static/range so any register number works): "Listening Together", "Hosting Listen
-#            Together" (player thumbnail), "No recognition history", CSV import "Preview", "Failed" toast fallbacks.
+
+
+
 import re as _re152tx
 
 def _set152tx(path, name, val):
@@ -40,7 +36,7 @@ for _d152tx, _l152tx in _T152tx.items():
         _set152tx(_f152tx, _n152tx, _v152tx)
 LOG.append('OK 152-tx-1 res: runtutan (in) / 連続記録 (ja) wording, %d values' % sum(len(x) for x in _T152tx.values()))
 
-# ---- 152-tx-2
+
 def _ui152tx(cls, reg, lit, after):
     old = '    const-string %s, "%s"\n%s' % (reg, lit, after)
     new = ('    const-string %s, "%s"\n\n'

@@ -1,10 +1,6 @@
-# 308 Lagu Lossless tidak bisa disukai (Nova 2026-12-17 13:12):
-# toggleLike lama batal diam-diam bila baris lagu belum ada di DB
-# (currentSong null) — lagu lossless lokal/server ber-id nvl: tidak pernah
-# di-insert, streaming Lossless bisa belum berbaris. Ensure-insert pola
-# Nv120Song.like lalu delegasi toggleLike lama; ensure baris lokal saat
-# lagu mulai diputar (hook Nv160Pl.noteItem yang sudah ada).
-# Guard read-only/idempoten; TIDAK didaftarkan di patch137.py (tugas 308).
+
+
+
 _nv308 = 'java/com/novarion/app/nv/'
 _pure308 = open(os.path.join(B, _nv308 + 'Nv308Pure.java'), encoding='utf-8').read()
 _like308 = open(os.path.join(B, _nv308 + 'Nv308Like.java'), encoding='utf-8').read()

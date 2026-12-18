@@ -1,8 +1,6 @@
-/* NovarioN 1.21 task 243 — libnvdst.so: readable DST decoder module.
- * create/decode/destroy surface forwarding to the bundled FFmpeg decoder in
- * libnvff.so (codec "dst") via its existing JNI entry points, resolved with
- * dlopen/dlsym so this module stays a thin, auditable wrapper. It does not
- * claim an independent DST implementation. */
+
+
+
 #define _GNU_SOURCE
 #include <jni.h>
 #include <dlfcn.h>

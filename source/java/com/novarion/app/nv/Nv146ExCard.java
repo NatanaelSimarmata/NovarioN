@@ -18,18 +18,13 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 
-/**
- * NovarioN 1.09 vc46 worker "ex": one Spotify-style picture card (Jelajahi moods + genres).
- * Rounded card; category colour block on the left (~28 %); the cover of the category's first YouTube Music playlist on
- * the right, duotone-tinted with the category colour and gradient-blended into the block; bold name top-left.
- * No cover (yet / offline / none) = colour gradient + an own vector icon. Cover fades in when it arrives.
- */
+
 final class Nv146ExCard extends View {
     final Nv146Ex.Spec spec;
     Bitmap bmp;
-    float imgA;           // 0..1 fade-in of the cover
+    float imgA;
     boolean requested;
-    long retryAt;        // after a failed lookup (offline / nothing found): next try not before this time
+    long retryAt;
 
     private final Paint pFill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pImg = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -49,7 +44,7 @@ final class Nv146ExCard extends View {
         pImg.setColorFilter(new ColorMatrixColorFilter(Nv146ExPure.duotone(s.color)));
         pText.setColor(0xFFFFFFFF);
         pText.setTypeface(Typeface.DEFAULT_BOLD);
-        pText.setTextSize(dp(13f));   // r22 task 12: sized per card width in onDraw (3 columns)
+        pText.setTextSize(dp(13f));
         pText.setShadowLayer(dp(3), 0, dp(1), 0x59000000);
         pIcon.setColor(0x47FFFFFF);
         pIcon.setStyle(Paint.Style.FILL);
@@ -67,7 +62,7 @@ final class Nv146ExCard extends View {
     @Override protected void onMeasure(int wSpec, int hSpec) {
         int w = MeasureSpec.getSize(wSpec);
         float widthDp = w / getResources().getDisplayMetrics().density;
-        setMeasuredDimension(w, Math.round(w * Nv177ThemePure.cardRatio(widthDp)));   // r22 task 12
+        setMeasuredDimension(w, Math.round(w * Nv177ThemePure.cardRatio(widthDp)));
     }
 
     void setBitmap(Bitmap b, boolean animate) {
@@ -83,7 +78,7 @@ final class Nv146ExCard extends View {
         va.start();
     }
 
-    /** Re-read the name (mood English names arrive a little later -> Indonesian name may change). */
+
     void refreshName() {
         String n = spec.name();
         if (n != null && !n.equals(shownName)) { invalidate(); setContentDescription(Nv105T.f("ex146_cd", n)); }
@@ -107,18 +102,18 @@ final class Nv146ExCard extends View {
         if (shaderW != w) {
             shaderW = w;
             bgShader = new LinearGradient(0, 0, w, h, col, Nv146ExPure.darker(col, 0.72f), Shader.TileMode.CLAMP);
-            // blend: solid colour at the block edge -> transparent ~40 % into the image
+
             blendShader = new LinearGradient(split - 1, 0, split + (w - split) * 0.42f, 0, col, col & 0x00FFFFFF, Shader.TileMode.CLAMP);
         }
-        // 1. base: colour gradient (fallback look; also visible under the fading-in cover)
+
         pFill.setShader(bgShader);
         c.drawRect(0, 0, w, h, pFill);
         pFill.setShader(null);
 
         float a = bmp == null ? 0f : imgA;
-        // 2. fallback icon (fades out while the cover fades in)
+
         if (a < 1f) drawIcon(c, w, h, 1f - a);
-        // 3. cover, tinted, right side, centre-crop
+
         if (a > 0f && !bmp.isRecycled()) {
             float dw = w - split, dh = h;
             int bw = bmp.getWidth(), bh = bmp.getHeight();
@@ -129,7 +124,7 @@ final class Nv146ExCard extends View {
             dst.set(split, 0, w, h);
             pImg.setAlpha(Math.round(255 * a));
             c.drawBitmap(bmp, src, dst, pImg);
-            // solid block left + gradient blend into the image
+
             pFill.setColor(col);
             pFill.setAlpha(Math.round(255 * a));
             c.drawRect(0, 0, split, h, pFill);
@@ -138,49 +133,48 @@ final class Nv146ExCard extends View {
             pBlend.setAlpha(Math.round(255 * a));
             c.drawRect(split - 1, 0, w, h, pBlend);
         }
-        // 239 Nova 21:13: gambar kartu mood/genre versi bubble kaca
-        // pada Jumlah kaca Tinggi: cembung, tepi terang tebal, kilau
-        // diagonal + sorotan atas; gambar dan teks tetap jelas.
+
+
         boolean bubble239 = false;
         try { bubble239 = Nv174Ui.glassAmtMode() == 0; } catch (Throwable ignored) {}
         if (bubble239) {
             float rr = dp(14);
             RectF card239 = new RectF(0, 0, w, h);
             Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            // cembung: sorotan atas memudar ke tengah
+
             bp.setShader(new LinearGradient(0, 0, 0, h,
                     new int[]{0x59FFFFFF, 0x1AFFFFFF, 0x00000000, 0x26000000},
                     new float[]{0f, 0.32f, 0.62f, 1f}, Shader.TileMode.CLAMP));
             c.drawRoundRect(card239, rr, rr, bp);
-            // kilau diagonal
+
             bp.setShader(new LinearGradient(0, 0, w, h,
                     new int[]{0x40FFFFFF, 0x00FFFFFF, 0x14FFFFFF},
                     new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
             c.drawRoundRect(card239, rr, rr, bp);
             bp.setShader(null);
-            // sorotan elips atas
+
             bp.setColor(0x4DFFFFFF);
             c.drawOval(new RectF(w * 0.06f, h * 0.04f, w * 0.62f, h * 0.34f), bp);
-            // tepi terang tebal + garis dalam halus
+
             bp.setStyle(Paint.Style.STROKE);
             bp.setStrokeWidth(dp(2.2f)); bp.setColor(0xD9FFFFFF);
             c.drawRoundRect(new RectF(dp(1.1f), dp(1.1f), w - dp(1.1f), h - dp(1.1f)), rr, rr, bp);
             bp.setStrokeWidth(dp(1f)); bp.setColor(0x66FFFFFF);
             c.drawRoundRect(new RectF(dp(3.2f), dp(3.2f), w - dp(3.2f), h - dp(3.2f)), rr, rr, bp);
         }
-        // 4. name, bold, top-left
+
         String n = spec.name();
         shownName = n;
         if (n != null) {
             float widthDp = w / getResources().getDisplayMetrics().density;
-            pText.setTextSize(dp(Nv177ThemePure.cardTextSp(widthDp)));   // r22 task 12: readable at 3 columns
+            pText.setTextSize(dp(Nv177ThemePure.cardTextSp(widthDp)));
             float pad = dp(Nv177ThemePure.cardPadDp(widthDp));
             CharSequence t = TextUtils.ellipsize(n, new android.text.TextPaint(pText), w - pad * 2, TextUtils.TruncateAt.END);
             c.drawText(t, 0, t.length(), pad, pad - pText.ascent(), pText);
         }
     }
 
-    /** Own NovarioN vector icons, bottom-right, rotated like Spotify's tilted art. */
+
     private void drawIcon(Canvas c, int w, int h, float alpha) {
         float s = h * 0.58f;
         float cx = w - s * 0.52f, cy = h - s * 0.42f;
@@ -290,7 +284,7 @@ final class Nv146ExCard extends View {
                 path.op(dash, Path.Op.DIFFERENCE);
                 break;
             }
-            default: { // music note
+            default: {
                 path.addOval(new RectF(cx - r * 0.75f, cy + r * 0.25f, cx - r * 0.05f, cy + r * 0.85f), Path.Direction.CW);
                 path.addRect(cx - r * 0.17f, cy - r * 0.85f, cx - r * 0.03f, cy + r * 0.55f, Path.Direction.CW);
                 Path flag = new Path();

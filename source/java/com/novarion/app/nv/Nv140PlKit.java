@@ -21,7 +21,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
-/** 1.03 vc40 worker "player": small UI kit for the watch page / Shorts (own copy: no dependency on other workers' files). */
+
 final class Nv140PlKit {
     private Nv140PlKit() {}
     static final String TAG = "Nv140Pl";
@@ -64,7 +64,7 @@ final class Nv140PlKit {
             Nv105T.p("pl140_saved", "Saved to %s", "Disimpan ke %s", "Enregistré dans %s", "Mentve ide: %s", "%s に保存しました", "已儲存至 %s");
             Nv105T.p("pl140_removed", "Removed from %s", "Dihapus dari %s", "Retiré de %s", "Eltávolítva innen: %s", "%s から削除しました", "已從 %s 移除");
             Nv105T.p("pl140_offline", "Offline video", "Video offline", "Vidéo hors ligne", "Offline videó", "オフライン動画", "離線影片");
-            // ---- vc41 worker "watch"
+
             Nv105T.p("wt141_more", "More", "Selengkapnya", "Plus", "Továbbiak", "もっと見る", "更多");
             Nv105T.p("wt141_desc", "Description", "Deskripsi", "Description", "Leírás", "概要", "說明");
             Nv105T.p("wt141_views", "Views", "Penayangan", "Vues", "Megtekintés", "回視聴", "觀看次數");
@@ -91,7 +91,7 @@ final class Nv140PlKit {
     static final class Pal {
         boolean dark; int bg, text, text2, line, chip, press, sheet, greyBtn, greyBtnText, ph;
         static Pal of(Context c) {
-            // r9-set: same effective NovarioN theme as Music (not system night mode)
+
             Pal p = new Pal();
             boolean sys = false;
             try { sys = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; } catch (Throwable ignored) {}
@@ -125,7 +125,7 @@ final class Nv140PlKit {
     }
     static GradientDrawable round(int col, float r) { GradientDrawable g = new Nv225Gd(); g.setColor(col); g.setCornerRadius(r); return g; }
 
-    // ------------------------------------------------------------------ background
+
     static final ExecutorService EX = Executors.newFixedThreadPool(3, new ThreadFactory() {
         int n;
         public synchronized Thread newThread(Runnable r) { Thread t = new Thread(r, "nv140pl-" + (++n)); t.setDaemon(true); return t; }
@@ -149,7 +149,7 @@ final class Nv140PlKit {
         return r.err != null && r.err.length() > 0 ? r.err : t("pl140_err");
     }
 
-    // ------------------------------------------------------------------ images
+
     static void img(ImageView iv, String url, int px) {
         try {
             if (url == null || url.length() == 0) { iv.setImageDrawable(null); return; }
@@ -169,7 +169,7 @@ final class Nv140PlKit {
     }
     static String thumb(String id) { return id == null ? null : "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg"; }
 
-    // ------------------------------------------------------------------ vector icons (24x24 grid, drawn; no emoji)
+
     static final class Ic extends View {
         String name; int color; boolean filled; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Ic(Context c, String name, int color) { super(c); this.name = name; this.color = color; }

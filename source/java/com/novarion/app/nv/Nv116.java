@@ -60,16 +60,7 @@ import kotlin.jvm.functions.Function1;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.16 (vc19).
- *  (8-10) mandatory Google login: welcome button + one-time overlay for existing users, one browser pass,
- *         temporary empty account deleted (Firestore + its own Firebase Auth user), device recognition off
- *  (3)    rename: the username is claimed on the server first ("Username sudah dipakai" keeps the dialog open)
- *  (4)    restore of account settings + supporter code from the server; (5) locked join date (server value)
- *  (6)    .backup extra entries (NovarioN prefs, chat history, background photo)
- *  (7,14) Cadangan, Impor & Tautan in Akun NovarioN; (12) locked Suara & Pemutaran values
- *  (15,16) Spotify / Deezer / Apple Music / youtube-nocookie links + exact songs from pasted links
- */
+
 public final class Nv116 {
     private Nv116() {}
 
@@ -82,7 +73,7 @@ public final class Nv116 {
                 "Un compte NovarioN est requis. Internet n'est nécessaire que pour la connexion.", "NovarioN-fiók szükséges. Internet csak a bejelentkezéshez kell.",
                 "NovarioN アカウントが必要です。インターネットはログイン時のみ必要です。", "需要 NovarioN 帳戶。只有登入時需要網絡。");
         Nv105T.p("lg116_title", "Sign in to continue", "Masuk untuk melanjutkan", "Connectez-vous pour continuer", "Jelentkezz be a folytatáshoz", "続けるにはログインしてください", "登入以繼續");
-        // 1.00 vc37 guest: Google is no longer mandatory (Masuk sebagai tamu)
+
         Nv105T.p("lg116_d", "Sign in with Google for every feature, or continue as a guest. Your current data stays.",
                 "Masuk dengan Google untuk semua fitur, atau masuk sebagai tamu. Data kamu yang sekarang tetap ada.",
                 "Connectez-vous avec Google pour toutes les fonctions, ou continuez en tant qu'invité. Vos données actuelles sont conservées.",
@@ -139,7 +130,7 @@ public final class Nv116 {
 
     static SharedPreferences prefs() { return NvCtx.prefs(); }
 
-    // ================================================================== (8-10) mandatory Google login
+
     static volatile WeakReference<Nv105Welcome.Root> WEL = new WeakReference<Nv105Welcome.Root>(null);
     static Dialog gateDlg;
     static boolean devOff;
@@ -148,8 +139,7 @@ public final class Nv116 {
         try { String g = prefs().getString("nv113_gmail", null); return g != null && g.length() > 0; } catch (Throwable t) { return true; }
     }
 
-    /** 1.16: device recognition (deviceSecrets) re-merged reinstalls into old accounts (Studio "Online" on the old
-     *  @novarion). The Google account is the only way to restore now -> restoreBlocking is a no-op. */
+
     public static boolean noDevRestore() {
         if (!devOff) {
             devOff = true;
@@ -158,21 +148,21 @@ public final class Nv116 {
         return true;
     }
 
-    /** First in NvGate.tick (main thread, every second). true = app blocked (no name dialog etc.). */
+
     public static boolean gate() {
         try {
             noDevRestore();
-            try { Nv156Acc.watch(NvCtx.ctx()); } catch (Throwable ignored) {}   // r5-acc: network back -> refresh at once (all devices)
-            try { Nv143Ac.audit(); } catch (Throwable ignored) {}   // 1.06 vc43: stale nv113_gmail of a gone uid + one-time recovery
-            try { Nv158Ai.welcomeTick(); } catch (Throwable ignored) {}   // r7-ai #14: one-time welcome card, new users only
+            try { Nv156Acc.watch(NvCtx.ctx()); } catch (Throwable ignored) {}
+            try { Nv143Ac.audit(); } catch (Throwable ignored) {}
+            try { Nv158Ai.welcomeTick(); } catch (Throwable ignored) {}
             if (NvFb.disabled()) { dismissGate(); return false; }
-            if (loggedIn() || Nv137Guest.chosen()) { dismissGate(); return false; }   // 1.00 vc37 guest
-            try { if (Nv156Acc.heal()) { dismissGate(); return false; } } catch (Throwable ignored) {}   // r5-acc: Google session still there -> no gate
+            if (loggedIn() || Nv137Guest.chosen()) { dismissGate(); return false; }
+            try { if (Nv156Acc.heal()) { dismissGate(); return false; } } catch (Throwable ignored) {}
             Activity a = NvCtx.activity();
             if (!(a instanceof MainActivity)) return true;
             Nv105Welcome.Root w = WEL.get();
-            if (w != null && w.isAttachedToWindow()) return true; // the welcome screen has the button
-            if (!Boolean.TRUE.equals(NvPrefs.bool(a, "onboarding_done"))) return true; // welcome still composing
+            if (w != null && w.isAttachedToWindow()) return true;
+            if (!Boolean.TRUE.equals(NvPrefs.bool(a, "onboarding_done"))) return true;
             showGate(a);
             return true;
         } catch (Throwable t) { Log.w(TAG, "116 gate", t); return false; }
@@ -210,7 +200,7 @@ public final class Nv116 {
             TextView de = new TextView(a); de.setText(t("lg116_d")); de.setTextSize(15f); de.setTextColor(Nv105Welcome.SUB);
             de.setGravity(Gravity.CENTER); de.setPadding(0, Math.round(10 * dn), 0, Math.round(28 * dn));
             col.addView(de);
-            // 1.00 vc37 guest: official Google pill (task 6) + "Masuk sebagai tamu" (task 5)
+
             View b = Nv137Guest.googleButton(a, false, Math.round(48 * dn), new View.OnClickListener() { public void onClick(View v) { Nv113Glink.begin(a, "login"); } });
             col.addView(b, new LinearLayout.LayoutParams(-1, Math.round(48 * dn)));
             View gb = Nv137Guest.guestButton(a, Math.round(44 * dn), Nv105Welcome.RED2, new View.OnClickListener() { public void onClick(View v) { Nv137Guest.start(v); } });
@@ -219,7 +209,7 @@ public final class Nv116 {
             TextView m = new TextView(a); m.setText(t("gs137_note")); m.setTextSize(13f); m.setTextColor(Nv105Welcome.SUB);
             m.setGravity(Gravity.CENTER); m.setPadding(0, Math.round(16 * dn), 0, 0);
             col.addView(m);
-            // r5-acc: non-Krem themes (default Blue Frost) get the themed gate (same texts / buttons / actions)
+
             View themed = null; android.graphics.drawable.Drawable tbg = null;
             try { themed = Nv156Acc.gate(a); tbg = themed == null ? null : Nv156Acc.gateBg(a); } catch (Throwable t) { themed = null; }
             if (themed != null && tbg != null) d.setContentView(themed); else d.setContentView(col);
@@ -230,14 +220,14 @@ public final class Nv116 {
         } catch (Throwable t) { Log.w(TAG, "116 gate dialog", t); }
     }
 
-    /** Welcome "Masuk dengan Google". */
+
     static void login(View v) {
         Activity a = Nv112.act(v.getContext());
         if (a == null) a = NvCtx.activity();
         if (a != null) Nv113Glink.begin(a, "login");
     }
 
-    /** After a successful link / restore (any thread). */
+
     static void afterLogin() {
         noDevRestore();
         NvUtil.MAIN.post(new Runnable() { public void run() {
@@ -266,7 +256,7 @@ public final class Nv116 {
         finally { if (h != null) try { h.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    // ================================================================== server data (background threads)
+
     static boolean bool(JSONObject doc, String k) {
         JSONObject f = doc == null ? null : doc.optJSONObject("fields");
         JSONObject v = f == null ? null : f.optJSONObject(k);
@@ -279,7 +269,7 @@ public final class Nv116 {
 
     static boolean ok(JSONObject r) { return r != null && r.optInt("_code", 200) < 300 && r.has("fields"); }
 
-    /** Name of profiles/{id} (or users/{id}), null when the account has no data. */
+
     static String profileName(String id, String tok) {
         if (id == null || tok == null) return null;
         JSONObject r = get("profiles/" + id, tok);
@@ -307,12 +297,10 @@ public final class Nv116 {
 
     static long minPos(long... v) { long m = 0; for (long x : v) if (x > 0 && (m == 0 || x < m)) m = x; return m; }
 
-    /** (5) Join date for profiles/{me}: the locked server value, or the earliest known date before the lock. */
-    static final long FLOOR = 1793491200000L; // 2026-11-01 UTC (rules 1.17 use the same value)
 
-    /** 1.12 vc49 (task 8): the ∞ (creator) account shows 08 Nov 2008 (REC_JOINED) ALWAYS. The publish still sends the
-     *  value the rules accept (server-locked value, = REC_JOINED once fixed); Nv149Acct.joinFix then PATCHes the profile to
-     *  REC_JOINED with the rules-1.24 creator update if the server holds anything else. */
+    static final long FLOOR = 1793491200000L;
+
+
     static long serverJoined(String me) {
         long v = serverJoined0(me);
         try {
@@ -332,7 +320,7 @@ public final class Nv116 {
             long j = 0; boolean jl = false;
             if (ok(r)) { j = Nv112Friends.fl(r, "joined"); jl = bool(r, "jl"); }
             if (jl && j > 0) { if (j != cached) prefs().edit().putLong("nv116_joined", j).apply(); return j; }
-            // 1.06 vc43 (DIAG §3): the creator never locks a newer date when a locked creator profile (ids/∞ owner) is older
+
             long oc = Nv122Id.isAdmin() ? creatorJoined(me, tok) : 0;
             long created = 0;
             JSONObject u = get("users/" + me, tok);
@@ -341,7 +329,7 @@ public final class Nv116 {
                 if (f != null) created = iso(f.optString("timestampValue", null));
             }
             long e = minPos(j, created, cached, firstInstall());
-            // rules 1.17: before the lock the date must be between 1 Nov 2026 and now
+
             if (e > 0 && e < FLOOR) e = FLOOR;
             long e2 = Nv143AcPure.joinedFor(true, false, 0, e, oc);
             if (e2 != e) { Log.w(TAG, "143 creator join date kept from the older creator profile"); return e2; }
@@ -350,7 +338,7 @@ public final class Nv116 {
         } catch (Throwable t) { return cached; }
     }
 
-    /** 1.06 vc43: locked join date of the profile ids/∞ points to, if that is another account (0 = none). */
+
     static long creatorJoined(String me, String tok) {
         try {
             JSONObject i = get("ids/" + URLEncoder.encode(Nv122Id.INF, "UTF-8"), tok);
@@ -361,7 +349,7 @@ public final class Nv116 {
         } catch (Throwable t) { return 0; }
     }
 
-    /** (4) Account settings + photo back from the server (new phone / reinstall). */
+
     static void restoreFromServer(final Context c, String userId) {
         try {
             String tok = NvFb.token();
@@ -370,7 +358,7 @@ public final class Nv116 {
             if (ok(r)) {
                 String n = Nv112Friends.fs(r, "name");
                 if (n != null && NvName.valid(n) && !Nv122Id.isPlaceholder(n)) { NvName.set(n.trim()); e.putString("nv112_name_key", Nv112Friends.key(n)); }
-                // 1.22 vc30: this account's NovarioN ID comes back too
+
                 String nid = Nv112Friends.fs(r, "nid");
                 if (nid != null && nid.matches("[0-9]{9}")) e.putString(Nv122Id.K_ID, nid).putBoolean(Nv122Id.K_OK, true);
                 long nla = Nv112Friends.fl(r, "nla");
@@ -387,7 +375,7 @@ public final class Nv116 {
                 String ip = Nv112Friends.fs(r, "invitePolicy"); if ("none".equals(ip) || "mutual".equals(ip)) e.putString("nv113_invite", ip);
                 String mp = Nv112Friends.fs(r, "msgPolicy"); if ("none".equals(mp) || "mutual".equals(mp)) e.putString("nv113_msg", mp);
                 long j = Nv112Friends.fl(r, "joined");
-                if (j > 0) e.putLong("nv116_joined", j); else e.remove("nv116_joined");   // 1.06 vc43: never keep the previous account's date
+                if (j > 0) e.putLong("nv116_joined", j); else e.remove("nv116_joined");
                 if ("gold".equals(Nv112Friends.fs(r, "frame"))) e.putBoolean("nv113_frame", true);
             }
             JSONObject pv = get("private/" + userId, tok);
@@ -400,27 +388,26 @@ public final class Nv116 {
                     JSONObject s = new JSONObject(set);
                     if (s.has("st")) e.putBoolean("nv113_status", s.optBoolean("st", true));
                     if (s.has("fr")) e.putBoolean("nv113_frame", s.optBoolean("fr", true));
-                    try { Nv134.restoreSettings(s, e); } catch (Throwable ignored) {}   // 1.22 vc33
+                    try { Nv134.restoreSettings(s, e); } catch (Throwable ignored) {}
                 }
             }
             e.commit();
-            try { if (Nv143Ac.isCreatorToken()) Nv149Acct.enforceLocalJoined(); } catch (Throwable ignored) {}   // 1.12 vc49 task 8
+            try { if (Nv143Ac.isCreatorToken()) Nv149Acct.enforceLocalJoined(); } catch (Throwable ignored) {}
             if (code) { try { Nv113.checkSupporter(true); } catch (Throwable ignored) {} }
             Nv113.lastGraph = 0;
         } catch (Throwable t) { Log.w(TAG, "116 restore", t); }
     }
 
-    /** Fully deletes the temporary (empty) account of this install. 1.06 vc43: only through Nv143Ac.deleteAccount, which
-     *  refuses Google-linked / unknown accounts (accounts:lookup) — a Google-linked account is never deleted. */
+
     static void deleteTemp(String key, String uid, String me, String tok) {
         Nv143Ac.deleteAccount(key, uid, me, tok, null);
     }
 
-    /** (4) private/{me}: supporter code + account settings that are not in the public profile. */
+
     static String settingsJson() {
         try {
             JSONObject o = new JSONObject().put("st", Nv113Social.showStatus()).put("fr", prefs().getBoolean("nv113_frame", true));
-            try { Nv134.putSettings(o); } catch (Throwable ignored) {}   // 1.22 vc33: White Holes, locked timezone, photo mode
+            try { Nv134.putSettings(o); } catch (Throwable ignored) {}
             return o.toString();
         } catch (Throwable t) { return "{}"; }
     }
@@ -439,12 +426,12 @@ public final class Nv116 {
         } catch (Throwable t) { return false; }
     }
 
-    // ================================================================== (3) rename: claim first
+
     public static void saveName(final EditText et, final Dialog d, final Runnable run) {
         try {
             final String n = et.getText().toString().trim();
             if (!NvName.valid(n)) return;
-            // 1.22 vc30: no usernames; a typed name is locked, blocked names refused (dialog no longer shown anyway)
+
             if (Nv122Id.hasName() || Nv122Id.check(n) != null) { if (!Nv122Id.hasName()) et.setError(t(Nv122Id.check(n))); else { try { d.dismiss(); } catch (Throwable ignored) {} } return; }
             if (true) { NvName.set(n); try { d.dismiss(); } catch (Throwable ignored) {} if (run != null) run.run(); Nv114.SOC.execute(new Runnable() { public void run() { try { Nv112Friends.publish(NvCtx.ctx()); } catch (Throwable ignored) {} } }); return; }
             String cur = NvName.get();
@@ -478,7 +465,7 @@ public final class Nv116 {
         } catch (Throwable t) { Log.w(TAG, "116 save name", t); }
     }
 
-    /** 0 = names/{lower} is (now) ours, 1 = taken by another account, -1 = server not reachable. */
+
     static int claim(String name) {
         try {
             String me = Nv112Friends.me();
@@ -508,7 +495,7 @@ public final class Nv116 {
         } catch (Throwable t) { Log.w(TAG, "116 claim " + t); return -1; }
     }
 
-    // ================================================================== (12) Suara & Pemutaran locks
+
     static void lock(Context ctx, Map<String, Object> m) {
         want(ctx, m, "skipSilence", false);
         want(ctx, m, "skipSilenceInstant", false);
@@ -517,7 +504,7 @@ public final class Nv116 {
         String ll = null;
         try { ll = NvPrefs.string(ctx, "loudnessLevel"); } catch (Throwable ignored) {}
         if (!"BALANCED".equals(ll)) m.put("loudnessLevel", "BALANCED");
-        // no float reader in NvPrefs: written once (the row is gone, nobody can change it afterwards)
+
         if (!prefs().getBoolean("nv116_hd", false)) { m.put("historyDuration", Float.valueOf(3f)); prefs().edit().putBoolean("nv116_hd", true).apply(); }
     }
 
@@ -536,7 +523,7 @@ public final class Nv116 {
         return n != null && HIDE_SEARCH.contains(n);
     }
 
-    // ================================================================== (7, 14) Cadangan, Impor & Tautan
+
     static volatile WeakReference<NavHostController> NAV = new WeakReference<NavHostController>(null);
 
     static void openBackup(Activity from) {
@@ -568,9 +555,9 @@ public final class Nv116 {
         } catch (Throwable t) { Log.w(TAG, "116 info", t); }
     }
 
-    // ================================================================== (6) .backup extras
+
     static final String[] PREF_FILES = {NvCtx.PREFS, "nv_sound", "novarion_v5_neg", "novarion_v5_search"};
-    /** Account / identity / login keys stay out of the backup (the Google account restores those). */
+
     static final String[] DENY = {"nv113_g", "nv113_code", "nv113_sup", "nv112_name_key", "nv115_", "nv116_", "ks_", "user_name", "nv122_nid", "nv122_nla", "nv122_first",
             "crash_log", "uid", "idt", "rt", "exp", "user_id", "reg_user", "restore_", "rules104", "created_", "dev_created_"};
 
@@ -579,7 +566,7 @@ public final class Nv116 {
         return false;
     }
 
-    /** Called right after Metrolist opens the ZipOutputStream (our entries go first). Never throws. */
+
     public static void backupExtras(Context c, ZipOutputStream z) {
         try {
             JSONObject all = new JSONObject();
@@ -617,7 +604,7 @@ public final class Nv116 {
         z.closeEntry();
     }
 
-    /** First in BackupRestoreViewModel.restore: reads only our leading entries, then Metrolist restores the rest. */
+
     public static void restoreExtras(Context c, Uri uri) {
         ZipInputStream zin = null;
         try {
@@ -627,7 +614,7 @@ public final class Nv116 {
             ZipEntry e;
             while ((e = zin.getNextEntry()) != null) {
                 String n = e.getName();
-                if (!n.startsWith("novarion/")) break; // ours are written first
+                if (!n.startsWith("novarion/")) break;
                 byte[] data = readAll(zin);
                 if (n.equals("novarion/prefs.json")) restorePrefs(c, new JSONObject(new String(data, "UTF-8")));
                 else if (n.equals("novarion/nv113chat.db")) {
@@ -665,8 +652,8 @@ public final class Nv116 {
                 else if ("i".equals(ty)) ed.putInt(k, x.optInt("v"));
                 else if ("l".equals(ty)) ed.putLong(k, x.optLong("v"));
                 else if ("f".equals(ty)) ed.putFloat(k, (float) x.optDouble("v"));
-                // 253: cadangan lama tidak boleh menimpa/menyusutkan artis disukai yang
-                // sekarang ada — union, tidak pernah berkurang karena restore.
+
+
                 else if ("s".equals(ty) && main && Nv114Artists.KEY.equals(k))
                     ed.putString(k, Nv114Artists.unionJson(
                             c.getSharedPreferences(file, 0).getString(k, "[]"), x.optString("v")));
@@ -695,7 +682,7 @@ public final class Nv116 {
         if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f); }
     }
 
-    // ================================================================== (15, 16) links
+
     static final class Link { String kind, id, url; Link(String k, String i, String u) { kind = k; id = i; url = u; } }
 
     static final Pattern URL = Pattern.compile("(https?://\\S+|spotify:\\S+)");
@@ -705,7 +692,7 @@ public final class Nv116 {
     static final Pattern DZ_TRACK = Pattern.compile("deezer\\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?track/(\\d+)");
     static final Pattern AM_SONG = Pattern.compile("music\\.apple\\.com/.*?(?:[?&]i=(\\d+)|/song/[^/?]*/(\\d+))");
 
-    /** kind: yt (exact video id), sp / dz / am (track id), list (playlist/album -> import flow), short (needs resolving). */
+
     static Link classify(String u) {
         if (u == null) return null;
         String l = u.toLowerCase(Locale.ROOT);
@@ -725,7 +712,7 @@ public final class Nv116 {
         return null;
     }
 
-    /** Follows redirects of short links (spotify.link, link.deezer.com, deezer.page.link). */
+
     static String expand(String u) {
         String cur = u;
         for (int i = 0; i < 6; i++) {
@@ -788,7 +775,7 @@ public final class Nv116 {
         return s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("\\(.*?\\)|\\[.*?\\]", " ").replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 
-    /** Best YouTube Music song for title + artist (title match preferred over the first result). */
+
     static NvYtm.Item match(String title, String artist) throws Exception {
         if (title == null || title.trim().length() == 0) return null;
         List<NvYtm.Item> r = NvYtm.searchSongs((artist == null ? "" : artist + " ") + title);
@@ -802,7 +789,7 @@ public final class Nv116 {
         return r.get(0);
     }
 
-    /** Exact item for a song link (background thread). */
+
     static NvYtm.Item resolve(Link k) {
         try {
             if ("short".equals(k.kind)) { Link x = classify(expand(k.url)); if (x == null || "short".equals(x.kind) || "list".equals(x.kind)) return null; k = x; }
@@ -833,7 +820,7 @@ public final class Nv116 {
             if ("sp".equals(k.kind)) {
                 String page = html("https://open.spotify.com/track/" + k.id);
                 String title = meta(page, "og:title");
-                String desc = meta(page, "og:description"); // "Artist · Album · Song · 2024"
+                String desc = meta(page, "og:description");
                 String artist = desc != null && desc.contains(" · ") ? desc.substring(0, desc.indexOf(" · ")) : null;
                 if (title == null) {
                     JSONObject o = json("https://open.spotify.com/oembed?url=" + URLEncoder.encode("https://open.spotify.com/track/" + k.id, "UTF-8"));
@@ -845,19 +832,19 @@ public final class Nv116 {
         return null;
     }
 
-    /** First in MainActivity.handleDeepLinkIntent. true = handled here. */
+
     public static boolean deepLink(final Activity a, Intent i, NavHostController nav) {
         try {
             if (nav != null) NAV = new WeakReference<NavHostController>(nav);
             Uri d = i == null ? null : i.getData();
             if (d == null || d.getHost() == null) return false;
-            if (Nv120List.openLink(a, d)) { i.setData(null); return true; } // 1.20: shared list / shortcut links
+            if (Nv120List.openLink(a, d)) { i.setData(null); return true; }
             String host = d.getHost().toLowerCase(Locale.ROOT);
             final String url = d.toString();
             if (host.endsWith("youtube-nocookie.com")) {
                 Link k = classify(url);
                 if (k != null && "yt".equals(k.kind)) i.setData(Uri.parse("https://music.youtube.com/watch?v=" + k.id));
-                return false; // Metrolist plays it
+                return false;
             }
             if (!(host.endsWith("spotify.com") || host.equals("spotify.link") || host.endsWith("deezer.com") || host.equals("deezer.page.link")
                     || host.equals("music.apple.com"))) return false;
@@ -884,7 +871,7 @@ public final class Nv116 {
         } catch (Throwable t) { Log.w(TAG, "116 deep link", t); return false; }
     }
 
-    /** Playlist / album link -> the Impor flow (Spotify / Apple via Metrolist's importer, Deezer via NvImport). */
+
     static void importList(Activity a, String url) {
         try {
             NvImport.Src s = NvImport.detect(url);
@@ -899,14 +886,14 @@ public final class Nv116 {
         } catch (Throwable t) { Log.w(TAG, "116 import list", t); }
     }
 
-    /** (16) First in NvImport.start. true = handled: song links (and the other lines) become exact songs. */
+
     public static boolean importStart(final Activity a, Dialog dlg, String link, String list) {
         try {
-            final List<Object> work = new ArrayList<Object>(); // Link or String[]{artist,title}
+            final List<Object> work = new ArrayList<Object>();
             boolean anySong = false;
             String all = (link == null ? "" : link) + "\n" + (list == null ? "" : list);
             Link lf = classify(NvImport.firstUrl(link));
-            if (lf != null && "list".equals(lf.kind)) return false; // playlist/album link in the link field: old flow
+            if (lf != null && "list".equals(lf.kind)) return false;
             for (String line : all.split("\\r?\\n")) {
                 String ln = line.trim();
                 if (ln.length() == 0) continue;
@@ -942,7 +929,7 @@ public final class Nv116 {
 
     static void importResult(final Activity a, final List<NvYtm.Item> items) {
         if (items.isEmpty()) { Toast.makeText(a, t("imp116_none"), Toast.LENGTH_LONG).show(); return; }
-        try { if (Nv144FxDlg.importResult(a, items)) return; } catch (Throwable ignored) {}   // 1.07 vc44 (worker fix): themed sheet; old dialog = fallback
+        try { if (Nv144FxDlg.importResult(a, items)) return; } catch (Throwable ignored) {}
         try {
             float dn = a.getResources().getDisplayMetrics().density;
             LinearLayout col = new LinearLayout(a);
@@ -964,7 +951,7 @@ public final class Nv116 {
             name.setSingleLine(true);
             name.setText(items.size() == 1 ? items.get(0).title : Nv105T.t("tx152_imp") + " " + new SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(new Date()));
             col.addView(name);
-            // 1.19 (task 3): also "Simpan ke Favorit" -> likes the songs (shown in Favorit & Lagu)
+
             android.widget.Button fav = new android.widget.Button(a);
             fav.setText(Nv105T.t("imp119_fav")); fav.setAllCaps(false);
             LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -978,7 +965,7 @@ public final class Nv116 {
             dlg[0] = new AlertDialog.Builder(a).setTitle(Nv105T.f("imp116_found", items.size())).setView(col)
                     .setPositiveButton(t("imp116_save"), new android.content.DialogInterface.OnClickListener() {
                         public void onClick(android.content.DialogInterface d, int w) {
-                            // 1.20 task 1: picker — "Buat playlist baru" (name) or one of the existing playlists
+
                             List<MediaMetadata> mds = new ArrayList<MediaMetadata>();
                             for (NvYtm.Item it : items) mds.add(Nv120.md(it));
                             String nm = name.getText().toString().trim();

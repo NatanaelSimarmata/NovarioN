@@ -37,15 +37,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
-/**
- * NovarioN 1.12 (vc15) hooks.
- *  (1) Perpustakaan clock -> Riwayat: the (alpha-hidden) Compose top bar sits over the dashboard header and swallows taps,
- *      so the clock (and the Home avatar) get a transparent "hotspot" in the window decor that follows the icon.
- *  (2) default content country = US on fresh install and after login (existing users keep their choice).
- *  (3) lyrics translation: zh-HK target -> Google zh-TW.
- *  (6) Akses cepat (+): open online search with a preset filter (songs / albums / artists).
- *  (12) Home avatar (top right of the greeting header) -> Akun screen; local profile photo / banner store; streak.
- */
+
 public final class Nv112 {
     private Nv112() {}
 
@@ -55,17 +47,17 @@ public final class Nv112 {
         Nv105T.p("ak112_title", "Account", "Akun", "Compte", "Fiók", "アカウント", "帳戶");
     }
 
-    // ================================================================== (2) default content country US
+
     static final String US_FLAG = "nv112_us_done";
 
-    /** Called from Nv105.init (fresh install only) and Nv105.checkLogin (after login). */
+
     static void countryUS(final Context ctx, final boolean force) {
         try {
             final SharedPreferences p = NvCtx.prefs();
             if (!force) {
                 if (p.getBoolean(US_FLAG, false)) return;
                 p.edit().putBoolean(US_FLAG, true).apply();
-                if (!freshInstall(ctx)) return;           // updating users keep their country
+                if (!freshInstall(ctx)) return;
             }
             NvUtil.NET.execute(new Runnable() { public void run() {
                 try {
@@ -87,14 +79,13 @@ public final class Nv112 {
     }
 
     static long joined(Context c) {
-        // 1.16 (5): the server join date (locked, admin can change it) wins once known
+
         try { long j = NvCtx.prefs().getLong("nv116_joined", 0); if (j > 0) return j; } catch (Throwable ignored) {}
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).firstInstallTime; }
         catch (Throwable t) { return System.currentTimeMillis(); }
     }
 
-    // ================================================================== (3) translation target
-    /** First instruction of GoogleTranslateService.fetchLine: p2 = target language. */
+
     public static String gtl(String l) {
         if (l == null) return null;
         String s = l.toLowerCase(java.util.Locale.ROOT);
@@ -103,7 +94,7 @@ public final class Nv112 {
         return l;
     }
 
-    // ================================================================== (6) search with a preset filter
+
     static final String F_SONGS = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D";
     static final String F_ALBUMS = "EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D";
     static final String F_ARTISTS = "EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D";
@@ -114,14 +105,14 @@ public final class Nv112 {
         pendingFilter = filter;
         pendingAt = System.currentTimeMillis();
         try { Nv106Sp.libPendingAt = 0; } catch (Throwable ignored) {}
-        // r12: Akses cepat opens the separate Search menu (pushed entry, black), not the Jelajahi tab
+
         Nv163Search.arm(Nv163SearchPure.SRC_YOUTUBE, false);
         androidx.navigation.NavHostController n163 = Nv146Rc.nav();
         if (n163 != null) androidx.navigation.NavHostController.navigate$default(n163, "search_input", null, 6);
         else if (!Nv113.goTab("search_input")) Nv110Lib.go("search_input");
     }
 
-    /** OnlineSearchViewModel constructor: initial value of the filter StateFlow (null = all). */
+
     public static Object searchFilter() {
         try {
             String f = pendingFilter;
@@ -134,16 +125,16 @@ public final class Nv112 {
         } catch (Throwable t) { Log.w(TAG, "112 filter", t); return null; }
     }
 
-    // ================================================================== bottom sheets (player etc.) -> hotspot blocking
+
     static final CopyOnWriteArrayList<WeakReference<Object>> SHEETS = new CopyOnWriteArrayList<WeakReference<Object>>();
 
-    /** End of BottomSheetState constructor. */
+
     public static void sheet(Object s) {
         try {
             for (WeakReference<Object> w : SHEETS) if (w.get() == null) SHEETS.remove(w);
             SHEETS.add(new WeakReference<Object>(s));
-            // 1.06 vc43 lib: remember sheets created inside the player (Antrean / queue sheet in ui.player.*). They can
-            // only be on screen while the player sheet itself is expanded, so they never block hotspots on their own.
+
+
             if (Nv143LbSheets.nestedCaller(new Throwable().getStackTrace())) NESTED.put(s, Boolean.TRUE);
         } catch (Throwable ignored) {}
     }
@@ -161,7 +152,7 @@ public final class Nv112 {
             float[] pr = new float[n];
             for (int i = 0; i < n; i++) {
                 BottomSheetState b = l.get(i);
-                // 1.06 vc43 lib: a sheet whose composition is gone (rememberCoroutineScope cancelled) is dead state
+
                 alive[i] = Nv143LbSheets.alive(b.coroutineScope);
                 pr[i] = alive[i] ? b.getProgress() : 0f;
                 nested[i] = NESTED.containsKey(b);
@@ -176,15 +167,15 @@ public final class Nv112 {
     static final java.util.Map<Object, Boolean> NESTED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Object, Boolean>());
     static final java.util.Map<Object, Boolean> SEEN_CLOSED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Object, Boolean>());
 
-    // ================================================================== streak (for the Akun card)
+
     static volatile WeakReference<ListeningStreakManager> STREAK = new WeakReference<ListeningStreakManager>(null);
 
-    /** End of ListeningStreakManager constructor. */
+
     public static void streakMgr(Object m) {
         try { if (m instanceof ListeningStreakManager) STREAK = new WeakReference<ListeningStreakManager>((ListeningStreakManager) m); } catch (Throwable ignored) {}
     }
 
-    static volatile int streakWritten = Nv170PerfPure.STREAK_UNWRITTEN;   // r19-perf
+    static volatile int streakWritten = Nv170PerfPure.STREAK_UNWRITTEN;
 
     static int streakDays() {
         try {
@@ -192,9 +183,8 @@ public final class Nv112 {
             if (m == null) return NvCtx.prefs().getInt("nv112_streak", 0);
             Object v = m._streak.getValue();
             int d = v instanceof ListeningStreak ? ((ListeningStreak) v).current : 0;
-            // r19-perf: was edit().putInt().apply() on EVERY call; the Beranda
-            // greeting flame calls this per draw (15/s) and the chip per poll.
-            // The count changes once a day — persist only on change.
+
+
             if (Nv170PerfPure.streakWriteDue(streakWritten, d)) {
                 streakWritten = d;
                 NvCtx.prefs().edit().putInt("nv112_streak", d).apply();
@@ -203,12 +193,7 @@ public final class Nv112 {
         } catch (Throwable t) { return 0; }
     }
 
-    // 269 (Nova 2026-12-16 22:55): jumlah runtutan Nova (akun \u221E/NovarioN)
-    // jadi \u221E permanen di tampilan, tidak turun/reset; pengguna lain normal.
-    // Hitungan asli di bawah TIDAK diubah (klaim White Holes, Atur runtutan
-    // uji, sync server tetap memakai angka sebenarnya) \u2014 hanya lapisan
-    // tampilan yang menunjukkan \u221E untuk akun \u221E (Nv122Id.isAdmin:
-    // token kreator terverifikasi / uid admin, bukan pref cache).
+
     static volatile long infAt;
     static volatile boolean infVal;
     static boolean streakInf() {
@@ -219,27 +204,27 @@ public final class Nv112 {
         infVal = v; infAt = now;
         return v;
     }
-    /** Angka runtutan sendiri untuk tampilan: "\u221E" untuk Nova, angka biasa untuk lain. */
+
     static String streakText(int days) { return streakInf() ? "\u221E" : String.valueOf(days); }
-    /** "\u221E hari" / "%d hari" mengikuti bahasa UI (format ak112_days/hm139_days_n). */
+
     static String streakDaysText(String fmtKey, int days) {
         if (!streakInf()) return Nv105T.f(fmtKey, days);
         String f = Nv105T.t(fmtKey);
         return f.replaceAll("%(1\\$)?d", "\u221E");
     }
-    /** Profil orang lain adalah Nova? (id \u221E, uid Nova/admin) \u2014 tampil \u221E di perangkat siapa pun. */
+
     static boolean streakInfProfile(String id, String nid) {
         if (nid != null && "\u221E".equals(nid)) return true;
         return id != null && (id.equals(Nv143AcPure.REC_UID) || id.equals(Nv143AcPure.ADMIN));
     }
-    /** Tier api untuk tampilan: Nova tidak pernah kehilangan api karena reset. */
+
     static int streakTierDays(int days) { return streakInf() ? Math.max(days, 300) : days; }
 
     static StreakTier tier(int days) {
         try { return StreakTiers.forDays(days); } catch (Throwable t) { return null; }
     }
 
-    // ================================================================== local profile store
+
     static File dir(Context c) { File d = new File(c.getFilesDir(), "nv112"); if (!d.exists()) d.mkdirs(); return d; }
     static File avatarFile(Context c) { return new File(dir(c), "avatar.jpg"); }
     static File bannerImg(Context c) { return new File(dir(c), "banner.jpg"); }
@@ -247,14 +232,13 @@ public final class Nv112 {
 
     static volatile Bitmap AVATAR;
     static volatile long avatarStamp = -1;
-    static volatile long avatarCheckedAt;   // r19-perf: stat throttle (see Nv170PerfPure)
+    static volatile long avatarCheckedAt;
     static final CopyOnWriteArrayList<WeakReference<View>> AVATAR_VIEWS = new CopyOnWriteArrayList<WeakReference<View>>();
 
     static Bitmap avatar(Context c) {
         try {
-            // r19-perf: exists()+lastModified() ran on every Round.onDraw
-            // (20/s while the White Holes award animates). avatarChanged()
-            // forces stamp -1 = recheck now; external changes land <=1 s.
+
+
             long now = android.os.SystemClock.uptimeMillis();
             if (!Nv170PerfPure.avatarStatDue(avatarCheckedAt, now, avatarStamp == -1)) return AVATAR;
             avatarCheckedAt = now;
@@ -284,17 +268,17 @@ public final class Nv112 {
         return new String(Character.toChars(cp)).toUpperCase(java.util.Locale.ROOT);
     }
 
-    /** Round profile picture: photo or first letter of the username. */
+
     static final class Round extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         final boolean square;
-        String forName;      // non-null: other user (friend list), letter only unless bmp set
+        String forName;
         Bitmap bmp;
-        boolean gold;        // 1.13: other user wears the supporter frame
-        boolean online;      // 1.13: status dot (other users)
+        boolean gold;
+        boolean online;
         final android.graphics.RectF fr = new android.graphics.RectF(), ho = new android.graphics.RectF();
-        Bitmap shBmp; BitmapShader shCache; float shCx, shCy, shR = -1f;   // r19-perf
+        Bitmap shBmp; BitmapShader shCache; float shCx, shCy, shR = -1f;
         Round(Context c, boolean square) {
             super(c);
             this.square = square;
@@ -311,17 +295,17 @@ public final class Nv112 {
             else { cx = w / 2f; cy = h / 2f; r = Math.min(w, h) / 2f; }
             float rad = square ? r * 0.28f : r;
             boolean award = false;
-            try { award = forName == null && Nv134.awardOn(); } catch (Throwable ignored) {}   // 1.22 vc33: White Holes award photo
+            try { award = forName == null && Nv134.awardOn(); } catch (Throwable ignored) {}
             Bitmap b = forName != null ? bmp : (award || Nv134.letterOnly() ? null : avatar(getContext()));
             if (award) {
                 int sv = cv.save();
                 if (square) { android.graphics.Path cl = new android.graphics.Path(); cl.addRoundRect(cx - r, cy - r, cx + r, cy + r, rad, rad, android.graphics.Path.Direction.CW); cv.clipPath(cl); Nv134.drawPack(cv, "whitehole.nvf", new android.graphics.RectF(cx - r, cy - r, cx + r, cy + r), false, 255); }
                 else Nv134.drawWhCircle(cv, cx, cy, r);
                 cv.restoreToCount(sv);
-                if (isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(50));   // r14-perf: Efisien half rate
+                if (isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(50));
             } else if (b != null) {
-                // r19-perf: BitmapShader+Matrix were allocated per draw; cache
-                // keyed by bitmap identity + geometry (exact same transform).
+
+
                 if (shBmp != b || shCx != cx || shCy != cy || shR != r) {
                     shBmp = b; shCx = cx; shCy = cy; shR = r;
                     BitmapShader sh = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
@@ -358,18 +342,13 @@ public final class Nv112 {
         }
     }
 
-    // ================================================================== hotspot in the window decor
-    /** Makes src tappable even when an invisible Compose layer covers it. */
+
     static void hot(final View src, final Runnable onTap) { hot(src, onTap, null); }
 
-    /** Screen gate for a hotspot: true = the hotspot's own screen is the current one (1.06 vc43). */
+
     public interface Gate { boolean ok(); }
 
-    /**
-     * 1.06 vc43 lib: every hotspot acts only while its own screen is the current NavHost back-stack entry. Without an
-     * explicit gate the entry that is on top when src attaches is remembered (same pattern as Nv140UiTile.onBeranda),
-     * so Beranda hotspots (foto, api, ✦) can never take taps meant for Perpustakaan (jam) or any other screen.
-     */
+
     static void hot(final View src, final Runnable onTap, final Gate gate) {
         src.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             Hot h;
@@ -412,8 +391,8 @@ public final class Nv112 {
         final int[] xy = new int[2];
         final Rect vis = new Rect();
         boolean down;
-        Gate gate;            // 1.06 vc43: explicit screen check (optional)
-        String entry;         // 1.06 vc43: back-stack entry id of src's screen (learned at attach)
+        Gate gate;
+        String entry;
         Hot(Context c, View src, Runnable tap) { super(c); this.src = src; this.tap = tap; }
 
         void follow() {
@@ -438,7 +417,7 @@ public final class Nv112 {
             try {
                 if (gate != null) return gate.ok();
                 String cur = Nv143LbSheets.topId();
-                if (entry == null) return true;   // nav controller not known yet (learned in follow() while src draws)
+                if (entry == null) return true;
                 return cur == null || cur.equals(entry);
             } catch (Throwable t) { return true; }
         }
@@ -460,11 +439,11 @@ public final class Nv112 {
         }
     }
 
-    // ================================================================== (12) Home avatar inside LargeTitleHeaderGreeting (Box)
+
     static final Function1 HA_FACTORY = new Function1() { public Object invoke(Object o) { return homeView((Context) o); } };
     static final Function1 HA_UPDATE = new Function1() { public Object invoke(Object o) { try { ((View) o).invalidate(); } catch (Throwable ignored) {} try { Nv134.maybeCard(); } catch (Throwable ignored) {} return Unit.INSTANCE; } };
 
-    /** Inserted after the greeting Text, inside the header Box. */
+
     public static void homeAvatar(Composer composer) {
         GapComposer g = (GapComposer) composer;
         g.startReplaceGroup(0x4e563135);
@@ -476,7 +455,7 @@ public final class Nv112 {
 
     static View homeView(final Context c) {
         FrameLayout f = new FrameLayout(c);
-        try { f.addView(Nv134.greetView(c), new FrameLayout.LayoutParams(-1, -1)); } catch (Throwable t134) { Log.w(TAG, "134 greet", t134); }   // 1.22 vc33 task 7
+        try { f.addView(Nv134.greetView(c), new FrameLayout.LayoutParams(-1, -1)); } catch (Throwable t134) { Log.w(TAG, "134 greet", t134); }
         final Round r = new Round(c, false);
         float dn = c.getResources().getDisplayMetrics().density;
         int s = Math.round(38 * dn);
@@ -486,11 +465,11 @@ public final class Nv112 {
                 : new FrameLayout.LayoutParams(s, s, Gravity.END | Gravity.CENTER_VERTICAL);
         lp.rightMargin = Math.round(4 * c.getResources().getDisplayMetrics().density);
         f.addView(r, lp);
-        try { Nv142AiUi.attachHome(c, f, lp.width, lp.rightMargin); } catch (Throwable t142) { Log.w(TAG, "142 ai star", t142); }   // 1.05 vc42 AI: ✦ left of the photo (api · ✦ · foto)
-        try { Nv139Home.attach(c, f, lp.width, lp.rightMargin); } catch (Throwable t139) { Log.w(TAG, "139 home flame", t139); }   // 1.02 vc39 home: big flame + days left of the photo
-        try { Nv140UiTile.attach(c, f); } catch (Throwable t140) { Log.w(TAG, "140 yt tile", t140); }   // 1.03 vc40 ui: floating YouTube tile on Beranda (left)
+        try { Nv142AiUi.attachHome(c, f, lp.width, lp.rightMargin); } catch (Throwable t142) { Log.w(TAG, "142 ai star", t142); }
+        try { Nv139Home.attach(c, f, lp.width, lp.rightMargin); } catch (Throwable t139) { Log.w(TAG, "139 home flame", t139); }
+        try { Nv140UiTile.attach(c, f); } catch (Throwable t140) { Log.w(TAG, "140 yt tile", t140); }
         r.setContentDescription(Nv105T.t("ak112_title"));
-        final Runnable open = new Runnable() { public void run() { Nv122Id.tapAvatar(c, new Runnable() { public void run() { openAkun(c); } }); } };   // 1.22 vc30: no name yet -> "Ketik namamu"
+        final Runnable open = new Runnable() { public void run() { Nv122Id.tapAvatar(c, new Runnable() { public void run() { openAkun(c); } }); } };
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { open.run(); } });
         hot(r, open);
         return f;

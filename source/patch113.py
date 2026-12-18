@@ -1,15 +1,11 @@
-# NovarioN 1.13 (vc16) smali hooks — exec'd from the end of patch112.py (same globals: smali, rd, wr, rep, prepend, replace_method, method_span, LOG, W, B)
-#  (1)  lyrics translation targets: English (US) "en" + English (UK) "en-GB" (7 app languages)
-#  (3)  real bottom-nav click captured (Nv113.navClick) -> code-driven tab switches restore stacks like a tap
-#  (6)  secret frame item in the Gaya api gallery (after Abadi), name/how-to "(?)" until unlocked
-#  (7)  Dengar Bersama: invite pill wrapper + invited friends auto-approved on the host
-#  (8)(9) Pengaturan > Account: AccountTilesSection -> slim rows + "Akun NovarioN"
-#  (10) bottom-nav tab "Obrolan" (index 1), route "obrolan", unread dot, activities in the manifest
+
+
+
 import os, re
 
 _N = 'Lcom/novarion/app/nv/Nv113;'
 
-# ---------------------------------------------------------------- (1) translation targets
+
 p = smali('com/metrolist/music/utils/NovarionLocale')
 _codes = ['id', 'en', 'en-GB', 'fr', 'hu', 'ja', 'zh-HK']
 _b = '    .locals 3\n\n    const/4 v0, 0x%x\n\n    new-array v0, v0, [Ljava/lang/String;\n\n' % len(_codes)
@@ -20,13 +16,13 @@ replace_method(p, 'public static aiTargetCodes()Ljava/util/List;', _b, tag='113-
 s = rd(p)
 assert s.count('.method public static aiTargetCodes()') == 1 and '"en-GB"' in s
 
-# ---------------------------------------------------------------- (10) tabs: Obrolan at index 1
+
 p = smali('com/metrolist/music/ui/screens/Screens')
 rep(p, '    sput-object v0, Lcom/metrolist/music/ui/screens/Screens;->MainScreens:Ljava/util/List;\n',
     '    invoke-static {v0}, ' + _N + '->tabs(Ljava/util/List;)Ljava/util/List;\n\n    move-result-object v0\n\n'
     '    sput-object v0, Lcom/metrolist/music/ui/screens/Screens;->MainScreens:Ljava/util/List;\n', tag='113-10 MainScreens + Obrolan')
 
-# NavHost: register "obrolan" right after "you"; wrap the listen_together content
+
 p = smali('com/metrolist/music/MainActivity$$ExternalSyntheticLambda57')
 s = rd(p)
 _k = s.index('    const-string/jumbo v2, "you"\n')
@@ -52,19 +48,19 @@ _d2 = s.index('\n', _d) + 1
 s = s[:_d2] + '\n    invoke-static {v2}, ' + _N + '->ltWrap(Ljava/lang/Object;)Ljava/lang/Object;\n\n    move-result-object v2\n' + s[_d2:]
 wr(p, s); LOG.append('OK 113-10 NavHost route "obrolan" + 113-7 listen_together wrapper')
 
-# top-level routes (no back arrow / nav bar shown)
+
 p = smali('com/metrolist/music/MainActivity$$ExternalSyntheticLambda13')
 rep(p, r'(    filled-new-array \{v15, v3, v8, v14, v13\}, \[Ljava/lang/String;\n(?:\s*\.line \d+\n|\s*\n)*\s*move-result-object v13\n(?:\s*\.line \d+\n|\s*\n)*\s*invoke-static \{v13\}, Lokhttp3/HttpUrl\$Companion;->listOf\(\[Ljava/lang/Object;\)Ljava/util/List;\n(?:\s*\.line \d+\n|\s*\n)*\s*move-result-object v13\n)',
     r'\1\n    invoke-static {v13}, ' + _N.replace('$', r'\$') + r'->routes(Ljava/util/List;)Ljava/util/List;\n\n    move-result-object v13\n',
     regex=True, tag='113-10 top-level routes + obrolan')
 
-# unread dot icon + nav-icon family for the dotted variants
+
 p = smali('com/metrolist/music/ui/component/IosIconsKt')
 prepend(p, 'public static final painterResource(IILandroidx/compose/runtime/Composer;)Landroidx/compose/ui/graphics/painter/Painter;',
         '    invoke-static {p0}, ' + _N + '->icon(I)I\n\n    move-result p0\n', tag='113-10 painterResource unread dot')
 prepend(p, 'static nvIsNavIcon(I)Z', '    invoke-static {p0}, ' + _N + '->navIconBase(I)I\n\n    move-result p0\n', tag='113-10 nvIsNavIcon dotted')
 
-# ---------------------------------------------------------------- (3) capture the bottom-nav click
+
 NAVK = smali('com/metrolist/music/ui/component/AppNavigationKt')
 prepend(NAVK, 'public static final PillNavBar(Ljava/util/List;ILcom/metrolist/music/ui/component/LensController;Lkotlin/jvm/functions/Function2;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V',
         '    invoke-static/range {p3 .. p3}, ' + _N + '->navClick(Lkotlin/jvm/functions/Function2;)V\n', tag='113-3 PillNavBar click')
@@ -73,19 +69,19 @@ prepend(NAVK, 'public static final LiquidTabsBar-w1UEO1U(Ljava/util/List;ILkotli
 prepend(NAVK, 'public static final AppNavigationRail(Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V',
         '    invoke-static/range {p2 .. p2}, ' + _N + '->navClick(Lkotlin/jvm/functions/Function2;)V\n', tag='113-3 AppNavigationRail click')
 
-# ---------------------------------------------------------------- (7) host auto-approves invited friends
+
 p = smali('com/metrolist/music/listentogether/ListenTogetherClient')
 rep(p, r'(->ListenTogetherAutoApprovalKey:Landroidx/datastore/preferences/core/Preferences\$Key;\n(?:[^\n]*\n){0,90}?\s*invoke-virtual \{v0\}, Ljava/lang/Boolean;->booleanValue\(\)Z\n(?:\s*\.line \d+\n|\s*\n)*\s*move-result v0\n)(?=(?:\s*\.line \d+\n|\s*\n)*\s*invoke-virtual \{v4\}, Lkotlinx/coroutines/flow/StateFlowImpl;->getValue\(\)Ljava/lang/Object;\n(?:[^\n]*\n){0,90}?\s*invoke-virtual \{v10\}, Lcom/metrolist/music/listentogether/proto/Listentogether\$JoinRequestPayload;->getUsername)',
     r'\1\n    invoke-static {v0, v10}, ' + _N.replace('$', r'\$') + r'->autoOk(ZLjava/lang/Object;)Z\n\n    move-result v0\n',
     regex=True, tag='113-7 auto-approve invited friends')
 
-# ---------------------------------------------------------------- (8)(9) Account rows
+
 p = smali('com/metrolist/music/ui/component/AccountKitKt')
 replace_method(p, 'public static final AccountTilesSection(Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V',
     '    .locals 0\n\n    invoke-static {p0, p2}, ' + _N + '->accounts(Ljava/util/List;Landroidx/compose/runtime/Composer;)V\n\n    return-void',
     tag='113-8 AccountTilesSection -> slim rows + Akun NovarioN')
 
-# ---------------------------------------------------------------- (6) secret gallery item
+
 p = smali('com/metrolist/music/ui/screens/ListeningStreakCardKt$$ExternalSyntheticLambda12')
 rep(p, '    invoke-static {v7, v1}, Lkotlin/collections/CollectionsKt;->chunked(Ljava/lang/Iterable;I)Ljava/util/ArrayList;\n',
     '    invoke-static {v7}, ' + _N + '->galleryAdd(Ljava/util/ArrayList;)V\n\n'
@@ -101,7 +97,7 @@ body, n2 = re.subn(r'(    invoke-static \{v7, v8, v6, v11\}, Landroidx/tracing/T
 assert n1 == 1 and n2 == 1, ('FlameTile hooks', n1, n2)
 wr(p, s[:i] + body + s[j:]); LOG.append('OK 113-6 FlameTile name/how-to (?)')
 
-# ---------------------------------------------------------------- resources: tab icons + strings (7 languages)
+
 _res = os.path.join(W, 'res')
 os.makedirs(os.path.join(_res, 'drawable'), exist_ok=True)
 _OUT = ('M4,4h16c1.1,0 2,0.9 2,2v10c0,1.1 -0.9,2 -2,2H8l-4,4V6c0,-1.1 0.9,-2 2,-2z',)
@@ -126,7 +122,7 @@ _str = {
     'values-hu': ('Csevegések', 'NovarioN — hang + A-B ismétlés'),
     'values-ja': ('チャット', 'NovarioN — 音声保存 + A-B ループ'),
     'values-zh-rHK': ('傾偈', 'NovarioN — 儲存音訊 + A-B 循環'),
-}  # 256: label entri share masuk (simpan audio + A-B), bukan Kirim ke teman
+}
 for _d, (_a, _b2) in _str.items():
     _dir = os.path.join(_res, _d)
     assert os.path.isdir(_dir), _d
@@ -134,7 +130,7 @@ for _d, (_a, _b2) in _str.items():
        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="nv113_obrolan">%s</string>\n    <string name="nv113_share">%s</string>\n</resources>\n' % (_a, _b2))
 LOG.append('OK 113-10 res: 4 tab icons + nv113 strings in 7 languages')
 
-# ---------------------------------------------------------------- manifest: chat / account / share / Google link activities
+
 mf = os.path.join(W, 'AndroidManifest.xml')
 s = rd(mf)
 _a = '<activity android:clearTaskOnLaunch="true" android:name="com.journeyapps.barcodescanner.CaptureActivity"'
@@ -165,5 +161,5 @@ _acts = (
 s = s.replace(_a, _acts + _a, 1)
 wr(mf, s); LOG.append('OK 113 manifest: Nv113ChatAct, Nv113Acct, Nv113Share (SEND text), Nv113Glink (novarion://glink)')
 
-# ---------------------------------------------------------------- chain: 1.14
+
 exec(open(os.path.join(B, "patch114.py")).read())

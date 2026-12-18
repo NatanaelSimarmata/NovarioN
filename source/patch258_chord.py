@@ -1,7 +1,6 @@
-# 258 chord accuracy guard (Nova: Teardrop uniform Fm-Ab-Eb-Bbm stamp).
-# Read-only/idempotent: asserts prompt has no concrete example to copy, quality
-# gate + corrective retry wired, cache v3/prompt-version invalidation, AI label
-# + original-only invariants. No smali, no new permissions, no chord-site scrape.
+
+
+
 _ch258 = open(os.path.join(B, 'java/com/novarion/app/nv/Nv160Chord.java'), encoding='utf-8').read()
 _pu258 = open(os.path.join(B, 'java/com/novarion/app/nv/Nv163ChordPure.java'), encoding='utf-8').read()
 for _n in ['PROMPT_VERSION = 4', 'NEVER STAMPED WHOLE ONTO EVERY LINE',

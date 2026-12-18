@@ -1,6 +1,6 @@
-# NovarioN 1.10 vc47 — worker "di" (tasks 1, 2, 7). exec'd from patch137.py with patch105.py globals (W, rd, wr, LOG).
-# All changes are own Java (Nv147Di*, Nv137Di*, Nv145DiArt icon, Nv146Di*, Nv142Ai*). NO manifest or smali change:
-# the AI panel is an overlay window (SYSTEM_ALERT_WINDOW, already declared). This file only asserts the manifest is as expected.
+
+
+
 _mf147 = os.path.join(W, 'AndroidManifest.xml')
 _ms147 = rd(_mf147)
 assert _ms147.count('android.permission.SYSTEM_ALERT_WINDOW') == 1, 'di147: SYSTEM_ALERT_WINDOW must be declared once'

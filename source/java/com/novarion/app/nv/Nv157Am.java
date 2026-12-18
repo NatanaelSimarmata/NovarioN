@@ -25,16 +25,7 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.23 r6 (am) — app side of Studio 1.12 (rules 1.27, WORKERS-157b.md):
- *  1) Admin pop-up: notices/{id}/items (unread) + broadcast/* (not seen) shown as a themed card over the current screen
- *     (never in Obrolan). OK -> notices: readAt = now ms; broadcast: broadcast/{b}/seen/{authUid} {at} + remembered locally.
- *     Read from Nv115.readConfig (NvFb tick thread, already runs on start / login / back to front / every 60 s in front),
- *     throttled by Nv157AmPure.shouldCheck (10 min; 2 min after coming back to the front; at once after login / account change).
- *  2) Mute: admin/{id}.mute + muteUntil (0 = until unmuted). Cached from the admin/{id} read Nv115 already does; refreshed when
- *     a chat screen opens. While active: Chat Global + private chat input replaced by a notice, sends refused locally.
- *  Rules 1.27 not published yet -> reads/writes fail (403) -> silently nothing; never crashes.
- */
+
 public final class Nv157Am {
     private Nv157Am() {}
 
@@ -64,8 +55,7 @@ public final class Nv157Am {
     static String t(String k) { return Nv105T.t(k); }
     static SharedPreferences p() { return NvCtx.prefs(); }
 
-    // ================================================================== mute
-    /** Nv115.readConfig hook: the admin/{id} response it already fetched (null = network error -> keep last state). */
+
     static void admin(JSONObject a) {
         try {
             if (a == null) return;
@@ -77,7 +67,7 @@ public final class Nv157Am {
         } catch (Throwable t) { Log.w(TAG, "157am admin " + t); }
     }
 
-    /** Fields of admin/{id} read elsewhere (Nv152Gc.adminWhy). Returns the mute text if muted now, else null. */
+
     static String why(JSONObject fields) {
         try {
             if (fields == null) { store(false, 0); return null; }
@@ -95,7 +85,7 @@ public final class Nv157Am {
         catch (Throwable t) { return false; }
     }
 
-    /** "Kamu dibisukan oleh NovarioN sampai …" or null when not muted. */
+
     static String muteText() {
         if (!muted()) return null;
         long u = p().getLong(K_UNTIL, 0);
@@ -105,7 +95,7 @@ public final class Nv157Am {
         return Nv105T.f("am157_muted_until", w);
     }
 
-    /** Background thread: read admin/{id} now (chat screen opened / before a send while the cache says muted). */
+
     static void refreshMute() {
         try {
             String me = Nv115.myId();
@@ -118,21 +108,21 @@ public final class Nv157Am {
         } catch (Throwable t) { Log.w(TAG, "157am mute " + t); }
     }
 
-    /** Nv113Chat.send hook (background thread): mute text (shown as-is by t()) or null = go on. */
+
     static String block() {
         try {
             if (!muted()) return null;
-            refreshMute();                // the cache said muted: confirm with the server once
+            refreshMute();
             return muteText();
         } catch (Throwable t) { return null; }
     }
 
-    /** Nv113Chat.send 403 hook: the server refused -> maybe a new mute; else the old key. */
+
     static String denied(String key) {
         try { refreshMute(); String m = muteText(); return m != null ? m : key; } catch (Throwable t) { return key; }
     }
 
-    // ------------------------------------------------------------------ chat input guard
+
     static final List<WeakReference<Guard>> GUARDS = new ArrayList<WeakReference<Guard>>();
 
     static final class Guard implements Runnable {
@@ -141,10 +131,7 @@ public final class Nv157Am {
         public void run() { apply(this); }
     }
 
-    /**
-     * Chat screens (Nv113ChatAct.build, Nv152GcUi.build): adds the mute notice under the input row in root and swaps
-     * input <-> notice by the mute state (cached at once, then refreshed from the server).
-     */
+
     static void guard(Activity a, LinearLayout root, View inRow) {
         try {
             if (a == null || root == null || inRow == null) return;
@@ -166,7 +153,7 @@ public final class Nv157Am {
         } catch (Throwable t) { Log.w(TAG, "157am guard " + t); }
     }
 
-    /** Chat screen resumed: read admin/{id} again, then update every visible guard. */
+
     static void refreshAsync() {
         try {
             Nv114.SOC.execute(new Runnable() { public void run() {
@@ -198,18 +185,18 @@ public final class Nv157Am {
             g.note.setVisibility(View.VISIBLE);
             in.setVisibility(View.GONE);
             long w = Nv157AmPure.recheckIn(p().getBoolean(K_MUTE, false), p().getLong(K_UNTIL, 0), System.currentTimeMillis());
-            if (w > 0) NvUtil.MAIN.postDelayed(g, w);   // a timed mute ends while the chat is open -> input comes back
+            if (w > 0) NvUtil.MAIN.postDelayed(g, w);
         } catch (Throwable t) { Log.w(TAG, "157am apply " + t); }
     }
 
-    // ================================================================== pop-ups
+
     static final Object LOCK = new Object();
     static final List<Nv157AmPure.Item> QUEUE = new ArrayList<Nv157AmPure.Item>();
     static final Set<String> QUEUED = new HashSet<String>();
     static volatile boolean showing, wasFront = true;
     static volatile WeakReference<Dialog> CUR;
 
-    /** Nv115.readConfig hook (background thread, after the gate). me = NovarioN user id (null = not signed in). */
+
     static void tick(String me) {
         try {
             boolean front = false;
@@ -222,7 +209,7 @@ public final class Nv157Am {
             long now = System.currentTimeMillis();
             if (Nv157AmPure.shouldCheck(changed ? 0 : p().getLong(K_LAST, 0), now, changed, came)) {
                 p().edit().putLong(K_LAST, now).putString(K_LASTID, me).apply();
-                if (changed) synchronized (LOCK) { QUEUE.clear(); QUEUED.clear(); }   // other account: drop the old queue
+                if (changed) synchronized (LOCK) { QUEUE.clear(); QUEUED.clear(); }
                 fetch(me, now);
             }
             if (front) NvUtil.MAIN.post(new Runnable() { public void run() { showNext(); } });
@@ -243,7 +230,7 @@ public final class Nv157Am {
 
     static String enc(String s) { try { return URLEncoder.encode(s, "UTF-8"); } catch (Throwable t) { return s; } }
 
-    /** GET a collection, newest first; falls back to plain order if orderBy is refused (400). null on error. */
+
     static JSONArray list(String coll, int n) {
         try {
             Nv132Chat.Res r = Nv132Chat.req("GET", Nv132Chat.FS() + coll + "?pageSize=" + n + "&orderBy=" + enc("at desc"), null);
@@ -266,23 +253,23 @@ public final class Nv157Am {
     static void fetch(String me, long now) {
         List<Nv157AmPure.Item> add = new ArrayList<Nv157AmPure.Item>();
         Set<String> queued; synchronized (LOCK) { queued = new HashSet<String>(QUEUED); }
-        // 1) private notices
+
         JSONArray nd = list("/notices/" + me + "/items", 30);
         if (nd != null) {
             List<Nv157AmPure.Item> all = new ArrayList<Nv157AmPure.Item>();
             for (int i = 0; i < nd.length(); i++) { JSONObject o = nd.optJSONObject(i); if (o != null) all.add(item('n', o)); }
             Set<String> lr = set(K_NREAD);
-            for (Nv157AmPure.Item r : Nv157AmPure.retryRead(all, lr)) markRead(me, r.id);   // OK tapped earlier but the write failed
+            for (Nv157AmPure.Item r : Nv157AmPure.retryRead(all, lr)) markRead(me, r.id);
             add.addAll(Nv157AmPure.pickNotices(all, lr, queued, Nv157AmPure.MAX_SHOW));
         }
-        // 2) broadcast (every signed-in user)
+
         String au = Nv152Gc.uid();
         JSONArray bd = au == null ? null : list("/broadcast", 20);
         if (bd != null) {
             List<Nv157AmPure.Item> all = new ArrayList<Nv157AmPure.Item>();
             for (int i = 0; i < bd.length(); i++) { JSONObject o = bd.optJSONObject(i); if (o != null) all.add(item('b', o)); }
             for (Nv157AmPure.Item b : Nv157AmPure.pickBroadcasts(all, now, set(K_BSEEN), queued, Nv157AmPure.MAX_SHOW)) {
-                // reinstall / other phone: my seen doc already exists -> remember, don't show again
+
                 try {
                     Nv132Chat.Res s = Nv132Chat.req("GET", Nv132Chat.FS() + "/broadcast/" + b.id + "/seen/" + au, null);
                     if (s.code < 300) { addId(K_BSEEN, b.id); continue; }
@@ -294,13 +281,13 @@ public final class Nv157Am {
         synchronized (LOCK) { for (Nv157AmPure.Item it : add) if (QUEUED.add(it.key())) QUEUE.add(it); }
     }
 
-    /** Main thread: show the first queued item over the current screen (one at a time). */
+
     static void showNext() {
         try {
             if (showing) {
                 Dialog c = CUR == null ? null : CUR.get();
                 if (c != null && c.isShowing()) return;
-                showing = false;   // its screen was destroyed without a dismiss callback -> show again
+                showing = false;
             }
             final Nv157AmPure.Item it;
             synchronized (LOCK) { if (QUEUE.isEmpty()) return; it = QUEUE.get(0); }
@@ -358,7 +345,7 @@ public final class Nv157Am {
                 acknowledge(it);
                 NvUtil.MAIN.postDelayed(new Runnable() { public void run() { showNext(); } }, 350);
             }
-            // closed without OK (screen destroyed): stays queued, shown again on the next tick
+
         }});
         d.setContentView(box);
         try {
@@ -372,7 +359,7 @@ public final class Nv157Am {
                 boolean fixed;
                 public void onGlobalLayout() {
                     if (fixed || ftx.getHeight() <= maxH) return;
-                    fixed = true;   // long text: scroll inside the card, OK stays visible
+                    fixed = true;
                     ViewGroup.LayoutParams l = fsv.getLayoutParams(); l.height = maxH; fsv.setLayoutParams(l);
                 }
             });
@@ -380,7 +367,7 @@ public final class Nv157Am {
         try { d.show(); CUR = new WeakReference<Dialog>(d); return true; } catch (Throwable t) { Log.w(TAG, "157am card " + t); return false; }
     }
 
-    /** OK tapped: remember locally at once, then write readAt / seen doc in the background (failure -> retried on next check). */
+
     static void acknowledge(final Nv157AmPure.Item it) {
         if (it.kind == 'n') addId(K_NREAD, it.id); else addId(K_BSEEN, it.id);
         try {
@@ -395,18 +382,18 @@ public final class Nv157Am {
 
     static JSONObject iv(long v) throws Exception { return new JSONObject().put("integerValue", String.valueOf(v)); }
 
-    /** notices/{me}/items/{id}: update ONLY readAt (rules 1.27: affectedKeys hasOnly readAt, int). */
+
     static boolean markRead(String me, String id) {
         try {
             JSONObject body = new JSONObject().put("fields", new JSONObject().put("readAt", iv(System.currentTimeMillis())));
             Nv132Chat.Res r = Nv132Chat.req("PATCH", Nv132Chat.FS() + "/notices/" + me + "/items/" + id
                     + "?updateMask.fieldPaths=readAt&currentDocument.exists=true", body.toString());
-            if (r.code == 404) return true;   // deleted by Studio meanwhile
+            if (r.code == 404) return true;
             return r.code < 300;
         } catch (Throwable t) { return false; }
     }
 
-    /** broadcast/{id}/seen/{authUid} {at:int} (create only; already there = fine). */
+
     static boolean markSeen(String id) {
         try {
             String au = Nv152Gc.uid();

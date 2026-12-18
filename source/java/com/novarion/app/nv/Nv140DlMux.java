@@ -14,25 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * 250 — gabung video-only + audio-only DASH tanpa re-encode.
- *
- * MP4 (H.264+AAC): remux sendiri fMP4/MP4 -> MP4 biasa (moov di depan). Jalur lama
- * MediaExtractor->MediaMuxer TIDAK bisa membawa DTS: BufferInfo hanya punya PTS,
- * padahal sampel avc1 YouTube datang urutan decode dengan PTS tidak monoton
- * (B-frame: 0,40,160,80,120,... ms). MPEG4Writer menolak frame out-of-order
- * ("do not support out of order frames") -> writeSampleData/stop gagal ->
- * tx152_yt_muxfail di HP nyata. Di sini DTS+CTO dibaca persis dari tfdt/trun
- * (atau stts/ctts MP4 biasa) dan ditulis ulang sebagai stts/ctts/stss/stsz/
- * stsc/stco, jadi urutan tampil dan sinkron A/V persis sumbernya.
- *
- * WebM (VP9+Opus, 2K): tetap MediaMuxer (API 29+), timestamp dinormalkan
- * (shift bersama, monoton per trek) — clamp Math.max(0,pts) lama membuat PTS
- * duplikat yang juga ditolak muxer.
- *
- * Bila struktur MP4 tidak dikenali remuxer, jatuh ke MediaMuxer ternormalkan;
- * pemanggil (Nv140YtStream) masih mencoba format progressive sebelum gagal.
- */
+
 final class Nv140DlMux {
     private Nv140DlMux() {}
 
@@ -57,7 +39,7 @@ final class Nv140DlMux {
 
     static void deleteQuiet(File f) { try { if (f != null) f.delete(); } catch (Throwable ignored) {} }
 
-    // ================================================================ remux MP4
+
     static final class Sample {
         long offset; int size; long dts; long cto; int dur; boolean sync = true;
     }
@@ -65,12 +47,12 @@ final class Nv140DlMux {
     static final class Track {
         File file; RandomAccessFile raf;
         int id; boolean video; int timescale;
-        byte[] stsd, hdlr, mediaHeader, dinf; // box mentah dari sumber
-        int widthFp, heightFp;                // tkhd 16.16
+        byte[] stsd, hdlr, mediaHeader, dinf;
+        int widthFp, heightFp;
         final List<Sample> samples = new ArrayList<Sample>();
-        long durationTicks;                   // jumlah durasi sampel
-        long editOffset;                      // media_time elst hasil hitung (tick trek)
-        java.util.HashSet<Integer> syncSet;   // stss MP4 biasa
+        long durationTicks;
+        long editOffset;
+        java.util.HashSet<Integer> syncSet;
     }
 
     static final class Box {
@@ -105,13 +87,13 @@ final class Nv140DlMux {
     }
     static long u64(byte[] d, int o) { return ((long) u32(d, o) << 32) | (u32(d, o + 4) & 0xffffffffL); }
 
-    /** Baca satu file DASH (fMP4 atau MP4 biasa) jadi Track+sampel. */
+
     static Track parseTrack(File f, boolean wantVideo) throws Exception {
         Track tr = new Track();
         tr.file = f; tr.video = wantVideo;
         tr.raf = new RandomAccessFile(f, "r");
         long len = tr.raf.length();
-        // data untuk MP4 biasa (stbl) bila tidak ada moof
+
         int[] sttsDur = null; long[] ctts = null; boolean[] sync = null;
         int[] sizes = null; long[] chunkOff = null; int[][] stsc = null;
         long pos = 0;
@@ -196,7 +178,7 @@ final class Nv140DlMux {
             pos = b.end();
         }
         if (tr.samples.isEmpty() && sizes != null && chunkOff != null && stsc != null && sttsDur != null) {
-            // MP4 biasa: bangun sampel dari stbl
+
             int idx = 0; long dts = 0;
             for (int ch = 0; ch < chunkOff.length && idx < sizes.length; ch++) {
                 int per = 1;
@@ -216,7 +198,7 @@ final class Nv140DlMux {
         }
         if (tr.stsd == null || tr.timescale <= 0 || tr.samples.isEmpty())
             throw new Nv140DlNet.DlEx("mux", "trek tidak dikenali");
-        // durasi sampel terakhir / yang 0: pakai durasi sebelumnya
+
         int lastDur = 0;
         for (Sample sm : tr.samples) {
             if (sm.dur <= 0) sm.dur = lastDur;
@@ -263,7 +245,7 @@ final class Nv140DlMux {
                 long baseDataOffset = -1; boolean defaultBaseMoof = false;
                 int defDur = 0, defSize = 0, defFlags = 0; boolean hasDefFlags = false;
                 long decodeTime = -1;
-                // kumpulkan trun dulu (tfhd/tfdt bisa sesudah? urutan baku tfhd,tfdt,trun; tetap dua lintasan)
+
                 List<Box> truns = new ArrayList<Box>();
                 long q = traf.body();
                 while (q + 8 <= traf.end()) {
@@ -272,7 +254,7 @@ final class Nv140DlMux {
                         byte[] raw = readRaw(tr.raf, c);
                         int flags = u32(raw, 8) & 0xffffff;
                         defaultBaseMoof = (flags & 0x020000) != 0;
-                        int o = 16; // sesudah size+type+ver/flags+trackID
+                        int o = 16;
                         if ((flags & 0x000001) != 0) { baseDataOffset = u64(raw, o); o += 8; }
                         if ((flags & 0x000002) != 0) o += 4;
                         if ((flags & 0x000008) != 0) { defDur = u32(raw, o); o += 4; }
@@ -304,7 +286,7 @@ final class Nv140DlMux {
                         sampleOff = (baseDataOffset >= 0 ? baseDataOffset : moof.start) + dataOffset;
                     else if (nextOffset >= 0) sampleOff = nextOffset;
                     else if (baseDataOffset >= 0) sampleOff = baseDataOffset;
-                    else sampleOff = moof.end() + 8; // mdat sesudah moof (kasus langka)
+                    else sampleOff = moof.end() + 8;
                     for (int i = 0; i < count; i++) {
                         Sample sm = new Sample();
                         sm.dur = defDur; sm.size = defSize; sm.cto = 0;
@@ -315,7 +297,7 @@ final class Nv140DlMux {
                         if ((flags & 0x000400) != 0) { sflags = u32(raw, o); o += 4; }
                         if ((flags & 0x000800) != 0) { int v = u32(raw, o); o += 4; sm.cto = ver == 1 ? v : (v & 0xffffffffL); }
                         sm.offset = sampleOff; sm.dts = dts;
-                        sm.sync = (sflags & 0x00010000) == 0; // sample_is_non_sync_sample
+                        sm.sync = (sflags & 0x00010000) == 0;
                         sampleOff += sm.size;
                         dts += sm.dur;
                         tr.samples.add(sm);
@@ -328,7 +310,7 @@ final class Nv140DlMux {
     }
 
     static final class Chunk {
-        Track track; int from, count; long startUs; long offset; // offset di file hasil
+        Track track; int from, count; long startUs; long offset;
     }
 
     static void remuxMp4(File video, File audio, File out, AtomicBoolean cancel, Prog p) throws Exception {
@@ -337,17 +319,16 @@ final class Nv140DlMux {
         try {
             v = parseTrack(video, true);
             a = parseTrack(audio, false);
-            // Normalisasi titik nol bersama: geser DTS kedua trek sama besar (dalam
-            // detik) supaya trek yang mulai paling awal di 0, sinkron tetap.
+
+
             long firstUs = Math.min(v.samples.get(0).dts * 1000000L / v.timescale,
                                     a.samples.get(0).dts * 1000000L / a.timescale);
             if (firstUs != 0) {
                 shiftDts(v, Math.round(firstUs * (double) v.timescale / 1000000.0));
                 shiftDts(a, Math.round(firstUs * (double) a.timescale / 1000000.0));
             }
-            // Offset presentasi (B-frame reorder / priming): elst media_time =
-            // min(CTS) relatif trek paling awal, hanya bila selisihnya <=1 dtk
-            // (selisih besar = trek memang mulai terlambat, jangan ditarik).
+
+
             long minCtsV = minCts(v), minCtsA = minCts(a);
             long minCtsUs = Math.min(minCtsV * 1000000L / v.timescale, minCtsA * 1000000L / a.timescale);
             v.editOffset = editFor(v, minCtsV, minCtsUs);
@@ -363,8 +344,8 @@ final class Nv140DlMux {
             long totalUs = Math.max(v.durationTicks * 1000000L / v.timescale, a.durationTicks * 1000000L / a.timescale);
 
             byte[] ftyp = ftyp();
-            // moov dibangun dua kali: ukuran tetap untuk pilihan stco/co64 yang sama,
-            // jadi offset chunk bisa dihitung sebelum menulis mdat (faststart).
+
+
             boolean use64 = false;
             byte[] moov;
             while (true) {
@@ -382,7 +363,7 @@ final class Nv140DlMux {
             fos = new FileOutputStream(out, false);
             fos.write(ftyp);
             fos.write(moov);
-            // header mdat (64-bit size bila perlu)
+
             if (totalBytes + 8 > 0xfffffff0L) {
                 writeInt(fos, 1); fos.write(new byte[]{'m', 'd', 'a', 't'}); writeLong(fos, totalBytes + 16);
             } else {
@@ -438,7 +419,7 @@ final class Nv140DlMux {
             c.track = t; c.from = i;
             long startDts = t.samples.get(i).dts;
             c.startUs = startDts * 1000000L / t.timescale;
-            long limit = startDts + t.timescale; // ~1 detik per chunk
+            long limit = startDts + t.timescale;
             int n = 0;
             while (i + n < t.samples.size() && (n == 0 || t.samples.get(i + n).dts < limit)) n++;
             c.count = n; i += n;
@@ -446,7 +427,7 @@ final class Nv140DlMux {
         }
     }
 
-    // ---- penulisan box ----
+
     static void writeInt(FileOutputStream fos, int v) throws Exception {
         fos.write(new byte[]{(byte) (v >>> 24), (byte) (v >>> 16), (byte) (v >>> 8), (byte) v});
     }
@@ -489,7 +470,7 @@ final class Nv140DlMux {
         mvhd.u32(0x00010000); mvhd.u32(0); mvhd.u32(0); mvhd.u32(0); mvhd.u32(0x00010000);
         mvhd.u32(0); mvhd.u32(0); mvhd.u32(0); mvhd.u32(0x40000000);
         for (int i = 0; i < 6; i++) mvhd.u32(0);
-        mvhd.u32(3); // next track id
+        mvhd.u32(3);
         BW moov = new BW();
         moov.raw(mvhd.box("mvhd"));
         moov.raw(buildTrak(v, 1, chunks, use64));
@@ -500,7 +481,7 @@ final class Nv140DlMux {
     static byte[] buildTrak(Track t, int trackId, List<Chunk> chunks, boolean use64) {
         long durMs = t.durationTicks * 1000L / t.timescale;
         BW tkhd = new BW();
-        tkhd.u32(7); // version 0, enabled|in_movie|in_preview
+        tkhd.u32(7);
         tkhd.u32(0); tkhd.u32(0); tkhd.u32(trackId); tkhd.u32(0); tkhd.u32(durMs);
         tkhd.u32(0); tkhd.u32(0);
         tkhd.u16(0); tkhd.u16(0); tkhd.u16(t.video ? 0 : 0x0100); tkhd.u16(0);
@@ -510,11 +491,11 @@ final class Nv140DlMux {
 
         BW mdhd = new BW();
         mdhd.u32(0); mdhd.u32(0); mdhd.u32(0); mdhd.u32(t.timescale); mdhd.u32(t.durationTicks);
-        mdhd.u16(0x55c4); mdhd.u16(0); // 'und'
+        mdhd.u16(0x55c4); mdhd.u16(0);
 
         BW stbl = new BW();
         stbl.raw(t.stsd);
-        // stts
+
         BW stts = new BW(); stts.u32(0);
         List<long[]> runs = new ArrayList<long[]>();
         for (Sample s : t.samples) {
@@ -524,7 +505,7 @@ final class Nv140DlMux {
         stts.u32(runs.size());
         for (long[] r : runs) { stts.u32(r[0]); stts.u32(r[1]); }
         stbl.raw(stts.box("stts"));
-        // ctts bila ada offset presentasi
+
         boolean anyCto = false, negCto = false;
         for (Sample s : t.samples) { if (s.cto != 0) anyCto = true; if (s.cto < 0) negCto = true; }
         if (anyCto) {
@@ -538,7 +519,7 @@ final class Nv140DlMux {
             for (long[] r : cr) { ctts.u32(r[0]); ctts.u32(r[1]); }
             stbl.raw(ctts.box("ctts"));
         }
-        // stss bila tidak semua sync
+
         int syncCount = 0;
         for (Sample s : t.samples) if (s.sync) syncCount++;
         if (syncCount > 0 && syncCount < t.samples.size()) {
@@ -546,7 +527,7 @@ final class Nv140DlMux {
             for (int i = 0; i < t.samples.size(); i++) if (t.samples.get(i).sync) stss.u32(i + 1L);
             stbl.raw(stss.box("stss"));
         }
-        // chunk trek ini urut waktu (= urut sampel)
+
         List<Chunk> mine = new ArrayList<Chunk>();
         for (Chunk c : chunks) if (c.track == t) mine.add(c);
         java.util.Collections.sort(mine, new java.util.Comparator<Chunk>() {
@@ -611,7 +592,7 @@ final class Nv140DlMux {
         return trak.box("trak");
     }
 
-    // ================================================================ MediaMuxer (WebM / fallback)
+
     static int track(MediaExtractor ex, String prefix) {
         for (int i = 0; i < ex.getTrackCount(); i++) {
             String m = ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
@@ -648,8 +629,8 @@ final class Nv140DlMux {
             long total = Math.max(dur(vf), dur(af));
             ByteBuffer buf = ByteBuffer.allocateDirect(Math.max(maxIn(vf, 4 << 20), maxIn(af, 256 << 10)));
             MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
-            // 250: shift bersama agar PTS negatif (priming) tidak di-clamp jadi
-            // duplikat 0; sesudah itu PTS dipaksa monoton naik per trek.
+
+
             long tv0 = ev.getSampleTime(), ta0 = ea.getSampleTime();
             long shift = -Math.min(0, Math.min(tv0 < 0 ? 0 : tv0, ta0 < 0 ? 0 : ta0));
             long lastV = -1, lastA = -1;

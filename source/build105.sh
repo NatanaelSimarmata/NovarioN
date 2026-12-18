@@ -1,8 +1,6 @@
-#!/bin/bash
-# Build NovarioN 1.21 vc21 (286-290: login Custom Tab, volume, Back, lirik Clasic, BTC) (Nova 2026-12-16 22:53: versi jadi 1.17, tidak masalah uninstall, file 1.17.apk)
-# from pristine apktool decode (dec/) + patch105.py + java/ sources.
-# NOTE (source package): paths B=, ~/workspace/tools/env.sh, cp.jar, lib144/, lib149/,
-# dec/ and the signing key are build-machine inputs NOT included in this package; see README.md.
+
+
+
 set -euo pipefail
 . ~/workspace/tools/env.sh
 B=~/workspace/novarion-work/build-1.39
@@ -34,8 +32,8 @@ add=[x for x in add if x not in y]
 if add:
     y=y.replace('doNotCompress:\n','doNotCompress:\n'+'\n'.join(add)+'\n',1); open('work/apktool.yml','w').write(y)
 PY
-# 249/266 (1.38): Steam Audio "Amura" libnva3d saja di APK; libphonon.so TIDAK
-# dibundel lagi (diunduh terpisah per ABI, aset ~/workspace/tools/amura264/).
+
+
 if [ -d lib249/so ]; then for a in arm64-v8a armeabi-v7a x86 x86_64; do [ -d lib249/so/$a ] && mkdir -p work/lib/$a && cp lib249/so/$a/libnva3d.so work/lib/$a/ 2>/dev/null || true; done; fi
 rm -f work/lib/*/libphonon.so
 python3 - <<'PYEOF'
@@ -55,8 +53,8 @@ echo "[5] apktool b"
 java -Xmx3g -jar ~/workspace/tools/apktool.jar b work -o out/unsigned.apk >out/apktool.log 2>&1 || { tail -40 out/apktool.log; exit 1; }
 echo "[6] zipalign+sign"
 zipalign -P 16 -f 4 out/unsigned.apk out/aligned.apk
-# REDACTED for source publication: signing keystore is NOT included.
-# Set NOVARION_KEYSTORE / NOVARION_KEY_ALIAS / NOVARION_KS_PASS_FILE to your own key.
+
+
 : "${NOVARION_KEYSTORE:?set NOVARION_KEYSTORE to your keystore path}"
 apksigner sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks "$NOVARION_KEYSTORE" --ks-key-alias "${NOVARION_KEY_ALIAS:-novarion}" \
   --ks-pass "file:${NOVARION_KS_PASS_FILE:?set NOVARION_KS_PASS_FILE}" \

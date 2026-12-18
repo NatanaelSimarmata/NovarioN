@@ -1,6 +1,6 @@
-/* NovarioN 1.23 r2 (worker loc): portable config.h for building libmp3lame 3.100 (encoder only, no decoder/frontend)
- * with the Android NDK (all 4 ABIs) and the host compiler (tests). Derived from LAME's own configure output on Linux,
- * minus host-only features (iconv, soundcard, SSE intrinsics, 80-bit long double). */
+
+
+
 #ifndef LAME_CONFIG_H
 #define LAME_CONFIG_H
 #define STDC_HEADERS 1

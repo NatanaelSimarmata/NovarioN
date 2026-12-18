@@ -1,26 +1,21 @@
 package com.novarion.app.nv;
 
-/**
- * NovarioN 1.23 (C23–C27) worker vt: beats / energy for the built-in templates from the project's mixed audio, using
- * the Smart AutoMix track analysis (Nv149MixPure.Feat / Track / analyse — read-only reuse). Each part's slice of the
- * mix is analysed on its own (songs may have different tempi); parts too short for a tempo (< ~5.3 s) get the
- * 120 BPM fallback grid. Energy: 2 Hz curve per part, 0..1.
- */
+
 final class Nv152VtBeat {
     long[] beats = new long[0];
-    float[] bpm;            // per part (0 = fallback)
-    long[] ps;              // part switch starts (video ms)
-    byte[][] energy;        // per part, 2 Hz, Nv149MixPure scale (+60 dB * 4)
-    long[] eOrigin;         // per part: video ms of energy[0]
-    boolean real;           // at least one part had a detected tempo
-    Nv158VizPure.Spec spec; // r7-viz item 20: real spectrum of the whole mix (only when requested)
+    float[] bpm;
+    long[] ps;
+    byte[][] energy;
+    long[] eOrigin;
+    boolean real;
+    Nv158VizPure.Spec spec;
 
-    /** Analyses pcm (whole video mix). outs = parts' lengths in the video, total = video length. */
+
     static Nv152VtBeat analyse(Nv121Audio.Pcm pcm, long[] outs, long xf, long total, java.util.concurrent.atomic.AtomicBoolean cancel) {
         return analyse(pcm, outs, xf, total, cancel, false);
     }
 
-    /** r7-viz: wantSpec also precomputes the real spectrum (Visualizer) from the same mixed PCM. */
+
     static Nv152VtBeat analyse(Nv121Audio.Pcm pcm, long[] outs, long xf, long total, java.util.concurrent.atomic.AtomicBoolean cancel, boolean wantSpec) {
         Nv152VtBeat r = new Nv152VtBeat();
         int n = outs == null ? 0 : outs.length;
@@ -42,8 +37,8 @@ final class Nv152VtBeat {
             if (res != null) { r.energy[i] = res.energy; r.eOrigin[i] = a; }
         }
         r.beats = Nv152VtPure.concat(grids);
-        // r7-viz item 20: spectrum of the WHOLE mix (parts + crossfades as heard), precomputed once here
-        // so preview and export read identical values per video ms
+
+
         if (wantSpec && pcm != null && pcm.data != null && (cancel == null || !cancel.get())) {
             try { r.spec = Nv158VizPure.analyse(pcm.data, pcm.ch, pcm.rate, total, cancel); } catch (Throwable ignored) {}
         }
@@ -68,10 +63,10 @@ final class Nv152VtBeat {
         return Nv149MixPure.analyse(t, dur);
     }
 
-    /** r7-viz: interpolated spectrum at t into out/meta; false = no spectrum (synthetic fallback). */
+
     boolean specAt(long t, float[] out, float[] meta) { return Nv158VizPure.specInto(spec, t, out, meta); }
 
-    /** Energy 0..1 at video ms t (0 when unknown). */
+
     float energyAt(long t) {
         if (ps == null || energy == null) return 0;
         int k = Nv152VtPure.partAt(ps, t);

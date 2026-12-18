@@ -6,12 +6,7 @@ import android.util.Log;
 import com.metrolist.music.poster.cutout.CutoutOutcome;
 import com.metrolist.music.poster.cutout.PosterCutout;
 
-/**
- * NovarioN 1.22 vc31 (Poster rev.): "Potong orang" in the new Poster. Runs the app's existing on-device person cut-out
- * (PosterCutout + bundled assets/poster/modnet_q.bin, the same engine the old poster used) behind our own UI.
- * PosterCutout.cut() is a Kotlin suspend function that never really suspends (it only checks the coroutine context), so it
- * is called synchronously on a worker thread with a plain context. Never call on the main thread.
- */
+
 final class Nv131Cut {
     static final String TAG = NvCtx.TAG;
     static final int OK = 0, NO_SUBJECT = 1, FAILED = 2;
@@ -20,8 +15,8 @@ final class Nv131Cut {
     interface Prog { void on(int pct); }
 
     static final class Res {
-        int code = FAILED; Bitmap bmp;                    // cut-out, cropped to the person (+ small margin)
-        float cropL, cropT, cropW, cropH;                 // crop rectangle as fractions of the source picture
+        int code = FAILED; Bitmap bmp;
+        float cropL, cropT, cropW, cropH;
     }
 
     static Res run(Context c, Bitmap src, final Prog prog) {
@@ -57,7 +52,7 @@ final class Nv131Cut {
             CutoutOutcome.Done d = (CutoutOutcome.Done) out;
             byte[] al = d.alpha;
             if (al == null || al.length < d.w * d.h || d.w <= 0 || d.h <= 0) return r;
-            // matte -> alpha (scale if the matte size differs)
+
             int minX = w, minY = h, maxX = -1, maxY = -1;
             for (int y = 0; y < h; y++) {
                 int my = d.h == h ? y : Math.min(d.h - 1, y * d.h / h);

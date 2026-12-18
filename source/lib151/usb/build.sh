@@ -1,6 +1,6 @@
-#!/bin/bash
-# NovarioN 1.22 (vc22) — build libnvusb.so (own USB Audio Class 1/2 driver) for the 4 Android ABIs.
-# Usage: bash lib151/usb/build.sh [abi ...]   Output: lib149/so/<abi>/libnvusb.so   (NDK r27c, API 26, 16 KB pages)
+
+
+
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 NDK="${NDK:-$HOME/workspace/tools/ndk/android-ndk-r27c}"

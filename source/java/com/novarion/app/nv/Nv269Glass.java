@@ -8,25 +8,11 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * 269 (Nova 2026-12-16 22:52): navigasi bawah + mini player kaca gelembung
- * seperti foto referensi (kapsul melayang transparan blur, tepi terang
- * mengkilap, highlight atas, ikon+label jelas, tab aktif menonjol).
- *
- * Dipanggil dari patch269_navmini.py (smali):
- *  - veil(): alpha selubung LiquidNavBar ditipiskan agar isi di belakang
- *    kapsul benar-benar terlihat berwarna seperti referensi.
- *  - capsule(): lapisan highlight cembung + tepi terang di atas backdrop
- *    blur yang sudah ada (nav LiquidBottomTabs + mini player NewMiniPlayer).
- *
- * Hormati Jumlah kaca: Tinggi = bening penuh + rim tegas; Normal = gelembung
- * lebih lembut (tidak diubah berlebihan); Rendah / Efisien = tanpa lapisan
- * sama sekali, permukaan solid seperti sebelumnya.
- */
+
 public final class Nv269Glass {
     private Nv269Glass() {}
 
-    /** 0 Tinggi, 1 Normal, 2 Rendah/Efisien (solid, tanpa efek). */
+
     static int amt() {
         try {
             if (Nv157Mode.efisien()) return 2;
@@ -38,7 +24,7 @@ public final class Nv269Glass {
     static long c(int argb) { return NvTheme.c(argb); }
     static int argb(long v) { return NvTheme.argb(v); }
 
-    /** Selubung kapsul nav: Tinggi jauh lebih bening, Normal sedikit, Rendah utuh. */
+
     public static long veil(long v) {
         try {
             int a = amt();
@@ -97,12 +83,7 @@ public final class Nv269Glass {
         } catch (Throwable t) { return null; }
     }
 
-    /**
-     * Lapisan gelembung di atas kapsul yang sudah blur: highlight putih
-     * cembung di atas, bening di tengah (isi belakang tetap terlihat),
-     * sedikit gelap di bawah, lalu tepi terang mengkilap keliling.
-     * Rendah/Efisien: modifier dikembalikan apa adanya (solid).
-     */
+
     public static Modifier capsule(Modifier m, Shape shape) {
         try {
             if (m == null || shape == null) return m;

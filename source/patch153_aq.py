@@ -1,7 +1,5 @@
-# NovarioN 1.23 r2 (worker aq, phone-test item 14) — exec'd from patch137.py (globals of patch105.py), after patch152_aq.py.
-# No new smali hooks: the fix lives in Java (Nv152Aq / Nv152AqPure: honest per-tier reasons, tier-change re-decision,
-# safer matcher, new cache file). This file only GUARDS that the three 1.23 hooks the fix relies on are still in place
-# exactly once (another worker's patch must not have dropped or duplicated them).
+
+
 
 def _aq153_guard(cls, needle, tag):
     s = rd(smali(cls))

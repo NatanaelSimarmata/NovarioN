@@ -27,20 +27,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Watch page / shorts / offline file. vc40 worker "player", redesigned in 1.04 vc41 by worker "watch".
- *
- * Watch page = one full-screen Dialog stacked over the current Activity (and over the YouTube-mode Dialog).
- * vc41 layout (ref screenshot image/60/60d22067…, ads parts left out): 16:9 player with overlay ˅ (minimize) · CC · ⚙
- * (no ⋮, no Cast, no ✦), fullscreen bottom-right; below: bold one-line title + "@handle · N suka · N x ditonton · waktu"
- * (tap = Deskripsi sheet), ONE horizontal action row (avatar · Subscribe/🔔▼ · Gabung (only with memberships) · Suka ·
- * Tidak suka · Bagikan · Download · Simpan), Komentar card, horizontal Shorts shelf, related videos. Live: LIVE badge +
- * live chat instead of comments/shorts/related. The page sits below the status bar (window insets, fixes the vc40 bug
- * where "Otomatis (480p)" + gear were drawn over the clock).
- * Mini player: ˅ or a swipe down on the player moves the same player view into Nv140WtMini inside the YouTube-mode window
- * (bottom-right above the nav); tap = back to this page, ✕ = stop + release; closing the mode releases it too.
- * Tapping a related video loads it in the same page; Back goes to the previous video, then closes (unchanged).
- */
+
 public final class Nv140YtWatch {
     private Nv140YtWatch() {}
     static final String TAG = "Nv140Pl";
@@ -51,7 +38,7 @@ public final class Nv140YtWatch {
             if (a == null || videoId == null) return;
             if (Nv137Guest.block(a, "YouTube")) return;
             WPage p = CUR.get();
-            // r9-pip: the tap that expands the mini/PiP must not also open the feed video under it
+
             if (p != null && p.a == a && p.file == null && Nv160Pip.blocked(videoId)) {
                 if (p.minimized) p.expand();
                 return;
@@ -93,23 +80,19 @@ public final class Nv140YtWatch {
         } catch (Throwable t) { Log.w(TAG, "file", t); Nv140PlKit.toast(Nv140PlKit.t("pl140_err")); }
     }
 
-    /** Shorts tab content for the mode shell's Shorts tab (vertical pager; pauses on detach, resumes on attach). */
+
     public static android.view.View shortsTab(Activity a) {
         try { return new Nv140PlShorts(a, null, null); }
         catch (Throwable t) { Log.w(TAG, "shortsTab", t); TextView v = new TextView(a); v.setText(Nv140PlKit.t("pl140_err")); v.setGravity(Gravity.CENTER); return v; }
     }
 
-    // ---- vc41 contract (owner: worker "watch")
-    /** Is the floating mini player currently shown? */
+
     public static boolean miniShowing() {
         WPage p = CUR.get();
         return p != null && p.minimized && p.mini != null && p.mini.isAttachedToWindow();
     }
-    /**
-     * 1.07 vc44 (ai): where the mini player can live. Inside the YouTube mode = the mode window (as in vc41);
-     * otherwise the host Activity's own content FrameLayout (watch page opened from elsewhere in the app).
-     * outside[0] = true for the Activity case. null = no host (then ˅ closes the page as before).
-     */
+
+
     static FrameLayout miniHost(Activity a, boolean[] outside) {
         FrameLayout h = null;
         try { h = Nv140YtMode.layerHost(); } catch (Throwable ignored) {}
@@ -122,7 +105,7 @@ public final class Nv140YtWatch {
         return null;
     }
 
-    /** 1.07 vc44 (ai): the YouTube mode just opened -> a mini player living in the Activity moves into the mode window. */
+
     static void adoptMini() {
         try {
             WPage p = CUR.get();
@@ -132,12 +115,12 @@ public final class Nv140YtWatch {
         } catch (Throwable t) { Log.w(TAG, "adoptMini", t); }
     }
 
-    /** Pause the mini player (a Short / another player starts). */
+
     static void pauseMini() {
         try { WPage p = CUR.get(); if (p != null && p.minimized) { p.pv.eng.pause(); if (p.mini != null) p.mini.refresh(); } } catch (Throwable ignored) {}
     }
 
-    // ==================================================================== page
+
     static final class WPage extends Dialog implements Nv140PlView.Owner, Nv140PlView.Ext {
         final Activity a;
         final Nv140PlKit.Pal p;
@@ -149,14 +132,14 @@ public final class Nv140YtWatch {
         final FrameLayout bodyBox;
         final int origOrientation;
         String videoId; Video hint; Details det;
-        final ArrayList<String> back = new ArrayList<String>();   // previous video ids
+        final ArrayList<String> back = new ArrayList<String>();
         Nv140PlChat chat;
-        int gen;                     // load generation (ignore late callbacks of an older video)
+        int gen;
         boolean watchedMarked;
         TextView titleTv;
-        // vc41
+
         boolean minimized; Nv140WtMini mini;
-        boolean pipHold;             // PiP: really dismissed while in PiP (hide() skipped the PiP resize); onDismiss must not clean up
+        boolean pipHold;
         int insetTop, insetBottom;
         DlMeta fileMeta; String fileTitle;
 
@@ -188,8 +171,8 @@ public final class Nv140YtWatch {
             bodyBox = new FrameLayout(act);
             root.addView(bodyBox, new LinearLayout.LayoutParams(-1, 0, 1));
             setContentView(root);
-            // vc41: the page always lays out behind the system bars and pads itself with the real insets
-            // (black strip under the status bar, nav-bar padding at the bottom; none in fullscreen).
+
+
             root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
                 insetTop = in.getSystemWindowInsetTop(); insetBottom = in.getSystemWindowInsetBottom();
                 applyInsets();
@@ -197,7 +180,7 @@ public final class Nv140YtWatch {
             }});
             Window w = getWindow();
             if (w != null) {
-                w.setBackgroundDrawable(new ColorDrawable(0));          // root paints the page; transparent for the swipe-down drag
+                w.setBackgroundDrawable(new ColorDrawable(0));
                 w.setFormat(PixelFormat.TRANSLUCENT);
                 w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
                 try {
@@ -215,8 +198,8 @@ public final class Nv140YtWatch {
                 return true;
             }});
             setOnDismissListener(new DialogInterface.OnDismissListener() { public void onDismiss(DialogInterface d) {
-                if (pipHold) return;                       // PiP hold: Nv158Pip re-shows this same page on restore
-                if (minimized || isShowing()) return;      // minimized into the mini player: keep everything alive
+                if (pipHold) return;
+                if (minimized || isShowing()) return;
                 cleanup();
             }});
         }
@@ -242,20 +225,18 @@ public final class Nv140YtWatch {
             root.setBackgroundColor(full ? 0xFF000000 : p.bg);
         }
 
-        // r5-yt item 2: Android 13+ with android:enableOnBackInvokedCallback="true" (app manifest) never delivers KEYCODE_BACK to
-        // the key listener above; the Dialog's default OnBackInvokedCallback calls onBackPressed() -> cancel() = page closed.
-        // Route it to goBack() too (one press is handled once: Nv156YtHold.back).
+
         final long[] backAt = {0};
-        @Override public void onBackPressed() { goBack(); }   // r5-yt
-        Object backCb;   // r5-yt: API 33+ explicit Back callback (outranks the dialog's system default = close)
-        @Override protected void onStart() { super.onStart(); if (android.os.Build.VERSION.SDK_INT >= 33 && backCb == null) backCb = Nv156YtBack.register(this, new Runnable() { public void run() { goBack(); } }); }   // r5-yt
-        @Override protected void onStop() { if (backCb != null) { Nv156YtBack.unregister(this, backCb); backCb = null; } super.onStop(); }   // r5-yt
+        @Override public void onBackPressed() { goBack(); }
+        Object backCb;
+        @Override protected void onStart() { super.onStart(); if (android.os.Build.VERSION.SDK_INT >= 33 && backCb == null) backCb = Nv156YtBack.register(this, new Runnable() { public void run() { goBack(); } }); }
+        @Override protected void onStop() { if (backCb != null) { Nv156YtBack.unregister(this, backCb); backCb = null; } super.onStop(); }
 
         void goBack() {
-            if (!Nv156YtHold.back(backAt)) return;   // r5-yt: same press already handled
+            if (!Nv156YtHold.back(backAt)) return;
             if (pv.fullscreen) { pv.setFullscreen(false); onFullscreen(false); return; }
-            // 1.23 r2 task 18b (yt): phone Back = the on-screen ˅ -> floating mini tab (keeps playing). Only when no mini host
-            // exists (then ˅ would close the page too) the old order applies: previous video, then close.
+
+
             if (Nv153Yt.backMinimizes(this)) { minimize(); return; }
             if (!back.isEmpty()) { String prev = back.remove(back.size() - 1); load(prev, null, false); return; }
             dismiss();
@@ -271,27 +252,27 @@ public final class Nv140YtWatch {
             if (CUR.get() == this) CUR = new WeakReference<WPage>(null);
         }
 
-        // ---------------------------------------------------------------- vc41 mini player
+
         @Override public void onMinimize() { minimize(); }
 
-        /** ˅ / swipe down: into the mini player (YouTube mode window, or since 1.07 the Activity content); no host -> close. */
+
         void minimize() {
             if (minimized || pv.fullscreen) return;
             final boolean[] outside = {false};
-            FrameLayout host = miniHost(a, outside);   // 1.07 vc44: also outside the YouTube mode (Activity content)
+            FrameLayout host = miniHost(a, outside);
             if (host == null || !host.isAttachedToWindow()) { dismiss(); return; }
             try {
                 minimized = true;
-                if (chat != null) chat.stop();          // live chat pauses in the mini player; restarted on expand
+                if (chat != null) chat.stop();
                 playerBox.removeView(pv);
                 mini = new Nv140WtMini(a, pv, new Nv140WtMini.Cb() {
                     public void onExpand() { expand(); }
                     public void onClose() { closeMini(); }
-                    public void onDetachedWhileMini() { mini = null; minimized = false; cleanup(); }  // mode closed
+                    public void onDetachedWhileMini() { mini = null; minimized = false; cleanup(); }
                 });
                 mini.attachTo(host, outside[0]);
                 dismiss();
-                Nv158Pip.sync(a);   // r9-pip: auto-enter params for the mini surface
+                Nv158Pip.sync(a);
                 root.setTranslationY(0); root.setAlpha(1f);
             } catch (Throwable t) {
                 Log.w(TAG, "minimize", t);
@@ -303,10 +284,10 @@ public final class Nv140YtWatch {
             }
         }
 
-        /** Mini player tapped (or another video opened): the page comes back with the same player at the same position. */
+
         void expand() {
             if (!minimized) return;
-            Nv160Pip.arm(videoId);   // r9-pip: expand returns to this same video, nothing else
+            Nv160Pip.arm(videoId);
             try {
                 if (mini != null) { mini.release(); mini = null; }
                 if (pv.getParent() != null) ((android.view.ViewGroup) pv.getParent()).removeView(pv);
@@ -317,11 +298,11 @@ public final class Nv140YtWatch {
                 show();
                 root.requestApplyInsets();
                 if (chat != null) { chat.stopped = false; chat.start(); }
-                Nv158Pip.sync(a);   // r9-pip
+                Nv158Pip.sync(a);
             } catch (Throwable t) { Log.w(TAG, "expand", t); closeMini(); }
         }
 
-        /** ✕ on the mini player: stop + release everything. */
+
         void closeMini() {
             if (mini != null) { try { mini.release(); } catch (Throwable ignored) {} mini = null; }
             minimized = false;
@@ -338,7 +319,7 @@ public final class Nv140YtWatch {
         @Override public void onDragEnd(float dy, float vy) {
             float h = Math.max(1, root.getHeight());
             boolean canMini = false;
-            try { canMini = miniHost(a, null) != null; } catch (Throwable ignored) {}   // 1.07 vc44: outside the mode too
+            try { canMini = miniHost(a, null) != null; } catch (Throwable ignored) {}
             if (canMini && (dy > h * 0.18f || vy > Nv140PlKit.dp(a, 900) && dy > Nv140PlKit.dp(a, 24))) {
                 root.animate().translationY(h * 0.6f).alpha(0.2f).setDuration(140).withEndAction(new Runnable() { public void run() { minimize(); } }).start();
             } else {
@@ -346,7 +327,7 @@ public final class Nv140YtWatch {
             }
         }
 
-        // ---------------------------------------------------------------- fullscreen
+
         @Override public void onFullscreen(boolean on) {
             try {
                 bodyBox.setVisibility(on ? View.GONE : View.VISIBLE);
@@ -362,7 +343,7 @@ public final class Nv140YtWatch {
             } catch (Throwable t) { Log.w(TAG, "fs", t); }
         }
         @Override public void onEnded() {
-            // 247 putar otomatis selanjutnya (toggle di gear YouTube, default aktif)
+
             try { if (file == null && Nv152YtSheet.autoplay()) onNext(); } catch (Throwable ignored) {}
         }
         @Override public void onPrev() {
@@ -382,7 +363,7 @@ public final class Nv140YtWatch {
             if (videoId != null) startPlayback(videoId, true);
         }
 
-        // ---------------------------------------------------------------- offline file (vc41: Selengkapnya + channel row)
+
         void loadFile(final java.io.File f, String title) {
             pv.setLive(false);
             pv.setCaptions(null);
@@ -432,7 +413,7 @@ public final class Nv140YtWatch {
                 ImageView av = Nv140PlKit.circle(a, p.ph);
                 int s = Nv140PlKit.dp(a, 40);
                 cr.addView(av, new LinearLayout.LayoutParams(s, s));
-                Nv140PlKit.img(av, m.channelThumb, s);     // cached image when offline; placeholder circle otherwise
+                Nv140PlKit.img(av, m.channelThumb, s);
                 LinearLayout tx = new LinearLayout(a);
                 tx.setOrientation(LinearLayout.VERTICAL);
                 tx.setPadding(d, 0, 0, 0);
@@ -447,7 +428,7 @@ public final class Nv140YtWatch {
             bodyBox.addView(sv, new FrameLayout.LayoutParams(-1, -1));
         }
 
-        // ---------------------------------------------------------------- video
+
         void load(String id, Video h, boolean pushCurrent) {
             if (pushCurrent && videoId != null && !videoId.equals(id)) { back.add(videoId); while (back.size() > 30) back.remove(0); }
             final int g = ++gen;
@@ -468,7 +449,7 @@ public final class Nv140YtWatch {
                 }});
         }
 
-        /** vc41: old 1.03 downloads get their description/likes/views/date/channel stored once the video is opened online. */
+
         void refreshDlMeta(final Details d) {
             try { Nv140PlKit.EX.execute(new Runnable() { public void run() { try { Nv140YtUi.dlRefreshMeta(a, d); } catch (Throwable t) { Log.w(TAG, "dlRefreshMeta", t); } } }); }
             catch (Throwable ignored) {}
@@ -477,8 +458,8 @@ public final class Nv140YtWatch {
         void startPlayback(final String id, final boolean fresh) {
             final int g = gen;
             pv.loading();
-            // 249: resolvePlayable mem-probe URL & ganti client bila ditolak (403/PO token),
-            // bukan mengulang client pertama yang sama seperti retry lama.
+
+
             Nv140PlKit.bg(new Nv140PlKit.Job<Nv140PlRes.Streams>() { public Nv140PlRes.Streams run() { return Nv140YtStream.resolvePlayable(a, id, fresh); } },
                 new Nv140PlKit.Done<Nv140PlRes.Streams>() { public void on(Nv140PlRes.Streams s) {
                     if (g != gen || !(isShowing() || minimized)) return;
@@ -495,7 +476,7 @@ public final class Nv140YtWatch {
                 }});
         }
 
-        // ---------------------------------------------------------------- body
+
         int pad() { return Nv140PlKit.dp(a, 12); }
 
         TextView titleView(String t) {
@@ -534,7 +515,7 @@ public final class Nv140YtWatch {
             String t = hint != null && hint.title != null ? hint.title : pv.eng.st != null ? pv.eng.st.title : null;
             titleTv = titleView(t);
             col.addView(titleTv);
-            col.addView(actionRow(null));          // share / download / save still usable without details
+            col.addView(actionRow(null));
             TextView e = Nv140PlKit.tv(a, Nv140PlKit.errText(r), 14, p.text2, false);
             e.setPadding(d, d, d, d / 2);
             col.addView(e);
@@ -547,7 +528,7 @@ public final class Nv140YtWatch {
             bodyBox.addView(sv, new FrameLayout.LayoutParams(-1, -1));
         }
 
-        /** Retry only the details (the player keeps playing). */
+
         void reloadDetails() {
             final int g = gen; final String vid = videoId;
             renderSkeleton();
@@ -572,7 +553,7 @@ public final class Nv140YtWatch {
             return v;
         }
 
-        /** Deskripsi sheet (same sheet as the offline page). */
+
         void openDescription() {
             Nv140WtDesc.Data x;
             if (det != null) {
@@ -587,7 +568,7 @@ public final class Nv140YtWatch {
             Nv140WtDesc.show(a, x);
         }
 
-        /** Channel page: in the YouTube mode the watch page becomes the mini player and the channel opens inside the mode. */
+
         void openChannel(final String id) {
             if (id == null) return;
             boolean mode = false;
@@ -612,7 +593,7 @@ public final class Nv140YtWatch {
             return ch;
         }
 
-        /** "@handle · 19 jt suka · 1,7 M x ditonton · 16 tahun yang lalu" (live: "@handle · N sedang menonton · N suka"). */
+
         String metaLine(Details d, boolean live) {
             Video v = vid();
             Channel ch = channelOf(d);
@@ -633,7 +614,7 @@ public final class Nv140YtWatch {
             LinearLayout info = new LinearLayout(a);
             info.setOrientation(LinearLayout.VERTICAL);
 
-            // bold one-line title + meta line (both open the Deskripsi sheet)
+
             Video v = vid();
             titleTv = titleView(v.title);
             info.addView(titleTv);
@@ -646,7 +627,7 @@ public final class Nv140YtWatch {
             info.addView(actionRow(d));
 
             if (live) {
-                // compact info (scrollable, limited height) + live chat panel filling the rest; no comments/shorts/related
+
                 ScrollView sv = new ScrollView(a);
                 sv.addView(info);
                 LinearLayout col = new LinearLayout(a);
@@ -672,7 +653,7 @@ public final class Nv140YtWatch {
             final ScrollView sv = new ScrollView(a);
             sv.addView(info);
             bodyBox.addView(sv, new FrameLayout.LayoutParams(-1, -1));
-            // related continuation near the end
+
             final String[] cont = {d.relatedCont};
             final boolean[] busy = {false};
             final int g = gen;
@@ -693,7 +674,7 @@ public final class Nv140YtWatch {
             }});
         }
 
-        /** Limit a wrap-content view to maxPx (live: info block above the chat). */
+
         void capHeight(final View v, final int maxPx) {
             v.post(new Runnable() { public void run() {
                 if (v.getHeight() > maxPx) { android.view.ViewGroup.LayoutParams lp = v.getLayoutParams(); lp.height = maxPx; v.setLayoutParams(lp); }
@@ -702,7 +683,7 @@ public final class Nv140YtWatch {
 
         View divider() { View v = new View(a); v.setBackgroundColor(p.line); v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, Nv140PlKit.dp(a, 0.7f)))); return v; }
 
-        // ---------------------------------------------------------------- action row (vc41: ONE horizontal scrollable row, no ⋯)
+
         View actionRow(final Details d) {
             HorizontalScrollView hs = new HorizontalScrollView(a);
             hs.setHorizontalScrollBarEnabled(false);
@@ -714,7 +695,7 @@ public final class Nv140YtWatch {
             hs.addView(row);
             if (d != null) {
                 final Channel ch = channelOf(d);
-                // channel avatar -> channel page
+
                 ImageView av = Nv140PlKit.circle(a, p.ph);
                 int s = Nv140PlKit.dp(a, 34);
                 LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(s, s);
@@ -722,11 +703,11 @@ public final class Nv140YtWatch {
                 row.addView(av, alp);
                 Nv140PlKit.img(av, ch.thumb, s);
                 av.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { openChannel(ch.id); } });
-                // Subscribe (red) / subscribed grey pill with bell + ▼ (unsubscribe asks first)
+
                 final Pill sub = new Pill(row, null, null);
                 paintSubPill(sub, ch.subscribed);
                 sub.v.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { subPillClick(ch, sub); } });
-                // Gabung only when the channel offers memberships -> official join page (payment never inside NovarioN)
+
                 if (ch.hasMembership) {
                     Pill join = new Pill(row, null, Nv140PlKit.t("wt141_join"));
                     join.v.setBackground(Nv140PlKit.round(p.dark ? 0xFFF1F1F1 : 0xFF0F0F0F, 999));
@@ -737,7 +718,7 @@ public final class Nv140YtWatch {
                 }
                 View gap = new View(a); row.addView(gap, new LinearLayout.LayoutParams(Nv140PlKit.dp(a, 6), 1));
             }
-            // 1.05 vc42 AI (A): ✦ Tanya AI — summary / questions / moments, MM:SS in the answer seek this video
+
             final Pill ask = new Pill(row, null, Nv142AiUi.askLabel());
             ask.v.setOnClickListener(new View.OnClickListener() { public void onClick(View x) {
                 try {
@@ -790,7 +771,7 @@ public final class Nv140YtWatch {
             dis.ic.set(d.likeStatus == -1 ? "disliked" : "dislike", p.text);
         }
 
-        /** Rounded grey pill: [icon] label (icon or label may be null). */
+
         final class Pill {
             final LinearLayout v; Nv140PlKit.Ic ic; Nv140PlKit.Ic ic2; final TextView tv;
             Pill(LinearLayout row, String icon, String label) {
@@ -855,7 +836,7 @@ public final class Nv140YtWatch {
                 }});
         }
 
-        // ---------------------------------------------------------------- Komentar card (avatar + "Komentar..." input, top comment preview)
+
         View commentsCard(final Details d) {
             int pad = pad();
             LinearLayout card = new LinearLayout(a);
@@ -868,7 +849,7 @@ public final class Nv140YtWatch {
             final TextView cnt = Nv140PlKit.tv(a, d.commentsCount != null ? "  " + d.commentsCount : "", 13, p.text2, false);
             h.addView(cnt);
             card.addView(h);
-            final LinearLayout top = new LinearLayout(a);      // top comment preview (filled async)
+            final LinearLayout top = new LinearLayout(a);
             top.setGravity(Gravity.CENTER_VERTICAL);
             top.setVisibility(View.GONE);
             card.addView(top);
@@ -892,7 +873,7 @@ public final class Nv140YtWatch {
                 hl.leftMargin = Nv140PlKit.dp(a, 10);
                 in.addView(hintTv, hl);
                 card.addView(in);
-                // first page of comments -> top comment preview (+ count if /next had none)
+
                 final int g = gen; final String ct = d.commentsCont;
                 Nv140PlKit.bg(new Nv140PlKit.Job<Res<Nv140Yt.Page<Comment>>>() { public Res<Nv140Yt.Page<Comment>> run() { return Nv140YtApi.comments(a, ct); } },
                     new Nv140PlKit.Done<Res<Nv140Yt.Page<Comment>>>() { public void on(Res<Nv140Yt.Page<Comment>> r) {
@@ -922,7 +903,7 @@ public final class Nv140YtWatch {
             return wrapF;
         }
 
-        // ---------------------------------------------------------------- Shorts shelf (horizontal)
+
         View shortsShelf(List<Video> items) {
             int pad = pad();
             LinearLayout col = new LinearLayout(a);
@@ -972,7 +953,7 @@ public final class Nv140YtWatch {
             return col;
         }
 
-        // ---------------------------------------------------------------- related
+
         void addRelated(LinearLayout list, List<Video> items) {
             if (items == null) return;
             for (Video v : items) if (v != null && v.id != null && !v.id.equals(videoId)) list.addView(relatedRow(v));
@@ -1008,7 +989,7 @@ public final class Nv140YtWatch {
             row.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
             Nv140PlKit.press(row, p.press, 0, 0);
             row.setOnClickListener(new View.OnClickListener() { public void onClick(View x) {
-                if (Nv160Pip.blocked(v.id)) return;   // r9-pip: expand tap-through guard
+                if (Nv160Pip.blocked(v.id)) return;
                 if (v.shorts) { openShorts(a, v); return; }
                 load(v.id, v, true);
             }});
@@ -1016,7 +997,7 @@ public final class Nv140YtWatch {
         }
     }
 
-    // ==================================================================== shared helpers (also used by Shorts)
+
     static void paintSub(Activity a, Nv140PlKit.Pal p, TextView sub, boolean on) {
         sub.setText(Nv140PlKit.t(on ? "pl140_subbed" : "pl140_sub"));
         sub.setTextColor(on ? p.greyBtnText : 0xFFFFFFFF);
@@ -1024,7 +1005,7 @@ public final class Nv140YtWatch {
         sub.setPadding(Nv140PlKit.dp(a, 12), Nv140PlKit.dp(a, 8), Nv140PlKit.dp(a, 12), Nv140PlKit.dp(a, 8));
     }
 
-    /** SUBSCRIBE / SUBSCRIBED toggle: unsubscribe asks first (old YouTube), optimistic, reverts on error. */
+
     static void subscribeClick(final Activity a, final Nv140PlKit.Pal p, final Channel ch, final TextView sub) {
         if (ch == null || ch.id == null) { Nv140PlKit.toast(Nv140PlKit.t("pl140_err")); return; }
         if (ch.subscribed) {
@@ -1045,7 +1026,7 @@ public final class Nv140YtWatch {
             }});
     }
 
-    /** Holder so a Page<Video> result passes through the generic bg() helper. */
+
     static final class VPage { Nv140Yt.Page<Video> page; }
     static Res<VPage> wrap(Res<Nv140Yt.Page<Video>> r) {
         if (r == null) return Res.err("net", Nv140PlKit.t("pl140_err"));
@@ -1059,7 +1040,7 @@ public final class Nv140YtWatch {
         return a + " · " + b;
     }
 
-    /** System share sheet with the youtu.be link (Shorts: youtube.com/shorts/ID); clipboard fallback. */
+
     static void share(Activity a, String id, String title, boolean shorts) {
         String url = shorts ? "https://youtube.com/shorts/" + id : "https://youtu.be/" + id;
         try {

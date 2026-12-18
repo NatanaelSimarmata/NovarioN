@@ -30,20 +30,13 @@ import com.metrolist.music.models.MediaMetadata;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.20 task 1 + 2: Spotify-style user playlists.
- *  - "Playlist Kamu" screen (replaces Perpustakaan › Playlist): (+) create, Liked on top, every user playlist with its cover.
- *  - playlist page: big cover, title, owner, count • duration, Play + shuffle, edit (rename / gallery cover / delete /
- *    reorder & remove), ⋯ list menu (task 4), clean rows; songs and podcast episodes.
- *  - picker used by Impor "Simpan sebagai playlist" (Buat playlist baru + existing playlists).
- * Everything is opaque with text >= 4.5:1 on its own surface in every theme (Nv120.th).
- */
+
 public final class Nv120Pl {
     private Nv120Pl() {}
 
     static final String TAG = "Nv120Pl";
     public static final String LIKED = "NV120_LIKED";
-    /** 1.20 vc24 fix 3: native Unduhan page (chips) instead of Metrolist's auto_playlist/downloaded screen. */
+
     public static final String DOWNLOADED = "NV120_DOWNLOADED";
 
     static {
@@ -52,30 +45,29 @@ public final class Nv120Pl {
         Nv105T.p("or120_desc_s", "Newest added first", "Terbaru ditambahkan dulu", "Ajouts récents d'abord", "Legutóbb hozzáadott elöl", "追加が新しい順", "最新加入的優先");
         Nv105T.p("or120_asc", "In order ↑↑", "Berurut ↑↑", "Dans l'ordre ↑↑", "Sorrendben ↑↑", "順番に ↑↑", "依序 ↑↑");
         Nv105T.p("or120_asc_s", "Oldest added first", "Terlama ditambahkan dulu", "Ajouts anciens d'abord", "Legrégebben hozzáadott elöl", "追加が古い順", "最早加入的優先");
-        // 205 (Nova 2026-12-15 14:29): delete a playlist from Playlist Kamu
+
         Nv105T.p("pl205_del_q", "Delete playlist \"%1$s\" (%2$d songs)? The songs stay in Liked and Downloads.", "Hapus playlist \"%1$s\" (%2$d lagu)? Lagunya tetap ada di Disukai dan Unduhan.", "Supprimer la playlist \"%1$s\" (%2$d titres) ? Les titres restent dans Aimés et Téléchargements.", "Törlöd a(z) \"%1$s\" lejátszási listát (%2$d dal)? A dalok megmaradnak a Kedveltekben és Letöltésekben.", "プレイリスト「%1$s」(%2$d曲)を削除しますか？曲は高評価とダウンロードに残ります。", "刪除播放清單「%1$s」(%2$d 首)？歌曲會保留在已按讚與下載中。");
     }
 
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return Nv120.dp(c, v); }
 
-    // =================================================================== shared window helpers
-    /** Full-screen opaque page in the app theme; content padded clear of the status / navigation bars. */
+
     static Dialog page(Activity a, Nv120.Th th, View content) {
-        // 1.20 vc24 fix 2: a normal NavHost screen (Nv120Pg), not a window drawn above everything
+
         Nv120Pg d = new Nv120Pg(a, th);
         d.setContentView(content);
         return d;
     }
 
-    /** Bottom sheet, opaque card colour, rounded top. */
+
     static Dialog sheet(Activity a, Nv120.Th th, View content) {
         Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         ScrollView sc = new ScrollView(a);
         sc.addView(content);
         float r = dp(a, 26);
-        try { r = Nv174UiPure.scaledRadius(r, Nv174Ui.radiusMode()); } catch (Throwable ignored) {}   // r21 Sudut kartu
+        try { r = Nv174UiPure.scaledRadius(r, Nv174Ui.radiusMode()); } catch (Throwable ignored) {}
         GradientDrawable bg = new Nv225Gd();
         bg.setColor(th.card);
         bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
@@ -88,24 +80,24 @@ public final class Nv120Pl {
             w.setGravity(Gravity.BOTTOM);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             w.setDimAmount(0.45f);
-            try { if (!Nv174UiPure.windowAnim(Nv174Ui.motionMode())) w.setWindowAnimations(0); } catch (Throwable ignored) {}   // r21 Animasi Mati
+            try { if (!Nv174UiPure.windowAnim(Nv174Ui.motionMode())) w.setWindowAnimations(0); } catch (Throwable ignored) {}
         }
         return d;
     }
 
     static LinearLayout col(Context c) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }
 
-    /** Menu row: icon, title, optional subtitle. */
+
     static View row(Context c, Nv120.Th th, String icon, String title, String sub, View.OnClickListener l) {
         return row(c, th, icon, title, sub, l, false);
     }
 
-    /** 1.22c task 3: wrap = subtitle may use several lines instead of being cut with "…". */
+
     static View row(Context c, Nv120.Th th, String icon, String title, String sub, View.OnClickListener l, boolean wrap) {
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(c, 20), dp(c, 12), dp(c, 20), dp(c, 12));
-        r.setMinimumHeight(dp(c, Nv174Ui.minRowDp()));   // r21: >=56dp, 64dp if big touch targets
+        r.setMinimumHeight(dp(c, Nv174Ui.minRowDp()));
         Nv120.Ico ic = new Nv120.Ico(c, icon, th.fg);
         r.addView(ic, new LinearLayout.LayoutParams(dp(c, 24), dp(c, 24)));
         LinearLayout tx = col(c);
@@ -118,7 +110,7 @@ public final class Nv120Pl {
         r.setContentDescription(title);
         final View.OnClickListener orig174 = l;
         r.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { Nv174Ui.haptic(v); if (orig174 != null) orig174.onClick(v); }   // r21
+            public void onClick(View v) { Nv174Ui.haptic(v); if (orig174 != null) orig174.onClick(v); }
         });
         return r;
     }
@@ -135,10 +127,7 @@ public final class Nv120Pl {
 
     static void ui(Runnable r) { NvUtil.MAIN.post(r); }
 
-    /**
-     * vc25 bug 3: one "Disimpan" toast at a time. Toasts queued while the page did not close (old bug 1) kept showing one
-     * after another for ~20 s across tabs; the previous one is now cancelled and replaced, short duration.
-     */
+
     static volatile android.widget.Toast savedToast;
     static void saved(Context c) {
         try {
@@ -150,7 +139,7 @@ public final class Nv120Pl {
         } catch (Throwable e) { NvUtil.toast(t("pl120_saved")); }
     }
 
-    /** Text input dialog in the theme. */
+
     static void ask(final Activity a, String title, String hint, String value, String ok, final Nv120List.Cb<String> cb) {
         Nv120.Th th = Nv120.th(a);
         LinearLayout c = col(a);
@@ -217,14 +206,12 @@ public final class Nv120Pl {
         d[0].show();
     }
 
-    // =================================================================== cover views
-    /** Square cover: image when available, otherwise a gradient tile with a note / heart. */
+
     static View cover(Context c, Nv120.Th th, String thumb, boolean liked, int sizePx, float radiusDp) {
         return cover(c, th, thumb, liked, sizePx, radiusDp, null, false);
     }
 
-    /** r7-pl #6: a playlist named "Chord Piano & Guitar" gets 🎹 as its DEFAULT logo (instead of the
-     *  first song's thumbnail); a cover the user picked from the gallery (custom=true) is kept as-is. */
+
     static View cover(Context c, Nv120.Th th, String thumb, boolean liked, int sizePx, float radiusDp, String name, boolean custom) {
         FrameLayout f = new FrameLayout(c);
         f.setBackground(Nv120.box(th.card2, dp(c, radiusDp), 0, 0));
@@ -252,10 +239,7 @@ public final class Nv120Pl {
         return f;
     }
 
-    /**
-     * 1.22b task 8: the Favorit page cover (gradient + heart) as an image file, so the pinned "Disukai" tile in
-     * Beranda › Andalanmu shows the same picture. Off the main thread. Returns a file:// url or null.
-     */
+
     static String likedCoverUrl(Context c) { return likedCoverUrl(c, "nv122_liked_cover.png"); }
 
     static String likedCoverUrl(Context c, String name) {
@@ -287,10 +271,10 @@ public final class Nv120Pl {
         } catch (Throwable t) { Log.w(TAG, "liked cover", t); return null; }
     }
 
-    // =================================================================== "Playlist Kamu"
+
     static volatile Dialog libDlg;
 
-    /** Replaces Perpustakaan › Playlist and the Statistik "Playlist" card target. */
+
     public static void openLibrary(final Activity a) {
         if (a == null) return;
         Nv120.IO.execute(new Runnable() { public void run() {
@@ -304,7 +288,7 @@ public final class Nv120Pl {
         final Dialog prev = libDlg;
         final Nv120.Th th = Nv120.th(a);
         LinearLayout root = col(a);
-        // top bar: back, title, (+)
+
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(a, 8), dp(a, 8), dp(a, 8), dp(a, 8));
@@ -325,7 +309,7 @@ public final class Nv120Pl {
         list.setPadding(dp(a, 12), dp(a, 4), dp(a, 12), dp(a, 24));
         sc.addView(list);
         root.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1f));
-        // refresh in place when the page is already open (no second copy on the back stack)
+
         final boolean reuse = prev instanceof Nv120Pg && ((Nv120Pg) prev).replace(root);
         final Dialog d = reuse ? prev : page(a, th, root);
         libDlg = d;
@@ -343,8 +327,8 @@ public final class Nv120Pl {
         for (final Nv120.Pl p : pls) {
             View r = libRow(a, th, p.thumb, p.name, "Playlist • " + Nv105T.f("pl120_n", p.count), false, p.cover != null, new View.OnClickListener() {
                 public void onClick(View v) { openPlaylist(a, p.id); } });
-            // 205: delete THIS playlist (by id, so same-named ones are safe) via
-            // long-press or the ... button; system lists are protected.
+
+
             if (!isSystemPl(p.name)) {
                 View.OnLongClickListener del = new View.OnLongClickListener() { public boolean onLongClick(View v) {
                     confirm(a, Nv105T.f("pl205_del_q", p.name, p.count), t("pl120_del"), new Runnable() { public void run() {
@@ -384,7 +368,7 @@ public final class Nv120Pl {
         if (!reuse) d.show();
     }
 
-    /** 205: built-in lists that must never be deletable from Playlist Kamu. */
+
     static boolean isSystemPl(String name) {
         return name != null && name.endsWith("(Spotify)");
     }
@@ -393,7 +377,7 @@ public final class Nv120Pl {
     static int on2(int bg) { return Nv120.on2(bg); }
 
     static View libRow(Context c, Nv120.Th th, String thumb, String name, String sub, boolean liked, View.OnClickListener l) {
-        return libRow(c, th, thumb, name, sub, liked, thumb != null, l);   // r7-pl #6: unknown custom -> keep thumb
+        return libRow(c, th, thumb, name, sub, liked, thumb != null, l);
     }
 
     static View libRow(Context c, Nv120.Th th, String thumb, String name, String sub, boolean liked, boolean custom, View.OnClickListener l) {
@@ -401,7 +385,7 @@ public final class Nv120Pl {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(c, 10), dp(c, 8), dp(c, 10), dp(c, 8));
         r.setBackground(Nv120.box(th.card, dp(c, 16), 0, 0));
-        r.addView(cover(c, th, thumb, liked, dp(c, 64), 10, name, custom), new LinearLayout.LayoutParams(dp(c, 64), dp(c, 64)));   // r7-pl #6
+        r.addView(cover(c, th, thumb, liked, dp(c, 64), 10, name, custom), new LinearLayout.LayoutParams(dp(c, 64), dp(c, 64)));
         LinearLayout tx = col(c);
         tx.addView(Nv120.one(c, name, 16.5f, th.fg, true));
         tx.addView(Nv120.one(c, sub, 13.5f, th.fg2, false));
@@ -417,7 +401,7 @@ public final class Nv120Pl {
         return wrap;
     }
 
-    // =================================================================== playlist page
+
     public static void openPlaylist(final Activity a, final String id) {
         if (a == null || id == null) return;
         Nv120.IO.execute(new Runnable() { public void run() {
@@ -447,7 +431,7 @@ public final class Nv120Pl {
         }});
     }
 
-    /** Read-only page for any list of rows (filter results, shared links). */
+
     static void openRows(final Activity a, final String title, final String sub, final List<Nv120.Row> rows, final Runnable extra, final String extraLabel) {
         Nv120.Pl p = new Nv120.Pl();
         p.id = null; p.name = title; p.count = rows.size();
@@ -468,7 +452,7 @@ public final class Nv120Pl {
         final boolean user = p.id != null && !liked && !dl;
         final boolean readOnly = p.id == null;
         LinearLayout root = col(a);
-        // bar: back … edit, ⋯   (title is drawn once, below the cover — no double title, nothing under the status bar)
+
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(a, 8), dp(a, 6), dp(a, 8), dp(a, 6));
@@ -477,7 +461,7 @@ public final class Nv120Pl {
         back.setBackground(ripple(a));
         bar.addView(back, new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)));
         bar.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
-        // 252: pilih banyak (Disukai + playlist pengguna saja; Unduhan/halaman baca-saja tidak)
+
         final boolean selEnabled = (liked || user) && !rows.isEmpty();
         final Nv252Sel.PageSel[] selRef = new Nv252Sel.PageSel[1];
         if (selEnabled) {
@@ -513,12 +497,12 @@ public final class Nv120Pl {
         sc.addView(body);
         root.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        // header: big cover with a soft accent glow behind it
+
         FrameLayout hc = new FrameLayout(a);
         int cs = Math.min(dp(a, 232), a.getResources().getDisplayMetrics().widthPixels * 62 / 100);
         String thumb = p.thumb;
         if (thumb == null && !rows.isEmpty()) thumb = rows.get(0).thumb;
-        View cov = cover(a, th, thumb, liked, cs, 14, p.name, p.cover != null);   // r7-pl #6
+        View cov = cover(a, th, thumb, liked, cs, 14, p.name, p.cover != null);
         cov.setElevation(dp(a, 10));
         hc.addView(cov, new FrameLayout.LayoutParams(cs, cs, Gravity.CENTER_HORIZONTAL));
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2); hl.topMargin = dp(a, 8);
@@ -534,7 +518,7 @@ public final class Nv120Pl {
         String sub = customSub != null ? customSub : Nv105T.f("pl120_n", rows.size()) + (total > 0 ? " • " + Nv120.dur(total) : "");
         body.addView(Nv120.one(a, sub, 13.5f, on2(th.bg), false));
 
-        // actions: (Play)  shuffle icon
+
         LinearLayout act = new LinearLayout(a);
         act.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout play = new LinearLayout(a);
@@ -561,14 +545,14 @@ public final class Nv120Pl {
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2); al.topMargin = dp(a, 18); al.bottomMargin = dp(a, 10);
         body.addView(act, al);
 
-        // fix 3: filter chips (Favorit / Unduhan only), filtering in place, original order kept
+
         final List<Nv120.Row>[] cur = new List[]{rows};
         final LinearLayout list = col(a);
         final boolean chips = liked || dl;
         body.addView(list);
         final Dialog d = page(a, th, root);
         pageDlg = d;
-        // 252: pengendali pilih banyak + bilah aksi bawah (di bawah daftar, di atas mini player)
+
         if (selEnabled) {
             selRef[0] = new Nv252Sel.PageSel(a, th, liked, p.id, p.name,
                     new Runnable() { public void run() {
@@ -592,13 +576,13 @@ public final class Nv120Pl {
             }});
         }};
         play.setOnClickListener(playAll);
-        // fix 1: shuffle icon -> Acak / Berurut ↓↓ / Berurut ↑↑
+
         shuf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { orderSheet(a, th, listTitle, cur[0], liked || dl); } });
         if (edit != null) edit.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { editMenu(a, d, p, rows); } });
         if (more != null) more.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             Nv120List.L l = new Nv120List.L(liked ? "liked" : dl ? "downloaded" : "pl", p.id, p.name, p.thumb);
             l.rows = cur[0];
-            if (!Nv120LM.showOwn(a, l)) Nv120List.menu(a, l, true);   // vc25 bug 4: glass menu (old list only as fallback)
+            if (!Nv120LM.showOwn(a, l)) Nv120List.menu(a, l, true);
         }});
         if (chips) {
             final Nv120Chips.Row cr = new Nv120Chips.Row(a, th, new Nv120Chips.OnPick() { public void on(String key) {
@@ -624,7 +608,7 @@ public final class Nv120Pl {
         }
         fillRows(a, th, list, rows, p, d, user, selRef[0]);
         if (rows.isEmpty()) {
-            // r21: calm empty state card instead of a bare line of text
+
             TextView e = Nv120.tv(a, t("pl120_empty"), 14.5f, th.fg2, false);
             e.setGravity(android.view.Gravity.CENTER);
             e.setLineSpacing(0, 1.3f);
@@ -637,7 +621,7 @@ public final class Nv120Pl {
         d.show();
     }
 
-    /** fix 1: Acak (shuffle) / Berurut ↓↓ (newest added first) / Berurut ↑↑ (oldest added first) — like the old "Date added" sort. */
+
     static void orderSheet(final Activity a, Nv120.Th th, final String title, final List<Nv120.Row> rows, final boolean liked) {
         LinearLayout c = col(a);
         c.setPadding(0, dp(a, 10), 0, dp(a, 14));
@@ -654,10 +638,10 @@ public final class Nv120Pl {
                 Nv120.IO.execute(new Runnable() { public void run() {
                     List<Nv120.Row> r = new ArrayList<Nv120.Row>(rows);
                     if (mode > 0 && !liked) {
-                        // playlist: playlist_song_map.id grows with every add -> added order
+
                         java.util.Collections.sort(r, new java.util.Comparator<Nv120.Row>() { public int compare(Nv120.Row x, Nv120.Row y) { return Long.compare(y.mapId, x.mapId); } });
                     }
-                    // Liked rows are already newest-liked first
+
                     if (mode == 2) java.util.Collections.reverse(r);
                     final List<MediaMetadata> m = Nv120.mds(r);
                     ui(new Runnable() { public void run() { if (mode == 0) Nv120.playAll(title, m, 0, true); else Nv120.playOrderedFromCurrent(title, m); } });
@@ -669,14 +653,14 @@ public final class Nv120Pl {
     }
 
     static void fillRows(final Activity a, final Nv120.Th th, LinearLayout list, final List<Nv120.Row> rows, final Nv120.Pl p, final Dialog d, final boolean user, final Nv252Sel.PageSel sel) {
-        if (sel != null) sel.setVisible(rows);   // 252: Pilih semua = baris yang sedang terlihat (filter chip ikut)
+        if (sel != null) sel.setVisible(rows);
         for (int i = 0; i < rows.size(); i++) {
             final int idx = i;
             final Nv120.Row r = rows.get(i);
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(a, 7), 0, dp(a, 7));
-            // 252: centang di kiri saat mode pilih banyak; baris terpilih disorot
+
             final boolean picking = sel != null && sel.active;
             if (picking) row.setPadding(dp(a, 8), dp(a, 7), dp(a, 4), dp(a, 7));
             if (picking) {
@@ -701,21 +685,21 @@ public final class Nv120Pl {
             m.setBackground(ripple(a));
             row.addView(m, new LinearLayout.LayoutParams(dp(a, 40), dp(a, 40)));
             if (!picking || !sel.isSel(r)) row.setBackground(ripple(a));
-            // 252: tahan lama lagu = masuk mode pilih banyak (lagu itu langsung terpilih)
+
             if (sel != null) row.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
                 try { Nv174Ui.haptic(v); } catch (Throwable ignored) {}
                 if (sel.active) sel.toggle(r); else sel.enter(r);
                 return true;
             }});
             row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                if (sel != null && sel.active) { sel.toggle(r); return; }   // 252: ketuk = pilih/batal, bukan putar
+                if (sel != null && sel.active) { sel.toggle(r); return; }
                 Nv120.IO.execute(new Runnable() { public void run() {
                     final List<MediaMetadata> all = Nv120.mds(rows);
                     ui(new Runnable() { public void run() { Nv120.playAll(p.name, all, idx, false); } });
                 }});
             }});
             m.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                if (sel != null && sel.active) { sel.toggle(r); return; }   // 252: ⋮ di mode pilih = pilih/batal juga
+                if (sel != null && sel.active) { sel.toggle(r); return; }
                 Nv120.IO.execute(new Runnable() { public void run() {
                     final MediaMetadata md = Nv120.md(r);
                     ui(new Runnable() { public void run() {
@@ -729,7 +713,7 @@ public final class Nv120Pl {
         }
     }
 
-    // =================================================================== edit
+
     static void editMenu(final Activity a, final Dialog page, final Nv120.Pl p, final List<Nv120.Row> rows) {
         final Nv120.Th th = Nv120.th(a);
         LinearLayout c = col(a);
@@ -788,7 +772,7 @@ public final class Nv120Pl {
         if (l != null && l.isShowing()) openLibrary(a);
     }
 
-    /** Reorder (up / down) and remove, saved with "Selesai". */
+
     static void reorder(final Activity a, final Dialog page, final Nv120.Pl p, List<Nv120.Row> rows0) {
         final Nv120.Th th = Nv120.th(a);
         final List<Nv120.Row> rows = new ArrayList<Nv120.Row>(rows0);
@@ -855,10 +839,9 @@ public final class Nv120Pl {
         d.show();
     }
 
-    // =================================================================== task 1: Impor -> picker
-    /** "Buat playlist baru" (name) + the existing user playlists. Main thread. */
+
     public static void pickTarget(final Activity a, final String suggested, final List<MediaMetadata> mds) {
-        // 1.09 vc46 fx: one NovarioN sheet for every save route (Buat playlist baru / Pilih playlist / Favorit); old picker = fallback
+
         try { if (Nv146FxSave.show(a, suggested, mds, null)) return; } catch (Throwable ignored) {}
         pickTargetOld(a, suggested, mds);
     }
@@ -897,7 +880,7 @@ public final class Nv120Pl {
             LinearLayout r = new LinearLayout(a);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPadding(dp(a, 20), dp(a, 8), dp(a, 20), dp(a, 8));
-            r.addView(cover(a, th, p.thumb, false, dp(a, 44), 8, p.name, p.cover != null), new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)));   // r7-pl #6
+            r.addView(cover(a, th, p.thumb, false, dp(a, 44), 8, p.name, p.cover != null), new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)));
             LinearLayout tx = col(a);
             tx.addView(Nv120.one(a, p.name, 15.5f, th.fg, false));
             tx.addView(Nv120.one(a, Nv105T.f("pl120_n", p.count), 12.5f, th.fg2, false));
@@ -917,8 +900,7 @@ public final class Nv120Pl {
         d[0].show();
     }
 
-    // =================================================================== routing (NavControllerImpl.navigate hook)
-    /** true = handled here (route is a user playlist / Liked / the Playlist card). Main thread. */
+
     static boolean route(String route) {
         if (route == null) return false;
         try {
@@ -940,7 +922,7 @@ public final class Nv120Pl {
         } catch (Throwable t) { Log.w(TAG, "route " + route, t); return false; }
     }
 
-    /** Metrolist local ids are "LP" + 8 letters (PlaylistEntityKt.generateLocalId); YouTube ids start with PL / VL / OLAK / RD … */
+
     static boolean looksLocal(String id) {
         return id.matches("LP[A-Za-z]{8}");
     }

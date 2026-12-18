@@ -1,18 +1,5 @@
-/*
- * Copyright (C) 2016 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #include <memory>
 
@@ -24,22 +11,20 @@
 
 namespace oboe {
 
-constexpr int kDefaultBurstsPerBuffer = 16;  // arbitrary, allows dynamic latency tuning
-constexpr int kMinBurstsPerBuffer     = 4;  // arbitrary, allows dynamic latency tuning
-constexpr int kMinFramesPerBuffer     = 48 * 32; // arbitrary
+constexpr int kDefaultBurstsPerBuffer = 16;
+constexpr int kMinBurstsPerBuffer     = 4;
+constexpr int kMinFramesPerBuffer     = 48 * 32;
 
-/*
- * AudioStream with a FifoBuffer
- */
+
 AudioStreamBuffered::AudioStreamBuffered(const AudioStreamBuilder &builder)
         : AudioStream(builder) {
 }
 
 void AudioStreamBuffered::allocateFifo() {
-    // If the caller does not provide a callback use our own internal
-    // callback that reads data from the FIFO.
+
+
     if (usingFIFO()) {
-        // FIFO is configured with the same format and channels as the stream.
+
         int32_t capacityFrames = getBufferCapacityInFrames();
         if (capacityFrames == oboe::kUnspecified) {
             capacityFrames = getFramesPerBurst() * kDefaultBurstsPerBuffer;
@@ -49,7 +34,7 @@ void AudioStreamBuffered::allocateFifo() {
                 capacityFrames = minFramesPerBufferByBursts;
             } else {
                 capacityFrames = std::max(kMinFramesPerBuffer, capacityFrames);
-                // round up to nearest burst
+
                 int32_t numBursts = (capacityFrames + getFramesPerBurst() - 1)
                         / getFramesPerBurst();
                 capacityFrames = numBursts * getFramesPerBurst();
@@ -65,34 +50,34 @@ void AudioStreamBuffered::allocateFifo() {
 void AudioStreamBuffered::updateFramesWritten() {
     if (mFifoBuffer) {
         mFramesWritten = static_cast<int64_t>(mFifoBuffer->getWriteCounter());
-    } // or else it will get updated by processBufferCallback()
+    }
 }
 
 void AudioStreamBuffered::updateFramesRead() {
     if (mFifoBuffer) {
         mFramesRead = static_cast<int64_t>(mFifoBuffer->getReadCounter());
-    } // or else it will get updated by processBufferCallback()
+    }
 }
 
-// This is called by the OpenSL ES callback to read or write the back end of the FIFO.
+
 DataCallbackResult AudioStreamBuffered::onDefaultCallback(void *audioData, int numFrames) {
     int32_t framesTransferred  = 0;
 
     if (getDirection() == oboe::Direction::Output) {
-        // Read from the FIFO and write to audioData, clear part of buffer if not enough data.
+
         framesTransferred = mFifoBuffer->readNow(audioData, numFrames);
     } else {
-        // Read from audioData and write to the FIFO
-        framesTransferred = mFifoBuffer->write(audioData, numFrames); // There is no writeNow()
+
+        framesTransferred = mFifoBuffer->write(audioData, numFrames);
     }
 
     if (framesTransferred < numFrames) {
         LOGD("AudioStreamBuffered::%s(): xrun! framesTransferred = %d, numFrames = %d",
                 __func__, framesTransferred, numFrames);
-        // TODO If we do not allow FIFO to wrap then our timestamps will drift when there is an XRun!
+
         incrementXRunCount();
     }
-    markCallbackTime(static_cast<int32_t>(numFrames)); // so foreground knows how long to wait.
+    markCallbackTime(static_cast<int32_t>(numFrames));
     return DataCallbackResult::Continue;
 }
 
@@ -106,18 +91,17 @@ int64_t AudioStreamBuffered::predictNextCallbackTime() {
         return 0;
     }
     int64_t nanosPerBuffer = (kNanosPerSecond * mLastBackgroundSize) / getSampleRate();
-    const int64_t margin = 200 * kNanosPerMicrosecond; // arbitrary delay so we wake up just after
+    const int64_t margin = 200 * kNanosPerMicrosecond;
     return mBackgroundRanAtNanoseconds + nanosPerBuffer + margin;
 }
 
-// Common code for read/write.
-// @return Result::OK with frames read/written, or Result::Error*
+
 ResultWithValue<int32_t> AudioStreamBuffered::transfer(
         void *readBuffer,
         const void *writeBuffer,
         int32_t numFrames,
         int64_t timeoutNanoseconds) {
-    // Validate arguments.
+
     if (readBuffer != nullptr && writeBuffer != nullptr) {
         LOGE("AudioStreamBuffered::%s(): both buffers are not NULL", __func__);
         return ResultWithValue<int32_t>(Result::ErrorInternal);
@@ -148,14 +132,14 @@ ResultWithValue<int32_t> AudioStreamBuffered::transfer(
     int64_t timeToQuit = 0;
     bool repeat = true;
 
-    // Calculate when to timeout.
+
     if (timeoutNanoseconds > 0) {
         timeToQuit = AudioClock::getNanoseconds() + timeoutNanoseconds;
     }
 
-    // Loop until we get the data, or we have an error, or we timeout.
+
     do {
-        // read or write
+
         if (getDirection() == Direction::Input) {
             result = mFifoBuffer->read(readData, framesLeft);
             if (result > 0) {
@@ -163,9 +147,9 @@ ResultWithValue<int32_t> AudioStreamBuffered::transfer(
                 framesLeft -= result;
             }
         } else {
-            // between zero and capacity
+
             uint32_t fullFrames = mFifoBuffer->getFullFramesAvailable();
-            // Do not write above threshold size.
+
             int32_t emptyFrames = getBufferSizeInFrames() - static_cast<int32_t>(fullFrames);
             int32_t framesToWrite = std::max(0, std::min(framesLeft, emptyFrames));
             result = mFifoBuffer->write(writeData, framesToWrite);
@@ -175,27 +159,27 @@ ResultWithValue<int32_t> AudioStreamBuffered::transfer(
             }
         }
 
-        // If we need more data then sleep and try again.
+
         if (framesLeft > 0 && result >= 0 && timeoutNanoseconds > 0) {
             int64_t timeNow = AudioClock::getNanoseconds();
             if (timeNow >= timeToQuit) {
                 LOGE("AudioStreamBuffered::%s(): TIMEOUT", __func__);
-                repeat = false; // TIMEOUT
+                repeat = false;
             } else {
-                // Figure out how long to sleep.
+
                 int64_t sleepForNanos;
                 int64_t wakeTimeNanos = predictNextCallbackTime();
                 if (wakeTimeNanos <= 0) {
-                    // No estimate available. Sleep for one burst.
+
                     sleepForNanos = (getFramesPerBurst() * kNanosPerSecond) / getSampleRate();
                 } else {
-                    // Don't sleep past timeout.
+
                     if (wakeTimeNanos > timeToQuit) {
                         wakeTimeNanos = timeToQuit;
                     }
                     sleepForNanos = wakeTimeNanos - timeNow;
-                    // Avoid rapid loop with no sleep.
-                    const int64_t minSleepTime = kNanosPerMillisecond; // arbitrary
+
+                    const int64_t minSleepTime = kNanosPerMillisecond;
                     if (sleepForNanos < minSleepTime) {
                         sleepForNanos = minSleepTime;
                     }
@@ -217,7 +201,7 @@ ResultWithValue<int32_t> AudioStreamBuffered::transfer(
     }
 }
 
-// Write to the FIFO so the callback can read from it.
+
 ResultWithValue<int32_t> AudioStreamBuffered::write(const void *buffer,
                                    int32_t numFrames,
                                    int64_t timeoutNanoseconds) {
@@ -226,14 +210,14 @@ ResultWithValue<int32_t> AudioStreamBuffered::write(const void *buffer,
     }
 
     if (getDirection() == Direction::Input) {
-        return ResultWithValue<int32_t>(Result::ErrorUnavailable); // TODO review, better error code?
+        return ResultWithValue<int32_t>(Result::ErrorUnavailable);
     }
     Result result = updateServiceFrameCounter();
     if (result != Result::OK) return ResultWithValue<int32_t>(static_cast<Result>(result));
     return transfer(nullptr, buffer, numFrames, timeoutNanoseconds);
 }
 
-// Read data from the FIFO that was written by the callback.
+
 ResultWithValue<int32_t> AudioStreamBuffered::read(void *buffer,
                                   int32_t numFrames,
                                   int64_t timeoutNanoseconds) {
@@ -242,14 +226,14 @@ ResultWithValue<int32_t> AudioStreamBuffered::read(void *buffer,
     }
 
     if (getDirection() == Direction::Output) {
-        return ResultWithValue<int32_t>(Result::ErrorUnavailable); // TODO review, better error code?
+        return ResultWithValue<int32_t>(Result::ErrorUnavailable);
     }
     Result result = updateServiceFrameCounter();
     if (result != Result::OK) return ResultWithValue<int32_t>(static_cast<Result>(result));
     return transfer(buffer, nullptr, numFrames, timeoutNanoseconds);
 }
 
-// Only supported when we are not using a callback.
+
 ResultWithValue<int32_t> AudioStreamBuffered::setBufferSizeInFrames(int32_t requestedFrames)
 {
     if (getState() == StreamState::Closed){
@@ -278,8 +262,8 @@ int32_t AudioStreamBuffered::getBufferCapacityInFrames() const {
 }
 
 bool AudioStreamBuffered::isXRunCountSupported() const {
-    // XRun count is only supported if we're using blocking I/O (not callbacks)
+
     return (!isDataCallbackSpecified());
 }
 
-} // namespace oboe
+}

@@ -28,17 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 1.23 r5 (worker vid), items 7+10 and 8: timed layers of the merged "Video" editor (Nv122Lv).
- *  - Overlay: "Tambah foto / video" = free photo / video overlays (no cap), each on its own timeline lane: trim handles,
- *    drag in time, duration label; preview drag / pinch-scale / rotate; Bagi ][ (part 2 continues the source time),
- *    Volume (video sound mixed into preview + export), Duplikat, Hapus, opacity, order.
- *  - Teks (Nova chose A): own text layers ("+ Tambah teks", presets Judul lagu / Artis / Sedang diputar / Tanggal /
- *    caption kosong) with style controls that exist ONLY for the selected text layer and change only it (never the lyrics),
- *    animations in / out (Pudar, Ketik, Pop, Geser), own lane with start - end.
- * One shared list = one z-order (overlays below texts by default). Saved as "vl156" in the project JSON (optional key);
- * undo snapshots carry it too. Preview + export use the same renderer (Nv156VidR), time-based and resolution-independent.
- */
+
 final class Nv156Vid {
     static final String TAG = "Nv156Vid";
 
@@ -137,10 +127,10 @@ final class Nv156Vid {
 
     final Nv122Lv e;
     final List<Nv156VidLay> ls = new ArrayList<Nv156VidLay>();
-    /** Every layer object seen so far by id: undo / redo gives back the same object (bitmap / player stay loaded). */
+
     final Map<Integer, Nv156VidLay> pool = new HashMap<Integer, Nv156VidLay>();
     int selId = -1, nextId = 1;
-    int cropId = -1;   // r31: slot whose Crop sliders are open (templateviral-style)
+    int cropId = -1;
     final Nv156VidR pr = new Nv156VidR();
     LinearLayout ovSec, txSec, tracks, strip; HorizontalScrollView stripSc;
     final Map<Integer, View> cards = new HashMap<Integer, View>();
@@ -156,7 +146,7 @@ final class Nv156Vid {
     long span() { return Math.max(0, e.playLen()); }
     long T() { return e.nowT(); }
 
-    // ------------------------------------------------------------------ song info at T (auto texts)
+
     static Nv122.Clip clipAtT(List<Nv122.Clip> cl, long T) {
         if (cl == null || cl.isEmpty()) return null;
         int k = Nv122.clipAt(cl, Math.max(0, T));
@@ -181,34 +171,33 @@ final class Nv156Vid {
         return s;
     }
 
-    // ================================================================== panels
-    /** Overlay panel: own section after the Background section (Nv122Ed bgBox). */
+
     void buildOverlay(LinearLayout col) {
         ovSec = new LinearLayout(e.a); ovSec.setOrientation(LinearLayout.VERTICAL);
         col.addView(ovSec, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** Teks panel: own section after the template texts (Nv152VtUi txBox). */
+
     void buildText(LinearLayout col) {
         txSec = new LinearLayout(e.a); txSec.setOrientation(LinearLayout.VERTICAL);
         col.addView(txSec, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** Timeline lanes (Nv138EdTl) — called once the timeline exists. */
+
     void attach(Nv138EdTl tl) {
         if (tl == null) return;
         tlv = new Nv156VidTl(this, tl);
         tl.vl = tlv;
     }
 
-    /** Called from Nv122Lv.rebuildControls (undo, template switch …). */
+
     void refresh() { rebuildPanels(); refreshStrip(); }
 
     void rebuildPanels() {
         if (ovSec == null || txSec == null) return;
         cards.clear();
         Nv122Ui ui = e.ui;
-        // ---- overlays
+
         ovSec.removeAllViews();
         ovSec.addView(ui.head(t("vid156_ov_head")));
         ovSec.addView(ui.note(t("vid156_ov_note")));
@@ -217,7 +206,7 @@ final class Nv156Vid {
         ui.chip(r, "+  " + t("vid156_add_video"), false, new View.OnClickListener() { public void onClick(View v) { addMedia(true); } });
         int k = 0;
         for (Nv156VidLay l : ls) if (!l.text()) { k++; card(ovSec, l, k); }
-        // ---- texts
+
         txSec.removeAllViews();
         txSec.addView(ui.head(t("vid156_tx_head")));
         txSec.addView(ui.note(t("vid156_tx_note")));
@@ -272,9 +261,9 @@ final class Nv156Vid {
         cards.put(l.id, box);
     }
 
-    /** Re-draws after a style change of the selected layer (no panel rebuild: seek bars keep their touch). */
+
     void styled() { e.redraw(); }
-    /** A chip changed something visible in the editor itself: rebuild the panels (keeps the scroll position). */
+
     void restyle() { rebuildPanels(); e.redraw(); }
 
     void mediaEditor(LinearLayout ed, final Nv156VidLay l) {
@@ -302,7 +291,7 @@ final class Nv156Vid {
     }
 
     void posRow(LinearLayout ed, final Nv156VidLay l) {
-        if (e.st.tp.on()) return;   // built-in templates paint the whole frame: layers are always in front
+        if (e.st.tp.on()) return;
         ed.addView(e.ui.head(t("vid156_pos")));
         LinearLayout r = e.ui.row(ed);
         e.ui.chip(r, t("vid156_front"), !l.bk, new View.OnClickListener() { public void onClick(View v) { l.bk = false; restyle(); } });
@@ -316,7 +305,7 @@ final class Nv156Vid {
             ed.addView(e.ui.head(t(in ? "vid156_anim_in" : "vid156_anim_out")));
             LinearLayout r = e.ui.row(ed);
             for (int i = 0; i < k.length; i++) {
-                if (i == Nv156VidPure.A_TYPE && (!l.text() || !in)) continue;   // Ketik = text, entrance only
+                if (i == Nv156VidPure.A_TYPE && (!l.text() || !in)) continue;
                 final int fi = i;
                 e.ui.chip(r, t(k[i]), (in ? l.ain : l.aout) == i, new View.OnClickListener() { public void onClick(View v) {
                     if (in) l.ain = fi; else l.aout = fi; restyle();
@@ -357,7 +346,7 @@ final class Nv156Vid {
                 l.tx = Nv156VidR.resolve(l, pctx, Math.max(l.t0, Math.min(l.t1 - 1, T()))); l.auto = Nv156VidLay.AUTO_NONE; restyle();
             }});
         }
-        // font
+
         ed.addView(ui.head(t("vid156_font")));
         LinearLayout fr = ui.row(ed);
         for (int i = -1; i < Nv122Font.N; i++) {
@@ -365,21 +354,21 @@ final class Nv156Vid {
             TextView c = ui.chip(fr, i < 0 ? t("vid156_font_def") : Nv122Font.NAMES[i], l.font == i, new View.OnClickListener() { public void onClick(View v) { l.font = fi; restyle(); } });
             try { c.setTypeface(i < 0 ? android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD) : Nv122Font.ui(i)); } catch (Throwable ignored) {}
         }
-        // size
+
         ed.addView(ui.head(t("vid156_size")));
         ed.addView(ui.seek(sizeToSeek(l.s, true), new Nv120List.Cb<Integer>() { public void on(Integer v) { l.s = seekToSize(v, true); styled(); } }),
                 new LinearLayout.LayoutParams(-1, dp(36)));
-        // colour
+
         ed.addView(ui.head(t("vid156_color")));
         LinearLayout cr = ui.row(ed);
         ui.swatches(cr, swatchCols(), l.color, new Nv120List.Cb<Integer>() { public void on(Integer c) { l.color = c; restyle(); } });
         ui.customColor(ed, l.color, new Nv120List.Cb<Integer>() { public void on(Integer c) { l.color = c; styled(); } });
-        // alignment
+
         ed.addView(ui.head(t("vid156_align")));
         LinearLayout ar = ui.row(ed);
         final String[] ak = {"vid156_a_left", "vid156_a_center", "vid156_a_right"};
         for (int i = 0; i < 3; i++) { final int fi = i; ui.chip(ar, t(ak[i]), l.align == i, new View.OnClickListener() { public void onClick(View v) { l.align = fi; restyle(); } }); }
-        // outline / shadow / glow / box
+
         ed.addView(ui.head(t("vid156_look")));
         LinearLayout lr = ui.row(ed);
         ui.chip(lr, t("vid156_outline"), l.ol, new View.OnClickListener() { public void onClick(View v) { l.ol = !l.ol; restyle(); } });
@@ -417,9 +406,9 @@ final class Nv156Vid {
         return o;
     }
 
-    /** Bagi / Duplikat / Maju / Mundur / Hapus under the selected layer's settings. */
+
     void actions(LinearLayout ed, final Nv156VidLay l) {
-        if (!l.text()) {   // r30/r31: Replace + Crop on the selected slot (templateviral-style flow)
+        if (!l.text()) {
             LinearLayout rr2 = e.ui.row(ed);
             e.ui.chip(rr2, t("vid186_replace_photo"), false, new View.OnClickListener() { public void onClick(View v) { replaceMedia(l, false); } });
             e.ui.chip(rr2, t("vid186_replace_video"), false, new View.OnClickListener() { public void onClick(View v) { replaceMedia(l, true); } });
@@ -449,7 +438,7 @@ final class Nv156Vid {
         e.ui.chip(r, t("vid156_del"), false, new View.OnClickListener() { public void onClick(View v) { delete(l); } });
     }
 
-    // ================================================================== layer operations
+
     void structure() {
         rebuildPanels();
         refreshStrip();
@@ -515,7 +504,7 @@ final class Nv156Vid {
         }});
     }
 
-    /** r30 task 3: replace this layer's media (imported slot), keeping time/position/size. Honest toast on failure. */
+
     void replaceMedia(final Nv156VidLay l, final boolean video) {
         if (e.playing || e.preparing) e.stopPreview();
         Nv121Pick.pick(e.a, video ? "video/*" : "image/*", new Nv120List.Cb<Uri>() { public void on(final Uri u) {
@@ -539,7 +528,7 @@ final class Nv156Vid {
                 NvUtil.MAIN.post(new Runnable() { public void run() {
                     if (e.closed) return;
                     if (video ? (fsz == null || fsz[0] <= 0 || fsz[1] <= 0 || fd <= 0) : fb == null) {
-                        NvUtil.toast(t("vid156_load_fail")); return;   // slot unchanged, never silent
+                        NvUtil.toast(t("vid156_load_fail")); return;
                     }
                     l.kind = video ? Nv156VidLay.K_VIDEO : Nv156VidLay.K_PHOTO;
                     l.u = u; l.bmp = fb; l.missing = false;
@@ -553,7 +542,7 @@ final class Nv156Vid {
         }});
     }
 
-    /** k: 0 = + Tambah teks, 1 Judul lagu, 2 Artis, 3 Sedang diputar, 4 Tanggal, 5 caption kosong. */
+
     void addText(int k) {
         Nv156VidLay l = new Nv156VidLay();
         l.kind = Nv156VidLay.K_TEXT;
@@ -566,7 +555,7 @@ final class Nv156Vid {
             case 4: l.tx = today(); l.cy = 0.06f; l.s = 0.75f; break;
             default: l.tx = ""; break;
         }
-        // a new text over another one starting at the same place moves down a bit so both stay visible
+
         long[] p = Nv156VidPure.place(head(), span(), whole ? Long.MAX_VALUE : Nv156VidPure.DEF_LEN, -1);
         l.t0 = p[0]; l.t1 = p[1];
         for (int g = 0; g < 6; g++) {
@@ -650,7 +639,7 @@ final class Nv156Vid {
         e.sh.openAt(l.text() ? e.tText : e.tOverlay, cards.get(l.id));
     }
 
-    /** Timeline drag changed l's time (end = finger up). */
+
     void layerTimeChanged(Nv156VidLay l, boolean end) {
         e.redrawOnly();
         if (end) { rebuildPanels(); e.redraw(); }
@@ -667,7 +656,7 @@ final class Nv156Vid {
         return a;
     }
 
-    // ================================================================== action strip under the timeline
+
     View tracksView(View tl) {
         tracks = new LinearLayout(e.a);
         tracks.setOrientation(LinearLayout.VERTICAL);
@@ -718,7 +707,7 @@ final class Nv156Vid {
         strip.addView(b, new LinearLayout.LayoutParams(-2, -2));
     }
 
-    /** Own line icons of the strip (Nv138Ed.Icon has no split / volume / duplicate / delete). */
+
     static final class Ic extends View {
         static final int BACK = 0, ADD = 1, EDIT = 2, SPLIT = 3, VOL = 4, OPAC = 5, DUP = 6, UP = 7, DOWN = 8, DEL = 9;
         final int k, col; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); final android.graphics.Path pa = new android.graphics.Path();
@@ -747,8 +736,7 @@ final class Nv156Vid {
         }
     }
 
-    // ================================================================== preview drawing + touch
-    /** Before drawing a preview frame: keep the video players in step with T. */
+
     void prepare(int W, int H, long T) {
         try { syncPlayers(W, H, T); } catch (Throwable x) { Log.w(TAG, "sync", x); }
     }
@@ -762,8 +750,7 @@ final class Nv156Vid {
         }
     }
 
-    // touch: tap = pick the topmost layer under the finger (or nothing); the selected layer stays the drag target wherever
-    // the finger lands (same as the Poster / Project photo layers); 1 finger moves, 2 fingers scale + rotate.
+
     float dx0, dy0, lx, ly, pd, pa0, ps0, pr0, rawRot; boolean moved, pinch; Nv156VidLay tgt, downHit;
 
     Nv156VidLay hitAt(int W, int H, long T, float x, float y) {
@@ -786,7 +773,7 @@ final class Nv156Vid {
                 downHit = hitAt(W, H, T, ev.getX(), ev.getY());
                 Nv156VidLay s = sel();
                 tgt = s != null && Nv156VidPure.active(s.t0, s.t1, T) ? s : downHit;
-                if (tgt == null) { if (s == null) return false; }   // nothing to move; a tap on empty space unselects
+                if (tgt == null) { if (s == null) return false; }
                 dx0 = lx = ev.getX(); dy0 = ly = ev.getY(); moved = false; pinch = false;
                 if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
                 return true;
@@ -823,7 +810,7 @@ final class Nv156Vid {
                 if (!moved) { moved = true; if (tgt.id != selId) { selId = tgt.id; rebuildPanels(); refreshStrip(); if (e.tl != null) e.tl.invalidate(); } }
                 tgt.cx = Math.max(-0.25f, Math.min(1.25f, tgt.cx + (x - lx) / W));
                 tgt.cy = Math.max(-0.25f, Math.min(1.25f, tgt.cy + (y - ly) / H));
-                // gentle centre snap
+
                 if (Math.abs(tgt.cx - 0.5f) < 0.012f) tgt.cx = 0.5f;
                 lx = x; ly = y;
                 e.redrawOnly();
@@ -831,7 +818,7 @@ final class Nv156Vid {
             }
             case MotionEvent.ACTION_UP: {
                 if (!moved) {
-                    // tap: select the layer under the finger, or unselect on empty space
+
                     Nv156VidLay h = downHit;
                     if (h == null) select(null, false);
                     else if (h.id != selId) select(h, false);
@@ -845,8 +832,7 @@ final class Nv156Vid {
         }
     }
 
-    // ================================================================== preview video players
-    /** One video overlay in the preview: MediaPlayer -> small TextureView behind the preview, frames read as bitmaps. */
+
     final class Pv implements TextureView.SurfaceTextureListener {
         final int id; final Uri u; TextureView tv; MediaPlayer mp; Surface sf;
         boolean prepared, fresh, playingNow, failed; Bitmap bmp; long lastSeekAt, seekTarget = -1; int bw, bh;
@@ -855,7 +841,7 @@ final class Nv156Vid {
             bw = Math.max(2, w); bh = Math.max(2, h);
             tv = new TextureView(e.a);
             tv.setSurfaceTextureListener(this);
-            // behind everything (the opaque background / template frame covers it): only its frames are used
+
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(bw, bh, Gravity.TOP | Gravity.START);
             if (e.frame != null) e.frame.addView(tv, 0, lp);
         }
@@ -929,12 +915,12 @@ final class Nv156Vid {
     final Map<Integer, Pv> pvs = new HashMap<Integer, Pv>();
 
     void syncPlayers(final int W, final int H, final long T) {
-        // players of layers that are gone / far away from T are released; the ones near T are created
+
         java.util.Iterator<Map.Entry<Integer, Pv>> it = pvs.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Integer, Pv> en = it.next();
             Pv p = en.getValue();
-            if (p == null) continue;   // reserved: being created
+            if (p == null) continue;
             Nv156VidLay l = null;
             for (Nv156VidLay x : ls) if (x.id == en.getKey()) { l = x; break; }
             boolean keep = l != null && l.video() && !l.missing && l.u != null && l.u.equals(p.u) && T >= l.t0 - 2500 && T <= l.t1 + 1500;
@@ -946,7 +932,7 @@ final class Nv156Vid {
             if (!pvs.containsKey(l.id)) {
                 int[] ds = Nv156VidPure.decodeSize(l.iw, l.ih, Math.min(720f, l.w(W, H)), Math.min(720f * l.ih / Math.max(1f, l.iw), l.h(W, H)));
                 final int pw = ds[0], ph = ds[1];
-                pvs.put(l.id, null);   // reserve; the view is added after this draw pass (no view changes inside onDraw)
+                pvs.put(l.id, null);
                 NvUtil.MAIN.post(new Runnable() { public void run() {
                     if (!pvs.containsKey(l.id) || pvs.get(l.id) != null) return;
                     if (e.closed || !ls.contains(l)) { pvs.remove(l.id); return; }
@@ -965,15 +951,15 @@ final class Nv156Vid {
         pvs.clear();
     }
 
-    // ================================================================== save / undo
+
     void put(org.json.JSONObject j) throws Exception {
-        if (ls.isEmpty()) return;   // no key at all = old projects stay byte-identical
+        if (ls.isEmpty()) return;
         org.json.JSONArray a = new org.json.JSONArray();
         for (Nv156VidLay l : ls) { pool.put(l.id, l); a.put(l.json()); }
         j.put("vl156", a);
     }
 
-    /** undo = true: objects of the same id are reused (media stay loaded). Returns layers whose media still need loading. */
+
     List<Nv156VidLay> get(org.json.JSONObject j, boolean undo) {
         List<Nv156VidLay> nl = new ArrayList<Nv156VidLay>(), load = new ArrayList<Nv156VidLay>();
         org.json.JSONArray a = j == null ? null : j.optJSONArray("vl156");
@@ -1001,17 +987,17 @@ final class Nv156Vid {
 
     List<Nv156VidLay> pendingLoad;
 
-    /** Project open: before show(). */
+
     void restore(org.json.JSONObject j) { pendingLoad = get(j, false); }
 
-    /** Undo / redo snapshot applied. */
+
     void undoRestore(org.json.JSONObject j) {
         List<Nv156VidLay> ld = get(j, true);
         if (!ld.isEmpty()) loadMedia(ld, false);
         refresh();
     }
 
-    /** After show(): open the saved photos / videos again (grey tile + toast when one is gone). */
+
     void afterShow() {
         List<Nv156VidLay> ld = pendingLoad; pendingLoad = null;
         if (ld != null && !ld.isEmpty()) loadMedia(ld, true);
@@ -1039,7 +1025,7 @@ final class Nv156Vid {
                 for (int i = 0; i < ld.size(); i++) {
                     Nv156VidLay l = ld.get(i);
                     if (ok.get(i)) { l.bmp = bs.get(i); l.missing = false; }
-                    else { l.bmp = Nv131Poster.placeholder(); l.missing = true; miss = true; }   // position / size / time kept
+                    else { l.bmp = Nv131Poster.placeholder(); l.missing = true; miss = true; }
                 }
                 if (miss && toast) NvUtil.toast(t("pj132_missing"));
                 rebuildPanels();
@@ -1049,15 +1035,14 @@ final class Nv156Vid {
         }}, "nv156-load").start();
     }
 
-    // ================================================================== export
-    /** Main thread, before the export job: deep copy (the editor can change while the export runs). */
+
     void snapExport() {
         List<Nv156VidLay> c = new ArrayList<Nv156VidLay>();
         for (Nv156VidLay l : ls) c.add(l.copy());
         exp = c;
     }
 
-    /** Frame wrapper: layers behind the lyrics -> inner frame (lyrics / template) -> layers in front. inner unchanged when there are none. */
+
     Nv121Export.Frame wrap(final Nv121Export.Frame inner, final boolean tpl, final List<Nv122.Clip> cl, final int W, final int H) {
         final List<Nv156VidLay> L = exp;
         if (L == null || L.isEmpty()) return inner;
@@ -1089,10 +1074,7 @@ final class Nv156Vid {
         return base;
     }
 
-    /** Export job thread: the unmuted video overlays' own sound at their time range (gain = volume).
-     *  300: tanpa akumulator float penuh — salin hasil sekali (cache pratinjau
-     *  tidak ikut berubah), tambah saturasi, soft-clip sekali di akhir.
-     *  OOM diteruskan jujur, bukan overlay diam-diam tanpa suara. */
+
     Nv121Audio.Pcm withOverlays(Context ac, Nv121Audio.Pcm p, AtomicBoolean cx) throws Exception {
         List<Nv156VidLay> L = exp;
         if (L == null || p == null || p.data == null) return p;
@@ -1134,8 +1116,7 @@ final class Nv156Vid {
         return o;
     }
 
-    /** Source [fromMs, toMs) of u as stereo short frames at rate (null = no sound track).
-     *  300: streaming satu buffer (cara lama blok + float L/R penuh). */
+
     static short[] decode(Context c, Uri u, long fromMs, long toMs, int rate, AtomicBoolean cx) throws Exception {
         int cap = Nv300MixPure.framesForMs(toMs - fromMs, rate);
         final Nv300MixPure.StreamPcm sp = new Nv300MixPure.StreamPcm(rate, 0, cap, false);

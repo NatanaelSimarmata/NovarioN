@@ -9,7 +9,7 @@ import android.os.Build;
 import android.provider.MediaStore;
 import android.util.Log;
 
-/** NovarioN 1.21: photo / video picker for the lyric video (system Photo Picker or ACTION_GET_CONTENT, no permission). */
+
 public final class Nv121Pick extends Fragment {
     static final int RQ = 0x4E79;
     static volatile Nv120List.Cb<Uri> CB;
@@ -32,7 +32,7 @@ public final class Nv121Pick extends Fragment {
         if (b != null) return;
         Intent i;
         if (Build.VERSION.SDK_INT >= 33) { i = new Intent(MediaStore.ACTION_PICK_IMAGES); i.setType(MIME); }
-        else { i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType(MIME);   // 1.22 vc32: persistable (saved projects)
+        else { i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType(MIME);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION); }
         try { startActivityForResult(i, RQ); }
         catch (Throwable t) {
@@ -50,7 +50,7 @@ public final class Nv121Pick extends Fragment {
         CB = null;
         Uri u = data == null ? null : data.getData();
         done();
-        if (rq == RQ && res == Activity.RESULT_OK && u != null) { try { Nv132Proj.keep(getActivity(), u); } catch (Throwable ignored) {} }   // 1.22 vc32
+        if (rq == RQ && res == Activity.RESULT_OK && u != null) { try { Nv132Proj.keep(getActivity(), u); } catch (Throwable ignored) {} }
         if (rq == RQ && res == Activity.RESULT_OK && u != null && cb != null) cb.on(u);
     }
 

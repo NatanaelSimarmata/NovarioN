@@ -35,21 +35,7 @@ import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.12 vc49 task 13 (worker mix): Smart AutoMix (Pengaturan › Suara, row right after the Crossfade rows;
- * 265 Nova 2026-12-16: DEFAULT ON at Seimbang level when mix149_on was never set; a stored choice always wins).
- * Reuses Metrolist's own crossfade engine (MusicService.scheduleCrossfade -> PlayerMessage -> second ExoPlayer ->
- * performCrossfadeSwap$6 volume ramp, 20 steps). Smali hooks (patch149_mix.py) only steer it:
- *   onPrefs  (onCreate$62, after the 3 crossfade prefs are copied) : snapshot of the user's Crossfade settings
- *   pre      (start of scheduleCrossfade)                          : AutoMix on -> crossfade on + plan; off -> user values back
- *   pos      (scheduleCrossfade, message position)                 : planned transition start (outro / after last vocal, bar grid)
- *   entry    (Lambda23 handleMessage, incoming seekTo)             : incoming start = its first downbeat at the intro
- *   rampMs   (performCrossfadeSwap$6, ramp length)                 : overlap = 8/16 beats (3–12 s)
- *   gOut/gIn (performCrossfadeSwap$6, per step)                    : curve by character; step 0 = beat-phase correction
- * With AutoMix OFF every hook returns the original value -> Crossfade behaves exactly as in 1.11.
- * Bit-perfect active -> AutoMix gives plain gapless (no crossfade). Analysis missing -> plain crossfade (user length or 6 s).
- * Analysis: Nv149MixTap (PCM tap in Nv119Fx) -> Nv149MixPure.analyse -> cache filesDir/nv149mix/<md5(mediaId)> (~2 KB).
- */
+
 public final class Nv149Mix {
     private Nv149Mix() {}
 
@@ -81,7 +67,7 @@ public final class Nv149Mix {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // =================================================================== state
+
     static volatile Boolean onCache;
     static final ParcelableSnapshotMutableFloatState VER = new ParcelableSnapshotMutableFloatState(0f);
 
@@ -91,7 +77,7 @@ public final class Nv149Mix {
         Boolean b = onCache;
         if (b == null) {
             SharedPreferences p = sp();
-            b = p == null || p.getBoolean(K_ON, true);   // 265: default ON (unset only)
+            b = p == null || p.getBoolean(K_ON, true);
             onCache = b;
             Nv149MixTap.on = b;
         }
@@ -110,7 +96,7 @@ public final class Nv149Mix {
         bump();
         final MusicService s = svc();
         if (s != null) NvUtil.MAIN.post(new Runnable() { public void run() {
-            try { cur = null; cutId = null; clearArmed(); armTryAt = 0; s.scheduleCrossfade(); } catch (Throwable t) { Log.w(TAG, "set", t); }   // pre() applies / restores
+            try { cur = null; cutId = null; clearArmed(); armTryAt = 0; s.scheduleCrossfade(); } catch (Throwable t) { Log.w(TAG, "set", t); }
         }});
         if (v) ensureTick();
         Log.i(TAG, "Smart AutoMix " + (v ? "on" : "off"));
@@ -118,25 +104,17 @@ public final class Nv149Mix {
 
     static void bump() { try { NvUtil.MAIN.post(new Runnable() { public void run() { VER.setFloatValue(VER.getFloatValue() + 1f); } }); } catch (Throwable ignored) {} }
 
-    // user's own Crossfade values (snapshot taken right after Metrolist copies them from DataStore)
+
     static volatile boolean snap, overridden, uOn, uGap;
     static volatile float uDur;
 
-    static volatile Nv149MixPure.Plan cur;           // plan for the current song -> next
-    static volatile Nv149MixPure.Plan lock;          // transition in progress (from entry() to the last ramp step)
+    static volatile Nv149MixPure.Plan cur;
+    static volatile Nv149MixPure.Plan lock;
     static volatile long lockAt;
     static volatile Nv149MixPure.Result lockA, lockB;
-    static volatile String cutId; static volatile long cutMs;   // online outro cut (first play)
-    // 1.32 re-arm state (Nova tes 1.31: AutoMix hanya aktif sekali). Metrolist's
-    // scheduleCrossfade cancels the previous PlayerMessage first and then bails out
-    // without scheduling when the planned start is not in the future, when the songs
-    // are gapless-album, etc.; and after a crossfade swap nothing in Metrolist calls
-    // scheduleCrossfade for the new song (its listeners are attached after it is
-    // already prepared/playing). So arming must be explicit and verified per song:
-    // armedFrom/armedNext/armedStart = the transition pos() actually handed to
-    // scheduleCrossfade; tick()/entry()/gIn() re-arm whenever the current song has
-    // no armed transition. armTry* throttles retries when scheduling legitimately
-    // bails (gapless album / no next song), so we do not reschedule every second.
+    static volatile String cutId; static volatile long cutMs;
+
+
     static volatile String armedFrom, armedNext;
     static volatile long armedStart;
     static volatile String armTryFrom, armTryNext;
@@ -144,7 +122,7 @@ public final class Nv149Mix {
 
     static void clearArmed() { armedFrom = null; armedNext = null; armedStart = 0; }
 
-    /** Main thread: schedule the transition for the current song if none is armed for it. */
+
     static void rearm(final MusicService s, boolean force) {
         try {
             if (s == null || s.player == null || !active() || s.isCrossfading) return;
@@ -154,17 +132,17 @@ public final class Nv149Mix {
             try { ni = s.player.getRepeatMode() == 1 ? s.player.getCurrentMediaItemIndex() : s.player.getNextMediaItemIndex(); }
             catch (Throwable t) { ni = -1; }
             String nid = idAt(s.player, ni);
-            if (id.equals(armedFrom) && Nv149MixPure.Plan.eq(nid, armedNext)) return;   // already armed
+            if (id.equals(armedFrom) && Nv149MixPure.Plan.eq(nid, armedNext)) return;
             long now = SystemClock.uptimeMillis();
             if (!force && id.equals(armTryFrom) && Nv149MixPure.Plan.eq(nid, armTryNext)
-                    && now - armTryAt < 5000) return;                                     // bailed recently: retry in 5 s
+                    && now - armTryAt < 5000) return;
             armTryFrom = id; armTryNext = nid; armTryAt = now;
             Log.i(TAG, "re-arm transition " + id + " -> " + nid);
-            s.scheduleCrossfade();   // pre() plans, pos() records armed* when it hands over a future start
+            s.scheduleCrossfade();
         } catch (Throwable t) { Log.w(TAG, "rearm", t); }
     }
 
-    /** Delayed re-arm after a transition (entry/ramp end), when Metrolist itself never reschedules. */
+
     static void rearmDelayed(long delayMs) {
         try {
             NvUtil.MAIN.postDelayed(new Runnable() { public void run() {
@@ -174,7 +152,7 @@ public final class Nv149Mix {
         } catch (Throwable ignored) {}
     }
 
-    /** Level changed in Audio Lanjutan: replan + re-arm so it applies to this song too. */
+
     static void levelChanged() {
         final MusicService s = svc();
         if (s == null) return;
@@ -184,8 +162,7 @@ public final class Nv149Mix {
         }});
     }
 
-    // =================================================================== smali hooks (all wrapped: never throw into MusicService)
-    /** onCreate$62 after crossfadeEnabled / crossfadeDuration / crossfadeGapless were set from the prefs. */
+
     public static void onPrefs(MusicService s) {
         try {
             uOn = s.crossfadeEnabled; uDur = s.crossfadeDuration; uGap = s.crossfadeGapless; snap = true;
@@ -195,23 +172,23 @@ public final class Nv149Mix {
     }
 
     static void apply(MusicService s) {
-        if (bp()) {   // 1.23 r20: bit-perfect = no crossfade/AutoMix at all (also plain crossfade, AutoMix off)
+        if (bp()) {
             if (!snap) { uOn = s.crossfadeEnabled; uDur = s.crossfadeDuration; uGap = s.crossfadeGapless; snap = true; }
             overridden = true; s.crossfadeEnabled = false; cur = null; clearArmed(); return;
         }
         if (on()) {
             if (!snap) { uOn = s.crossfadeEnabled; uDur = s.crossfadeDuration; uGap = s.crossfadeGapless; snap = true; }
             overridden = true;
-            if (bp()) { s.crossfadeEnabled = false; cur = null; clearArmed(); return; }   // bit-perfect: plain gapless
+            if (bp()) { s.crossfadeEnabled = false; cur = null; clearArmed(); return; }
             s.crossfadeEnabled = true;
-            s.crossfadeGapless = true;   // consecutive tracks of one album stay gapless (live / classical albums)
+            s.crossfadeGapless = true;
         } else if (overridden && snap) {
             s.crossfadeEnabled = uOn; s.crossfadeDuration = uDur; s.crossfadeGapless = uGap;
             overridden = false; cur = null; clearArmed();
         }
     }
 
-    /** 1.23 r20: bit-perfect engaged/cleared mid-song -> re-run scheduling so a queued crossfade is dropped/restored. */
+
     static void reschedule() {
         final MusicService s = svc();
         if (s != null) NvUtil.MAIN.post(new Runnable() { public void run() {
@@ -219,28 +196,24 @@ public final class Nv149Mix {
         }});
     }
 
-    /** First instruction of MusicService.scheduleCrossfade(). */
+
     public static void pre(MusicService s) {
         try {
             if (on()) ensureTick();
             apply(s);
             if (!active()) return;
             Nv149MixPure.Plan p = planNow(s);
-            // 1.32: never keep a stale plan from the previous song. planNow returns
-            // null while the new player's duration is unknown; the old code kept cur,
-            // so pos() handed scheduleCrossfade the previous song's start position,
-            // which is usually already past -> it cancelled the message and scheduled
-            // nothing ("only active once"). With cur=null pos() falls back to the
-            // plain crossfade position and tick()/rearm() retries with a real plan.
+
+
             cur = p;
             s.crossfadeDuration = p != null ? p.overlapMs : fallbackMs();
         } catch (Throwable t) { Log.w(TAG, "pre", t); }
     }
 
-    /** scheduleCrossfade: v = duration - crossfadeDuration (message position). */
+
     public static long pos(MusicService s, long v) {
         try {
-            if (Nv149Ab.holdsCrossfade(s)) { clearArmed(); return Long.MIN_VALUE / 4; }   // A-B loop: no transition
+            if (Nv149Ab.holdsCrossfade(s)) { clearArmed(); return Long.MIN_VALUE / 4; }
             if (!active()) return v;
             long nowPos = s.player == null ? 0 : s.player.getCurrentPosition();
             long dur = s.player == null ? 0 : s.player.getDuration();
@@ -248,12 +221,10 @@ public final class Nv149Mix {
             String id = idOf(s.player);
             boolean mine = p != null && (p.fromId == null || p.fromId.equals(id));
             long start = mine ? p.startMs : v;
-            // 1.32: scheduleCrossfade bails out (after cancelling the previous
-            // message) when start <= current position. A musical exit discovered
-            // late is therefore clamped just into the future so the transition
-            // still happens now, instead of never / at the very end of the song.
+
+
             if (start <= nowPos) {
-                if (dur > 0 && dur - nowPos < 2000) return v;   // song basically over: let it end
+                if (dur > 0 && dur - nowPos < 2000) return v;
                 start = nowPos + 400;
             }
             armedFrom = id;
@@ -268,14 +239,14 @@ public final class Nv149Mix {
     static volatile String anchorId;
     static volatile long anchorMs, anchorAt;
 
-    /** Lambda23.handleMessage: start position (ms) of the incoming song in the new player (original: 0). */
+
     public static long entry(MusicService s, int idx) {
         try {
             if (!active()) return 0;
             String nid = idAt(s.player, idx);
             Nv149MixPure.Plan p = cur;
             if (p == null || !Nv149MixPure.Plan.eq(p.nextId, nid)) p = planNow(s);
-            if (p == null) {   // plain transition still consumes the armed state
+            if (p == null) {
                 cur = null; clearArmed(); armTryAt = 0;
                 rearmDelayed(fallbackMs() + 1500);
                 return 0;
@@ -285,9 +256,8 @@ public final class Nv149Mix {
             lockA = best(idOf(s.player)); lockB = best(nid);
             anchorPlayer = new WeakReference<ExoPlayerImpl>(s.secondaryPlayer);
             anchorId = nid; anchorMs = e; anchorAt = System.currentTimeMillis();
-            // 1.32: this transition is consumed. Clear cur/armed so the incoming
-            // song starts unarmed, then explicitly re-arm its transition after the
-            // ramp (Metrolist does not reschedule after a swap; tick() is the backup).
+
+
             cur = null; clearArmed(); armTryAt = 0;
             rearmDelayed(p.overlapMs + 1500);
             Log.i(TAG, "transition " + p + " -> " + nid);
@@ -302,26 +272,26 @@ public final class Nv149Mix {
         return l;
     }
 
-    /** performCrossfadeSwap$6: ramp length in ms (before the speed division). */
+
     public static float rampMs(MusicService s, float f) {
         try { Nv149MixPure.Plan l = lockNow(); if (l != null && active()) return (float) l.overlapMs; } catch (Throwable ignored) {}
         return f;
     }
 
-    /** Outgoing gain for ramp step i of n (original: (1 - i/n)^2). */
+
     public static float gOut(int i, int n) {
         try { Nv149MixPure.Plan l = lockNow(); if (l != null && active()) return Nv149MixPure.gains(i, n, l.curve)[0]; } catch (Throwable ignored) {}
         return Nv149MixPure.gains(i, n, Nv149MixPure.C_ORIG)[0];
     }
 
-    /** Incoming gain (original: 1 - (1 - i/n)^2). Step 0 (incoming silent) = beat-phase correction; last step ends the lock. */
+
     public static float gIn(int i, int n) {
         try {
             Nv149MixPure.Plan l = lockNow();
             if (l != null && active()) {
                 if (i == 0) align();
                 float g = Nv149MixPure.gains(i, n, l.curve)[1];
-                if (i >= n) { lock = null; rearmDelayed(700); }   // 1.32: arm the next transition
+                if (i >= n) { lock = null; rearmDelayed(700); }
                 return g;
             }
         } catch (Throwable ignored) {}
@@ -329,8 +299,8 @@ public final class Nv149Mix {
     }
 
     static void align() {
-        try { if (!Nv242Audio.alignOn()) return; } catch (Throwable ignored) {}   // 1.20 task 242: smart alignment off = no beat correction
-        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {   // players live on the main looper
+        try { if (!Nv242Audio.alignOn()) return; } catch (Throwable ignored) {}
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
             NvUtil.MAIN.post(new Runnable() { public void run() { try { align(); } catch (Throwable ignored) {} } });
             return;
         }
@@ -345,7 +315,7 @@ public final class Nv149Mix {
         Log.i(TAG, "beat align " + d + " ms");
     }
 
-    // =================================================================== planning
+
     static String idOf(ExoPlayerImpl p) {
         try { MediaItem m = p == null ? null : p.getCurrentMediaItem(); return m == null ? null : m.mediaId; } catch (Throwable t) { return null; }
     }
@@ -355,7 +325,7 @@ public final class Nv149Mix {
 
     static long fallbackMs() { return snap && uDur >= 500 ? (long) uDur : FB_MS; }
 
-    /** Main thread. Uses only in-memory results (cache prefetched by the tick). */
+
     static Nv149MixPure.Plan planNow(MusicService s) {
         ExoPlayerImpl p = s.player;
         if (p == null) return null;
@@ -368,37 +338,33 @@ public final class Nv149Mix {
         int lvl = 0;
         try { lvl = Nv242Audio.mixLevel(); } catch (Throwable ignored) {}
         prefetch(id); prefetch(nid);
-        // 1.32 Ultra pra-analisis lagu berikut: load the next-next song's cached
-        // analysis now so the following transition can already use it. This reads
-        // only the local analysis cache; no extra stream is fetched here.
+
+
         if (lvl >= 2) { try { prefetch(idAt(p, ni + 1)); } catch (Throwable ignored) {} }
         Nv149MixPure.Result a = best(id), b = best(nid);
         Nv149MixPure.Plan pl = Nv149MixPure.plan(a, dur, b, fallbackMs(), pos, lvl);
         pl.fromId = id;
         pl.nextId = nid;
-        if (id != null && id.equals(cutId) && cutMs > 0 && cutMs < pl.startMs) {   // online outro (first play)
+        if (id != null && id.equals(cutId) && cutMs > 0 && cutMs < pl.startMs) {
             pl.startMs = Math.max(pos + 300, cutMs);
             pl.overlapMs = Math.max(1500, Math.min(pl.overlapMs, dur - pl.startMs));
             pl.curve = Nv149MixPure.C_FAST_IN;
             pl.why += " online-fade";
         }
-        // 1.20 task 242: Automix length/style preferences (defaults Otomatis = plan unchanged).
-        // rampMs/gOut/gIn read overlapMs/curve from the locked plan, so applying here covers all.
+
+
         try {
             long ov = Nv242AudioPure.mixOverlapMs(pl.overlapMs, Nv242Audio.mixLen());
             if (ov > pl.overlapMs) pl.startMs = Math.max(pos + 300, pl.startMs - (ov - pl.overlapMs));
             pl.overlapMs = Math.min(ov, Math.max(1500, dur - pl.startMs));
             pl.curve = Nv242AudioPure.mixCurve(Nv242Audio.mixStyle(), pl.curve);
         } catch (Throwable ignored) {}
-        // 1.32: level refinement lives in Nv149MixPure.plan(..., lvl) above
-        // (Tinggi vocal+energy, Ultra structure+phrase). The old block here only
-        // tweaked the overlap when BOTH songs had analysis and snapped Ultra to
-        // startMs % phrase (phrases anchored at 0:00, not at the downbeat), so
-        // on a first play all levels were identical.
+
+
         return pl;
     }
 
-    // =================================================================== analysis cache
+
     static final ExecutorService EX = Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory() {
         public Thread newThread(Runnable r) { Thread t = new Thread(r, "nv149mix"); t.setPriority(Thread.MIN_PRIORITY); t.setDaemon(true); return t; }
     });
@@ -407,9 +373,8 @@ public final class Nv149Mix {
     };
     static final Map<String, Nv149MixPure.Result> LIVE = new LinkedHashMap<String, Nv149MixPure.Result>();
     static final Map<String, Nv149MixPure.Track> TRACKS = new LinkedHashMap<String, Nv149MixPure.Track>();
-    // 1.32: prefetch attempts expire after 30 s. The old permanent ASKED set meant
-    // a song prefetched before its cache file existed (first play) was never loaded
-    // again in that session, so its analysis stayed missing and levels fell back.
+
+
     static final Map<String, Long> ASKED_AT = new LinkedHashMap<String, Long>();
 
     static File dir() {
@@ -450,7 +415,7 @@ public final class Nv149Mix {
         }});
     }
 
-    /** Background: analyse a live track; keep in LIVE, and store it if it beats the cached one. */
+
     static void analyse(final Nv149MixPure.Track t, final boolean save) {
         EX.execute(new Runnable() { public void run() {
             try {
@@ -458,7 +423,7 @@ public final class Nv149Mix {
                 if (r.bpm <= 0 && r.coverage < 0.1f) return;
                 Nv149MixPure.Result old;
                 synchronized (Nv149Mix.class) { LIVE.put(t.id, r); old = MEM.get(t.id); }
-                // 259: a later DSP pass must not erase a Beat This! grid/key already merged
+
                 if (old != null && old.modelKind > 0 && r.modelKind == 0) {
                     r.bpm = old.bpm; r.periodMs = old.periodMs; r.beat0Ms = old.beat0Ms;
                     r.down0Ms = old.down0Ms; r.conf = old.conf; r.modelKind = old.modelKind;
@@ -478,7 +443,7 @@ public final class Nv149Mix {
         }});
     }
 
-    /** At most 3000 cached songs (~6 MB); oldest removed. */
+
     static void trim() {
         try {
             File d = dir();
@@ -498,9 +463,9 @@ public final class Nv149Mix {
         return t;
     }
 
-    // =================================================================== tick (main thread, 1 Hz, only while AutoMix is on)
+
     static volatile boolean ticking;
-    static float latMs = 400f;     // decode-ahead latency (learned from anchored streams)
+    static float latMs = 400f;
     static int tickN;
     static String lastCurId;
     static final Runnable TICK = new Runnable() { public void run() {
@@ -534,19 +499,19 @@ public final class Nv149Mix {
             if (id == null || dur <= 0) continue;
             map(st, p, id, dur, pos);
         }
-        // streams of released players: final analysis + store, then forget
+
         for (Map.Entry<Thread, Nv149MixTap.St> e : Nv149MixTap.ST.entrySet()) {
             if (live.contains(e.getKey())) continue;
             Nv149MixPure.Track t = e.getValue().track;
             Nv149MixTap.ST.remove(e.getKey());
             if (t != null) analyse(t, true);
         }
-        // live analysis of the current song; online outro on a first play; re-plan + re-arm
+
         ExoPlayerImpl p = s.player;
         String id = idOf(p);
         if (id != null && !id.equals(lastCurId)) {
-            // 1.32: new song = new transition to arm. The previous song's plan/armed
-            // state must not leak into it (root cause of "only active once").
+
+
             lastCurId = id; cutId = null; cur = null; clearArmed(); armTryAt = 0;
         }
         if (p == null || id == null || s.isCrossfading) return;
@@ -554,11 +519,11 @@ public final class Nv149Mix {
         try { lvl = Nv242Audio.mixLevel(); } catch (Throwable ignored) {}
         Nv149MixPure.Track t;
         synchronized (Nv149Mix.class) { t = TRACKS.get(id); }
-        // Analysis cadence is a real level difference (battery): Seimbang 5 s,
-        // Tinggi 3 s, Ultra 2 s, so higher levels react sooner to the outro.
+
+
         int analyseEvery = lvl >= 2 ? 2 : lvl >= 1 ? 3 : 5;
         if (t != null && tickN % analyseEvery == 0) analyse(t, false);
-        maybeModelAnalyse(s, id, p.getDuration(), p.getCurrentPosition(), lvl);   // 259 Beat This! when captured + downloaded
+        maybeModelAnalyse(s, id, p.getDuration(), p.getCurrentPosition(), lvl);
         long dur = p.getDuration(), pos = p.getCurrentPosition();
         Nv149MixPure.Result r = best(id);
         if (active() && t != null && (r == null || !r.tailOk) && !id.equals(cutId)) {
@@ -568,10 +533,8 @@ public final class Nv149Mix {
             boolean onlineCut = upto > 0 && Nv149MixPure.tailDrop(t, upto, dur);
             if (!onlineCut && lvl >= 1 && r != null && dur > 0
                     && pos > dur / 2 && pos >= dur - 60000 && dur - pos > 4000) {
-                // Tinggi/Ultra live vocal-end (first play, no cached tail): the vocal
-                // ended a while ago in the live analysis, nothing vocal since, and the
-                // level is no longer loud. Only in the last minute, so an instrumental
-                // break mid-song is not cut. Based on the real live curves, not guessed.
+
+
                 long lv = Math.max(r.lastVocalMs, Nv149MixPure.lastSustainedVocal(r));
                 long quietFor = lvl >= 2 ? 6000 : 8000;
                 int vNow = Nv149MixPure.avgCurve(r.vocal, Math.max(0, r.analysedToMs - 2000), r.analysedToMs);
@@ -587,30 +550,21 @@ public final class Nv149Mix {
             }
         }
         if (!active()) return;
-        // 1.32: every tick, make sure this song's transition is armed at all.
+
         if (!id.equals(armedFrom)) { rearm(s, false); return; }
         int replanEvery = lvl >= 2 ? 2 : lvl >= 1 ? 3 : 5;
         if (tickN % replanEvery != 0 && !id.equals(cutId)) return;
         Nv149MixPure.Plan np = planNow(s), c = cur;
         if (np == null || np.same(c)) return;
-        // Reschedule when the new plan is comfortably ahead, or when it moves the
-        // exit much earlier than the armed one (late-discovered musical exit):
-        // pos() clamps a near/past start into the future, so this cannot cancel
-        // the transition into nothing like the old >1200 ms gate did.
+
+
         if (np.startMs - pos > 1200 || np.startMs < armedStart - 2000) {
             clearArmed();
             s.scheduleCrossfade();
         }
     }
 
-    // =================================================================== 259 model packs (Beat This! + DSP key)
-    /**
-     * Tinggi = Beat This! small0 ONNX + DSP key, Ultra = Beat This! final0 ONNX +
-     * DSP key + Ultra DSP structure/phrase refinement (Nv259Beat / Nv259BeatPure).
-     * S-KEY / SongFormer / Demucs are not used (non-commercial weights, NOTES-250);
-     * stem/structure AI and Rubber Band are not claimed. Without the downloaded
-     * model the level honestly runs the built-in DSP refinement only.
-     */
+
     static final int MODEL_BUILTIN = 0, MODEL_UNAVAILABLE = 1, MODEL_READY = 2, MODEL_DOWNLOADING = 3;
     static int modelStatus(int level) {
         if (level <= 0) return MODEL_BUILTIN;
@@ -630,21 +584,15 @@ public final class Nv149Mix {
         } catch (Throwable t) { return null; }
     }
 
-    // 259: one model analysis attempt per song+level per session; failure keeps DSP.
+
     static final java.util.Set<String> MODEL_TRIED = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
 
-    /**
-     * Main-thread tick hook: when enough of the current song is captured (45 s, or
-     * 25 s with the end approaching) and this level's model is really downloaded,
-     * run Beat This! in the :nvai process on a side thread and merge the grid/key
-     * into the song's Result, then replan. First play before that point (and any
-     * failure) stays DSP — the UI label says exactly that.
-     */
+
     static void maybeModelAnalyse(MusicService s, String id, long dur, long pos, int lvl) {
         try {
             if (lvl < 1 || id == null || dur <= 0 || !active()) return;
             Nv149MixPure.Result cur = best(id);
-            if (cur != null && cur.modelKind >= lvl) return;   // already have this level's grid
+            if (cur != null && cur.modelKind >= lvl) return;
             String key = id + "@" + lvl;
             if (MODEL_TRIED.contains(key)) return;
             Context c = NvCtx.ctx();
@@ -670,7 +618,7 @@ public final class Nv149Mix {
         } catch (Throwable t) { Log.w(TAG, "maybeModelAnalyse", t); }
     }
 
-    /** Background: fold a Beat This! result text into the song's Result + cache, then replan. */
+
     static void mergeModelResult(String id, long dur, int lvl, String res) {
         try {
             java.util.Map<String, String> kv = new java.util.HashMap<String, String>();
@@ -703,7 +651,7 @@ public final class Nv149Mix {
                 MEM.put(id, r);
                 LIVE.remove(id);
             }
-            // persist beside the DSP cache so the next play starts with the model grid
+
             try {
                 File f = file(id);
                 if (f != null && r.coverage >= 0.25f) {
@@ -713,7 +661,7 @@ public final class Nv149Mix {
             } catch (Throwable ignored) {}
             Log.i(TAG, "model grid " + id + " lvl=" + lvl + " bpm=" + bpm + " conf=" + conf
                     + " key=" + r.keyRoot + (r.keyMinor ? "m" : "") + "/" + r.keyConf);
-            levelChanged();   // replan + re-arm with the model grid for this transition
+            levelChanged();
         } catch (Throwable t) { Log.w(TAG, "mergeModelResult", t); }
     }
 
@@ -731,7 +679,7 @@ public final class Nv149Mix {
             } else if (Math.abs(est - st.offset) > 25) st.map(t, est, false);
             return;
         }
-        if (t != null && !id.equals(t.id)) analyse(t, true);   // song changed in this player
+        if (t != null && !id.equals(t.id)) analyse(t, true);
         Nv149MixPure.Track nt = trackFor(id, dur);
         ExoPlayerImpl ap = anchorPlayer.get();
         boolean anch = ap == p && id.equals(anchorId) && st.flushAt >= anchorAt - 50 && System.currentTimeMillis() - anchorAt < 15000;
@@ -739,25 +687,22 @@ public final class Nv149Mix {
         else st.map(nt, est, false);
     }
 
-    // =================================================================== settings row (Pengaturan › Suara, after Crossfade)
+
     static final String XF = "lambda$583408540", XF_DUR = "lambda$833684342", XF_GAP = "lambda$992295597";
     private static Material3SettingsItem row;
     private static final Map<Object, Material3SettingsItem> GREY = new java.util.IdentityHashMap<Object, Material3SettingsItem>();
 
-    /**
-     * Coordinator hook (Nv137Hub.filterPlayer, before the MODE_SAMPUL line): inserts the Smart AutoMix row once, right after
-     * the Crossfade rows (whatever screen they are in), and greys/locks the Crossfade rows while AutoMix is on.
-     */
+
     static void addRows(List<Object> out) {
         if (out == null || out.isEmpty()) return;
-        try { VER.getFloatValue(); } catch (Throwable ignored) {}   // snapshot read -> this group recomposes after a toggle
+        try { VER.getFloatValue(); } catch (Throwable ignored) {}
         Object xf = Nv109.field(Nv137Hub.PS, XF), xd = Nv109.field(Nv137Hub.PS, XF_DUR), xg = Nv109.field(Nv137Hub.PS, XF_GAP);
         if (xf == null) return;
         int at = -1, lastXf = -1;
         androidx.compose.ui.graphics.painter.Painter icon = null;
         for (int i = 0; i < out.size(); i++) {
             Object o = out.get(i);
-            if (o == row && row != null) return;   // never twice
+            if (o == row && row != null) return;
             if (!(o instanceof Material3SettingsItem)) continue;
             Material3SettingsItem it = (Material3SettingsItem) o;
             Object ti = it.title;
@@ -768,7 +713,7 @@ public final class Nv149Mix {
         }
         if (at < 0) return;
         boolean onNow = on();
-        if (onNow) {   // grey + lock the Crossfade rows (user values kept, restored when AutoMix goes off)
+        if (onNow) {
             for (int i = 0; i < out.size(); i++) {
                 Object o = out.get(i);
                 if (!(o instanceof Material3SettingsItem)) continue;
@@ -832,7 +777,7 @@ public final class Nv149Mix {
         } });
     }
 
-    /** Small switch: live = Smart AutoMix state; !live = locked "off" look for the greyed Crossfade row. */
+
     static final class Sw extends View {
         final boolean live; boolean v; int acc = 0xFF8A5CFF, off = 0x55888888;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

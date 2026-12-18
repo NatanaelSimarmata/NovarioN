@@ -20,16 +20,7 @@ import androidx.media3.exoplayer.ExoPlayerImpl;
 import java.util.ArrayList;
 import java.util.Locale;
 
-/**
- * NovarioN 1.05 vc42 — voice for NovarioN AI (B + C).
- *  - Mic only on demand: the ✦ sheet's mic button, or a tap on the Dynamic Island. No wake word, no always-on mic.
- *  - RECORD_AUDIO (already declared in the manifest) is asked at first use with an explanation first.
- *  - Recognition: android.speech.SpeechRecognizer pinned to the app language (r8-ai #11: id-ID when the app is Indonesian, no language detection/switch) when a recognition service is visible to
- *    the app; otherwise the system voice dialog (RecognizerIntent) through a headless fragment for the result.
- *  - Dynamic Island (shown only while NovarioN is in the background): Android does not let a background app use the
- *    mic, so a tap pauses the music, brings NovarioN to the front with the AI sheet already listening, and after the
- *    answer the music resumes (unless the command changed it) and NovarioN goes back to the background.
- */
+
 public final class Nv142AiVoice {
     private Nv142AiVoice() {}
 
@@ -71,15 +62,15 @@ public final class Nv142AiVoice {
         void level(float rmsDb);
     }
 
-    // ================================================================== permission
+
     static boolean has(Context c) {
         try { return c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; } catch (Throwable t) { return false; }
     }
 
-    /** In-sheet explanation card (themed, not a plain white dialog). */
+
     interface Explain { void show(Runnable allow, Runnable deny); }
 
-    /** Explains first, then asks; done.run() only when granted. */
+
     static void ensure(final Activity a, final Runnable done, final L l, Explain ex) {
         if (has(a)) { done.run(); return; }
         Runnable allow = new Runnable() { public void run() { ask(a, done, l); } };
@@ -102,7 +93,7 @@ public final class Nv142AiVoice {
         final boolean[] paused = {false};
         Nv142Ai.MAIN.postDelayed(new Runnable() { public void run() {
             if (has(a)) { done.run(); return; }
-            // the permission dialog pauses the activity; back in front without the grant = denied
+
             if (!a.hasWindowFocus()) paused[0] = true;
             else if (paused[0] || SystemClock.uptimeMillis() > end) { l.error(t("ai142_mic_denied")); return; }
             if (a.isFinishing() || SystemClock.uptimeMillis() > end) { l.error(t("ai142_mic_denied")); return; }
@@ -110,16 +101,14 @@ public final class Nv142AiVoice {
         }}, 400);
     }
 
-    // ================================================================== recognition
+
     static SpeechRecognizer sr;
 
     static Intent intent(Context c) {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        // r8-ai #11: recogniser follows the APP language (id-ID when the app is Indonesian), pinned to
-        // that ONE language. Before: only en/id were mapped (other app languages fell back to id-ID) and
-        // API 34+ language DETECTION was enabled with [id-ID, en-US], so Indonesian speech was flipped
-        // to English mid-sentence. No detection, no switch, no additional languages now.
+
+
         String lang = Nv159Ai.speechTag();
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang);
@@ -139,7 +128,7 @@ public final class Nv142AiVoice {
         return i;
     }
 
-    /** Main thread. Asks the permission if needed, then listens once. */
+
     static void listen(final Activity a, final L l, Explain ex) {
         ensure(a, new Runnable() { public void run() { start(a, l); } }, l, ex);
     }
@@ -163,7 +152,7 @@ public final class Nv142AiVoice {
                     stop();
                     if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) l.error(t("ai142_mic_nomatch"));
                     else if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) l.error(t("ai142_mic_denied"));
-                    else if (!gotSomething[0]) dialog(a, l);      // service not usable -> system voice dialog
+                    else if (!gotSomething[0]) dialog(a, l);
                     else l.error(t("ai142_mic_nomatch"));
                 }
                 public void onResults(Bundle b) {
@@ -178,15 +167,10 @@ public final class Nv142AiVoice {
         } catch (Throwable t) { Log.w(TAG, "sr", t); stop(); dialog(a, l); }
     }
 
-    // ---------------------------------------------------------------- 1.10 vc47: overlay panel (no Activity)
+
     static int ovGen;
 
-    /**
-     * Listening from the AI panel that floats over another app (Nv147Di). No Activity = no permission dialog and no system
-     * voice dialog: SpeechRecognizer from the application context only. Android 11+ normally refuses the mic to an app whose
-     * only visible UI is an overlay (while-in-use rule) -> the error says so and the panel keeps the text field (never NovarioN).
-     * A recognizer that stays silent for 6 s is treated the same way.
-     */
+
     static void listenOv(final Context c, final L l) {
         if (!has(c)) { l.error(t("di147_mic_perm")); return; }
         stop();
@@ -249,7 +233,7 @@ public final class Nv142AiVoice {
         if (r != null) { try { r.cancel(); } catch (Throwable ignored) {} try { r.destroy(); } catch (Throwable ignored) {} }
     }
 
-    // ---------------------------------------------------------------- system voice dialog (RecognizerIntent) via headless fragment
+
     static volatile L pendingL;
 
     static void dialog(Activity a, L l) {
@@ -264,7 +248,7 @@ public final class Nv142AiVoice {
         } catch (Throwable t) { Log.w(TAG, "dialog", t); pendingL = null; l.error(t("ai142_mic_none")); }
     }
 
-    /** Headless fragment: starts the system speech dialog and receives its result. */
+
     public static final class F extends android.app.Fragment {
         public F() {}
         boolean started;
@@ -293,7 +277,7 @@ public final class Nv142AiVoice {
         }
     }
 
-    // ================================================================== Dynamic Island (C)
+
     static volatile long pendingIslandAt;
     static volatile boolean musicWasPlaying;
     static volatile boolean registered;
@@ -322,10 +306,7 @@ public final class Nv142AiVoice {
         } catch (Throwable t) { Log.w(TAG, "init", t); }
     }
 
-    /**
-     * From Nv137Di: single tap on the collapsed island. true = handled (voice mode), false = old behaviour (expand).
-     * Guests keep the old behaviour (AI is Google-only).
-     */
+
     public static boolean fromIsland(Context c) {
         try {
             if (Nv137Guest.isGuest()) return false;
@@ -341,7 +322,7 @@ public final class Nv142AiVoice {
         } catch (Throwable t) { Log.w(TAG, "island", t); pendingIslandAt = 0; resumeMusic(); return false; }
     }
 
-    /** Called when the island voice session ends. */
+
     static void resumeMusic() {
         if (!musicWasPlaying) return;
         musicWasPlaying = false;

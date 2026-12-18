@@ -1,5 +1,5 @@
-# NovarioN 1.11 vc48 task 9 — bit-perfect USB DAC: NvSound$Proc (EQ / bass / virtualizer / gain) passes audio through
-# untouched while Nv148Bp.bypass() is true. exec'd from patch137.py (globals of patch105.py: smali, rd, rep, ...).
+
+
 _p = smali('com/novarion/app/nv/NvSound$Proc')
 _a = '''    move-result v2
 
@@ -31,7 +31,7 @@ _ins = _a + '''    invoke-static {}, Lcom/novarion/app/nv/Nv148Bp;->bypass()Z  #
 '''
 rep(_p, _a, _ins, tag='148-bp NvSound$Proc.queueInput bypass')
 
-# 1.11 vc48 task 8 — ListenBrainz token file never leaves the phone through Android backup / device transfer either.
+
 for _x in ('backup_rules.xml', 'data_extraction_rules.xml'):
     _xp = os.path.join(W, 'res', 'xml', _x)
     _s = rd(_xp)

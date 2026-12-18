@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """220 (Nova 17:21 rincian Rendah): Jumlah kaca Rendah luas seluruh app:
 palet solid tanpa gradasi/kaca/blur/efek mahal, polos dan ringan (kartu
 Spotify + bilah bawah contoh bertanda biru). Foto tetap tampil tanpa
@@ -14,14 +14,14 @@ def edit(name, pairs):
         s = s.replace(old, new, 1)
     open(p, 'w').write(s); print('OK220', name)
 
-# no theme art / photo backdrop in Rendah (solid palette background)
+
 edit('Nv110Bg.java', [
 ('''            if (NvCtx.ctx() == null || !Nv105Theme.configured()) return false;''',
  '''            if (NvCtx.ctx() == null || !Nv105Theme.configured()) return false;
             if (Nv174Ui.glassAmtMode() == 2) return false;   // 220 Rendah polos tanpa art'''),
 ])
 
-# flatten scheme surfaces to opaque solid palette colours in Rendah
+
 edit('Nv105Theme.java', [
 ('''        ColorScheme r = adjustB(cs);''',
  '''        ColorScheme r = adjustB(cs);
@@ -53,7 +53,7 @@ edit('Nv105Theme.java', [
     static volatile String tabsKey;'''),
 ])
 
-# player: Rendah no glow at all (solid), Normal untouched
+
 edit('Nv145PlView.java', [
 ('        float glowScale() { int g = Nv174Ui.glowMode(); return g == 2 ? 0f : g == 1 ? 0.42f : 1f; }',
  '        float glowScale() { if (Nv174Ui.glassAmtMode() == 2) return 0f;   // 220 Rendah tanpa cahaya\n            int g = Nv174Ui.glowMode(); return g == 2 ? 0f : g == 1 ? 0.42f : 1f; }'),

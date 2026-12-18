@@ -1,4 +1,4 @@
-# NovarioN 1.23 r27 guards (4 tasks). Own-code Java only.
+
 import os as _os183
 def _rd183(rel):
     return open(_os183.path.join(B, rel), encoding='utf-8').read()

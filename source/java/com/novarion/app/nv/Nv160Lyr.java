@@ -15,30 +15,14 @@ import com.metrolist.music.lyrics.LyricsTranslationHelper;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
-/**
- * NovarioN 1.23 r9 (worker lyr, S6) — moving loading animation while a lyrics translation is
- * being made, so the user can see it is working (before: Vinyl showed nothing, the full-lyrics
- * view only the static "Translating lyrics…" card).
- *
- * Surfaces (no duplicates — each view gets exactly one indicator, next to its existing label):
- *  - Full lyrics (Audio/Video, both variants): patch160_lyr.py inserts spinner(Composer) inside
- *    the original Translating branch, i.e. a small dots row above the existing status card. The
- *    composition removes it the moment status leaves Translating (Success/Error card takes over),
- *    so it cannot spin forever on failure.
- *  - Vinyl quick lyrics + lyrics panel + landscape: Nv145PlView draws drawPill(...) in the
- *    sub-line slot / panel top, driven by Nv151LyFx's Nv160LyrPure state (LOADING dots + the
- *    app's own ai_translating_lyrics string; FAILED shows ai_error_translation_failed briefly).
- * Animation is three canvas dots, redrawn at most every 90 ms (180 ms in Efisien) and only while
- * visible — no animator, no bitmap, RAM2/Efisien friendly.
- */
+
 public final class Nv160Lyr {
     private Nv160Lyr() {}
     static final String TAG = "Nv160Lyr";
-    static final int MINT = 0xFF3DF5C4;   // same accent as the existing lyrics pills
+    static final int MINT = 0xFF3DF5C4;
     static final int FAIL = 0xFFFFB4A2;
 
-    // ------------------------------------------------------------------ status (honest source)
-    /** Nv160LyrPure.ST_* from LyricsTranslationHelper.status; ST_IDLE on any read failure. */
+
     public static int statusKind() {
         try {
             Object o = LyricsTranslationHelper.status.getValue();
@@ -49,15 +33,14 @@ public final class Nv160Lyr {
         return Nv160LyrPure.ST_IDLE;
     }
 
-    // ------------------------------------------------------------------ app strings (already translated)
+
     static int idTranslating = -1, idFailed = -1;
 
-    // r19-perf: appString is called per Vinyl frame while translating;
-    // cache the resolved string for 2 s (language change lands within that).
+
     static String strCacheT, strCacheF;
     static long strCacheAt;
 
-    /** The app's own string resource (no new strings); fallback is the app's English default. */
+
     public static String appString(Context c, boolean failed) {
         long nowMs = SystemClock.uptimeMillis();
         String hit = failed ? strCacheF : strCacheT;
@@ -87,10 +70,10 @@ public final class Nv160Lyr {
         return fallback;
     }
 
-    // ------------------------------------------------------------------ dots drawing (shared)
+
     static final Paint DP = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    /** Three bouncing dots centred on (cx, cy); width is about 34 dp. */
+
     public static void drawDots(Canvas c, float cx, float cy, float d, int color, long nowMs, boolean efisien) {
         DP.setStyle(Paint.Style.FILL);
         for (int i = 0; i < 3; i++) {
@@ -102,14 +85,7 @@ public final class Nv160Lyr {
         DP.setAlpha(255);
     }
 
-    /**
-     * Glass pill for the Vinyl canvas: dots + label while LOADING, label only (soft red) when
-     * FAILED. Right edge at rightX, vertical centre cy. Returns pill width in px (0 = not drawn).
-     * maxW caps the width (label is ellipsised by shrinking, dots stay).
-     */
-    /** Width drawPill will use for this label/state (for centring). */
-    // r19-perf: shared text paint (was new Paint + Typeface.create per call,
-    // and drawPill called pillWidth too = 2x per frame while translating)
+
     static final Paint TP = new Paint(Paint.ANTI_ALIAS_FLAG);
     static final Typeface BOLD = Typeface.create("sans-serif", Typeface.BOLD);
     static final RectF pillR = new RectF();
@@ -127,7 +103,7 @@ public final class Nv160Lyr {
                                  int state, String label, long nowMs, boolean efisien) {
         if (state == Nv160LyrPure.HIDE || label == null) return 0f;
         boolean loading = state == Nv160LyrPure.LOADING;
-        Paint tp = TP;   // r19-perf: shared, see pillWidth
+        Paint tp = TP;
         tp.setTextSize(12.5f * d);
         float dotsW = loading ? 40f * d : 0f;
         float pad = 12f * d, gap = loading ? 8f * d : 0f;
@@ -136,7 +112,7 @@ public final class Nv160Lyr {
         float h = 30f * d;
         RectF r = pillR; r.set(rightX - w, cy - h / 2f, rightX, cy + h / 2f);
         DP.setStyle(Paint.Style.FILL);
-        DP.setColor(0x8C0B0C12);   // same glass as the Vinyl lyrics panel
+        DP.setColor(0x8C0B0C12);
         c.drawRoundRect(r, h / 2f, h / 2f, DP);
         DP.setStyle(Paint.Style.STROKE);
         DP.setStrokeWidth(Math.max(1f, 0.8f * d));
@@ -156,11 +132,11 @@ public final class Nv160Lyr {
         if (!s.equals(label)) s = s + "\u2026";
         Paint.FontMetrics fm = tp.getFontMetrics();
         c.drawText(s, x, cy - (fm.ascent + fm.descent) / 2f, tp);
-        tp.clearShadowLayer();   // r19-perf: shared paint
+        tp.clearShadowLayer();
         return w;
     }
 
-    // ------------------------------------------------------------------ full-lyrics dots row (Compose)
+
     static final class DotsView extends View {
         boolean attached;
         DotsView(Context c) { super(c); setClickable(false); setFocusable(false); }
@@ -177,7 +153,7 @@ public final class Nv160Lyr {
         }
 
         @Override protected void onDetachedFromWindow() {
-            attached = false;   // composition removed us (status left Translating): stop ticking
+            attached = false;
             super.onDetachedFromWindow();
         }
 
@@ -196,10 +172,7 @@ public final class Nv160Lyr {
         public Object invoke(Object o) { return Unit.INSTANCE; }
     };
 
-    /**
-     * Called from patched smali inside the original Translating branch of both full-lyrics
-     * variants (patch160_lyr.py). Public: cross-package smali call.
-     */
+
     public static void spinner(Composer composer) {
         try {
             AndroidView_androidKt.AndroidView(FACTORY,

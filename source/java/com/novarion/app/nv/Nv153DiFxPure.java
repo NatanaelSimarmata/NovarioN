@@ -2,27 +2,27 @@ package com.novarion.app.nv;
 
 import java.util.Locale;
 
-/** NovarioN 1.23 r2 task 22 (worker dic) — pure helpers of the island's Detail/Equalizer/Gaya suara panel (qa153/dic). */
+
 final class Nv153DiFxPure {
     private Nv153DiFxPure() {}
 
-    /** Panel width: full width minus 12 dp each side, max 520 dp (tablets / landscape). */
+
     static int panelW(int screenW, int dp) { return Math.max(1, Math.min(screenW - 24 * dp, 520 * dp)); }
 
-    /** Panel inside the island window: card width, at least 320 dp, never wider than the screen minus 16 dp. */
+
     static int panelWOnCard(int cardW, int screenW, int dp) {
         int w = Math.max(cardW, 320 * dp);
         return Math.max(1, Math.min(w, screenW - 16 * dp));
     }
 
-    /** Panel height: 62 % of the screen, at least 360 dp when the screen allows, never more than screen - 120 dp. */
+
     static int panelH(int screenH, int dp) {
         int h = Math.round(screenH * 0.62f);
         h = Math.max(h, Math.min(360 * dp, screenH - 120 * dp));
         return Math.max(1, Math.min(h, screenH - 120 * dp));
     }
 
-    /** Band slider: -12..+12 dB in 0.5 dB steps (48 steps), like NvSound's ±12 dB bands. */
+
     static final int BAND_STEPS = 48;
     static float bandDb(int p) { return Math.max(-12f, Math.min(12f, (p - BAND_STEPS / 2) * 0.5f)); }
     static int bandProgress(float db) { return Math.max(0, Math.min(BAND_STEPS, Math.round(db * 2f) + BAND_STEPS / 2)); }
@@ -40,7 +40,7 @@ final class Nv153DiFxPure {
         return Math.round(f) + " Hz";
     }
 
-    /** Same steps as Nv119Menu.style: tempo in 0.1 steps 0.3..3.0, pitch -7..+7 semitones. */
+
     static float tempoStep(float tempo, int dir) {
         int tv10 = Math.round(tempo * 10) + dir;
         tv10 = Math.max(3, Math.min(30, tv10));
@@ -49,7 +49,7 @@ final class Nv153DiFxPure {
 
     static int semiStep(int s, int dir) { return Math.max(-7, Math.min(7, s + dir)); }
 
-    /** Download states counted as "downloaded / in progress" by Nv119Menu (queued 0, downloading 2, completed 3). */
+
     static boolean hasDownload(int state) { return state == 0 || state == 2 || state == 3; }
 
     static String mmss(int seconds) {

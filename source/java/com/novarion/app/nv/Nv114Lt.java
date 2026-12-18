@@ -19,12 +19,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function3;
 
-/**
- * NovarioN 1.14 item 4: "Undang teman" button INSIDE the Listen Together room card (RoomStatusCard: room code,
- * copy link, share) - the card Nova sees right after creating a session (player menu > Dengar Bersama).
- * 1.13 only floated a pill on the listen_together route, which is not where the card lives.
- * Hook: RoomStatusCard's Card content lambda -> cardContent(orig, roomCode): original content, then the button.
- */
+
 public final class Nv114Lt {
     private Nv114Lt() {}
 
@@ -82,6 +77,6 @@ public final class Nv114Lt {
             Nv113.inviteDialog(a != null ? a : ctx, ROOM);
         } });
         box.addView(b, new FrameLayout.LayoutParams(-1, -2));
-        return Nv132Chat.cardRow(c, box);   // vc32 task 7: + Obrolan ruang button
+        return Nv132Chat.cardRow(c, box);
     }
 }

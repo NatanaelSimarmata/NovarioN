@@ -17,18 +17,13 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
- * TUGAS 5: Home follows the content country.
- *  - blocklist (all countries): Today's Indonesian Hits, Indie Indo On Repeat, Lagu Untuk Bersantai, Rima Hujan, Indo Indie
- *  - content country != ID: drop every Indonesia-specific shelf / playlist and anything naming another country
- *  - removed playlists are replaced with the content country's own playlists (searched in its language)
- */
+
 public final class Nv105Home {
     private Nv105Home() {}
 
     static final String[] BLOCK = {"today's indonesian hits", "todays indonesian hits", "today’s indonesian hits", "indie indo on repeat",
             "lagu untuk bersantai", "rima hujan", "indo indie"};
-    /** Indonesian-language / Indonesia-specific words (whole word match) used when the content country is not Indonesia. */
+
     static final String[] ID_WORDS = {"indo", "indonesia", "indonesian", "lagu", "bersantai", "santai", "hujan", "galau", "terbaik", "terpopuler",
             "terbaru", "kenangan", "sendu", "patah hati", "nostalgia indo", "dangdut", "koplo", "campursari", "pop indo", "lagu indo", "untuk",
             "senja", "rindu", "cinta", "sedih", "tenang", "malam", "pagi", "teman", "perjalanan", "semangat", "ceria", "tidur", "hits indonesia",
@@ -76,7 +71,7 @@ public final class Nv105Home {
     static volatile String lastGl;
     static volatile long glAt;
 
-    /** Content country (2 letters). build 2: build 1 trusted one cached value and fell back to "ID" -> the filter never ran. */
+
     static String gl() {
         long now = System.currentTimeMillis();
         String c = lastGl;
@@ -90,7 +85,7 @@ public final class Nv105Home {
         return g;
     }
 
-    /** "contentCountry" from ANY DataStore preferences file (build 1 read only the largest file). */
+
     static String prefCountry() {
         try {
             android.content.Context ctx = NvCtx.ctx();
@@ -110,7 +105,7 @@ public final class Nv105Home {
         return null;
     }
 
-    /** key bytes, then map value: 0x12 len [0x2a len utf8] (Preferences.Value.string = field 5). */
+
     static String protoString(byte[] d, byte[] key) {
         outer:
         for (int i = 0; i + key.length + 4 < d.length; i++) {
@@ -127,7 +122,7 @@ public final class Nv105Home {
         return null;
     }
 
-    /** gl actually sent by the app's YouTube client (YouTube.innerTube.innerTubeX.session.locale.gl). */
+
     static String innertubeGl() {
         try {
             Class<?> yt = Class.forName("com.metrolist.innertube.YouTube");
@@ -147,12 +142,12 @@ public final class Nv105Home {
         return f.get(o);
     }
 
-    /** UI language: YouTube translates playlist + shelf titles into it, so Indonesian UI words don't mean Indonesian music. */
+
     static boolean idUi() {
         try { String l = NvCtx.lang(); return l != null && l.startsWith("id"); } catch (Throwable t) { return false; }
     }
 
-    /** true = this (translated) shelf / playlist title must not be shown for the current content country. */
+
     public static boolean reject(String title) {
         if (title == null) return false;
         if (blocked(title)) return true;
@@ -169,7 +164,7 @@ public final class Nv105Home {
                 || t.contains("indonésie") || t.contains("インドネシア") || t.contains("印尼");
     }
 
-    /** Well-known Indonesian artists (lower case). Used only when the content country is not Indonesia. */
+
     static final String[] ID_ARTISTS = {
         "judika", "cleo mora", "arief", "ajeng febria", "fourtwnty", "mahalini", "tulus", "raisa", "isyana sarasvati", "afgan",
         "rizky febian", "lyodra", "tiara andini", "ziva magnolya", "nadin amizah", "hindia", ".feast", "bernadya", "sal priadi",
@@ -206,7 +201,7 @@ public final class Nv105Home {
         Set<String> s = artistSet;
         if (s != null) return s;
         s = new HashSet<String>();
-        // ambiguous one-word names that are also international artists are left out of the strict set
+
         Set<String> amb = new HashSet<String>(java.util.Arrays.asList("drive", "element", "near", "sore", "gigi", "ari", "dere", "glenn",
                 "tiara", "rizky", "ziva", "audrey", "kunto", "ajeng", "febria", "danang", "jaz", "dewa", "padi", "kangen", "yovie", "keisya"));
         for (String a : ID_ARTISTS) if (!amb.contains(a)) s.add(a);
@@ -214,7 +209,7 @@ public final class Nv105Home {
         return s;
     }
 
-    /** Strong Indonesian title words (original song / album titles are not translated by YouTube). */
+
     static final String[] TW_STRONG = {"aku", "kamu", "cinta", "cintaku", "sayang", "rindu", "hati", "hatiku", "jangan", "selamanya", "kau",
             "untukmu", "tanganku", "genggam", "dirimu", "kekasih", "sendiri", "bahagia", "kenangan", "pulang", "lagu", "kisah", "takdir",
             "bidadari", "seandainya", "mungkin", "terlalu", "tanpamu", "bersamamu", "denganmu", "padamu", "milikmu", "bukan", "pergi",
@@ -226,7 +221,7 @@ public final class Nv105Home {
 
     static int count(String t, String[] ws) { int n = 0; for (String w : ws) if (word(t, w)) n++; return n; }
 
-    /** original (untranslated) song / album / video title looks Indonesian */
+
     static boolean indoTitle(String title) {
         String t = norm(title);
         if (t.isEmpty()) return false;
@@ -236,7 +231,7 @@ public final class Nv105Home {
     }
 
     static boolean wordOnlyStrong(String t) {
-        // a one/two word title made only of Indonesian words ("Rindu", "Nona Kaka")
+
         for (String w : t.split(" ")) {
             boolean ok = false;
             for (String s : TW_STRONG) if (s.equals(w)) { ok = true; break; }
@@ -251,7 +246,7 @@ public final class Nv105Home {
         if (n.isEmpty()) return false;
         Set<String> s = artists();
         if (s.contains(n)) return true;
-        // "Judika & Cleo Mora", "Mahalini, Rizky Febian", "Arief feat. Yollanda"
+
         for (String part : n.split("\\s*(,|&|\\+|\\bx\\b|\\bfeat\\.?|\\bft\\.?|\\bdan\\b|\\band\\b|•|·)\\s*")) {
             String p = part.trim();
             if (p.length() >= 3 && s.contains(p)) return true;
@@ -271,7 +266,7 @@ public final class Nv105Home {
         return r;
     }
 
-    /** Any home item (song, album, video, playlist, artist): true = hide it for the current content country. */
+
     public static boolean rejectItem(Object o) {
         if (o == null) return false;
         String t = title(o);
@@ -301,11 +296,6 @@ public final class Nv105Home {
         return null;
     }
 
-    // ===================================================================== vc8: country Home engine
-    // Modelled on how YouTube Music / Spotify build Home: a large pool of candidate shelves (personal shelves from the
-    // account feed + market shelves: charts, trending songs, top artists, new music, time-of-day / mood / classics
-    // playlists for the market), every shelf filled from that market's content, and a shelf is only shown when it can be
-    // filled completely. The market is the app's content country (like Spotify's account country), NOT the IP country.
 
     static final int MIN_SHELF = 4;
 
@@ -321,10 +311,10 @@ public final class Nv105Home {
     static volatile Pool POOL;
     static final Object POOL_LOCK = new Object();
     static volatile boolean poolLoading;
-    /** sections objects created by this class: input that already contains them was processed (HomePage.copy) */
+
     static final Set<Object> OURS = Collections.newSetFromMap(new java.util.WeakHashMap<Object, Boolean>());
 
-    // ---- learned Indonesian artists (charts of Indonesia minus artists that chart elsewhere + artists of clearly Indonesian titles)
+
     static volatile Set<String> learned;
 
     static Set<String> learnedSet() {
@@ -377,7 +367,7 @@ public final class Nv105Home {
         return Nv105IdText.artist(name);
     }
 
-    /** vc8 item test for a non-Indonesia content country. Learns the artists of clearly Indonesian titles. */
+
     static boolean indoItem(Object o) {
         ensureWords();
         String t = title(o);
@@ -396,7 +386,7 @@ public final class Nv105Home {
         return false;
     }
 
-    // ---- NvYtm item -> innertube model
+
     static YTItem toModel(NvYtm.Item it) {
         try {
             if (it == null || it.id == null || it.id.isEmpty() || it.title == null) return null;
@@ -439,7 +429,7 @@ public final class Nv105Home {
         return n;
     }
 
-    // ---- market queries
+
     static String hl() { try { return NvCtx.hl(); } catch (Throwable t) { return "en"; } }
 
     static String countryName(String gl) {
@@ -449,7 +439,7 @@ public final class Nv105Home {
         } catch (Throwable t) { return gl; }
     }
 
-    /** theme key -> query in the market's language */
+
     static String[][] themes(String gl) {
         int h = java.util.Calendar.getInstance(java.util.TimeZone.getDefault()).get(java.util.Calendar.HOUR_OF_DAY);
         String tod = h >= 5 && h < 11 ? "hm_morning" : (h >= 11 && h < 18 ? "hm_evening" : "hm_night");
@@ -484,7 +474,7 @@ public final class Nv105Home {
         }
     }
 
-    // ---- network (explicit gl; the account feed's IP country is ignored)
+
     static List<NvYtm.Shelf> browseGl(String id, String gl, org.json.JSONObject extra) throws Exception {
         org.json.JSONObject b = extra != null ? extra : new org.json.JSONObject();
         b.put("browseId", id);
@@ -517,13 +507,12 @@ public final class Nv105Home {
         return out;
     }
 
-    /** 239 Nova 21:22: rak "Hujan + Terasa" diganti persis
-     *  "Perasaan yg aneh \u2602". Isi rak tetap. */
+
     static String shelfTitle(String title) {
         if (title == null) return null;
         String n = norm(title);
-        // 240 Nova 21:54 masih sama: semua varian judul rak lama
-        // (server/cache/chip) diganti persis, isi tetap
+
+
         if ((n.contains("hujan") && n.contains("terasa"))
                 || n.startsWith("hujan +") || n.startsWith("hujan+")
                 || (n.contains("rain") && n.contains("feel")))
@@ -538,7 +527,7 @@ public final class Nv105Home {
         return s;
     }
 
-    /** Build the market pool. Network; never on the main thread. ~10 small requests, cached 3 h per country. */
+
     static Pool buildPool(final String gl) {
         final Pool p = new Pool();
         p.gl = gl;
@@ -547,7 +536,7 @@ public final class Nv105Home {
         java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(4);
         final List<java.util.concurrent.Future<?>> fs = new ArrayList<java.util.concurrent.Future<?>>();
         final List<Object[]> shelfOut = Collections.synchronizedList(new ArrayList<Object[]>());
-        // 1. charts of the market (explicit country form value -> IP independent): chart playlists, top artists, trending songs
+
         fs.add(ex.submit(new Runnable() { public void run() {
             try {
                 org.json.JSONObject b = new org.json.JSONObject();
@@ -573,7 +562,7 @@ public final class Nv105Home {
                 }
             } catch (Throwable t) { Log.w(NvCtx.TAG, "home105 charts " + gl, t); }
         }}));
-        // 2. market playlists by theme (searches in the market's language)
+
         String[][] th = themes(gl);
         for (int i = 0; i < th.length; i++) {
             final String key = th[i][0], q = th[i][1];
@@ -587,14 +576,14 @@ public final class Nv105Home {
                 } catch (Throwable t) { Log.w(NvCtx.TAG, "home105 theme " + q, t); }
             }}));
         }
-        // 3. market songs (new + popular)
+
         fs.add(ex.submit(new Runnable() { public void run() {
             try {
                 List<YTItem> s = clean(searchGl(th[0][1], NvYtm.SONGS_FILTER, gl), gl, "song", null);
                 synchronized (p) { p.songs.addAll(s); }
             } catch (Throwable t) { Log.w(NvCtx.TAG, "home105 songs " + gl, t); }
         }}));
-        // 4. learn Indonesian artists from Indonesia's charts (only artists that do not chart in the market / US)
+
         if (!"ID".equals(gl)) fs.add(ex.submit(new Runnable() { public void run() {
             try {
                 Set<String> idA = new HashSet<String>(), us = new HashSet<String>();
@@ -612,7 +601,7 @@ public final class Nv105Home {
                 for (String a : idA) if (!us.contains(a)) learnLater.add(a);
             } catch (Throwable t) { Log.w(NvCtx.TAG, "home105 learn", t); }
         }}));
-        // 5. the market's own Home (only trusted when YouTube answered for that country, i.e. not IP-locked)
+
         fs.add(ex.submit(new Runnable() { public void run() {
             try {
                 List<NvYtm.Shelf> hs = browseGl("FEmusic_home", gl, null);
@@ -637,7 +626,7 @@ public final class Nv105Home {
         ex.shutdownNow();
         synchronized (learnLater) { for (String a : learnLater) if (!p.countryArtists.contains(a)) learn(a); }
         learnLater.clear();
-        // dedupe pools
+
         dedupe(p.songs); dedupe(p.playlists); dedupe(p.artists);
         List<Object[]> so = new ArrayList<Object[]>(shelfOut);
         Collections.sort(so, new java.util.Comparator<Object[]>() { public int compare(Object[] a, Object[] b) { return ((Integer) a[0]) - ((Integer) b[0]); } });
@@ -663,7 +652,7 @@ public final class Nv105Home {
 
     static boolean mainThread() { return android.os.Looper.myLooper() == android.os.Looper.getMainLooper(); }
 
-    /** Current market pool; builds it synchronously when called off the main thread (Home loads on an IO coroutine). */
+
     static Pool pool() {
         final String gl = gl();
         final String hlNow = hl();
@@ -688,7 +677,7 @@ public final class Nv105Home {
         } catch (Throwable t) { poolLoading = false; }
     }
 
-    /** take n unused items of a kind from the pool */
+
     static List<YTItem> take(Pool p, String kind, Set<String> used, int n) {
         List<YTItem> src = kind.equals("song") ? p.songs : kind.equals("artist") ? p.artists : kind.equals("playlist") ? p.playlists : null;
         List<YTItem> r = new ArrayList<YTItem>();
@@ -705,7 +694,7 @@ public final class Nv105Home {
         return r;
     }
 
-    /** adapt a shelf whose content was Indonesian: search the shelf's theme in the market */
+
     static List<YTItem> adapt(String title, String kind, int n, String gl, Set<String> used) {
         if (title == null || title.trim().isEmpty() || mainThread()) return new ArrayList<YTItem>();
         try {
@@ -723,19 +712,18 @@ public final class Nv105Home {
         } catch (Throwable t) { Log.w(NvCtx.TAG, "home105 adapt " + title, t); return new ArrayList<YTItem>(); }
     }
 
-    // --------------------------------------------------------------------- hooks
-    /** HomePage constructor hook (vc8: also gets chips; chips == null -> continuation page). */
+
     public static List sections2(List chips, List in) { return process(in, chips != null); }
 
-    /** kept for old call sites */
+
     public static List sections(List in) { return process(in, true); }
 
     static List process(List in, boolean firstPage) {
         if (in == null) return null;
-        try { Nv110Lib.noteHome(in); } catch (Throwable ignored) {} // 1.10: remember account mixes for Perpustakaan
+        try { Nv110Lib.noteHome(in); } catch (Throwable ignored) {}
         try {
-            // 240: ganti nama rak SEBELUM jalan pintas salinan/cache,
-            // salinan lama tidak boleh lolos dengan nama lama
+
+
             {
                 List<Object> rn = null;
                 for (int i = 0; i < in.size(); i++) {
@@ -753,7 +741,7 @@ public final class Nv105Home {
                 }
                 if (rn != null) in = rn;
             }
-            synchronized (OURS) { for (Object o : in) if (OURS.contains(o)) return in; } // already processed (HomePage.copy)
+            synchronized (OURS) { for (Object o : in) if (OURS.contains(o)) return in; }
             final String gl = gl();
             boolean id = "ID".equals(gl);
             Pool p = id ? null : pool();
@@ -786,7 +774,7 @@ public final class Nv105Home {
                 }
                 int lost = orig - keep.size();
                 if (!badTitle && lost == 0) { out.add(s); continue; }
-                // Indonesian-centric shelf (title, or >= 40% Indonesian items): its other items are suspect too -> rebuild fully
+
                 boolean centric = badTitle || (!id && orig > 0 && lost * 10 >= orig * 4);
                 if (centric && !id) {
                     String mainKind = mainKind(src);
@@ -796,7 +784,7 @@ public final class Nv105Home {
                     } else dropped++;
                     continue;
                 }
-                // a few bad items: refill each with the same kind from the market pool, else drop the whole shelf
+
                 List<Object> items = new ArrayList<Object>(keep);
                 boolean full = true;
                 for (Map.Entry<String, Integer> e : lostKinds.entrySet()) {
@@ -809,8 +797,8 @@ public final class Nv105Home {
                 synchronized (OURS) { OURS.add(ns); }
                 out.add(ns); refilled++;
             }
-            // market shelves: always on the first page for a non-Indonesian market (charts, trending, top artists, themes),
-            // interleaved after the first personal shelf so Home looks like the market's Home
+
+
             int addedMarket = 0;
             if (!id && firstPage && p != null) {
                 Set<String> titles = new HashSet<String>();
@@ -839,7 +827,7 @@ public final class Nv105Home {
         return best.equals("song") ? "song" : "playlist";
     }
 
-    // ---- Indonesia content country: only the 5 blocked playlists are replaced (with other Indonesian playlists)
+
     static final List<YTItem> ID_CACHE = new CopyOnWriteArrayList<YTItem>();
     static volatile boolean idLoading;
     static void prefetchId() {
@@ -865,8 +853,7 @@ public final class Nv105Home {
         return r;
     }
 
-    /** ExplorePage constructor hook: New releases ("Rilis baru") on Home + Explore. New releases is a global list
-     *  (checked: FEmusic_new_releases is identical for FR/JP/US), so for a non-Indonesian market Indonesian albums are hidden. */
+
     public static List newReleases(List in) {
         if (in == null) return null;
         try {
@@ -879,7 +866,7 @@ public final class Nv105Home {
         } catch (Throwable t) { Log.w(NvCtx.TAG, "home105 releases", t); return in; }
     }
 
-    /** Community playlists / daily discover lists on Home: drop rejected entries. */
+
     public static List filterList(List in) {
         if (in == null) return null;
         try {

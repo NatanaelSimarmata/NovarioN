@@ -1,21 +1,12 @@
-# NovarioN 1.23 vc23 — worker "fix" (exec'd from patch137.py; helpers rd/wr/smali/LOG/W from patch105.py)
-# C11e: leftover Metrolist "KMP" upgrade dialog ("NovarioN KMP %s is available" / "Try KMP" / "Not now").
-#
-# Findings (see NOTES-152-fix.md): in this APK the dialog is ALREADY unreachable — R8 removed the check upstream:
-#   * com/metrolist/music/AvailableUpdate is an empty ABSTRACT class with no subclass -> no instance can ever exist,
-#     so the MutableState that drives the dialog (MainActivity$$ExternalSyntheticLambda18 f$38) is always null;
-#   * at the only call site (Lambda18, group 0x2ad91e45) the "update != null" body is an empty replace-group;
-#   * the dialog composable (MainActivity$$ExternalSyntheticLambda1 ctor (Function0, MainActivity, AvailableUpdate)) is never
-#     constructed; its "Not now" TextButton (MainActivity$$ExternalSyntheticLambda34 classId 0) is never constructed either;
-#   * kmp_upgrade_title / _warning / _action are referenced by NO code at all (only res/values/public.xml).
-# This patch (1) VERIFIES all of that loudly (fails the chain if a future base brings the dialog back), and (2) blanks the four
-#   leftover strings in all 6 languages so no "KMP" text exists in the APK any more. Resource ids stay (public.xml / dead refs).
+
+
+
 import os as _os152f, re as _re152f, glob as _g152f
 
 def _f152_fail(msg):
     raise Exception('patch152_fix: ' + msg)
 
-# ---- (1) verify the dialog can never appear
+
 _au = rd(smali('com/metrolist/music/AvailableUpdate'))
 if '.class abstract Lcom/metrolist/music/AvailableUpdate;' not in _au or '.field' in _au or '.method' in _au:
     _f152_fail('AvailableUpdate is no longer an empty abstract class — KMP/update dialog may be reachable again')
@@ -30,7 +21,7 @@ for _d in _g152f.glob(_os152f.path.join(W, 'smali*')):
                 _s = open(_p, encoding='utf-8', errors='replace').read()
             except Exception:
                 continue
-            for _id in ('0x7f110464', '0x7f110466', '0x7f110467'):   # kmp_upgrade_action / _title / _warning: must stay unused
+            for _id in ('0x7f110464', '0x7f110466', '0x7f110467'):
                 if _id in _s:
                     _sub.append(_p + ' (uses KMP string ' + _id + ')')
             if 'AvailableUpdate' not in _s:
@@ -47,7 +38,7 @@ if not _m or 'invoke-static' in _m.group(1) or 'invoke-direct' in _m.group(1):
     _f152_fail('Lambda18 update branch is not empty any more')
 LOG.append('OK 152-fix C11e KMP upgrade dialog verified unreachable (AvailableUpdate abstract/no instances, call site empty, dialog never constructed)')
 
-# ---- (2) blank the leftover KMP strings in every language
+
 _n = 0
 for _f in sorted(_g152f.glob(_os152f.path.join(W, 'res', 'values*', 'strings.xml'))):
     _s = rd(_f); _o = _s

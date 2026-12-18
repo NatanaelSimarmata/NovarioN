@@ -8,28 +8,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * NovarioN 1.23 (worker aq) — C13/C14 pure logic of the per-song source chain (no android.* -> unit-tested in qa152/aq).
- *
- *  High          : JioSaavn AAC "320" (STRICT match) -> YouTube best
- *  Ultra/Lossless: own lossless file (Musik lokal / WebDAV / SMB) -> Internet Archive FLAC (netlabels; etree = live only)
- *                  -> JioSaavn 320 -> YouTube best
- * Strict match = artist + title + duration (±3 s); karaoke/cover/remix/live/… versions are rejected unless the YouTube title
- * has the same word. "Lossless" is only ever claimed for sources 1/2 with a lossless container (FLAC/WAV/AIFF/ALAC/APE/WV/TTA/DSD).
- */
+
 final class Nv152AqPure {
     private Nv152AqPure() {}
 
-    // ================================================================== sources (also the persisted ids — never renumber)
+
     static final int SRC_YT = 0, SRC_JS = 1, SRC_IA = 2, SRC_LOCAL = 3;
-    static final int SRC_GD = 4;   // 1.23 r33 (189-a): third-party FLAC via GD Studio API (Netease / JOOX catalogues)
-    static volatile int DUR_TOL_S = 3; // 248: Sumber tolerance
-    /** 1.23 r2 (153-aq): wider window, only for JioSaavn songs with a real (non-"instrumental") language + exact artist/title. */
+    static final int SRC_GD = 4;
+    static volatile int DUR_TOL_S = 3;
+
     static volatile int DUR_TOL_WIDE_S = 6;
 
     static boolean lossless(int src) { return src == SRC_IA || src == SRC_LOCAL || src == SRC_GD; }
 
-    // ================================================================== mini JSON (objects -> LinkedHashMap, arrays -> ArrayList)
+
     static Object json(String s) {
         if (s == null) return null;
         try { int[] p = {0}; Object o = val(s, p); return o; } catch (RuntimeException e) { return null; }
@@ -115,14 +107,14 @@ final class Nv152AqPure {
         return String.valueOf(o);
     }
 
-    // ================================================================== text normalisation
+
     static String unescape(String t) {
         if (t == null) return "";
         return t.replace("&quot;", "\"").replace("&#039;", "'").replace("&#39;", "'").replace("&apos;", "'")
                 .replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
     }
 
-    /** lower case, no accents, '&' -> and, punctuation -> space, single spaces. */
+
     static String norm(String t) {
         if (t == null) return "";
         String x = Normalizer.normalize(unescape(t), Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
@@ -135,17 +127,14 @@ final class Nv152AqPure {
         return b.toString().replaceAll("\\s+", " ").trim();
     }
 
-    /** Words that only describe the upload (never a different recording) -> bracket removed from the title. */
+
     static final String[] BENIGN = {"official", "music", "video", "audio", "lyric", "lyrics", "visualizer", "visualiser", "mv", "m v", "hd", "hq",
             "4k", "explicit", "clean", "remaster", "remastered", "from", "feat", "ft", "featuring", "with", "prod", "music video",
             "color coded", "eng sub", "sub indo", "audio only", "official music video", "official audio", "official video",
-            // 320: edisi bukan identitas rekaman (deluxe/expanded/anniversary/hi-res/bonus track) — artis persis + durasi tetap dijaga
+
             "deluxe", "expanded", "anniversary", "edition", "special", "collector", "collectors", "bonus", "track", "hi", "res", "hires"};
 
-    /**
-     * Version words: if the candidate title has one and the YouTube title doesn't, it's a different recording -> rejected.
-     * Whole words / phrases on the normalised text.
-     */
+
     static final String[] BAD = {"karaoke", "piano", "cover", "covered", "instrumental", "sped up", "speed up", "spedup", "slowed",
             "nightcore", "remix", "rmx", "live", "8d", "reverb", "lofi", "lo fi", "mashup", "medley", "tribute", "originally performed",
             "in the style of", "made famous", "hardstyle", "techno", "mix", "edit", "acoustic", "guitar", "violin", "cello", "orchestral",
@@ -158,14 +147,14 @@ final class Nv152AqPure {
         return t.contains(" " + phrase + " ");
     }
 
-    /** First version word of cand that the reference title (YouTube) does not contain, or null. */
+
     static String badWord(String candTitle, String refTitle) {
         String c = norm(candTitle), r = norm(refTitle);
         for (String w : BAD) {
             if (!hasWord(c, w) || hasWord(r, w)) continue;
-            // "version"/"ver" alone are fine when the only other words are benign (e.g. "Album Version", "Radio Version" -> duration decides)
+
             if (("version".equals(w) || "ver".equals(w)) && benignVersion(c)) continue;
-            if ("extended".equals(w) && hasWord(c, "extended edition")) continue;   // 320 edisi, bukan extended mix
+            if ("extended".equals(w) && hasWord(c, "extended edition")) continue;
             return w;
         }
         return null;
@@ -177,10 +166,10 @@ final class Nv152AqPure {
                 || hasWord(c, "expanded version") || hasWord(c, "anniversary version") || hasWord(c, "hi res version");
     }
 
-    /** Title core: bracket parts with only benign words removed, "feat. X" tail removed, "Artist - " prefix removed. */
+
     static String core(String title, List<String> artists) {
         String t = unescape(title == null ? "" : title);
-        // remove bracketed segments whose words are benign (keep others: "(Remix)" stays -> different core)
+
         StringBuilder out = new StringBuilder();
         int i = 0;
         while (i < t.length()) {
@@ -194,7 +183,7 @@ final class Nv152AqPure {
             i++;
         }
         String o = out.toString();
-        // 1.23 r2: "Faded | Official Music Video" / "Title | Artist" uploads: drop a pipe tail made only of benign words or artist names
+
         int bar = o.indexOf(" | ");
         if (bar > 0) {
             String tail = norm(o.substring(bar + 3));
@@ -202,21 +191,21 @@ final class Nv152AqPure {
             if (!drop && artists != null) for (String a : artists) { String an = norm(cleanArtist(a)); if (an.length() > 0 && tail.equals(an)) { drop = true; break; } }
             if (drop) o = o.substring(0, bar);
         }
-        // 1.23 r2: "AlanWalkerVEVO" channel uploads titled "Alan Walker - Faded": left part is one of the artists -> drop it
+
         int dash = o.indexOf(" - ");
         if (dash > 0 && artists != null && o.length() > dash + 3) {
             List<String> left = new ArrayList<String>(); left.add(o.substring(0, dash));
             if (artistMatch(left, artists)) o = o.substring(dash + 3);
         }
-        // 320: sufiks edisi sesudah dash bukan identitas: "Song - Deluxe Edition" / "- 2024 Remaster" = lagu yang sama
+
         o = o.replaceAll("(?i)(\\s+-\\s+(deluxe|expanded|anniversary|special|collector'?s?|hi-?res|bonus track|extended edition|remaster(ed)?(\\s+\\d{4})?|\\d{4}\\s+remaster(ed)?)(\\s+(edition|version))?)+\\s*$", "");
         String n = norm(o);
-        // " feat X" / " ft X" / " featuring X" tail without brackets
+
         for (String f : new String[]{" feat ", " ft ", " featuring "}) {
             int k = (" " + n + " ").indexOf(f);
             if (k > 0) n = n.substring(0, k - 1 + 1 > n.length() ? n.length() : k).trim();
         }
-        // "Artist - Title" uploads
+
         if (artists != null) for (String a : artists) {
             String an = norm(cleanArtist(a));
             if (an.length() > 0 && n.startsWith(an + " ") && n.length() > an.length() + 1) {
@@ -246,7 +235,7 @@ final class Nv152AqPure {
         return a.equals(b);
     }
 
-    /** Splits "A & B", "A, B", "A x B", "A feat. B" into names (the full string is kept too). */
+
     static List<String> splitArtists(List<String> in) {
         List<String> out = new ArrayList<String>();
         if (in == null) return out;
@@ -265,10 +254,7 @@ final class Nv152AqPure {
         return out;
     }
 
-    /**
-     * 1.23 r2: YouTube channel names used as "artist" on video uploads: "Ed Sheeran - Topic", "AlanWalkerVEVO", "Tulus Official",
-     * "Coldplay (Official)". Suffixes removed; the rest must still equal a candidate artist.
-     */
+
     static String cleanArtist(String a) {
         if (a == null) return null;
         String x = unescape(a).trim();
@@ -280,14 +266,14 @@ final class Nv152AqPure {
         return x.trim();
     }
 
-    /** True when one artist of the reference (YouTube) equals one artist of the candidate (normalised, split on & , x feat). */
+
     static boolean artistMatch(List<String> ref, List<String> cand) {
         List<String> a = splitArtists(ref), b = splitArtists(cand);
         for (String x : a) {
             if (x.length() < 2 || isGeneric(x)) continue;
             for (String y : b) {
                 if (x.equals(y)) return true;
-                // "AlanWalker" (channel) vs "Alan Walker": same letters without spaces, long enough to be unambiguous
+
                 String xs = x.replace(" ", ""), ys = y.replace(" ", "");
                 if (xs.length() >= 5 && xs.equals(ys)) return true;
             }
@@ -302,7 +288,7 @@ final class Nv152AqPure {
     static boolean durMatch(int refSec, double candSec) { return durMatch(refSec, candSec, DUR_TOL_S); }
     static boolean durMatch(int refSec, double candSec, int tol) { return refSec > 0 && candSec > 0 && Math.abs(candSec - refSec) <= tol; }
 
-    /** Full strict check; returns null when it matches, else the reason (for logs / tests). */
+
     static String reject(String refTitle, List<String> refArtists, int refSec, String candTitle, List<String> candArtists, double candSec) {
         return reject(refTitle, refArtists, refSec, candTitle, candArtists, candSec, DUR_TOL_S);
     }
@@ -322,7 +308,7 @@ final class Nv152AqPure {
         return null;
     }
 
-    // ================================================================== JioSaavn
+
     static final String JS_KEY = "38346591";
 
     static final class JsCand {
@@ -341,14 +327,14 @@ final class Nv152AqPure {
         return "https://www.jiosaavn.com/api.php?__call=song.getDetails&_format=json&_marker=0&api_version=4&ctx=web6dot0&pids=" + urlEnc(pid);
     }
 
-    /** Search query: core title + first artist. */
+
     static String jsQuery(String title, List<String> artists) {
         String t = core(title, artists);
         String a = artists != null && !artists.isEmpty() && artists.get(0) != null ? norm(artists.get(0)) : "";
         return (t + " " + a).trim();
     }
 
-    /** Parses search.getResults (results[]) or song.getDetails (songs[]). Artists = primary + featured + singers (not composer/lyricist roles). */
+
     static List<JsCand> jsParse(String body) {
         List<JsCand> out = new ArrayList<JsCand>();
         Map<String, Object> root = obj(json(body));
@@ -389,12 +375,12 @@ final class Nv152AqPure {
         return out;
     }
 
-    /** Best strict match (320 first, then closest duration) or -1. reasons (optional) gets one line per candidate. */
+
     static int jsPick(List<JsCand> l, String refTitle, List<String> refArtists, int refSec, List<String> reasons) {
         int i = jsPick(l, refTitle, refArtists, refSec, reasons, DUR_TOL_S);
         if (i >= 0) return i;
-        // 1.23 r2: second pass ±6 s — masters on JioSaavn / YouTube Music often differ by a few seconds of silence. Still exact
-        // artist + title, no version words, and never for "instrumental"-language entries (the cover/karaoke farms)
+
+
         List<JsCand> real = new ArrayList<JsCand>();
         for (JsCand c : l) if (c.lang == null || !"instrumental".equals(c.lang)) real.add(c);
         if (real.isEmpty()) return -1;
@@ -418,12 +404,12 @@ final class Nv152AqPure {
         return best;
     }
 
-    // ------------------------------------------------------------------ 1.23 r2: honest reasons (keys of Nv152Aq strings)
+
     static final String W_COVERS = "aq153_js_covers", W_ABSENT = "aq153_js_absent", W_ERR = "aq153_js_err", W_LOW = "aq153_js_low",
             W_STREAM = "aq153_js_stream", W_NOMETA = "aq153_nometa", W_NEXT = "aq153_why_next", W_MED_WIFI = "aq153_why_med_wifi",
             W_MED_CELL = "aq153_why_med_cell", W_NO_LL = "aq153_no_ll", ULTRA_PREFIX = "u:";
 
-    /** Why JioSaavn gave nothing usable: empty result -> absent; same title only by other artists / version words -> covers. */
+
     static String jsMiss(List<JsCand> l, String refTitle, List<String> refArtists) {
         if (l == null || l.isEmpty()) return W_ABSENT;
         String ref = core(refTitle, refArtists);
@@ -435,11 +421,7 @@ final class Nv152AqPure {
         return W_ABSENT;
     }
 
-    /**
-     * Reason key shown after "YouTube · " for the current song. curTier = tier that applies right now (network list),
-     * dec = stored decision key (aq152_* / aq153_* / "u:"+key), decTier = tier the decision was taken with.
-     * Returns one or two keys (Ultra: "no lossless" + JioSaavn reason).
-     */
+
     static String[] ytWhy(int curTier, boolean cell, int decTier, String dec) {
         if (curTier == Nv146AqPure.MEDIUM) return new String[]{cell ? W_MED_CELL : W_MED_WIFI};
         if (decTier != curTier || "aq152_yt_why_med".equals(dec)) return new String[]{W_NEXT};
@@ -453,7 +435,7 @@ final class Nv152AqPure {
         return new String[]{dec};
     }
 
-    /** Decrypts encrypted_media_url and asks for the 320 kbps file; null unless an https saavncdn.com URL comes out. */
+
     static String jsStreamUrl(String enc, boolean has320) {
         try {
             byte[] raw = java.util.Base64.getDecoder().decode(enc.trim());
@@ -468,9 +450,9 @@ final class Nv152AqPure {
         } catch (Throwable t) { return null; }
     }
 
-    // ================================================================== Internet Archive (netlabels = CC studio releases; etree = live only)
+
     static String iaSearchUrl(String artist, String title) {
-        // 317: Extreme/Impossible ikut mencari WAVE/AIFF/DSF/DFF legal (netlabels/etree saja), bukan FLAC saja.
+
         String q = "creator:(\"" + iaQ(artist) + "\") AND (title:(\"" + iaQ(title) + "\") OR description:(\"" + iaQ(title) + "\"))"
                 + " AND collection:(netlabels OR etree) AND format:(Flac OR WAVE OR AIFF OR DSF OR DFF)";
         return "https://archive.org/advancedsearch.php?q=" + urlEnc(q)
@@ -504,9 +486,9 @@ final class Nv152AqPure {
 
     static String iaMetaUrl(String id) { return "https://archive.org/metadata/" + urlEnc(id); }
 
-    static final class IaFile { String name, format, title, creator; double len; boolean priv; int bits, rate; }   // 317 rate dari metadata/header
+    static final class IaFile { String name, format, title, creator; double len; boolean priv; int bits, rate; }
 
-    /** "350.18" or "5:50" or "1:02:03" -> seconds. */
+
     static double iaLen(String s) {
         if (s == null) return 0;
         try {
@@ -518,11 +500,7 @@ final class Nv152AqPure {
         } catch (Throwable t) { return 0; }
     }
 
-    /**
-     * metadata -> lossless audio files: "Flac"/"24bit Flac" and original "WAVE"/"AIFF". Title/creator fall back to the file it was
-     * derived from ("original") or to a sibling with the same base name (IA often keeps the title only on the MP3 / WAV).
-     * A FLAC derived from a lossy original (mp3/ogg/m4a) is NOT lossless -> dropped. Restricted / stream-only items -> empty.
-     */
+
     static List<IaFile> iaParseMeta(String body, String[] itemCreatorOut) {
         List<IaFile> out = new ArrayList<IaFile>();
         Map<String, Object> r = obj(json(body));
@@ -556,7 +534,7 @@ final class Nv152AqPure {
             boolean dsdF = ("dsf".equals(e) || "dff".equals(e)) && (lf.contains("dsd") || lf.contains("dsf") || lf.contains("dff") || lf.contains("sacd"));
             if (!flac && !pcm && !dsdF) continue;
             String orig = s(f, "original");
-            if (orig != null && !losslessExt(ext(orig))) continue;          // FLAC made from an MP3/OGG -> not lossless
+            if (orig != null && !losslessExt(ext(orig))) continue;
             IaFile x = new IaFile();
             x.name = name;
             x.format = fmt;
@@ -570,8 +548,8 @@ final class Nv152AqPure {
             x.priv = "true".equals(s(f, "private"));
             x.bits = dsdF ? 1 : lf.contains("32bit") || lf.contains("32-bit") ? 32 : lf.contains("24bit") || lf.contains("24-bit") ? 24 : 16;
             x.rate = iaRate(firstNonNull(s(f, "samplerate"), s(f, "sample_rate"), s(f, "samplingrate")));
-            if (x.rate <= 0) x.rate = iaRate(fmt + " " + name);   // mis. "24bit Flac 96kHz" / file ...192khz.flac
-            if (dsdF && x.rate <= 0) x.rate = 2822400;           // DSD64 lantai; header dibuktikan lagi di Nv152Aq.validate
+            if (x.rate <= 0) x.rate = iaRate(fmt + " " + name);
+            if (dsdF && x.rate <= 0) x.rate = 2822400;
             out.add(x);
         }
         return out;
@@ -581,7 +559,7 @@ final class Nv152AqPure {
 
     static String firstNonNull(String... v) { for (String x : v) if (x != null && x.trim().length() > 0) return x; return null; }
 
-    /** "01 Artist - title" -> "title" ; "03. title" -> "title". */
+
     static String trackTitle(String t, String a1, String a2) {
         if (t == null) return null;
         String x = t.trim().replaceFirst("^\\d{1,3}\\s*[.)_-]?\\s+", "");
@@ -593,13 +571,13 @@ final class Nv152AqPure {
         return x.trim();
     }
 
-    /** etree items are concert recordings: only accepted when the YouTube title itself says "live". */
+
     static boolean iaAllowed(IaDoc d, String refTitle) {
         if (d.netlabels) return true;
         return d.etree && hasWord(norm(refTitle), "live");
     }
 
-    /** "96000" / "96 kHz" / "192khz" / "2.8224 MHz" -> Hz, 0 bila tidak ada. */
+
     static int iaRate(String v) {
         if (v == null) return 0;
         try {
@@ -618,12 +596,12 @@ final class Nv152AqPure {
         return iaPick(files, refTitle, refArtists, refSec, reasons, Nv146AqPure.ULTRA);
     }
 
-    /** 317: Extreme/Impossible memilih rank terbukti tertinggi dulu, baru durasi terdekat. */
+
     static int iaPick(List<IaFile> files, String refTitle, List<String> refArtists, int refSec, List<String> reasons, int tier) {
         return iaPick(files, refTitle, refArtists, refSec, reasons, tier, DUR_TOL_S, false);
     }
 
-    /** 320: tol = toleransi durasi; hiResOnly = hanya file metadata 24-bit/48kHz+ (pass lebar ±8 dtk). */
+
     static int iaPick(List<IaFile> files, String refTitle, List<String> refArtists, int refSec, List<String> reasons, int tier, int tol, boolean hiResOnly) {
         int best = -1; double bd = 99; int brank = -1;
         for (int i = 0; i < files.size(); i++) {
@@ -649,25 +627,13 @@ final class Nv152AqPure {
         return b.toString();
     }
 
-    // ================================================================== GD Studio third-party FLAC (1.23 r33, 189-a)
-    /**
-     * Free third-party lossless resolver chosen by Nova: music-api.gdstudio.xyz fronts the
-     * Netease / JOOX catalogues (commercial songs Internet Archive never has). Verified live
-     * 2026-12-15: search "Blinding Lights The Weeknd" -> netease FLAC 16-bit/44.1k, JOOX FLAC
-     * 24-bit/44.1k, both fLaC magic + STREAMINFO duration 200.046 s; Tulus "Hati-Hati di Jalan"
-     * -> netease FLAC too. The public hifi-api (Tidal) instances were unreachable from the
-     * build machine (empty reply on every instance), so they are not shipped untested.
-     * Search gives no duration, so strictness is: exact title + exact artist + no version
-     * words here, then the FLAC header's own duration must match ±3 s (Nv189APure.flacMatches)
-     * before the gold badge is ever shown. br=999 asks for FLAC; a lossy answer (br<=320 or
-     * non-fLaC bytes) is rejected, never labelled Lossless.
-     */
+
     static final String[] GD_SOURCES = {"netease", "joox"};
     static final String[] GD_LABELS = {"Netease", "JOOX"};
 
     static String gdSearchUrl(String source, String title, List<String> artists) {
         return "https://music-api.gdstudio.xyz/api.php?types=search&source=" + source
-                + "&name=" + urlEnc(jsQuery(title, artists)) + "&count=20";   // 319
+                + "&name=" + urlEnc(jsQuery(title, artists)) + "&count=20";
     }
 
     static String gdUrlUrl(String source, String urlId) {
@@ -676,11 +642,11 @@ final class Nv152AqPure {
     }
 
     static final class GdCand {
-        String id, urlId, title, source, album;   // 320 album untuk dedup/prioritas edisi
+        String id, urlId, title, source, album;
         List<String> artists = new ArrayList<String>();
     }
 
-    /** Parses the search array [{id,name,artist[],album,url_id,source}]. */
+
     static List<GdCand> gdParseSearch(String body, String source) {
         List<GdCand> out = new ArrayList<GdCand>();
         List<Object> arr = arr(json(body));
@@ -702,12 +668,7 @@ final class Nv152AqPure {
         return out;
     }
 
-    /**
-     * Strict candidates in order (exact title core + exact artist + no version/cover words).
-     * Duration is not in the search payload: the caller resolves each in order and accepts
-     * only a real FLAC whose STREAMINFO duration matches. Album/single duplicates of the
-     * same recording are kept (first that resolves to a matching FLAC wins).
-     */
+
     static List<GdCand> gdPick(List<GdCand> l, String refTitle, List<String> refArtists, List<String> reasons) {
         List<GdCand> out = new ArrayList<GdCand>();
         for (GdCand c : l) {
@@ -724,8 +685,8 @@ final class Nv152AqPure {
             if (reasons != null) reasons.add(c.title + " | " + c.artists + " -> " + (why == null ? "OK" : why));
             if (why == null) out.add(c);
         }
-        // 320: dedup per urlId, maks 2 entri per album (album sama = file sama), urut prioritas
-        // edisi deluxe/remaster/hi-res dulu — entri album hi-res sering satu-satunya 24/48+.
+
+
         List<GdCand> ded = new ArrayList<GdCand>();
         java.util.Set<String> seenId = new java.util.HashSet<String>();
         java.util.Map<String, Integer> perAlbum = new HashMap<String, Integer>();
@@ -743,7 +704,7 @@ final class Nv152AqPure {
         return ded;
     }
 
-    /** 320: skor prioritas edisi dari judul+album kandidat GD (hi-res/deluxe/remaster di depan). */
+
     static int gdEditionScore(GdCand c) {
         String x = norm((c.title == null ? "" : c.title) + " " + (c.album == null ? "" : c.album));
         int sc = 0;
@@ -756,7 +717,7 @@ final class Nv152AqPure {
         return sc;
     }
 
-    /** 320: query kedua judul-saja (query judul+artis miskin kandidat; gerbang artis persis tetap di gdPick). */
+
     static String gdSearchTitleUrl(String source, String title, List<String> artists) {
         return "https://music-api.gdstudio.xyz/api.php?types=search&source=" + source
                 + "&name=" + urlEnc(core(title, artists)) + "&count=20";
@@ -764,7 +725,7 @@ final class Nv152AqPure {
 
     static final class GdUrl { String url; long br, size; }
 
-    /** Parses {url,br,size}. Only https + br>320 (FLAC territory) is usable; bytes decide in the end. */
+
     static GdUrl gdParseUrl(String body) {
         Map<String, Object> r = obj(json(body));
         if (r == null) return null;
@@ -776,7 +737,7 @@ final class Nv152AqPure {
         return u;
     }
 
-    // ================================================================== own files (Musik lokal + WebDAV/SMB tag cache)
+
     static final String[] LOSSLESS_EXT = {"flac", "wav", "wave", "aif", "aiff", "aifc", "w64", "ape", "wv", "tta", "dsf", "dff"};
     static final String[] MAYBE_ALAC_EXT = {"m4a", "caf", "mp4"};
 
@@ -793,21 +754,21 @@ final class Nv152AqPure {
     static boolean maybeAlacExt(String e) { for (String x : MAYBE_ALAC_EXT) if (x.equals(e)) return true; return false; }
     static boolean dsd(String e) { return "dsf".equals(e) || "dff".equals(e); }
 
-    /** Searches "alac" sample-entry fourcc (stsd) in head/tail bytes of an MP4/CAF file; "mp4a" alone = AAC (lossy). */
+
     static boolean alacBytes(byte[] b, int len) {
         if (b == null) return false;
         for (int i = 0; i + 4 <= len; i++) if (b[i] == 'a' && b[i + 1] == 'l' && b[i + 2] == 'a' && b[i + 3] == 'c') return true;
         return false;
     }
 
-    static final class LocalCand { String id, title, artist, name; long durMs; boolean alacChecked, alac; int bits, rate; }   // 315 bits/rate probed from header
+    static final class LocalCand { String id, title, artist, name; long durMs; boolean alacChecked, alac; int bits, rate; }
 
-    /** Index of the best local lossless match, or -1 (ALAC candidates must be sniffed before: alacChecked && alac). */
+
     static int localPick(List<LocalCand> l, String refTitle, List<String> refArtists, int refSec) {
         return localPick(l, refTitle, refArtists, refSec, Nv146AqPure.ULTRA);
     }
 
-    /** 315: Extreme/Impossible rank proven hi-res/master copies first; Ultra keeps closest-duration. */
+
     static int localPick(List<LocalCand> l, String refTitle, List<String> refArtists, int refSec, int tier) {
         int best = -1; double bd = 99; int brank = -1;
         for (int i = 0; i < l.size(); i++) {
@@ -825,20 +786,14 @@ final class Nv152AqPure {
         return best;
     }
 
-    /** Cheap pre-filter (before ALAC sniffing): same duration window + artist + title. */
+
     static boolean localPre(LocalCand c, String refTitle, List<String> refArtists, int refSec) {
         List<String> ca = new ArrayList<String>();
         if (c.artist != null) ca.add(c.artist);
         return reject(refTitle, refArtists, refSec, c.title, ca, c.durMs / 1000.0) == null;
     }
 
-    // ================================================================== per-song decision lock (consistency inside one playback)
-    /**
-     * One decision per mediaId. A song must never switch source in the middle (other container -> broken stream), so a decision
-     * is reused while: the open is a seek (position > 0), or it was touched in the last LOCK_MS, or the tier is unchanged and the
-     * decision is a real alternative. A YouTube decision taken only because the lookup was not ready in time ("provisional")
-     * is re-evaluated at the next fresh start (position 0), even inside LOCK_MS.
-     */
+
     static final long LOCK_MS = 30L * 60 * 1000;
     static final long FRESH_MS = 5000;
 
@@ -847,45 +802,42 @@ final class Nv152AqPure {
         String uri, detail;
         boolean provisional, failed;
         long at, touched;
-        long durDiffMs = -1;   // 320 selisih durasi header vs lagu (-1 = tidak diketahui, mis. FLAC total-samples=0)
+        long durDiffMs = -1;
     }
 
-    /** true = reuse d as it is (and touch it); false = decide again. */
+
     static boolean reuse(Dec d, long now, long position, int tier) {
         if (d == null) return false;
-        if (d.failed) return true;                         // a failing alternative stays on YouTube for the session
-        if (position > 0) return true;                     // seek / resume inside the song
-        // 1.23 r2: tier changed (Medium -> High, Wi-Fi <-> data) and this is a fresh start (no open for FRESH_MS) -> new chain.
-        // Phone test 14: a song first decided under Medium kept "Medium uses YouTube only" for 30 min after picking High.
+        if (d.failed) return true;
+        if (position > 0) return true;
+
+
         if (d.tier != tier && now - d.touched > FRESH_MS) return false;
-        if (d.provisional) return false;                   // lookup was late/offline last time -> retry at this fresh start,
-                                                           // even inside LOCK_MS (was: provisional YT stuck for 30 min, GD never retried)
-        if (now - d.touched < LOCK_MS) return true;        // same playback (re-open, crossfade preload, repeat)
-        return d.tier == tier;                             // tier changed -> new chain
+        if (d.provisional) return false;
+
+        if (now - d.touched < LOCK_MS) return true;
+        return d.tier == tier;
     }
 
-    // ================================================================== misc
+
     static String urlEnc(String s) {
         try { return java.net.URLEncoder.encode(s == null ? "" : s, "UTF-8"); } catch (Throwable t) { return ""; }
     }
 
     static String urlEncPath(String s) { return urlEnc(s).replace("+", "%20"); }
 
-    /** Average kbps from byte length and seconds (0 when unknown). */
+
     static int kbps(long bytes, double sec) { return bytes > 0 && sec > 1 ? (int) Math.round(bytes * 8.0 / sec / 1000.0) : 0; }
 
-    /** Persisted lookup cache entry ttl: positives 7 days, negatives 2 days.
-     *  GD stream URLs are signed and expire, so a GD hit is only trusted 6 h (then re-resolved). */
-    static final long TTL_HIT = 7L * 24 * 3600 * 1000, TTL_MISS = 6L * 3600 * 1000, TTL_GD = 6L * 3600 * 1000;   // 319: miss 2 hari -> 6 jam (GD flaky)
+
+    static final long TTL_HIT = 7L * 24 * 3600 * 1000, TTL_MISS = 6L * 3600 * 1000, TTL_GD = 6L * 3600 * 1000;
     static boolean fresh(long at, boolean hit, long now) { return fresh(at, hit, now, SRC_YT); }
     static boolean fresh(long at, boolean hit, long now, int src) {
         long ttl = hit ? (src == SRC_GD ? TTL_GD : TTL_HIT) : TTL_MISS;
         return at > 0 && now - at < ttl && now >= at;
     }
 
-    /** 320: hasil Extreme/Impossible yang TIDAK tierProven (fallback 16-bit/JioSaavn/YouTube)
-     *  hanya dipercaya 45 menit — jangan dikunci 6 jam-7 hari, sumber hi-res bisa muncul/ GD pulih.
-     *  Hasil terbukti: GD 6 jam (URL bertanda tangan), IA/addon 7 hari. */
+
     static final long TTL_SHORT = 45L * 60 * 1000;
     static boolean freshTier(long at, int src, String detail, int tier, long now) {
         if (at <= 0 || now < at) return false;
@@ -896,7 +848,7 @@ final class Nv152AqPure {
         return now - at < ttl;
     }
 
-    /** Small LRU used for the persisted cache. */
+
     static <K, V> LinkedHashMap<K, V> lru(final int max) {
         return new LinkedHashMap<K, V>(16, 0.75f, true) {
             @Override protected boolean removeEldestEntry(Map.Entry<K, V> e) { return size() > max; }
@@ -904,31 +856,28 @@ final class Nv152AqPure {
     }
 
 
-    // ================================================================== 329 GD rate discipline + late upgrade (pure, testable)
-    /** GD Studio limit measured 50 req/5min/IP. Bucket: capacity 10, refill 10/min
-     *  (1 token / 6 s) keeps a song burst fast but a queue/prefetch storm under the limit. */
     static final int GD_BUCKET_CAP = 10;
     static final long GD_TOKEN_MS = 6000;
-    /** Tokens available at now given stored tokens*1000 (milli) and last refill time. */
+
     static long gdMilliTokens(long milli, long lastMs, long now) {
         if (now <= lastMs) return Math.min(GD_BUCKET_CAP * 1000L, milli);
         long add = (now - lastMs) * 1000L / GD_TOKEN_MS;
         return Math.min(GD_BUCKET_CAP * 1000L, milli + add);
     }
-    /** Wait ms until one whole token exists (0 = go now). */
+
     static long gdWaitMs(long milli, long lastMs, long now) {
         long m = gdMilliTokens(milli, lastMs, now);
         if (m >= 1000) return 0;
         return (1000 - m) * GD_TOKEN_MS / 1000 + 1;
     }
-    /** Cooldown after GD refuses: 429/403 = rate limit (5 min), 5xx = fragile (60 s), else 0. */
+
     static long gdCooldownMs(int httpCode) {
         if (httpCode == 429 || httpCode == 403) return 5L * 60 * 1000;
         if (httpCode >= 500 && httpCode < 600) return 60L * 1000;
         return 0;
     }
-    /** Late upgrade High/YouTube -> proven lossless mid-song: only early, once, with room left,
-     *  and only when the playing fallback was provisional (timeout/error), never a proven choice. */
+
+
     static boolean lateUpgradeOk(boolean sameSong, boolean playing, boolean fallbackProvisional,
                                  boolean alreadyUpgraded, long posMs, long durMs) {
         if (!sameSong || !playing || !fallbackProvisional || alreadyUpgraded) return false;

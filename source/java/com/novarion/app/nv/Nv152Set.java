@@ -23,25 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * NovarioN 1.23 vc23 — worker "set".
- *
- * (C2)  Settings sub-pages start at the same height as Sound and have one uniform gap between section cards.
- *       Root cause: the original Compose screens (PlayerSettingsKt, AppearanceSettingsKt, ContentSettingsKt, AiSettingsKt)
- *       draw a fixed Spacer between groups. Since 1.00 (Opsi C) each sub-page only draws its own groups (Nv109/Nv137Hub
- *       filters, empty groups skipped) but every Spacer stayed -> stacked empty space above the first card (Antrean ≈70 dp,
- *       Tampilan ≈216 dp from the 8 spacers of the embedded, now empty, ContentSettings) and double gaps between cards.
- *       Fix (patch152_set.py): inter-group spacers draw nothing (gap / sm), the screen's top/bottom spacers open/close a
- *       window, and Nv134.group gives every drawn group except the first one a top padding of GAP dp.
- * (C16) Volume: preset "Maksimum" -> "200%", new "∆! Max (Beta)" (500 %) in a 3rd row, knob shows "[¿]" while Max is on.
- * (267) Volume mapping: labels unchanged, real gain higher (30->40, 60->70, 100->111, 125->130.5 %);
- *       applied only in applyGain() below, curve in Nv152SetPure.realPercent().
- * (287) Mapping raised (Nova 2026-12-17): 100->125, 125->150, 150->175, 180->200, 200->223 %; Max stays 500 %.
- * (C17) "Use hardware audio processing" OFF once for everyone (toggle stays).
- * (C18) Antrean: 6 toggles ON once for everyone (toggles stay).
- * (C21) Sampul & video: rows Sampul animasi / Sampul animasi dari Spotify (locked OFF) and Mode video / Putar video otomatis
- *       dari hasil Video (locked ON) deleted.
- */
+
 public final class Nv152Set {
     private Nv152Set() {}
 
@@ -65,22 +47,22 @@ public final class Nv152Set {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // =================================================================== (C2) spacing
+
     static final Nv152SetPure.Window W = new Nv152SetPure.Window();
 
-    /** PlayerSettings: its top Spacer (status bar + title) -> window opens, then the original Spacer. */
+
     public static void top(Composer c, Modifier m) {
         begin();
         androidx.compose.foundation.layout.OffsetKt.Spacer(c, m);
     }
 
-    /** AppearanceSettings: BarsTopSpacer -> window opens, then the original. */
+
     public static void barsTop(int a, Composer c) {
         begin();
         com.metrolist.music.ui.utils.ScrollUnderBarsKt.BarsTopSpacer(a, c);
     }
 
-    /** PlayerSettings / AppearanceSettings: BarsBottomSpacer -> window closes, then the original. */
+
     public static void bottom(int a, Composer c) {
         end();
         com.metrolist.music.ui.utils.ScrollUnderBarsKt.BarsBottomSpacer(a, c);
@@ -89,30 +71,29 @@ public final class Nv152Set {
     static void begin() { try { W.begin(); } catch (Throwable ignored) {} }
     static void end() { try { W.end(); } catch (Throwable ignored) {} }
 
-    /** Inter-group Spacer(Composer, Modifier): draws nothing (spacing comes from the next drawn group). Always the same. */
+
     public static void gap(Composer c, Modifier m) {}
 
-    /** Replaces Cookie$$ExternalSyntheticOutline0.m(F,I,GapComposer,GapComposer,Modifier$Companion)String at the listed
-     *  inter-group call sites: the Spacer(height F) is dropped, the string resource (next group's title) stays. */
+
     public static String sm(float h, int res, GapComposer c1, GapComposer c2, androidx.compose.ui.Modifier$Companion mc) {
         return androidx.tracing.Trace.stringResource(res, c2);
     }
 
-    /** Key of a group across passes: header text + identity of its first row's title lambda. */
+
     static String key(String title, List out) {
         Object first = null;
         if (out != null) for (Object o : out) if (o instanceof Material3SettingsItem) { first = ((Material3SettingsItem) o).title; break; }
         return String.valueOf(title) + "#" + (first == null ? 0 : System.identityHashCode(first));
     }
 
-    /** From Nv134.group, right before a non-empty group is drawn: true = add GAP above it. */
+
     static boolean pad(String title, List out) {
         try { return W.group(key(title, out)); } catch (Throwable t) { return false; }
     }
 
     static Method PAD, HEIGHT;
 
-    /** modifier.padding(top = GAP) (hyphenated Kotlin name -> reflection, cached). */
+
     static Modifier padTop(Modifier base) {
         try {
             if (PAD == null) {
@@ -136,19 +117,17 @@ public final class Nv152Set {
         } catch (Throwable t) { Log.w(TAG, "height", t); return androidx.compose.ui.Modifier$Companion.$$INSTANCE; }
     }
 
-    /** Before the Alarm section (drawn by AlarmSettingsSection itself, not via Nv109): Spacer with GAP when a card is above
-     *  it, 0 dp otherwise. Always exactly one Spacer -> stable structure. */
+
     static void alarmGap(Composer c, boolean visible) {
         float h = 0f;
         try { h = W.section("alarm", visible); } catch (Throwable ignored) {}
         try { androidx.compose.foundation.layout.OffsetKt.Spacer(c, h > 0f ? height(h) : androidx.compose.ui.Modifier$Companion.$$INSTANCE); } catch (Throwable t) { Log.w(TAG, "alarm gap", t); }
     }
 
-    // =================================================================== (C21) Sampul & video rows
+
     static final String PS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$PlayerSettingsKt";
-    /** Title lambdas (string ids verified in ComposableSingletons$PlayerSettingsKt$$ExternalSyntheticLambda3):
-     *  1536882531 animated_artwork, -1539805148 spotify_canvas_title, 206874825 spotify_canvas_connect_hint,
-     *  -321525531 video3_mode, 896754086 video3_auto_from_search. */
+
+
     static final String[] DELETED = {"lambda$1536882531", "lambda$-1539805148", "lambda$206874825", "lambda$-321525531", "lambda$896754086"};
     private static Set<Object> deleted;
 
@@ -167,7 +146,7 @@ public final class Nv152Set {
         return d.contains(it.title) || (it.description != null && d.contains(it.description));
     }
 
-    /** Group rows without the 4 deleted Sampul rows (same list object when nothing was removed). */
+
     public static List dropDeleted(List out) {
         if (out == null || out.isEmpty()) return out;
         try {
@@ -180,8 +159,7 @@ public final class Nv152Set {
         } catch (Throwable t) { Log.w(TAG, "drop", t); return out; }
     }
 
-    // =================================================================== (C17/C18/C21) locks + one-time defaults
-    /** From Nv134.lock (Nv107Lock.lockNow: every start, background thread). */
+
     static void lock(Context ctx, Map<String, Object> m) {
         for (String k : Nv152SetPure.LOCK_OFF) lockBool(ctx, m, k, false);
         for (String k : Nv152SetPure.LOCK_ON) lockBool(ctx, m, k, true);
@@ -195,8 +173,7 @@ public final class Nv152Set {
         if (v != null) m.put(key, v);
     }
 
-    /** C17 + C18, once per install (fresh install = new defaults, update = reset once); the flag is set only after the
-     *  DataStore write succeeded, so a failed write is retried at the next start. */
+
     static void migrate(Context ctx) {
         try {
             SharedPreferences p = NvCtx.prefs();
@@ -208,7 +185,7 @@ public final class Nv152Set {
         } catch (Throwable t) { Log.w(TAG, "152 migrate", t); }
     }
 
-    // =================================================================== (C16) Volume: 200% + ∆! Max (Beta)
+
     static final String K_MAX = "set152_max", K_WARNED = "set152_max_warned";
     static volatile boolean max;
     static volatile boolean maxLoaded;
@@ -221,10 +198,10 @@ public final class Nv152Set {
         try { SharedPreferences p = sp(); if (p != null) max = p.getBoolean(K_MAX, false); maxLoaded = true; } catch (Throwable ignored) {}
     }
 
-    /** Label of the 8th preset (was NvText "snd_max" = Maksimum/Maximum). */
+
     public static String label200() { return t("set152_200"); }
 
-    /** First line of NvSound.set(II) — every preset tap, knob, slider and the AI volume command: Max ends. */
+
     public static void onSet() {
         try {
             loadMax();
@@ -235,13 +212,7 @@ public final class Nv152Set {
         } catch (Throwable t) { Log.w(TAG, "vol set", t); }
     }
 
-    /**
-     * End of NvSound.load() and NvSound.set(II), after gain was computed — the single gain point for preset chips,
-     * slider, knob and the AI volume command. (267) Recomputed from the displayed vol/boost (never from the previous
-     * gain, so it cannot double-map): labels/percent() stay as displayed, the real gain is mapped by
-     * Nv152SetPure.gainFor() (Max -> 5.0; 200 % -> 2.23, capped at Max). Limiter in NvSound$Proc stays; bit-perfect bypass
-     * (patch148_bp) returns the buffer untouched before gain is read, so bit-perfect is unaffected.
-     */
+
     public static void applyGain() {
         try {
             loadMax();
@@ -250,14 +221,14 @@ public final class Nv152Set {
     }
 
     static void setMax() {
-        NvSound.set(100, 100);   // ends a previous Max, same base as the 200% preset
+        NvSound.set(100, 100);
         max = true;
         maxLoaded = true;
         try { SharedPreferences p = sp(); if (p != null) p.edit().putBoolean(K_MAX, true).apply(); } catch (Throwable ignored) {}
         applyGain();
     }
 
-    /** volPage, after the 2 preset rows were built: a 3rd row with the Max button alone in the centre. */
+
     public static void addMax(final Activity a, LinearLayout grid, final Runnable refresh) {
         try {
             loadMax();
@@ -284,7 +255,7 @@ public final class Nv152Set {
         try {
             SharedPreferences p = sp();
             if (p != null && p.getBoolean(K_WARNED, false)) { setMax(); run(refresh); return; }
-            Nv158Set.showThemed(Nv158Set.builder(a)   // r7-set #10: app theme, not stock dialog
+            Nv158Set.showThemed(Nv158Set.builder(a)
                     .setTitle(t("set152_warn_t"))
                     .setMessage(t("set152_warn_m"))
                     .setPositiveButton(t("set152_warn_ok"), new DialogInterface.OnClickListener() {
@@ -301,7 +272,7 @@ public final class Nv152Set {
 
     static void run(Runnable r) { try { if (r != null) r.run(); } catch (Throwable t) { Log.w(TAG, "vol refresh", t); } }
 
-    /** volPage refresh, right after the knob number was set: "[¿]" while Max is on. */
+
     public static void knob(TextView tv) {
         try {
             loadMax();
@@ -309,7 +280,7 @@ public final class Nv152Set {
         } catch (Throwable t) { Log.w(TAG, "vol knob", t); }
     }
 
-    /** volPage refresh, after the 8 preset chips: while Max is on none of them is selected, the Max button is. */
+
     public static void chips(TextView[] chips) {
         try {
             loadMax();

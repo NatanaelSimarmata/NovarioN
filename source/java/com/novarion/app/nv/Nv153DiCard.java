@@ -29,27 +29,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-/**
- * NovarioN 1.23 r2 task 21 (Nova 2026-12-12 13:06 + decisions 13:10, worker dic) — lyric settings of the Dynamic
- * Island EXPANDED card + its own translation fetcher.
- *
- * Settings (page rows built by {@link #rows}, inserted into Nv145Di.page by the coordinator):
- *  (a) Animasi lirik  — the card's 8 animations (Pudar … 3 baris, Kotak). Pref dic153_anim; unset = follows ly147_anim
- *      (the floating lyrics panel), exactly the 1.12–1.23 behaviour, so nothing changes until the user picks one here.
- *  (b) Lirik / Terjemahan / Keduanya — pref dic153_mode.
- *  (c) Bahasa terjemahan — only for Terjemahan + Keduanya; the 7 codes of the player's 'Bahasa target' picker
- *      (NovarionLocale.aiTargetCodes: id, en, en-GB, fr, hu, ja, zh-HK). Pref dic153_lang; unset = player's
- *      translateLanguage (normalized like NovarionLocale.aiTarget).
- *  (d) Warna lirik — 8 swatches + custom (hue / saturation / brightness sliders, no keyboard). Pref dic153_col; 0 = default.
- *
- * Translation: the SAME Google path as the player's 'Terjemahan lirik AI' engine (LyricsTranslationHelper with
- * aiProvider Google → GoogleTranslateService: keyless gtx endpoint, per line, same parameters, same Nv112.gtl target
- * mapping, response parsed by GoogleTranslateService.parse). It is called line-by-line from here instead of through
- * LyricsTranslationHelper.translateLyrics, because that helper cancels the player's running translation job (global
- * static), flips the global status, clears the player's per-line flows and stores into LyricsEntity with ITS language —
- * the DI card may use another language than the player. No Gemini / NovarioN AI, no AI 8/day counter, no account
- * check (guests work). Each song+language+lyrics is translated once: memory LRU + small files in files/nv153dic/.
- */
+
 public final class Nv153DiCard {
     private Nv153DiCard() {}
     static final String TAG = "Nv153DiCard";
@@ -90,7 +70,7 @@ public final class Nv153DiCard {
         p("dic153_c_violet", "Violet", "Ungu", "Violet", "Ibolya", "バイオレット", "紫羅蘭");
         p("dic153_c_orange", "Orange", "Oranye", "Orange", "Narancs", "オレンジ", "橙色");
         p("dic153_c_lime", "Lime", "Hijau limau", "Citron vert", "Lime", "ライム", "萊姆綠");
-        // task 22 panel (Nv153DiFx) texts live here too, so one text class covers both
+
         p("dic153_fail", "Can't show the panel over other apps", "Panel tidak bisa tampil di atas aplikasi lain",
                 "Impossible d'afficher le panneau par-dessus les autres applis", "A panel nem jeleníthető meg más alkalmazások felett",
                 "他のアプリの上にパネルを表示できません", "無法在其他應用程式上方顯示面板");
@@ -102,12 +82,12 @@ public final class Nv153DiCard {
         p("dic153_dur", "Duration", "Durasi", "Durée", "Hossz", "長さ", "長度");
     }
 
-    // ---- hooks of worker di (Nv153DiHook loads this class by name; no edit in di's files needed)
+
     static {
         try {
             Nv153DiHook.lyr = new Nv153DiHook.Lyr() {
                 public Nv121Lrc.Lyrics map(String songId, Nv121Lrc.Lyrics timed) {
-                    // the card line draws translation / Keduanya itself (Nv153DiCardLy); here only warm the translation
+
                     try { if (timed != null && Nv153DiCardPure.needsTranslation(mode())) lines(songId, timed, lang()); } catch (Throwable ignored) {}
                     return timed;
                 }
@@ -116,14 +96,14 @@ public final class Nv153DiCard {
         } catch (Throwable t) { Log.w(TAG, "hook", t); }
     }
 
-    /** Puts a Nv153DiCardLy right after the island's Nv149DiLy (same parent, same layout params) and hides the original. */
+
     static void install(View v, boolean preview) {
         try {
             if (!(v instanceof Nv149DiLy) || !(v.getParent() instanceof android.view.ViewGroup)) return;
             android.view.ViewGroup p = (android.view.ViewGroup) v.getParent();
             for (int i = 0; i < p.getChildCount(); i++) {
                 View c = p.getChildAt(i);
-                if (c instanceof Nv153DiCardLy && ((Nv153DiCardLy) c).src == v) {   // restyle(): already there
+                if (c instanceof Nv153DiCardLy && ((Nv153DiCardLy) c).src == v) {
                     v.setVisibility(View.GONE);
                     ((Nv153DiCardLy) c).readAnim(true);
                     c.invalidate();
@@ -144,20 +124,20 @@ public final class Nv153DiCard {
 
     static void p(String k, String en, String id, String fr, String hu, String ja, String zh) { Nv105T.p(k, en, id, fr, hu, ja, zh); }
     static String t(String k) { return Nv105T.t(k); }
-    /** Forces this class (and its texts) to load. */
+
     static void touch() {}
 
     static SharedPreferences sp() { return NvCtx.prefs(); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // ================================================================== prefs (read by Nv153DiCardLy ~2.5x/s)
-    static int anim() { return Nv149DiPure.A_KARAOKE; }   // r24 task 2: Animasi lirik menu deleted, karaoke default
+
+    static int anim() { return Nv149DiPure.A_KARAOKE; }
 
     static int mode() { try { return Nv153DiCardPure.normMode(sp().getInt(K_MODE, 0)); } catch (Throwable t) { return 0; } }
 
     static int color() { try { return Nv153DiCardPure.normColor(sp().getInt(K_COL, 0)); } catch (Throwable t) { return Nv153DiCardPure.DEFAULT_COLOR; } }
 
-    static volatile String playerLang;     // player's translateLanguage (DataStore), read in the background
+    static volatile String playerLang;
     static volatile long playerLangAt;
 
     static String lang() {
@@ -183,7 +163,7 @@ public final class Nv153DiCard {
         } catch (Throwable ignored) {}
     }
 
-    // ================================================================== translation cache + fetch
+
     static final int MEM_MAX = 24, DISK_MAX = 200;
     static final Map<String, String[]> MEM = new LinkedHashMap<String, String[]>(32, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, String[]> e) { return size() > MEM_MAX; }
@@ -191,17 +171,14 @@ public final class Nv153DiCard {
     static final HashMap<String, Integer> ROUNDS = new HashMap<String, Integer>();
     static final HashMap<String, Long> FAILED_AT = new HashMap<String, Long>();
     static final java.util.HashSet<String> RUNNING = new java.util.HashSet<String>();
-    static volatile long blockedUntil;     // HTTP 429 from the endpoint = stop asking for a while (no hammering)
+    static volatile long blockedUntil;
     static final ExecutorService JOB = Executors.newSingleThreadExecutor();
     static final ExecutorService LINES = Executors.newFixedThreadPool(3);
 
-    // last lookup (cheap path for every frame)
+
     static Nv121Lrc.Lyrics lastL; static String lastLang, lastKey; static List<String> lastTexts;
 
-    /**
-     * Per-line translations for the card's lyrics (index = L.lines index, null = none / not yet), or null while
-     * nothing is known yet. Starts a background translation when needed. Main thread, cheap. Never throws.
-     */
+
     static String[] lines(String songId, Nv121Lrc.Lyrics L, String lang) {
         try {
             if (L == null || L.empty()) return null;
@@ -223,7 +200,7 @@ public final class Nv153DiCard {
         } catch (Throwable t) { Log.w(TAG, "lines", t); return null; }
     }
 
-    /** Background prefetch for the playing song (optional hook from the island tick; the card also asks itself). */
+
     public static void prefetch(String songId) {
         try {
             if (!Nv153DiCardPure.needsTranslation(mode())) return;
@@ -232,7 +209,7 @@ public final class Nv153DiCard {
         } catch (Throwable ignored) {}
     }
 
-    /** Call with MEM locked. */
+
     static void start(final String key, final List<String> texts, final String lang) {
         if (RUNNING.contains(key)) return;
         long now = SystemClock.uptimeMillis();
@@ -240,7 +217,7 @@ public final class Nv153DiCard {
         Integer r = ROUNDS.get(key);
         int rounds = r == null ? 0 : r;
         long wait = Nv153DiCardPure.againAfter(rounds);
-        if (wait < 0) return;                                   // gave up for this session
+        if (wait < 0) return;
         Long f = FAILED_AT.get(key);
         if (f != null && now - f < wait) return;
         RUNNING.add(key);
@@ -266,7 +243,7 @@ public final class Nv153DiCard {
         } catch (Throwable t) { return null; }
     }
 
-    /** Background. Disk cache first, then the Google path line by line (unique lines, 3 at a time). */
+
     static String[] translate(String key, List<String> texts, final String lang) throws Exception {
         File d = dir();
         File f = d == null ? null : new File(d, Nv153DiCardPure.fileName(key));
@@ -279,7 +256,7 @@ public final class Nv153DiCard {
         }
         List<String> uniq = Nv153DiCardPure.unique(texts);
         final Map<String, String> tr = new HashMap<String, String>();
-        synchronized (MEM) {   // keep what an earlier partial round already got
+        synchronized (MEM) {
             String[] prev = MEM.get(key);
             if (prev != null) for (int i = 0; i < prev.length && i < texts.size(); i++)
                 if (prev[i] != null && texts.get(i) != null) tr.put(texts.get(i).trim(), prev[i]);
@@ -302,7 +279,7 @@ public final class Nv153DiCard {
         return out;
     }
 
-    /** One line through the engine's Google path (same URL + parameters as GoogleTranslateService.fetchLine). */
+
     static String one(String text, String lang) {
         for (int attempt = 0; ; attempt++) {
             if (SystemClock.uptimeMillis() < blockedUntil) return null;
@@ -314,7 +291,7 @@ public final class Nv153DiCard {
                 c.setRequestProperty("User-Agent", "Mozilla/5.0");
                 c.setConnectTimeout(10000); c.setReadTimeout(15000);
                 int code = c.getResponseCode();
-                if (code == 429 || code == 403) { blockedUntil = SystemClock.uptimeMillis() + 15 * 60000L; return null; }   // hard stop
+                if (code == 429 || code == 403) { blockedUntil = SystemClock.uptimeMillis() + 15 * 60000L; return null; }
                 if (code == 200) {
                     InputStream in = c.getInputStream();
                     String json = new String(NvUtil.readAll(in), "UTF-8");
@@ -355,11 +332,7 @@ public final class Nv153DiCard {
         } catch (Throwable ignored) {}
     }
 
-    // ================================================================== settings rows (Dynamic Island page)
-    /**
-     * The section for Nv145Di.page: a label + one card with the 4 rows. `changed` (may be null) runs after every change
-     * (e.g. the page's refresh, so the on-screen preview follows). The live island reads the prefs by itself.
-     */
+
     public static View rows(final Activity a, final Nv120.Th th, final Runnable changed) {
         final LinearLayout wrap = new LinearLayout(a);
         wrap.setOrientation(LinearLayout.VERTICAL);
@@ -388,15 +361,15 @@ public final class Nv153DiCard {
     static void fillCard(final Activity a, final Nv120.Th th, final LinearLayout card, final Runnable rebuild, final Runnable changed) {
         card.removeAllViews();
         final SharedPreferences sp = sp();
-        // r24 task 2: "Animasi lirik" menu deleted from DI settings (Nova, video proof).
-        // (b) mode
+
+
         final int mode = mode();
         card.addView(Nv120.tv(a, t("dic153_show"), 15f, th.fg, true));
         card.addView(chips(a, th, new String[]{t("dic153_m_lyr"), t("dic153_m_tr"), t("dic153_m_both")}, mode, 3, new Pick() { public void on(int i) {
             sp.edit().putInt(K_MODE, i).apply(); after(rebuild, changed);
         }}), lp(a, 6));
         card.addView(Nv120.tv(a, t("dic153_m_d"), 12.5f, th.fg2, false), lp(a, 6));
-        // (c) language (Terjemahan / Keduanya only)
+
         if (Nv153DiCardPure.showLang(mode)) {
             card.addView(Nv120.tv(a, t("dic153_lang"), 15f, th.fg, true), lp(a, 16));
             card.addView(chips(a, th, Nv153DiCardPure.LANG_NAMES, Nv153DiCardPure.langIndex(lang()), 2, new Pick() { public void on(int i) {
@@ -404,7 +377,7 @@ public final class Nv153DiCard {
             }}), lp(a, 6));
             card.addView(Nv120.tv(a, t("dic153_lang_d"), 12.5f, th.fg2, false), lp(a, 6));
         }
-        // (d) colour
+
         card.addView(Nv120.tv(a, t("dic153_col"), 15f, th.fg, true), lp(a, 16));
         card.addView(swatches(a, th, rebuild, changed), lp(a, 8));
     }
@@ -438,7 +411,7 @@ public final class Nv153DiCard {
             final int k = i;
             c.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick.on(k); } });
         }
-        if (names.length % perRow != 0 && row != null) {   // keep chip widths equal on the last row
+        if (names.length % perRow != 0 && row != null) {
             for (int i = names.length % perRow; i < perRow; i++) {
                 LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, 1, 1f);
                 cl.leftMargin = dp(a, 6);
@@ -477,7 +450,7 @@ public final class Nv153DiCard {
                 after(rebuild, changed);
             }});
         }
-        // custom row: current colour + name, opens the HSV picker
+
         LinearLayout cr = new LinearLayout(a);
         cr.setGravity(Gravity.CENTER_VERTICAL);
         cr.setPadding(dp(a, 12), dp(a, 9), dp(a, 12), dp(a, 9));
@@ -494,7 +467,7 @@ public final class Nv153DiCard {
         return box;
     }
 
-    /** Custom colour: hue / saturation / brightness sliders + live swatch (no keyboard). */
+
     static void custom(final Activity a, final Nv120.Th th, final Runnable rebuild, final Runnable changed) {
         try {
             final float[] hsv = Nv153DiCardPure.toHsv(color());

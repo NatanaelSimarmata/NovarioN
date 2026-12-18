@@ -14,17 +14,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * r8 worker "srch" (#13 search accuracy). Glue between the original search models and Nv159SrchPure.
- * Called from smali hooks (patch159_srch.py) right after SearchRanking.arrange() for the All tab and
- * right before the filtered-tab ItemsPage is stored. Every entry point is fail-safe: on any error the
- * original page/list is returned unchanged, so search can never break because of re-ranking.
- */
+
 public final class Nv159Srch {
     private Nv159Srch() {}
 
     private static boolean skip(String query) {
-        // Blank query: nothing to match. "a / b / c" is the medley search arrange() special-cases; leave it.
+
         return query == null || query.trim().isEmpty() || query.contains("/");
     }
 
@@ -55,7 +50,7 @@ public final class Nv159Srch {
         return item instanceof YTItem ? ((YTItem) item).getId() : null;
     }
 
-    /** Re-order one section/tab list best-first (stable). Returns a new list, or the input if unchanged. */
+
     public static List rerankList(List items, String query, Set<String> knownArtists) {
         try {
             if (items == null || items.size() < 2 || skip(query)) return items;
@@ -78,7 +73,7 @@ public final class Nv159Srch {
         }
     }
 
-    /** Filtered tab (Songs/Videos/Albums/Artists/...) hook: no page context, so no known-artist bonus. */
+
     public static List rerankFiltered(List items, String query) {
         return rerankList(items, query, null);
     }
@@ -87,18 +82,13 @@ public final class Nv159Srch {
         return Nv159SrchPure.score(query, titleOf(item), artistsOf(item), kindOf(item), known);
     }
 
-    /**
-     * All tab: re-rank inside every section, then make sure an exact match (from Songs/Albums/Artists)
-     * is the Top result when the current top item is not one. The displaced top song is moved to the
-     * front of Songs (never dropped, never duplicated). Sections left empty by a move are removed,
-     * mirroring arrange(). If there is no Top section but an exact match exists, one is created.
-     */
+
     public static SearchSummaryPage rerankPage(SearchSummaryPage page, String query) {
         try {
             if (page == null || page.summaries == null || page.summaries.isEmpty() || skip(query)) {
                 return page;
             }
-            // Artists the page itself surfaced (Artists section + artist row in Top result).
+
             Set<String> known = new HashSet<String>();
             for (Object o : page.summaries) {
                 SearchSummary s = (SearchSummary) o;
@@ -128,7 +118,7 @@ public final class Nv159Srch {
                         && !sections.get(i).isTopResult && songsIdx < 0) songsIdx = i;
             }
 
-            // Best exact candidate outside the Top section (songs/albums/artists only).
+
             int bestSec = -1, bestPos = -1, bestScore = -1;
             for (int i = 0; i < sections.size(); i++) {
                 SearchSectionKind k = sections.get(i).kind;
@@ -157,15 +147,15 @@ public final class Nv159Srch {
                     if (songsIdx >= 0) songsIdx++;
                     if (bestSec >= 0) bestSec++;
                 }
-                // Drop a duplicate of the promoted item already sitting in Top result.
+
                 List topItems = items.get(topIdx);
                 for (int j = topItems.size() - 1; j >= 0; j--) {
                     if (bestId != null && bestId.equals(idOf(topItems.get(j)))) topItems.remove(j);
                 }
                 Object displaced = topItems.isEmpty() ? null : topItems.get(0);
                 topItems.add(0, best);
-                // Displaced top song goes to the front of Songs (swap), never dropped/duplicated.
-                // With no Songs section it stays in Top result, right under the exact match.
+
+
                 if (displaced instanceof SongItem && songsIdx >= 0) {
                     List songs = items.get(songsIdx);
                     boolean present = false;

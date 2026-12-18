@@ -1,4 +1,4 @@
-# NovarioN 1.23 r24 guards (8 tasks). Own-code Java only; no smali/manifest/rules change.
+
 import os as _os180
 def _rd180(rel):
     return open(_os180.path.join(B, rel), encoding='utf-8').read()
@@ -15,7 +15,7 @@ assert 'tapAll' in _rd180(_J + 'Nv113ChatAct.java'), '180 chat tap'
 assert 'Nv180Gal.local()' in _rd180(_J + 'Nv138Gal.java'), '180 galeri local (r32: import UI removed)'
 LOG.append('OK 180 r24: DI portrait-lock window, anim menu deleted, Back stiff, share friends+insets, native sleep, live callback, chat fixed/tap/fullscreen, Galeri import')
 
-# r24 task 3: Compose BackHandler fallback (PlayerKt lambda5) also stiff spring
+
 _p180 = smali('com/metrolist/music/ui/player/PlayerKt$$ExternalSyntheticLambda5')
 _s180 = rd(_p180)
 if 'BottomSheetState;->collapseSoft()V' in _s180:

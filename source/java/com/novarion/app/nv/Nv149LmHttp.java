@@ -15,27 +15,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * NovarioN 1.12 vc49 (worker lm): tiny HTTP/1.1 client for WebDAV (pure Java, no Android, unit-tested on the VM).
- * Why not HttpURLConnection: Android's refuses the PROPFIND method and has no Digest auth. OkHttp in the app is R8-shrunk.
- * HTTPS via the platform SSLSocketFactory + default hostname verifier; optional per-server "trust self-signed"
- * (home NAS, LAN-only) with the certificate fingerprint pinned TOFU since 285/1.22 (changed = rejected).
- * One request per connection (Connection: close) — simple and robust; streams reconnect with Range on seek.
- */
+
 final class Nv149LmHttp {
     static final int CONNECT_MS = 12000, READ_MS = 25000;
 
-    /** VM tests only (the sandbox blocks JVM TCP): returns an already "connected" socket. Always null in the app. */
+
     interface Opener { Socket open(String host, int port) throws IOException; }
     static Opener TEST;
 
-    /**
-     * 285 (1.22): pin sidik jari sertifikat self-signed (TOFU), dipasang sisi Android (Nv285Pin.install)
-     * supaya kelas ini tetap murni. null di app = jalur trust ditolak (fail closed), bukan trust-all.
-     */
+
     static volatile Nv285PinPure.Store PIN;
 
-    /** Credentials + cached challenge of one server (thread-safe enough: worst case one extra 401 round trip). */
+
     static final class Auth {
         final String user, pass;
         volatile String challenge;
@@ -72,7 +63,7 @@ final class Nv149LmHttp {
 
     static final class HttpException extends IOException { final int code; HttpException(int c, String m) { super("HTTP " + c + (m == null ? "" : " " + m)); code = c; } }
 
-    /** Performs the request; follows up to 5 redirects; answers one 401 with Basic/Digest when auth is given. Caller closes. */
+
     static Resp req(String method, String url, Map<String, String> headers, byte[] body, Auth auth, boolean trustAll) throws IOException {
         String m = method, u = url;
         boolean retried = false, wasTls = u != null && u.regionMatches(true, 0, "https://", 0, 8);
@@ -81,7 +72,7 @@ final class Nv149LmHttp {
             try { uri = new URI(u); } catch (Exception e) { throw new IOException("bad url"); }
             String pq = uri.getRawPath() == null || uri.getRawPath().length() == 0 ? "/" : uri.getRawPath();
             if (uri.getRawQuery() != null) pq += "?" + uri.getRawQuery();
-            // 1.23 r20 (patch173): an https -> http redirect must not carry the credentials down with it.
+
             boolean downgrade = wasTls && !"https".equalsIgnoreCase(uri.getScheme());
             String ah = !downgrade && auth != null && auth.has() ? auth.header(m, pq) : null;
             Resp r = once(m, uri, pq, headers, body, ah, trustAll);
@@ -113,14 +104,8 @@ final class Nv149LmHttp {
         String host = uri.getHost();
         if (host == null) throw new IOException("no host");
         int port = uri.getPort() > 0 ? uri.getPort() : (tls ? 443 : 80);
-        // 1.23 r20 (patch173) cleartext policy: this raw-socket client is outside Android's
-        // network-security-config, so it enforces the same rule itself — plain HTTP only to a
-        // local/LAN server the user configured (home NAS), HTTPS for everything on the internet.
-        // The name is resolved here and EVERY address must be private; we then connect to a
-        // validated address (no DNS-rebinding gap), keeping the hostname for Host/TLS checks.
-        // 259-audit: the same LAN-only rule now also gates trustAll (the per-server self-signed
-        // opt-in, labelled "home NAS"): a public host must present a CA-valid certificate even
-        // if the user ticked the box, so trust-all can never be aimed at the internet.
+
+
         java.net.InetAddress[] pinned = null;
         if (!tls || trustAll) {
             String why = tls ? "self-signed trust = local/LAN only, use a valid certificate"
@@ -143,7 +128,7 @@ final class Nv149LmHttp {
             catch (IOException e) { try { s.close(); } catch (Throwable ignored) {} throw e; }
         }
         else {
-            // try each validated address (dual-stack NAS: first may be unreachable), bounded total wait
+
             s = null;
             IOException last = null;
             for (java.net.InetAddress a : pinned) {
@@ -209,8 +194,8 @@ final class Nv149LmHttp {
     static Socket tls(Socket plain, String host, int port, boolean trustAll) throws IOException {
         javax.net.ssl.SSLSocketFactory f;
         if (trustAll) {
-            // 285 (1.22): bukan trust-all kosong lagi — sertifikat self-signed NAS di-pin (TOFU):
-            // pertama disimpan, berubah ditolak sampai user simpan ulang server. Tetap LAN-only (once()).
+
+
             final Nv285PinPure.Store pin = PIN;
             if (pin == null) throw new IOException("pin store unavailable");
             final String pinKey = "webdav|" + host.toLowerCase(Locale.ROOT) + ":" + port;
@@ -259,7 +244,7 @@ final class Nv149LmHttp {
     }
 
     static final class Bounded extends FilterInputStream {
-        long left; final InputStream src;   // own field: refcheck can't see FilterInputStream.in
+        long left; final InputStream src;
         Bounded(InputStream in, long n) { super(in); src = in; left = n; }
         @Override public int read() throws IOException { if (left <= 0) return -1; int c = src.read(); if (c >= 0) left--; return c; }
         @Override public int read(byte[] b, int o, int l) throws IOException {

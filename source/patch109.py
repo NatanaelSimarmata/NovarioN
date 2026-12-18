@@ -1,4 +1,4 @@
-# 1.09 (Nova 2026-12-05 20:17-22:29 WIB). exec'd from the end of patch108_more.py (shares rd/wr/rep/smali/prepend/replace_method/LOG).
+
 _N9 = 'Lcom/novarion/app/nv/Nv109;'
 _W = r'(?:\s*\.line \d+\n|\s*\n)*\s*'
 
@@ -12,7 +12,7 @@ def _in_method(path, sig, old, new, count=1, tag=''):
     wr(path, s)
     LOG.append(f'OK {tag} ({os.path.relpath(path, W)})')
 
-# ================================================================ (1) stream timeout fix
+
 p = smali('com/metrolist/music/playback/ExtractionGate')
 rep(p, '    const-wide/16 v14, 0x4e20\n', '    const-wide/32 v14, 0xafc8\n', tag='109-1 resolve wait 20 s -> 45 s')
 
@@ -33,8 +33,8 @@ rep(p, r'(    :pswitch_5\n' + _W + r'invoke-virtual \{v11, v6\}, Lcom/metrolist/
     r'\1const/4 v7, 0x6\2const/4 v9, 0x5\n\n    invoke-static {v7, v4, v9}, Lkotlin/io/CloseableKt;->coerceIn(III)I\3move/from16 v19, v4\n',
     regex=True, tag='109-1 NETWORK_SLOW: 6 retries, keep cached stream URL (freshStream=false)')
 
-# ================================================================ (2) long-press on shuffle buttons
-p = smali('com/metrolist/music/playback/queues/ListQueue$Companion')  # (hook already added in 1.08 -> Nv108.inOrder -> Nv109.orderedQueue)
+
+p = smali('com/metrolist/music/playback/queues/ListQueue$Companion')
 p = smali('com/metrolist/music/playback/MusicService')
 prepend(p, 'public final playQueue(Lcom/metrolist/music/playback/queues/Queue;ZZ[I)V',
         '    invoke-static/range {p0 .. p1}, %s->intercept(Ljava/lang/Object;Ljava/lang/Object;)Z\n\n    move-result v0\n\n'
@@ -63,7 +63,7 @@ for _fn in ['SmallFloatingActionButton-X-z6DiA', 'FloatingActionButton-X-z6DiA']
     wr(p, s)
     LOG.append('OK 109-2 FAB long-press layer (%s)' % _fn)
 
-# ================================================================ removed rows: banned titles + empty groups not drawn
+
 p = smali('com/novarion/app/nv/Nv102')
 rep(p, '    invoke-static {v0}, Lcom/novarion/app/nv/Nv108;->moreBanned(Ljava/util/Set;)V\n',
     '    invoke-static {v0}, Lcom/novarion/app/nv/Nv108;->moreBanned(Ljava/util/Set;)V\n\n    invoke-static {v0}, Lcom/novarion/app/nv/Nv109;->moreBanned(Ljava/util/Set;)V\n',
@@ -78,7 +78,7 @@ for _rel in ['com/metrolist/music/ui/screens/settings/ContentSettingsKt', 'com/m
     s = s.replace(_G, 'Lcom/novarion/app/nv/Nv102;->group(Ljava/lang/String;Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V')
     wr(p, s); LOG.append('OK 109 %s groups -> Nv102.group (%d)' % (_rel.split('/')[-1], n))
 
-# ================================================================ (7) lyrics settings: hub navigation + screen titles
+
 p = smali('com/metrolist/music/ui/screens/settings/SettingsHubKt')
 prepend(p, 'public static final SettingsHubBody(Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/internal/ComposableLambdaImpl;Landroidx/compose/runtime/Composer;I)V',
         '    invoke-static {p3}, %s->nav(Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function1;\n\n    move-result-object p3\n' % _N9,
@@ -90,14 +90,14 @@ for _rel, _lam, _fn in [('AppearanceSettingsKt', 'lambda$268630690', 'titleA'), 
     rep(p, old, old + '\n    invoke-static {v2}, %s->%s(Ljava/lang/Object;)Ljava/lang/Object;\n\n    move-result-object v2\n\n    check-cast v2, Lkotlin/jvm/functions/Function2;\n' % (_N9, _fn),
         tag='109-7 screen title ' + _rel)
 
-# ================================================================ (16) song menu "Hapus dari cache" removed
+
 p = smali('com/metrolist/music/ui/menu/SongMenuKt$$ExternalSyntheticLambda26')
 rep(p, r'(sget-object v10, Lcom/metrolist/music/ui/menu/ComposableSingletons\$SongMenuKt;->lambda\$1526916347:Landroidx/compose/runtime/internal/ComposableLambdaImpl;\n(?:[^\n]*\n){0,40}?\s*invoke-direct/range \{v8 \.\. v15\}, Lcom/metrolist/music/ui/component/Material3MenuItemData;-><init>[^\n]*\n' + _W + r')invoke-virtual \{v0, v8\}, Lkotlin/collections/builders/ListBuilder;->add\(Ljava/lang/Object;\)Z\n',
     r'\1nop\n', regex=True, tag='109-16 song menu: Hapus dari cache hidden')
 rep(p, r'(sget-object v30, Lcom/metrolist/music/ui/menu/ComposableSingletons\$SelectionSongsMenuKt;->lambda\$-1336102868:Landroidx/compose/runtime/internal/ComposableLambdaImpl;\n(?:[^\n]*\n){0,40}?\s*invoke-direct/range \{v28 \.\. v35\}, Lcom/metrolist/music/ui/component/Material3MenuItemData;-><init>[^\n]*\n' + _W + r'move-object/from16 v4, v28\n' + _W + r')invoke-virtual \{v0, v4\}, Lkotlin/collections/builders/ListBuilder;->add\(Ljava/lang/Object;\)Z\n',
     r'\1nop\n', regex=True, tag='109-16 song menu: Hapus dari cache hidden (2)')
 
-# ================================================================ (16)(17) cache sizes forced: songs 30 MB, images 300 MB
+
 p = smali('com/metrolist/music/DaggerApp_HiltComponents_SingletonC$SingletonCImpl$SwitchingProvider')
 rep(p, r'(sget-object v2, Lcom/metrolist/music/constants/PreferenceKeysKt;->MaxSongCacheSizeKey:Landroidx/datastore/preferences/core/Preferences\$Key;\n' + _W +
        r'invoke-static \{v1, v2\}, Lcom/metrolist/music/utils/DataStoreKt;->get\(Landroidx/datastore/core/DataStore;Landroidx/datastore/preferences/core/Preferences\$Key;\)Ljava/lang/Object;\n' + _W +
@@ -112,7 +112,7 @@ for _rel in ['com/metrolist/music/App$newImageLoader$cacheSize$1$invokeSuspend$$
         r'\1\n    const/16 p1, 0x12c\n\n    invoke-static {p1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;\n\n    move-result-object p1\n',
         regex=True, tag='109-17 image cache max 300 MB ' + _rel.split('$')[1])
 
-# ================================================================ (9) hub captions (all languages)
+
 _CAPS = {
     '':       ('Theme, app icon, player', 'Lyrics display, sources, romanization, AI translation', 'Language, country, proxy', 'Downloads'),
     '-in':    ('Tema, ikon aplikasi, pemutar', 'Tampilan lirik, sumber, romanisasi, terjemahan AI', 'Bahasa, negara, proxy', 'Unduhan'),
@@ -131,11 +131,11 @@ for _suf, (_ap, _ai, _co, _st) in _CAPS.items():
     assert 'Dynamic Island' not in re.search(r'<string name="hub_cap_appearance">[^<]*</string>', s).group(0)
     wr(f, s); LOG.append('OK 109-9 hub captions values%s' % _suf)
 
-# ================================================================ (19) NovarioN Waves: 7 styles (Nv109W) + landscape placement
+
 p = smali('com/novarion/app/nv/NvVis$Edge')
 prepend(p, 'protected onDraw(Landroid/graphics/Canvas;)V',
         '    invoke-static/range {p0 .. p1}, Lcom/novarion/app/nv/Nv109W;->draw(Landroid/view/View;Landroid/graphics/Canvas;)Z\n\n    move-result v0\n\n'
         '    if-eqz v0, :nv109w_go\n\n    return-void\n\n    :nv109w_go\n', tag='109-19 Edge.onDraw -> Nv109W.draw (styles 1-6)')
 
-# ---- 1.10 additions
+
 exec(open(os.path.join(B, "patch110.py")).read())

@@ -1,4 +1,4 @@
-/* NovarioN 1.22 (vc22) — libnvusb pure core. See nvusb_core.h. */
+
 #include "nvusb_core.h"
 #include <stdlib.h>
 #include <string.h>
@@ -15,7 +15,7 @@ int nv_src_bytes(int enc) {
 
 int nv_frame_bytes_out(const nv_fmt *f) { return f->dac_ch * f->subslot; }
 
-/* incoming sample -> int32, left-justified (full scale = INT32 range) */
+
 static inline int32_t rd_sample(int enc, const uint8_t *p) {
     switch (enc) {
         case NV_ENC_16: return (int32_t)(((uint32_t)p[0] << 16) | ((uint32_t)p[1] << 24));
@@ -23,8 +23,8 @@ static inline int32_t rd_sample(int enc, const uint8_t *p) {
         case NV_ENC_32: return (int32_t)((uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24));
         case NV_ENC_FLOAT: {
             float x; memcpy(&x, p, 4);
-            if (!(x == x)) return 0;   /* NaN */
-            double d = (double)x * 2147483648.0;   /* exact for <=24-bit content */
+            if (!(x == x)) return 0;
+            double d = (double)x * 2147483648.0;
             if (d >= 2147483647.0) return INT32_MAX;
             if (d <= -2147483648.0) return INT32_MIN;
             return (int32_t)llrint(d);
@@ -44,7 +44,7 @@ size_t nv_pack(const nv_fmt *f, const uint8_t *in, size_t frames, uint8_t *out) 
     for (size_t i = 0; i < frames; i++) {
         const uint8_t *fp = in + i * in_stride;
         for (int c = 0; c < f->dac_ch; c++) {
-            int sc = f->src_ch == 1 ? 0 : c;          /* mono -> both channels */
+            int sc = f->src_ch == 1 ? 0 : c;
             int32_t v = 0;
             if (sc < f->src_ch) v = rd_sample(f->src_enc, fp + (size_t)sc * sb);
             if (g != 65536) {
@@ -62,7 +62,7 @@ size_t nv_pack(const nv_fmt *f, const uint8_t *in, size_t frames, uint8_t *out) 
 static inline void put_dop(uint8_t **o, int subslot, uint8_t m, uint8_t b0, uint8_t b1) {
     uint8_t *p = *o;
     if (subslot == 4) *p++ = 0;
-    *p++ = b1; *p++ = b0; *p++ = m;   /* little endian: low byte = newest DSD bits */
+    *p++ = b1; *p++ = b0; *p++ = m;
     *o = p;
 }
 
@@ -94,7 +94,7 @@ size_t nv_dop_silence(size_t frames, int ch, int subslot, uint8_t *marker, uint8
 }
 
 uint32_t nv_nominal_q16(int rate, int hs) {
-    /* frames per 1 ms (full speed) or per 125 us (high speed), Q16.16 */
+
     uint64_t v = ((uint64_t)rate << 16) / (hs ? 8000u : 1000u);
     return (uint32_t)v;
 }
@@ -103,13 +103,13 @@ uint32_t nv_fb_parse(const uint8_t *p, int len, int hs, uint32_t nominal_q16, in
     if (len < 3 || nominal_q16 == 0) return 0;
     uint32_t raw = (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16);
     if (len >= 4) raw |= (uint32_t)p[3] << 24;
-    if (!hs) raw &= 0xFFFFFF;               /* 10.14 in 3 bytes; some devices send 4 bytes (16.16) — handled by the shift */
-    uint64_t f = hs ? raw : ((uint64_t)raw << 2);   /* -> Q16.16 */
+    if (!hs) raw &= 0xFFFFFF;
+    uint64_t f = hs ? raw : ((uint64_t)raw << 2);
     if (f == 0) return 0;
     int s = shift ? *shift : 0;
     uint64_t lo = nominal_q16 - (nominal_q16 >> 3), hi = (uint64_t)nominal_q16 + (nominal_q16 >> 3);
     uint64_t g = s >= 0 ? (f << s) : (f >> -s);
-    if (g < lo || g > hi) {                 /* (re)detect format like snd-usb-audio: shift towards nominal */
+    if (g < lo || g > hi) {
         int k = 0; g = f;
         while (g < (uint64_t)nominal_q16 - (nominal_q16 >> 2) && k < 8) { g <<= 1; k++; }
         while (g > (uint64_t)nominal_q16 + (nominal_q16 >> 1) && k > -8) { g >>= 1; k--; }

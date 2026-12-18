@@ -15,34 +15,20 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function2;
 import kotlin.jvm.functions.Function3;
 
-/**
- * NovarioN 1.01 vc38 (task 2, worker "di"): Antrean (queue sheet) readable in every theme.
- *
- * Root cause: 1.19 (patch119 task 7) forced the queue sheet BACKGROUND to the dark Kabut Batu colour (Nv119Ui.qBg), but the
- * CONTENT of the sheet still took its colours from the app theme: header "Antrean" (Text without colour -> LocalContentColor),
- * subtitle / artists / durations (colorScheme.onSurfaceVariant), titles (colorScheme.onSurface), toolbar strip
- * (onSurface x 0.66), ⋮ and drag handles (LocalContentColor / onSurfaceVariant). With a light theme (Krem, Bawaan terang,
- * Emas Cahaya Bintang, ...) these are dark => dark text on a dark sheet. Only the playing row (lighter qActive) stayed legible.
- *
- * Fix: the expanded queue content lambda (QueueKt$$ExternalSyntheticLambda1, the last ComposableLambdaImpl passed to
- * BottomSheet) is wrapped so that it runs inside CompositionLocalProvider(LocalContentColor = qOn,
- * MaterialTheme = same typography/shapes/motion + a Kabut-Batu dark ColorScheme). Everything in the sheet reads colours from
- * there, so it is readable whatever the app theme is. Accents (primary/secondary/tertiary/error) keep the theme hue but are
- * lightened until they reach >= 3:1 on the sheet. The collapsed queue bar of the player is NOT wrapped (it sits on the player).
- */
+
 public final class Nv138Queue {
     private Nv138Queue() {}
 
     static final String TAG = "NovarioN";
-    static final int KEY = 0x4E763138; // own restart-group key
+    static final int KEY = 0x4E763138;
 
     static final int BG = 0xFF1B222B, ON = 0xFFF1F4F8, ON2 = 0xFFC3CEDA;
 
-    // ------------------------------------------------------------------ wrapper (stable identity per original lambda)
+
     private static WeakReference<ComposableLambdaImpl> lastOrig;
     private static ComposableLambdaImpl lastWrap;
 
-    /** smali hook right before BottomSheet(...) in Queue-TBEEUPw: content lambda -> themed content lambda. */
+
     public static ComposableLambdaImpl wrap(ComposableLambdaImpl orig) {
         if (orig == null) return null;
         try {
@@ -75,7 +61,7 @@ public final class Nv138Queue {
             if (pv == null) { orig.invoke(scope, c, 0); return Unit.INSTANCE; }
             Stack.CompositionLocalProvider(pv, new Function2() {
                 public Object invoke(Object cc, Object i) {
-                    orig.invoke(scope, (Composer) cc, 0); // 0 = "uncertain": never skips wrongly
+                    orig.invoke(scope, (Composer) cc, 0);
                     return Unit.INSTANCE;
                 }
             }, c, 0);
@@ -83,8 +69,7 @@ public final class Nv138Queue {
         }
     }
 
-    // ------------------------------------------------------------------ dark Kabut Batu scheme (cached per source)
-    // MaterialTheme$Values / Color(long) are not visible to javac via cp.jar (outer class / synthetic ctor) -> reflection, cached.
+
     private static Object srcV, outV;
     private static ColorScheme srcS, outS;
     private static java.lang.reflect.Constructor<?> vCtor, cCtor;
@@ -123,7 +108,7 @@ public final class Nv138Queue {
         return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     }
 
-    /** theme accent lightened (towards white) until >= min contrast on the sheet background. */
+
     static int accent(int c, double min) {
         c |= 0xFF000000;
         for (int i = 0; i < 12 && contrast(c, BG) < min; i++) c = NvBg.mix(c, 0xFFFFFFFF, 0.18f) | 0xFF000000;
@@ -137,16 +122,16 @@ public final class Nv138Queue {
         int pr = accent(a(s.primary), 3.0), se = accent(a(s.secondary), 3.0), te = accent(a(s.tertiary), 3.0), er = accent(a(s.error), 3.0);
         int prC = NvBg.mix(pr, BG, 0.62f) | 0xFF000000, seC = 0xFF34414F, teC = NvBg.mix(te, BG, 0.62f) | 0xFF000000, erC = NvBg.mix(er, BG, 0.62f) | 0xFF000000;
         ColorScheme o = new ColorScheme(
-                L(pr), L(onOf(pr)), L(prC), L(ON), L(a(s.primary)),          // primary, onPrimary, primaryContainer, onPrimaryContainer, inversePrimary
-                L(se), L(onOf(se)), L(seC), L(ON),                            // secondary, onSecondary, secondaryContainer, onSecondaryContainer
-                L(te), L(onOf(te)), L(teC), L(ON),                            // tertiary, onTertiary, tertiaryContainer, onTertiaryContainer
-                L(BG), L(ON),                                                 // background, onBackground
-                L(BG), L(ON), L(0xFF2A3441), L(ON2),                          // surface, onSurface, surfaceVariant, onSurfaceVariant
-                L(pr), L(ON), L(BG),                                          // surfaceTint, inverseSurface, inverseOnSurface
-                L(er), L(onOf(er)), L(erC), L(ON),                            // error, onError, errorContainer, onErrorContainer
-                L(0xFF8A97A6), L(0xFF3E4A58), s.scrim,                        // outline, outlineVariant, scrim
-                L(0xFF3A4757), L(0xFF161C23),                                 // surfaceBright, surfaceDim
-                L(0xFF243039), L(0xFF2B3744), L(0xFF34414F), L(0xFF1F2731), L(0xFF151B22), // containers: -, High, Highest, Low, Lowest
+                L(pr), L(onOf(pr)), L(prC), L(ON), L(a(s.primary)),
+                L(se), L(onOf(se)), L(seC), L(ON),
+                L(te), L(onOf(te)), L(teC), L(ON),
+                L(BG), L(ON),
+                L(BG), L(ON), L(0xFF2A3441), L(ON2),
+                L(pr), L(ON), L(BG),
+                L(er), L(onOf(er)), L(erC), L(ON),
+                L(0xFF8A97A6), L(0xFF3E4A58), s.scrim,
+                L(0xFF3A4757), L(0xFF161C23),
+                L(0xFF243039), L(0xFF2B3744), L(0xFF34414F), L(0xFF1F2731), L(0xFF151B22),
                 s.primaryFixed, s.primaryFixedDim, s.onPrimaryFixed, s.onPrimaryFixedVariant,
                 s.secondaryFixed, s.secondaryFixedDim, s.onSecondaryFixed, s.onSecondaryFixedVariant,
                 s.tertiaryFixed, s.tertiaryFixedDim, s.onTertiaryFixed, s.onTertiaryFixedVariant);

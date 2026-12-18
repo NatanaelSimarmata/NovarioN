@@ -26,10 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 1.22: shared base of the two project editors (Video lirik / Video gaya daftar putar).
- * Owns the song moments (clips), the background, preview playback of the mixed audio and the MP4 export.
- */
+
 abstract class Nv122Ed {
     static final String TAG = "Nv122Ed";
 
@@ -58,15 +55,15 @@ abstract class Nv122Ed {
     boolean playing, preparing;
     Nv121Audio.Pcm mixCache; String mixKey;
 
-    // preview views
+
     FrameLayout frame; View under, over; TextureView bgTv; MediaPlayer bgMp;
-    TextView status, totalLbl;   // 1.01 vc38: play / export buttons live in the Nv138Ed shell
+    TextView status, totalLbl;
     LinearLayout clipBox, bgRow, bgExtra, ratioRow;
     final Map<Nv122.Clip, TextView> clipLbl = new HashMap<Nv122.Clip, TextView>();
     final Map<Nv122.Clip, View> clipWave = new HashMap<Nv122.Clip, View>();
     final Map<Nv122.Clip, String> clipState = new HashMap<Nv122.Clip, String>();
     final Map<Nv122.Clip, Runnable> bedRefresh = new HashMap<Nv122.Clip, Runnable>();
-    final Map<Nv122.Clip, Runnable> lyrRefresh = new HashMap<Nv122.Clip, Runnable>();   // 1.22 vc32 task 3
+    final Map<Nv122.Clip, Runnable> lyrRefresh = new HashMap<Nv122.Clip, Runnable>();
 
     Nv122Ed(Activity a) {
         this.a = a; this.th = Nv120.th(a); this.ui = new Nv122Ui(a, th);
@@ -76,24 +73,24 @@ abstract class Nv122Ed {
     static String f(String k, Object... x) { return Nv105T.f(k, x); }
     int dp(float v) { return ui.dp(v); }
 
-    // ------------------------------------------------------------------ per type
+
     abstract String title();
     abstract long maxTotal();
     abstract long minLen();
-    /** Free segment on the waveform, 5 s – 5 min in the video (297, Nova; dulu 5 s – 1 min). */
-    long maxSeg() { return Nv297ProjPure.MAX_SONG_MS; }   // 297 (Nova): per lagu maks 5 menit di video (dulu 1)
+
+    long maxSeg() { return Nv297ProjPure.MAX_SONG_MS; }
     final Nv122Ui.Lim segLim = new Nv122Ui.Lim() {
-        // 1.22c task 7: the limits are for the length in the video (source length = video length x tempo)
+
         public long min(Nv122.Clip c) { return Math.round(minLen() * c.snd.speed()); }
         public long max(Nv122.Clip c) {
-            long others = Nv122.total(clips) - c.out();   // total without this clip's length
+            long others = Nv122.total(clips) - c.out();
             float sp = c.snd.speed();
             return Math.max(min(c), Math.round(Math.min(maxSeg(), maxTotal() - others) * sp));
         }
     };
     abstract int maxClips();
     abstract long defLen();
-    abstract String addKey();         // "+ Tambah momen" / "+ Tambah lagu"
+    abstract String addKey();
     abstract String clipsKey();
     abstract void drawUnder(Canvas c, int W, int H, long T);
     abstract void drawOver(Canvas c, int W, int H, long T);
@@ -101,9 +98,9 @@ abstract class Nv122Ed {
     abstract Nv121Export.Frame exportUnder(Nv122LvR.St s, List<Nv122.Clip> cl, int W, int H);
     abstract Nv121Export.Frame exportOver(Nv122LvR.St s, List<Nv122.Clip> cl, int W, int H);
     List<Nv121Export.VL> exportLayers(Nv122LvR.St s, int W, int H) { return null; }
-    /** 1.23 vt: export frame of a built-in template (export thread). */
+
     Nv121Export.Frame exportTpl(Nv122LvR.St s, List<Nv122.Clip> cl, int W, int H, long len, Nv121Audio.Pcm pcm, AtomicBoolean cx) { return null; }
-    // 1.22 vc31 task 5: per-layer animation section (targets come from each project type)
+
     Nv131Anim.Ui anUi;
     volatile List<Nv122.Clip> exportClips = new ArrayList<Nv122.Clip>();
     List<Nv131Anim.Target> animTargets() { return new ArrayList<Nv131Anim.Target>(); }
@@ -116,17 +113,15 @@ abstract class Nv122Ed {
     int[] ratios() { return Nv122LvR.St.ORDER; }
     boolean allowSameSong() { return true; }
 
-    // ------------------------------------------------------------------ UI
-    // 1.01 vc38 task 3: CapCut-mini layout (Nv138Ed shell). The old single scroll column is split into tool panels;
-    // every old control is built exactly once into its panel (see NOTES-138-editor.md, control-mapping table).
+
     Nv138Ed sh;
     Nv138Ed.Tool tEdit, tAudio, tText, tFx, tOverlay, tLyric, tTpl;
     Nv138EdTl tl;
     FrameLayout wrap;
-    LinearLayout fxTpl, fxOld, ovTpl, bgBox;   // 1.23 vt
+    LinearLayout fxTpl, fxOld, ovTpl, bgBox;
     LinearLayout audioBox;
     int selClip = -1;
-    /** Time under the timeline playhead while not playing (-1 = default still frame). */
+
     long scrubT = -1;
 
     void show() {
@@ -149,7 +144,7 @@ abstract class Nv122Ed {
         tLyric = sh.tool("ed138_t_lyric", Nv138Ed.I_LYRIC);
         tTpl = sh.tool("ed138_t_tpl", Nv138Ed.I_TPL);
 
-        // preview (unchanged drawing: under / background video / extra children / over)
+
         wrap = new FrameLayout(a);
         frame = new FrameLayout(a);
         frame.setBackgroundColor(0xFF000000);
@@ -159,9 +154,8 @@ abstract class Nv122Ed {
                 int W = getWidth(), H = getHeight();
                 if (W <= 0 || H <= 0) return;
                 try { if (st.bg != Nv122LvR.BG_VIDEO) drawUnder(c, W, H, nowT()); } catch (Throwable e) { Log.w(TAG, "under", e); }
-                // r7-perf: with a built-in template on, under paints nothing (template paints the whole
-                // frame in over) — don't invalidate an empty full-screen view every frame. Switching the
-                // template off goes through redraw(), which invalidates under once and re-arms this.
+
+
                 if (playing && !st.tp.on()) postInvalidateOnAnimation();
             }
         };
@@ -180,7 +174,7 @@ abstract class Nv122Ed {
             @Override public boolean onTouchEvent(android.view.MotionEvent e) { return touchOver(this, e); }
         };
         frame.addView(over, new FrameLayout.LayoutParams(-1, -1));
-        Nv156FxPv.attach(this);   // r5-fx: preview of the new whole-frame effects (overlay, GONE while all are off)
+        Nv156FxPv.attach(this);
         wrap.addView(frame, new FrameLayout.LayoutParams(10, 10, Gravity.CENTER));
         status = Nv120.tv(a, "", 12, 0xFFFFFFFF, false);
         status.setGravity(Gravity.CENTER);
@@ -194,7 +188,7 @@ abstract class Nv122Ed {
             }
         });
 
-        // timeline
+
         tl = new Nv138EdTl(a, th, new Nv138EdTl.Host() {
             public List<Nv122.Clip> clips() { return clips; }
             public long span() { return playLen(); }
@@ -211,7 +205,7 @@ abstract class Nv122Ed {
             public int selected() { return selClip; }
         });
 
-        // ---- Edit: song moments / songs + video size
+
         LinearLayout ed = tEdit.panel;
         ed.addView(ui.head(t(clipsKey())));
         totalLbl = Nv120.tv(a, "", 13, th.fg, true);
@@ -226,16 +220,16 @@ abstract class Nv122Ed {
         ed.addView(ui.head(t("pj122_ratio")));
         ratioRow = ui.row(ed);
 
-        // ---- Audio: Gaya suara + instrumental (Trimmer 2 / AI) per part, crossfade
+
         audioBox = new LinearLayout(a);
         audioBox.setOrientation(LinearLayout.VERTICAL);
         tAudio.panel.addView(audioBox, new LinearLayout.LayoutParams(-1, -2));
-        tAudio.panel.addView(Nv138Style.buildCrossfadeControl(ui, st, new Runnable() { public void run() { timelineChanged(); dirty(); } }));   // worker sin
-        tAudio.panel.addView(Nv158Aud.buildSmart(ui, st, new Runnable() { public void run() { timelineChanged(); dirty(); } }));   // r7-aud: Smart Auto Mix under Crossfade
+        tAudio.panel.addView(Nv138Style.buildCrossfadeControl(ui, st, new Runnable() { public void run() { timelineChanged(); dirty(); } }));
+        tAudio.panel.addView(Nv158Aud.buildSmart(ui, st, new Runnable() { public void run() { timelineChanged(); dirty(); } }));
 
-        // ---- Overlay: background first (bottom-most layer), the project type adds its layers
+
         LinearLayout ovp = tOverlay.panel;
-        // 1.23 vt: template media slots (ovTpl) first; the background section (bgBox) is hidden while a built-in template is on
+
         ovTpl = new LinearLayout(a); ovTpl.setOrientation(LinearLayout.VERTICAL);
         ovp.addView(ovTpl, new LinearLayout.LayoutParams(-1, -2));
         bgBox = new LinearLayout(a); bgBox.setOrientation(LinearLayout.VERTICAL);
@@ -249,27 +243,26 @@ abstract class Nv122Ed {
 
         controls();
 
-        // ---- Efek: effects, Gulir Spotify, animations
-        // 1.23 vt: built-in template effects (fxTpl) first; the Standar / Gaya Spotify effects live in fxOld (hidden for templates)
+
         fxTpl = new LinearLayout(a); fxTpl.setOrientation(LinearLayout.VERTICAL);
         tFx.panel.addView(fxTpl, new LinearLayout.LayoutParams(-1, -2));
         fxOld = new LinearLayout(a); fxOld.setOrientation(LinearLayout.VERTICAL);
         tFx.panel.addView(fxOld, new LinearLayout.LayoutParams(-1, -2));
-        Nv122Fx.section(ui, fxOld, st.fx, true, new Runnable()   /* 1.22 vc30 task 6: water in both project types */ { public void run() { redraw(); } });
-        fxOld.addView(Nv138Style.buildGulirControl(ui, st, new Runnable() { public void run() { redraw(); } }));   // worker sin: Gulir Spotify
+        Nv122Fx.section(ui, fxOld, st.fx, true, new Runnable()    { public void run() { redraw(); } });
+        fxOld.addView(Nv138Style.buildGulirControl(ui, st, new Runnable() { public void run() { redraw(); } }));
         anUi = new Nv131Anim.Ui(ui, new Runnable() { public void run() { redraw(); } });
         anUi.attach(fxOld);
 
-        // ---- Template: Galeri Template (server) at the end of the Template panel
+
         Nv138Gal.entry(this, tTpl.panel);
 
-        View root = sh.build(title(), wrap, tracksView(), true);   // r5-vid: tracksView() = tl unless the type adds a strip
+        View root = sh.build(title(), wrap, tracksView(), true);
         d.setContentView(root);
         ui.fullWindow(d);
         d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface x) { cleanup(); } });
-        // 1.22 vc32 task 9: system back asks Simpan / Batalkan proyek / Lanjut edit (1.01: closes fullscreen / panel first)
-        // r5-ed: key listener (Android <= 12) + OnBackInvokedCallback (Android 13+, gesture Back) -> same order + question as X
-        Nv156EdBack.install(d, new Runnable() { public void run() { if (!sh.back()) askExit(); } });   // r5-ed
+
+
+        Nv156EdBack.install(d, new Runnable() { public void run() { if (!sh.back()) askExit(); } });
         bgTv.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             public void onSurfaceTextureAvailable(SurfaceTexture s, int w, int h) { startBgVideo(); }
             public void onSurfaceTextureSizeChanged(SurfaceTexture s, int w, int h) { fitBg(); }
@@ -284,18 +277,18 @@ abstract class Nv122Ed {
         if (clips.isEmpty()) addClip();
     }
 
-    /** Project-type controls into the panels tText / tLyric / tTpl / tOverlay (replaces the old controls(col)). */
+
     abstract void controls();
 
-    /** Template-from-gallery: parts still waiting for a song (Nv138EdTpl). */
+
     boolean tplPending() { return tplParts != null && !tplParts.isEmpty(); }
     List<org.json.JSONObject> tplParts;
 
     String timeText(long t) { return Nv138EdTl.mmss(t) + " / " + Nv138EdTl.mmss(playLen()); }
 
-    /** Labels of the text track (overridden by the project type). */
+
     String[] textLabels() { return new String[0]; }
-    /** Labels of the overlay track: background + layers. */
+
     String[] overlayLabels() {
         List<String> o = new ArrayList<String>();
         if (st.bg == Nv122LvR.BG_PHOTO) o.add(t("pj122_bg_title") + " · " + t("lv121_bg_photo"));
@@ -305,7 +298,7 @@ abstract class Nv122Ed {
         return o.toArray(new String[0]);
     }
 
-    // ------------------------------------------------------------------ 1.01 vc38: undo / redo (snapshot of the project state JSON, cap 50)
+
     final Nv138Ed.Undo undo = new Nv138Ed.Undo(50);
     boolean applying;
     final java.util.IdentityHashMap<Nv122.Clip, Integer> clipIds = new java.util.IdentityHashMap<Nv122.Clip, Integer>();
@@ -315,7 +308,7 @@ abstract class Nv122Ed {
     int nextClipId = 1;
     final Runnable ck = new Runnable() { public void run() { checkpoint(); } };
 
-    /** Something may have changed: take a snapshot a moment later (a drag = one step). */
+
     void dirty() {
         if (applying || closed) return;
         NvUtil.MAIN.removeCallbacks(ck);
@@ -339,7 +332,7 @@ abstract class Nv122Ed {
         return j.toString();
     }
 
-    void baseline() { try { String s = snap(); undo.baseline(s); Nv156EdBack.baseline(this, s, undo.canU()); /* r5-ed */ } catch (Throwable e) { Log.w(TAG, "undo base", e); } refreshUndo(); }
+    void baseline() { try { String s = snap(); undo.baseline(s); Nv156EdBack.baseline(this, s, undo.canU());  } catch (Throwable e) { Log.w(TAG, "undo base", e); } refreshUndo(); }
 
     void checkpoint() {
         pendingCk = false;
@@ -352,7 +345,7 @@ abstract class Nv122Ed {
 
     void doUndo() {
         NvUtil.MAIN.removeCallbacks(ck);
-        checkpoint();   // a change made just now becomes its own step first
+        checkpoint();
         String s = undo.undo();
         if (s == null) { NvUtil.toast(t("ed138_nothing_undo")); return; }
         applySnap(s);
@@ -368,7 +361,7 @@ abstract class Nv122Ed {
 
     static final java.util.Set<String> SKIP_U = new java.util.HashSet<String>(java.util.Arrays.asList("bgPhoto", "bmp", "orig", "mask", "cloud", "vbg", "open", "layers"));
 
-    /** Puts a snapshot back in place: the same clip / layer objects are reused (audio, lyrics, bitmaps stay loaded). */
+
     void applySnap(String s) {
         applying = true;
         try {
@@ -377,7 +370,7 @@ abstract class Nv122Ed {
             Uri oldVid = st.bg == Nv122LvR.BG_VIDEO ? st.bgVideo : null;
             int oldRatio = st.ratio;
             Nv132Json.from(j, st, SKIP_U);
-            // layers
+
             List<Nv122LvR.Layer> nl = new ArrayList<Nv122LvR.Layer>();
             org.json.JSONArray la = j.optJSONArray("layers");
             if (la != null) for (int i = 0; i < la.length(); i++) {
@@ -392,7 +385,7 @@ abstract class Nv122Ed {
             gone.removeAll(nl);
             st.layers.clear(); st.layers.addAll(nl);
             undoLayers(gone);
-            // background
+
             if (st.bg == Nv122LvR.BG_PHOTO) {
                 Bitmap b = st.bgUri == null ? null : bgPool.get(st.bgUri.toString());
                 st.bgPhoto = b != null ? b : Nv131Poster.placeholder();
@@ -400,7 +393,7 @@ abstract class Nv122Ed {
             Uri newVid = st.bg == Nv122LvR.BG_VIDEO ? st.bgVideo : null;
             if (newVid == null) { releaseBg(); bgTv.setVisibility(View.GONE); }
             else if (!newVid.equals(oldVid)) { releaseBg(); if (bgTv.getVisibility() == View.VISIBLE && bgTv.isAvailable()) startBgVideo(); else bgTv.setVisibility(View.VISIBLE); }
-            // clips
+
             List<Nv122.Clip> nc = new ArrayList<Nv122.Clip>();
             org.json.JSONArray cs = j.optJSONArray("clips");
             if (cs != null) for (int i = 0; i < cs.length(); i++) {
@@ -409,12 +402,12 @@ abstract class Nv122Ed {
                 if (c == null) continue;
                 c.start = o.optLong("start", c.start); c.len = o.optLong("len", c.len); c.userStart = true;
                 Nv132Json.from(o.optJSONObject("snd"), c.snd, SKIP);
-                clampSong297(c);   // 297: maks 5 menit per lagu juga sesudah undo/redo
+                clampSong297(c);
                 org.json.JSONObject b = o.optJSONObject("bed");
                 if (b != null) { c.bed.on = b.optBoolean("on"); c.bed.len = b.optLong("len"); c.bed.mode = b.optInt("mode"); c.bed.vol = b.optInt("vol", 80); c.bed.fade = b.optBoolean("fade", true); }
                 if (c.bed.on && c.bed.audio == null && !c.bed.busy) try { Nv122Snd.loadBed(this, c); } catch (Throwable ignored) {}
-                Nv158Aud.ensure(this, c);   // r7-aud
-                tpGet(c, o);   // 1.23 vt
+                Nv158Aud.ensure(this, c);
+                tpGet(c, o);
                 nc.add(c);
             }
             clips.clear(); clips.addAll(nc);
@@ -430,18 +423,18 @@ abstract class Nv122Ed {
         refreshUndo();
     }
 
-    // r5-vid: hooks for the merged Video editor's own timed layers (Nv122Lv -> Nv156Vid); defaults = unchanged behaviour
+
     View tracksView() { return tl; }
     Nv121Audio.Pcm withOverlays(Context ac, Nv121Audio.Pcm p, AtomicBoolean cx) throws Exception { return p; }
     void exportDone() {}
 
-    /** Video lirik: preview views of layers that came back / went away. */
+
     void undoLayers(List<Nv122LvR.Layer> gone) {}
-    /** Extra per-type state saved with the project / undo snapshot (merged Video: look). */
+
     void extraState(org.json.JSONObject j) throws Exception {}
     void extraRestore(org.json.JSONObject j) throws Exception {}
 
-    /** 1.23 C24 (vt): Profil per-part fields of a clip in the project JSON ("tpn" name, "tpc" caption, "tpa" avatar Uri, "tpv" clip). */
+
     static void tpPut(Nv122.Clip c, org.json.JSONObject o) throws Exception {
         if (c.tpName != null && c.tpName.length() > 0) o.put("tpn", c.tpName);
         if (c.tpCap != null && c.tpCap.length() > 0) o.put("tpc", c.tpCap);
@@ -476,12 +469,12 @@ abstract class Nv122Ed {
         if (under != null) under.invalidate();
         if (over != null) over.invalidate();
         if (tl != null) tl.invalidate();
-        dirty();   // 1.01 vc38: every change ends in redraw() -> undo checkpoint (debounced)
+        dirty();
     }
 
-    // ------------------------------------------------------------------ frame size
+
     void layoutFrame() {
-        // 1.01 vc38: the preview fills the free space of the editor shell (also in fullscreen preview)
+
         int h = (wrap != null && wrap.getHeight() > 0 ? wrap.getHeight() : ui.previewH()) - dp(12);
         int maxW = (wrap != null && wrap.getWidth() > 0 ? wrap.getWidth() : a.getResources().getDisplayMetrics().widthPixels) - dp(24);
         float ar = st.W() / (float) st.H();
@@ -501,12 +494,12 @@ abstract class Nv122Ed {
         }
     }
 
-    // ------------------------------------------------------------------ background
+
     int[] bgColors() { return new int[]{th.acc | 0xFF000000, 0xFF1A1030, 0xFF0D2A2A, 0xFF2A0D1C, 0xFF102040, 0xFF3A2A10, 0xFFF5EFE6}; }
 
     void rebuildBg() {
         bgRow.removeAllViews();
-        if (st.bg == Nv122LvR.BG_BLACK) st.bg = Nv122LvR.BG_DARK;   // 1.22b: "Hitam" removed (same as Gelap)
+        if (st.bg == Nv122LvR.BG_BLACK) st.bg = Nv122LvR.BG_DARK;
         String[] n = {t("pj122_bg_dark"), t("pj122_bg_color"), t("lv121_bg_photo"), t("lv121_bg_video")};
         int[] ids = {Nv122LvR.BG_DARK, Nv122LvR.BG_COLOR, Nv122LvR.BG_PHOTO, Nv122LvR.BG_VIDEO};
         for (int j = 0; j < n.length; j++) {
@@ -543,7 +536,7 @@ abstract class Nv122Ed {
                     }});
                 }}, "nv122-bgp").start();
             } else {
-                {   // 1.22 vc30: no "Bisukan suara video?" prompt; starts muted, chip "Bisukan suara video" toggles
+                {
                     if (closed) return;
                     st.bgMute = true; st.bgVol = 100;
                     st.bgVideo = u; st.bgPhoto = null; st.bg = Nv122LvR.BG_VIDEO;
@@ -555,7 +548,7 @@ abstract class Nv122Ed {
         }});
     }
 
-    /** 1.23 vt: false while a built-in template draws the whole picture (no background video / its sound). */
+
     boolean bgAllowed() { return true; }
 
     void startBgVideo() {
@@ -574,7 +567,7 @@ abstract class Nv122Ed {
         } catch (Throwable e) { Log.w(TAG, "bg video", e); NvUtil.toast(t("pj122_video_bg_fail")); releaseBg(); }
     }
 
-    /** 1.22c task 4+5: the background video's own sound plays only during the preview, when not muted. */
+
     void applyBgVolume() {
         try { if (bgMp != null) { float v = playing && !st.bgMute ? st.bgVol / 100f : 0f; bgMp.setVolume(v, v); } } catch (Throwable ignored) {}
     }
@@ -605,7 +598,7 @@ abstract class Nv122Ed {
         bgMp = null;
     }
 
-    /** 1.22c task 4+5: "Bisukan suara video" + "Volume suara asli video" (only when not muted). */
+
     void videoSoundRow(LinearLayout col, boolean mute, int vol, final Nv120List.Cb<Boolean> onMute, final Nv120List.Cb<Integer> onVol) {
         final boolean m = mute;
         LinearLayout r = ui.row(col);
@@ -617,10 +610,10 @@ abstract class Nv122Ed {
                 new LinearLayout.LayoutParams(-1, dp(36)));
     }
 
-    // ------------------------------------------------------------------ song moments
+
     long contribution(int i) { return clips.get(i).len - (i > 0 ? Nv122.XF : 0); }
 
-    /** 297 (Nova): jepit satu bagian ke maks 5 menit di video (tempo ikut dihitung). true = dipotong. */
+
     boolean clampSong297(Nv122.Clip c) {
         boolean cut = Nv297ProjPure.segCapped(c.len, c.snd.speed());
         if (cut) c.len = Nv297ProjPure.clampSegLen(c.len, c.snd.speed());
@@ -639,15 +632,15 @@ abstract class Nv122Ed {
             if (closed) return;
             if (!allowSameSong()) for (Nv122.Clip o : clips) if (o.s.id.equals(s.id)) { NvUtil.toast(t("pj122_dup")); return; }
             Nv122.Clip c = new Nv122.Clip(s, defLen());
-            Nv138EdTpl.fillPart(Nv122Ed.this, c);   // 1.01 vc38: Galeri Template part (length / Gaya suara / Trimmer 2)
-            // reuse audio / lyrics of the same song already in the project
+            Nv138EdTpl.fillPart(Nv122Ed.this, c);
+
             for (Nv122.Clip o : clips) if (o.s.id.equals(s.id)) {
                 c.audio = o.audio; c.wave = o.wave; c.L = o.L; c.cover = o.cover; c.ready = o.ready; c.lyrDone = o.lyrDone;
-                Nv157Lyr.copy(o, c);   // r6-lyr: same lyrics -> same Lyrics source
+                Nv157Lyr.copy(o, c);
                 if (o.ready) { c.start = Math.min(o.start + o.len, Math.max(0, c.durMs() - c.len)); c.userStart = true; }
                 break;
             }
-            boolean songCut297 = clampSong297(c);   // 297: bagian template/lagu maks 5 menit di video
+            boolean songCut297 = clampSong297(c);
             clips.add(c);
             long over = Nv122.total(clips) - maxTotal();
             if (over > 0) {
@@ -656,18 +649,18 @@ abstract class Nv122Ed {
                 c.len = nl; NvUtil.toast(f("pj122_reduced", Nv122Ui.mmss(maxTotal())));
             }
             c.clamp();
-            if (songCut297) NvUtil.toast(t("pj297_song_max"));   // 297: jujur, tidak diam-diam memotong
+            if (songCut297) NvUtil.toast(t("pj297_song_max"));
             if (!c.ready) Nv122.load(a.getApplicationContext(), c, cancel, new Nv122.Changed() { public void on() { clipChanged(); } });
             mixCache = null;
             rebuildClips(); rebuildControls(); redraw();
-            // r30 task 3: picking a song for a template always says what happened next
+
             if (tplPick) {
                 if (tplPending()) NvUtil.toast(Nv138EdTpl.pendingText(Nv122Ed.this));
                 else NvUtil.toast(t("imp186_ready"));
             }
           } catch (Throwable x) {
             android.util.Log.w("Nv122Ed", "186 pick song", x);
-            NvUtil.toast(t("imp186_pick_fail"));   // never silent nothing
+            NvUtil.toast(t("imp186_pick_fail"));
           }
         }});
     }
@@ -675,7 +668,7 @@ abstract class Nv122Ed {
     void setLen(Nv122.Clip c, long ms) {
         long old = c.len;
         c.len = ms;
-        if (clampSong297(c)) NvUtil.toast(t("pj297_song_max"));   // 297: maks 5 menit per lagu
+        if (clampSong297(c)) NvUtil.toast(t("pj297_song_max"));
         c.clamp();
         long over = Nv122.total(clips) - maxTotal();
         if (over > 0) {
@@ -688,7 +681,7 @@ abstract class Nv122Ed {
         rebuildClips();
     }
 
-    /** 1.22c task 7: Gaya suara changed — keep the part within 5 s – 5 min in the video (297) and the total within the limit. */
+
     void soundChanged(Nv122.Clip c) {
         int d = c.durMs();
         long mn = segLim.min(c), mx = segLim.max(c);
@@ -701,7 +694,7 @@ abstract class Nv122Ed {
         timelineChanged();
     }
 
-    /** 1.22c task 8+9: Trimmer 2 covers the sung part, stays inside the song and inside the total limit. */
+
     void fitBed(Nv122.Clip c) {
         Nv122Snd.Bed b = c.bed;
         int i = clips.indexOf(c);
@@ -714,7 +707,7 @@ abstract class Nv122Ed {
         Runnable r = bedRefresh.get(c); if (r != null) r.run();
     }
 
-    /** 1.22 vc32 task 3: the moment was set from the lyric lines (same follow-up as dragging the trimmer). */
+
     void momentChanged(Nv122.Clip c) {
         c.clamp();
         fitBed(c);
@@ -731,7 +724,7 @@ abstract class Nv122Ed {
         redraw();
     }
 
-    /** Called (on the main thread) while songs load. Rebuilds only when a clip's state changed. */
+
     void clipChanged() {
         boolean rebuild = false;
         for (Nv122.Clip c : clips) {
@@ -744,7 +737,7 @@ abstract class Nv122Ed {
         updateLabels();
         redrawOnly();
         if (tl != null) tl.invalidate();
-        // 1.01 vc38: song loading (auto start on the densest lyrics) is not a user edit -> new undo base, unless an edit is pending
+
         if (!pendingCk && !applying && d != null && sh != null) { NvUtil.MAIN.removeCallbacks(rebase); NvUtil.MAIN.postDelayed(rebase, 600); }
     }
     final Runnable rebase = new Runnable() { public void run() { if (!pendingCk && !applying && !closed) baseline(); } };
@@ -803,9 +796,9 @@ abstract class Nv122Ed {
             box.addView(lbl);
             clipLbl.put(c, lbl);
             box.addView(ui.note(f("pj122_seg_hint", minLen() / 1000, maxSeg() / 1000)));
-            try { Runnable lr = Nv132Moment.attach(this, box, c); if (lr != null) lyrRefresh.put(c, lr); }   // 1.22 vc32 task 3: Pilih dari lirik
+            try { Runnable lr = Nv132Moment.attach(this, box, c); if (lr != null) lyrRefresh.put(c, lr); }
             catch (Throwable e) { Log.w(TAG, "lyric pick", e); }
-            // 1.01 vc38: Gaya suara + Trimmer 2 / instrumental (AI entry) moved to the Audio tool, one card per part
+
             LinearLayout abox = new LinearLayout(a);
             abox.setOrientation(LinearLayout.VERTICAL);
             abox.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -813,7 +806,7 @@ abstract class Nv122Ed {
             LinearLayout.LayoutParams abl = new LinearLayout.LayoutParams(-1, -2); abl.topMargin = dp(8);
             if (audioBox != null) audioBox.addView(abox, abl);
             abox.addView(Nv120.one(a, (i + 1) + ".  " + (c.s.title == null ? c.s.id : c.s.title), 15, Nv120.on(th.card), true));
-            Nv122Snd.card(this, abox, c);   // 1.22c: Gaya suara + Trimmer 2
+            Nv122Snd.card(this, abox, c);
             final int ci = i;
             box.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { selClip = ci; if (tl != null) tl.invalidate(); } });
         }
@@ -835,9 +828,9 @@ abstract class Nv122Ed {
                 boolean fail = false; for (Nv122.Clip c : clips) if (c.failed) fail = true;
                 status.setText(fail ? t("pj122_song_fail") : t("lv121_audio_wait"));
             } else status.setText(t("pj122_ready"));
-            if (tplPending()) status.setText(Nv138EdTpl.pendingText(this));   // 1.01 vc38: template from the gallery
+            if (tplPending()) status.setText(Nv138EdTpl.pendingText(this));
         }
-        // 1.01 vc38: status is a small pill on the preview, hidden when there is nothing to say
+
         if (status != null) {
             CharSequence st0 = status.getText();
             boolean show = st0 != null && st0.length() > 0 && !(st0.toString().equals(t("pj122_ready")) && !tplPending());
@@ -846,7 +839,7 @@ abstract class Nv122Ed {
         if (sh != null && !playing) sh.setTime(timeText(nowT()));
     }
 
-    // ------------------------------------------------------------------ time
+
     long playStartT;
 
     long nowT() {
@@ -861,9 +854,9 @@ abstract class Nv122Ed {
         return stillT();
     }
 
-    /** Still frame: the first lyric line of the first moment, fully faded in. */
+
     long stillT() {
-        if (scrubT >= 0) return Math.min(scrubT, Math.max(0, playLen()));   // 1.01 vc38: frame under the timeline playhead
+        if (scrubT >= 0) return Math.min(scrubT, Math.max(0, playLen()));
         if (clips.isEmpty()) return 0;
         Nv122.Clip c = clips.get(0);
         Nv121Lrc.Lyrics L = c.L;
@@ -872,19 +865,19 @@ abstract class Nv122Ed {
         return 900;
     }
 
-    // ------------------------------------------------------------------ preview playback
+
     String key() {
         StringBuilder b = new StringBuilder();
         for (Nv122.Clip c : clips) b.append(c.s.id).append(':').append(c.start).append(':').append(c.len).append(':').append(c.snd.key()).append(':').append(c.bed.key()).append(';');
-        b.append(Nv138Xfade.key(st.xf));   // 1.01 vc38: crossfade changes re-mix the preview
-        b.append(Nv158Aud.key(st, clips));   // r7-aud: Smart/vocals-first changes re-mix the preview
+        b.append(Nv138Xfade.key(st.xf));
+        b.append(Nv158Aud.key(st, clips));
         return b.toString();
     }
 
     void startPreview() {
         if (clips.isEmpty()) { NvUtil.toast(t("pj122_need_song")); return; }
         if (!Nv122.allReady(clips)) { NvUtil.toast(t("pj122_wait_songs")); return; }
-        if (!Nv122Snd.bedsReady(clips) || !Nv158Aud.ready(clips)) { NvUtil.toast(t("bd122_wait")); return; }   // r7-aud
+        if (!Nv122Snd.bedsReady(clips) || !Nv158Aud.ready(clips)) { NvUtil.toast(t("bd122_wait")); return; }
         try {
             com.metrolist.music.playback.PlayerConnection p = Nv120.pc();
             if (p != null && p.getPlayerOrNull() != null) p.getPlayerOrNull().pause();
@@ -898,8 +891,8 @@ abstract class Nv122Ed {
         new Thread(new Runnable() { public void run() {
             Nv121Audio.Pcm p = null;
             boolean oom = false;
-            try { p = Nv158Aud.mix(snap, maxTotal(), cancel, st); }   // r7-aud: Smart/vocals-first (delegates when off)
-            catch (Throwable e) { Log.w(TAG, "mix", e); oom = e instanceof OutOfMemoryError; }   // 300: OOM jujur, bukan crash/pesan koneksi
+            try { p = Nv158Aud.mix(snap, maxTotal(), cancel, st); }
+            catch (Throwable e) { Log.w(TAG, "mix", e); oom = e instanceof OutOfMemoryError; }
             final Nv121Audio.Pcm fp = p;
             final boolean foom = oom;
             NvUtil.MAIN.post(new Runnable() { public void run() {
@@ -908,13 +901,13 @@ abstract class Nv122Ed {
                 if (fp == null) { NvUtil.toast(t(foom ? "pj300_oom" : "lv121_audio_fail")); stopPreview(); return; }
                 if (!k.equals(key())) { stopPreview(); return; }
                 mixCache = fp; mixKey = k;
-                onMix(fp, k);   // 1.23 vt: beats / energy for the built-in templates
+                onMix(fp, k);
                 beginPlay();
             }});
         }}, "nv122-mix").start();
     }
 
-    /** 1.23 vt: a new preview mix is ready (main thread). */
+
     void onMix(Nv121Audio.Pcm p, String key) {}
 
     void beginPlay() {
@@ -932,7 +925,7 @@ abstract class Nv122Ed {
         } catch (Throwable e) { Log.w(TAG, "play", e); NvUtil.toast(t("lv121_audio_fail")); stopPreview(); }
     }
 
-    /** 1.01 vc38: time label next to play/pause while playing. */
+
     final Runnable ticker = new Runnable() { public void run() {
         if (!playing || closed) return;
         if (sh != null) sh.setTime(timeText(nowT()));
@@ -960,13 +953,13 @@ abstract class Nv122Ed {
         redraw();
     }
 
-    // ------------------------------------------------------------------ export
+
     void export() {
         if (exporting) return;
         if (clips.isEmpty()) { NvUtil.toast(t("pj122_need_song")); return; }
         if (!Nv122.allReady(clips)) { NvUtil.toast(t("pj122_wait_songs")); return; }
-        if (!Nv122Snd.bedsReady(clips) || !Nv158Aud.ready(clips)) { NvUtil.toast(t("bd122_wait")); return; }   // r7-aud
-        final Nv156Ex.Pick exP = Nv156Ex.gate(a, Math.min(maxTotal(), Nv122.span(clips)), st.W(), st.H(), true, new Runnable() { public void run() { export(); } }, st.tp.on(), true); if (exP == null) return;   // r5-ex sheet; r8-tmpl item 7: built-in lyric template -> initial 120 FPS; 303: toggle OBX
+        if (!Nv122Snd.bedsReady(clips) || !Nv158Aud.ready(clips)) { NvUtil.toast(t("bd122_wait")); return; }
+        final Nv156Ex.Pick exP = Nv156Ex.gate(a, Math.min(maxTotal(), Nv122.span(clips)), st.W(), st.H(), true, new Runnable() { public void run() { export(); } }, st.tp.on(), true); if (exP == null) return;
         stopPreview();
         final Nv122LvR.St s = st.copy();
         final List<Nv122.Clip> cl = new ArrayList<Nv122.Clip>(clips);
@@ -978,13 +971,13 @@ abstract class Nv122Ed {
         final List<Nv122Snd.VA> va = videoAudio(s);
         exporting = true;
         ui.export(new Nv122Ui.Job() { public Uri run(AtomicBoolean cx, Nv121Export.Prog prog) throws Exception {
-            Nv121Audio.Pcm pcm = cached != null ? cached : Nv158Aud.mix(cl, cap, cx, s);   // r7-aud: same mix as preview
-            pcm = Nv122Snd.withVideos(ac, pcm, va, cx);   // 1.22c task 4+5: unmuted videos' own sound
-            pcm = withOverlays(ac, pcm, cx);   // r5-vid: video overlays' sound at their time range
-            int W = exP.w, H = exP.h; Nv156Ex.use(exP);   // r5-ex: chosen resolution / fps / bitrate
+            Nv121Audio.Pcm pcm = cached != null ? cached : Nv158Aud.mix(cl, cap, cx, s);
+            pcm = Nv122Snd.withVideos(ac, pcm, va, cx);
+            pcm = withOverlays(ac, pcm, cx);
+            int W = exP.w, H = exP.h; Nv156Ex.use(exP);
             long len = Math.min(cap, Nv122.span(cl));
-            // 304 WA: ekspor dipotong ke 90 detik pertama (proyek tidak diubah);
-            // audio dipotong mengikuti di salinan, mix cache tidak disentuh
+
+
             if (exP.maxDurMs > 0 && len > exP.maxDurMs) {
                 len = exP.maxDurMs;
                 if (pcm != null && pcm.data != null) {
@@ -999,15 +992,15 @@ abstract class Nv122Ed {
             }
             File out = new File(Nv121Audio.dir(ac), "nv122-" + System.currentTimeMillis() + ".mp4");
             try {
-                Nv156FxGl.arm(s.fx);   // r5-fx: hands this export's new effects to Nv121Export (same thread)
+                Nv156FxGl.arm(s.fx);
                 if (s.tp.on()) {
-                    // 1.23 C23–C27 (vt): built-in template = one full-frame canvas per frame (no background video / layers)
+
                     Nv121Export.run(ac, out, W, H, len, pcm, null, null, null, exportTpl(s, cl, W, H, len, pcm, cx), cx, prog);
                 } else
                 Nv121Export.run(ac, out, W, H, len, pcm, s.bg == Nv122LvR.BG_VIDEO ? s.bgVideo : null, exportLayers(s, W, H),
                         exportUnder(s, cl, W, H), exportOver(s, cl, W, H), cx, prog);
                 if (cx.get()) return null;
-                // 303 OBX: patch container hasil ekspor; gagal -> file asli utuh + toast jujur, ekspor tetap disimpan
+
                 if (exP.obx && !Nv303Obx.patch(out)) {
                     NvUtil.MAIN.post(new Runnable() { public void run() {
                         try { NvUtil.toast(t("ex303_obx_fail")); } catch (Throwable ignored) {}
@@ -1015,14 +1008,14 @@ abstract class Nv122Ed {
                 }
                 String nm = exportName() + (cl.isEmpty() || cl.get(0).s.title == null ? "" : " - " + cl.get(0).s.title);
                 return Nv121Export.save(ac, out, nm);
-            } finally { try { out.delete(); } catch (Throwable ignored) {} exportDone(); /* r5-vid */ }
+            } finally { try { out.delete(); } catch (Throwable ignored) {} exportDone();  }
         }}, new Runnable() { public void run() {
             exporting = false;
             if (closed) Nv121Audio.clear(ac);
         }});
     }
 
-    // ------------------------------------------------------------------ shared style rows
+
     int[] lyricColors() {
         int[] base = Nv121Render.COLORS;
         int[] out = new int[base.length + 1];
@@ -1031,7 +1024,7 @@ abstract class Nv122Ed {
         return out;
     }
 
-    /** 1.22b task 5: 7 bundled OFL fonts (name in its own font + short description) + "Tanpa lirik". */
+
     void fontRow(LinearLayout col, final Runnable changed) {
         col.addView(ui.note(t("pj122_font")));
         LinearLayout list = new LinearLayout(a);
@@ -1058,7 +1051,7 @@ abstract class Nv122Ed {
         }
     }
 
-    /** 1.22b task 7: 8 lyric animations (Glow stays an effect only: Kilau). */
+
     void animRow(LinearLayout col, final Runnable changed) {
         col.addView(ui.note(t("pj122_anim")));
         LinearLayout r = ui.row(col);
@@ -1076,21 +1069,21 @@ abstract class Nv122Ed {
         ui.swatches(r, lyricColors(), st.color, new Nv120List.Cb<Integer>() { public void on(Integer c) { st.color = c; changed.run(); } });
     }
 
-    // ------------------------------------------------------------------ 1.22 vc32 task 9: saved projects
+
     String projId;
-    /** Not saved: bitmaps (re-loaded from their Uri), runtime caches, UI-only flags. */
+
     static final java.util.Set<String> SKIP = new java.util.HashSet<String>(java.util.Arrays.asList("bgPhoto", "bmp", "orig", "mask", "cloud", "vbg", "open"));
     String projType() { return Nv132Proj.T_LV; }
     boolean projEmpty() { return projId == null && clips.isEmpty() && st.layers.isEmpty(); }
-    /** Layers read from a saved project, added to st.layers once their media are loaded. */
+
     List<Nv122LvR.Layer> restLayers;
 
-    /** r5-ed: state differs from the state at open (unknown = changed). */
-    boolean edChanged() { try { return Nv156EdBack.changed(this, snap()); } catch (Throwable e) { return true; } }   // r5-ed
+
+    boolean edChanged() { try { return Nv156EdBack.changed(this, snap()); } catch (Throwable e) { return true; } }
 
     void askExit() {
         if (d == null) return;
-        if (projEmpty() || !edChanged()) { d.dismiss(); return; }   // r5-ed: nothing changed since open -> just leave
+        if (projEmpty() || !edChanged()) { d.dismiss(); return; }
         Nv132Proj.exitAsk(a, new Runnable() { public void run() { saveProj(); } }, new Runnable() { public void run() { d.dismiss(); } });
     }
 
@@ -1101,7 +1094,7 @@ abstract class Nv122Ed {
         return (c.s.title == null ? k : c.s.title) + (clips.size() > 1 ? " +" + (clips.size() - 1) : "");
     }
 
-    /** Whole editor state as JSON (main thread). Media by reference only (Uri / song id). */
+
     org.json.JSONObject projState() throws Exception {
         org.json.JSONObject j = Nv132Json.to(st, SKIP);
         org.json.JSONArray cs = new org.json.JSONArray();
@@ -1115,13 +1108,13 @@ abstract class Nv122Ed {
             o.put("bed", b);
             Integer p = Nv132Moment.PEND.get(c);
             if (p != null) o.put("pend", p.intValue());
-            tpPut(c, o);   // 1.23 C24 (vt): Profil per-part name / caption / avatar
-            Nv157Lyr.put(c, o);   // r6-lyr: chosen Lyrics source ("lsrc", optional)
+            tpPut(c, o);
+            Nv157Lyr.put(c, o);
             cs.put(o);
         }
         j.put("clips", cs);
         j.put("v", 1);
-        extraState(j);   // 1.01 vc38: merged Video (look)
+        extraState(j);
         return j;
     }
 
@@ -1141,7 +1134,7 @@ abstract class Nv122Ed {
         }}, "nv132-save").start();
     }
 
-    /** Opens a saved project in editor e (called by Nv132ProjHooks). */
+
     static void openSaved(Nv122Ed e, String id, org.json.JSONObject j) throws Exception {
         e.projId = id;
         e.restore(j);
@@ -1149,7 +1142,7 @@ abstract class Nv122Ed {
         e.afterShowRestore();
     }
 
-    /** Before show(): settings + songs (so every control is built with the saved values). */
+
     void restore(org.json.JSONObject j) throws Exception {
         Nv132Json.from(j, st, SKIP);
         restLayers = new ArrayList<Nv122LvR.Layer>(st.layers);
@@ -1165,28 +1158,28 @@ abstract class Nv122Ed {
             Nv122.Clip c = new Nv122.Clip(s, o.optLong("len", defLen()));
             c.start = o.optLong("start", 0); c.userStart = true;
             Nv132Json.from(o.optJSONObject("snd"), c.snd, SKIP);
-            if (clampSong297(c)) songCut297 = true;   // 297: proyek lama/rusak tidak lewat 5 menit per lagu
+            if (clampSong297(c)) songCut297 = true;
             org.json.JSONObject b = o.optJSONObject("bed");
             if (b != null) { c.bed.on = b.optBoolean("on"); c.bed.len = b.optLong("len"); c.bed.mode = b.optInt("mode"); c.bed.vol = b.optInt("vol", 80); c.bed.fade = b.optBoolean("fade", true); }
             if (o.has("pend")) Nv132Moment.PEND.put(c, o.optInt("pend"));
-            tpGet(c, o);   // 1.23 vt
-            Nv157Lyr.get(c, o);   // r6-lyr: before Nv122.load below
-            // the same song twice: share audio / lyrics like addClip does
+            tpGet(c, o);
+            Nv157Lyr.get(c, o);
+
             Nv122.Clip same = null;
             for (Nv122.Clip x : clips) if (x.s.id.equals(s.id)) { same = x; break; }
             clips.add(c);
             if (same == null) Nv122.load(a.getApplicationContext(), c, cancel, new Nv122.Changed() { public void on() { clipChanged(); } });
             else shareLoad(same, c);
         }
-        if (songCut297) NvUtil.toast(t("pj297_song_max"));   // 297
+        if (songCut297) NvUtil.toast(t("pj297_song_max"));
     }
 
-    /** Second moment of a song already loading: copy its audio / lyrics when they are there. */
+
     void shareLoad(final Nv122.Clip from, final Nv122.Clip to) {
         NvUtil.MAIN.postDelayed(new Runnable() { public void run() {
             if (closed) return;
             if (from.cover != null) to.cover = from.cover;
-            if (from.lyrDone) { to.L = from.L; to.lyrDone = true; Nv157Lyr.copy(from, to); /* r6-lyr */ }
+            if (from.lyrDone) { to.L = from.L; to.lyrDone = true; Nv157Lyr.copy(from, to);  }
             if (from.ready) { to.audio = from.audio; to.wave = from.wave; to.ready = true; to.clamp(); }
             if (from.failed) { to.failed = true; }
             if (!(from.ready && from.lyrDone) && !from.failed) NvUtil.MAIN.postDelayed(this, 400);
@@ -1194,11 +1187,11 @@ abstract class Nv122Ed {
         }}, 400);
     }
 
-    /** After show(): background photo / video and layers re-opened from their Uris (placeholder + toast when gone), beds re-loaded. */
+
     void afterShowRestore() {
         final List<Nv122LvR.Layer> ls = restLayers == null ? new ArrayList<Nv122LvR.Layer>() : restLayers;
         restLayers = null;
-        for (Nv122.Clip c : clips) { if (c.bed.on) Nv122Snd.loadBed(this, c); Nv158Aud.ensure(this, c); }   // r7-aud
+        for (Nv122.Clip c : clips) { if (c.bed.on) Nv122Snd.loadBed(this, c); Nv158Aud.ensure(this, c); }
         new Thread(new Runnable() { public void run() {
             boolean missing = false;
             Bitmap bgB = null; boolean bgVidOk = true;
@@ -1214,7 +1207,7 @@ abstract class Nv122Ed {
                 if (l.video) {
                     int[] sz = l.u == null ? null : Nv122Ui.videoSize(a, l.u);
                     if (sz != null && sz[0] > 0 && sz[1] > 0) { l.iw = sz[0]; l.ih = sz[1]; continue; }
-                    l.video = false;   // video gone: grey placeholder tile in its place (position / size kept)
+                    l.video = false;
                     l.bmp = null;
                 } else l.bmp = l.u == null ? null : Nv122Ui.loadPhoto(a, l.u, 1600);
                 if (l.bmp == null) { missing = true; l.bmp = Nv131Poster.placeholder(); }
@@ -1237,10 +1230,10 @@ abstract class Nv122Ed {
         }}, "nv132-restore").start();
     }
 
-    /** Video lirik: start the preview views of the restored video layers. */
+
     void restoredLayers() {}
 
-    // ------------------------------------------------------------------ cleanup
+
     void cleanup() {
         closed = true;
         cancel.set(true);

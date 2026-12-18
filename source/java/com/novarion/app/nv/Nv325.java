@@ -31,29 +31,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * NovarioN 1.20 task 325 (pekerja B) — AutoEQ pintar + Audiophile Profile.
- *
- * AutoEQ: parametric EQ from a ParametricEQ.txt the user imports (AutoEq).
- * Headphone measurements are NOT invented here: a profile exists only because
- * the user pasted/imported its file. The DSP maths live in Nv325Pure
- * (pekerja A); this class owns prefs, current-device detection, the engine
- * hook into Nv242Audio.process (before convolution, limiter runs while on)
- * and the sheet UI. The old 5-band EQ (NvSound) is untouched and independent.
- *
- * Audiophile Profile: a named snapshot of the Audio Lanjutan settings for one
- * device (AutoEQ on/active/auto, precision, resampling, dither, convolution,
- * ReplayGain, loudness norm, skip-silence, mute-speaker, chosen USB DAC).
- * Bit-perfect (bp148_on) is stored in the snapshot but NEVER switched on by
- * applying a profile — full-scale DAC output must stay a deliberate manual
- * choice (volume safety); applying only switches it off when the snapshot
- * had it off.
- */
+
 public final class Nv325 {
     private Nv325() {}
     static final String TAG = "Nv325";
 
-    // preference keys (nv325_*)
+
     static final String K_ON = "nv325_on", K_PROFILES = "nv325_profiles",
             K_ACTIVE = "nv325_active", K_AUTO = "nv325_autoDevice",
             K_APROFILES = "nv325_aprofiles", K_AACTIVE = "nv325_aactive";
@@ -123,7 +106,7 @@ public final class Nv325 {
     }
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================ prefs (cached volatiles)
+
     static SharedPreferences sp() { try { return NvCtx.prefs(); } catch (Throwable t) { return null; } }
     static volatile boolean loaded;
     static volatile boolean onCache, autoCache = true;
@@ -131,7 +114,7 @@ public final class Nv325 {
     static volatile int activeCache, aactiveCache;
     static volatile List<AProf> aprofCache = new ArrayList<AProf>();
     static volatile long gen;
-    static volatile boolean broken;   // DSP threw once: stay out of the audio path
+    static volatile boolean broken;
 
     static final class AProf {
         String name = "", device = "", snap = "";
@@ -179,7 +162,7 @@ public final class Nv325 {
         }
     }
 
-    /** Any pref change: drop caches so the audio path re-resolves profile/device. */
+
     public static void bump() {
         synchronized (Nv325.class) {
             loaded = false;
@@ -189,7 +172,7 @@ public final class Nv325 {
         try { Nv242Audio.bump(); } catch (Throwable ignored) {}
     }
 
-    /** True only when AutoEQ can really run (on + a profile exists + not broken). */
+
     public static boolean on() {
         try {
             if (broken) return false;
@@ -242,15 +225,11 @@ public final class Nv325 {
         return ap.name.length() == 0 && ap.snap.length() == 0 ? null : ap;
     }
 
-    // ================================================================ current device
+
     static volatile String devNameCache, devKeyCache;
     static volatile long devAt;
 
-    /**
-     * Current output device as {friendly name, stable key}: USB DAC
-     * (name + vid:pid, same pattern as Nv242Audio.dacRow), Bluetooth A2DP
-     * product name, wired, speaker. Cached 2 s so the audio thread can ask.
-     */
+
     public static String[] currentDevice(Context c) {
         long now = SystemClock.uptimeMillis();
         String n = devNameCache, k = devKeyCache;
@@ -266,7 +245,7 @@ public final class Nv325 {
                     : (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
             AudioDeviceInfo routed = null;
             if (am != null) {
-                // Android 11+: ask the OS which device media really routes to.
+
                 if (Build.VERSION.SDK_INT >= 30) {
                     try {
                         List<AudioDeviceInfo> r = am.getAudioDevicesForAttributes(
@@ -372,13 +351,13 @@ public final class Nv325 {
         } catch (Throwable t) { return raw == null ? "" : raw.toLowerCase(Locale.ROOT); }
     }
 
-    // ================================================================ active profile + DSP
+
     static volatile Nv325Pure.Profile resCache;
     static volatile long resAt, resGen = -1;
     static volatile int resIndex = -1;
     static volatile boolean resAuto;
 
-    /** Index of the profile in use, or -1. Auto-device match wins over the manual index. */
+
     static int activeIndex() {
         load();
         List<Nv325Pure.Profile> profs = profilesCache;
@@ -396,7 +375,7 @@ public final class Nv325 {
             }
             idx = bestIndex(devices, dev[0]);
             if (idx < 0) idx = bestIndex(devices, dev[1]);
-            if (idx < 0) {   // USB name without the "(vid:pid)" suffix
+            if (idx < 0) {
                 String bare = dev[0].replaceAll("\\s*\\([^)]*\\)\\s*$", "");
                 if (!bare.equals(dev[0])) idx = bestIndex(devices, bare);
             }
@@ -418,7 +397,7 @@ public final class Nv325 {
         } catch (Throwable t) { return -1; }
     }
 
-    /** Profile currently in use (auto-device match, else the manual choice), or null. */
+
     public static Nv325Pure.Profile activeProfile() {
         try {
             int i = activeIndex();
@@ -433,7 +412,7 @@ public final class Nv325 {
     }
     static final ThreadLocal<Holder> HOLDER = new ThreadLocal<Holder>();
 
-    /** In-place AutoEQ from Nv242Audio.process (before convolution). No-op while off. */
+
     public static void process(float[] l, float[] r, int n, int rate) {
         if (broken || l == null || r == null || n <= 0) return;
         try {
@@ -450,12 +429,12 @@ public final class Nv325 {
             }
             h.eng.process(l, r, n);
         } catch (Throwable t) {
-            broken = true;   // never take the whole DSP chain down with us
+            broken = true;
             Log.w(TAG, "process disabled", t);
         }
     }
 
-    /** Nv242Audio.onFlush: clear filter state between songs. */
+
     public static void resetEngine() {
         try {
             Holder h = HOLDER.get();
@@ -467,7 +446,7 @@ public final class Nv325 {
         return p == null || p.filters == null ? 0 : p.filters.length;
     }
 
-    // ================================================================ Audiophile snapshot
+
     static String snapshot() {
         load();
         Nv242Audio.load();
@@ -517,10 +496,7 @@ public final class Nv325 {
         e.putBoolean(pref, "1".equals(v) || "true".equalsIgnoreCase(v));
     }
 
-    /**
-     * Apply an Audiophile Profile. Returns true when the snapshot had
-     * bit-perfect on but it was deliberately NOT switched on (volume safety).
-     */
+
     static boolean applyAProfile(int idx) {
         load();
         if (idx < 0 || idx >= aprofCache.size()) return false;
@@ -551,7 +527,7 @@ public final class Nv325 {
         if ("0".equals(bp)) {
             try { Nv148Bp.set(false); } catch (Throwable ignored) {}
         } else if ("1".equals(bp) && !Nv148Bp.on()) {
-            bpHeld = true;   // stored on, never auto-enabled
+            bpHeld = true;
         }
         bump();
         Nv242Audio.loaded = false;
@@ -560,7 +536,7 @@ public final class Nv325 {
         return bpHeld;
     }
 
-    // ================================================================ row in Audio Lanjutan
+
     public static String title() { return t("au325_title"); }
 
     public static String rowDesc() {
@@ -575,7 +551,7 @@ public final class Nv325 {
         } catch (Throwable t) { return t("au325_row_off"); }
     }
 
-    // ================================================================ sheet UI
+
     static Dialog dlg;
     static ScrollView sheetSc;
 
@@ -589,7 +565,7 @@ public final class Nv325 {
         d.setCanceledOnTouchOutside(true);
         d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
             public void onDismiss(android.content.DialogInterface di) {
-                // the Audio Lanjutan row behind us shows AutoEQ status: refresh it
+
                 try { Nv242Audio.refreshSheet(a, parent); } catch (Throwable ignored) {}
             }
         });
@@ -651,7 +627,7 @@ public final class Nv325 {
         root.addView(Nv242Audio.rowBase(a, th, t("au325_device"),
                 dev[0] + "\n" + dev[1], null));
 
-        // ---- AutoEQ profiles
+
         Nv242Audio.group(root, a, th, t("au325_profiles").toUpperCase(Locale.ROOT));
         List<Nv325Pure.Profile> profs = profilesCache;
         int act = activeIndex();
@@ -673,7 +649,7 @@ public final class Nv325 {
                     desc, null);
             row.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
-                    // manual choice wins over auto-device matching
+
                     SharedPreferences p = sp();
                     if (p != null) p.edit().putInt(K_ACTIVE, idx)
                             .putBoolean(K_AUTO, false).putBoolean(K_ON, true).apply();
@@ -703,7 +679,7 @@ public final class Nv325 {
             root.addView(row);
         }
 
-        // real response of the active profile, computed from its filters
+
         Nv325Pure.Profile ap = act >= 0 ? profs.get(act) : null;
         if (ap != null) {
             int rate = Nv242Audio.deviceNativeRate();
@@ -721,7 +697,7 @@ public final class Nv325 {
         impD.setPadding(Nv120.dp(a, 4), Nv120.dp(a, 4), Nv120.dp(a, 4), Nv120.dp(a, 8));
         root.addView(impD);
 
-        // ---- Audiophile Profile
+
         Nv242Audio.group(root, a, th, t("au325_aprof").toUpperCase(Locale.ROOT));
         TextView ad = Nv120.tv(a, t("au325_aprof_d"), 12.5f, th.fg2, false);
         ad.setPadding(Nv120.dp(a, 4), 0, Nv120.dp(a, 4), Nv120.dp(a, 8));
@@ -784,7 +760,7 @@ public final class Nv325 {
         return sc;
     }
 
-    /** dB at the usual octave centres, straight from Nv325Pure.responseDb. */
+
     static String curveText(Nv325Pure.Profile p, int rate) {
         int[] freqs = {31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000};
         StringBuilder b = new StringBuilder();
@@ -929,7 +905,7 @@ public final class Nv325 {
                     return;
                 }
                 if ((double) p.preamp == 0) {
-                    // file had no preamp: pull peaks down by the biggest boost
+
                     try {
                         double ap = Nv325Pure.autoPreamp(p.filters);
                         if (ap < -0.01) p.preamp = ap;

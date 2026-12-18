@@ -1,19 +1,6 @@
-# 258 serak: stream starvation di jaringan lemah (video Nova Blinding Lights,
-# Piringan Medium 4G: suara putus-putus ~2 dtk bunyi lalu diam, posisi cuma
-# maju 0:17->0:21 dalam 14 dtk video, lalu berhenti sendiri 0:21).
-#
-# Akar: DefaultLoadControl bufferForPlaybackMs=750 dan
-# bufferForPlaybackAfterRebufferMs=2000. Di link pas-pasan playback lanjut
-# hanya dengan 2 dtk buffer, habis, stall, lanjut lagi — persis pola burst
-# di rekaman Nova (peak audio cuma 0,39, tidak ada clipping; ini underrun,
-# bukan distorsi DSP). Naikkan ambang lanjut: awal 750->1500 ms, sesudah
-# rebuffer 2000->6000 ms. Trade-off jujur: sesudah stall lagu menunggu
-# buffer 6 dtk dulu (diam lebih lama sekali) lalu jauh lebih mulus;
-# minBufferMs 50 dtk / maxBufferMs 900 dtk tidak diubah, kualitas/bitrate
-# stream TIDAK diturunkan. Watchdog resume + backoff terjemahan ada di
-# java/ (Nv258SerakPure, Nv152Aq, Nv151LyFx) — lihat NOTES-258-serak.md.
-# Integration: exec from patch137.py chain (globals: smali, rd, wr, LOG),
-# after patch258_login and before patch208.
+
+
+
 _p = smali('com/metrolist/music/playback/MusicService')
 _s = rd(_p)
 assert 'bufferForPlaybackAfterRebufferMs' in _s, '258serak wrong file'

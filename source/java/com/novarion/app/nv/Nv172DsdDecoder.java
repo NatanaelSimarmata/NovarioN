@@ -2,21 +2,13 @@ package com.novarion.app.nv;
 
 import java.io.IOException;
 
-/**
- * NovarioN 1.23 r20 task 5 — dedicated DSD/DST native decoder library (libnvdsd, own JNI+C,
- * lib172/dsd). Uncompressed DSD in .dsf/.dff (1–2 channels) is decoded natively to PCM 24-bit
- * at 176.4/192 kHz and served as a virtual seekable WAV, exactly like the FFmpeg path, so the
- * normal player plays it. Honest limits: DST-compressed streams and multichannel DSD are
- * detected by libnvdsd but NOT decoded by it — wav() returns null and the caller falls back to
- * FFmpeg (libnvff), whose label then says DST · … · FFmpeg. No native-DSD-to-DAC (DoP) claim:
- * the DAC still receives PCM; that path is unproven without a real DAC.
- */
+
 public final class Nv172DsdDecoder {
     private Nv172DsdDecoder() {}
 
     static final int CODEC_DSD = 1, CODEC_DST = 2;
 
-    private static volatile int lib; // 0 unknown, 1 loaded, -1 unavailable
+    private static volatile int lib;
     private static volatile String lastLabel;
 
     static native long nOpen(Nv149Ra ra, long length);
@@ -25,7 +17,7 @@ public final class Nv172DsdDecoder {
     static native int nSeek(long h, long frame);
     static native void nClose(long h);
 
-    /** true when libnvdsd.so is present for this ABI and loads. */
+
     public static boolean available() {
         int s = lib;
         if (s != 0) return s > 0;
@@ -37,18 +29,13 @@ public final class Nv172DsdDecoder {
         }
     }
 
-    /** Name-only check: .dsf/.dff may be handled natively (DST/multichannel still fall back). */
+
     public static boolean handles(String fileName) {
         String e = Nv149Ff.ext(fileName);
         return ("dsf".equals(e) || "dff".equals(e)) && available();
     }
 
-    /**
-     * Virtual WAV (PCM 24-bit) view of a DSD file decoded by libnvdsd, seekable by byte position.
-     * Returns null when the library is missing, the file is not DSF/DFF, or libnvdsd reports it
-     * unsupported (DST / >2 channels) — in every null case the caller keeps ownership of src and
-     * falls back to FFmpeg. On success the returned stream owns src.
-     */
+
     public static Nv149Ra wav(Nv149Ra src) {
         if (src == null || !available() || !handles(src.name())) return null;
         long h = 0;
@@ -56,10 +43,10 @@ public final class Nv172DsdDecoder {
             h = nOpen(src, src.length());
             if (h == 0) return null;
             long[] i = nInfo(h);
-            if (i == null || i[1] == 0) { nClose(h); return null; }   // DST / multichannel -> FFmpeg
+            if (i == null || i[1] == 0) { nClose(h); return null; }
             WavRa w = new WavRa(src, h, i);
             lastLabel = w.label;
-            Nv149Ff.setLabel(w.label);   // Kualitas audio reads the shared label
+            Nv149Ff.setLabel(w.label);
             return w;
         } catch (Throwable t) {
             if (h != 0) try { nClose(h); } catch (Throwable ignored) {}
@@ -67,10 +54,10 @@ public final class Nv172DsdDecoder {
         }
     }
 
-    /** Label of the most recently opened libnvdsd stream, e.g. "DSD64 · 2.8 MHz → PCM 24-bit/176.4 kHz · libnvdsd". */
+
     public static String lastLabel() { return lastLabel; }
 
-    // info: codec, supported, dsdRate, channels, outRate, outChannels, outBits, durationUs, totalFrames
+
     static String formatLabel(long[] i) {
         StringBuilder sb = new StringBuilder();
         long dsd = i[2];
@@ -81,7 +68,7 @@ public final class Nv172DsdDecoder {
         return sb.toString();
     }
 
-    /** Seekable virtual WAV stream over a libnvdsd handle. One reader at a time (synchronized). */
+
     static final class WavRa implements Nv149Ra {
         final Nv149Ra src;
         long h;

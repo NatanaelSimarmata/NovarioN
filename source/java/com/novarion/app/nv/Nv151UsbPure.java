@@ -5,15 +5,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * NovarioN 1.22 (vc22) task 3 — "Driver NovarioN" (own USB DAC driver): pure rules, no Android types (unit-tested on the VM).
- * Parses the raw USB descriptors of a USB Audio Class 1 / 2 device (UsbDeviceConnection.getRawDescriptors()), finds the playback
- * AudioStreaming alt settings, the clock (UAC2) and the Feature Unit volume path, picks the alt for a stream and maps volume.
- */
+
 public final class Nv151UsbPure {
     private Nv151UsbPure() {}
 
-    // descriptor types / subtypes (USB 2.0, UAC 1.0 / 2.0)
+
     static final int DT_INTERFACE = 4, DT_ENDPOINT = 5, DT_CS_INTERFACE = 0x24, DT_CS_ENDPOINT = 0x25;
     static final int AC_HEADER = 1, AC_IT = 2, AC_OT = 3, AC_MIXER = 4, AC_SELECTOR = 5, AC_FEATURE = 6,
             AC2_EFFECT = 7, AC2_PROCESSING = 8, AC2_EXTENSION = 9, AC2_CLOCK_SOURCE = 0x0A, AC2_CLOCK_SELECTOR = 0x0B, AC2_CLOCK_MULT = 0x0C;
@@ -22,16 +18,16 @@ public final class Nv151UsbPure {
     static final int SYNC_NONE = 0, SYNC_ASYNC = 1, SYNC_ADAPTIVE = 2, SYNC_SYNC = 3;
     static final long FMT2_PCM = 1L, FMT2_RAW = 0x80000000L;
 
-    /** One playback alt setting of an AudioStreaming interface. */
+
     public static final class Alt {
         public int ifnum, alt, uac, ch, subslot, bits, terminal = -1;
-        public long formats;                    // UAC2 bmFormats; UAC1: wFormatTag==1 -> FMT2_PCM, 0x2001 (DSD) -> FMT2_RAW
+        public long formats;
         public int formatType;
-        public int epOut = -1, epMax, epAttr, epInterval;   // epMax incl. high-bandwidth multiplier
+        public int epOut = -1, epMax, epAttr, epInterval;
         public int fbEp = -1, fbMax, fbInterval, syncAddr;
-        public int[] rates = new int[0];       // UAC1 discrete
-        public int rmin, rmax;                  // UAC1 continuous (0 = none)
-        public boolean freqCtl;                 // UAC1 endpoint sampling frequency control
+        public int[] rates = new int[0];
+        public int rmin, rmax;
+        public boolean freqCtl;
         public int sync() { return (epAttr >> 2) & 3; }
         public boolean pcm() { return (formats & FMT2_PCM) != 0 && formatType == 1; }
         public boolean raw() { return (formats & FMT2_RAW) != 0; }
@@ -39,17 +35,17 @@ public final class Nv151UsbPure {
         @Override public String toString() { return "if" + ifnum + "/alt" + alt + " uac" + uac + " " + ch + "ch " + bits + "/" + (subslot * 8) + (raw() ? " RAW" : "") + " ep" + Integer.toHexString(epOut) + " max" + epMax + (fbEp >= 0 ? " fb" + Integer.toHexString(fbEp) : ""); }
     }
 
-    /** AudioControl entity (terminal / unit / clock). */
+
     public static final class Ent {
-        public int id, sub, termType, cs = -1;  // cs: UAC2 clock source id of a terminal
+        public int id, sub, termType, cs = -1;
         public int[] src = new int[0];
-        public int fuMaster;                    // FU: controls of channel 0 (UAC1 bitmap / UAC2 2-bit pairs)
-        public int[] fuCh = new int[0];         // FU: controls per logical channel 1..n
+        public int fuMaster;
+        public int[] fuCh = new int[0];
         public int clockAttr, clockCtl;
     }
 
     public static final class Dev {
-        public int uac;                         // 1 or 2 (from the AudioControl interface protocol)
+        public int uac;
         public int acIf = -1;
         public final List<Alt> alts = new ArrayList<>();
         public final Map<Integer, Ent> ents = new HashMap<>();
@@ -62,7 +58,7 @@ public final class Nv151UsbPure {
     static int u24(byte[] b, int i) { return u16(b, i) | (u8(b, i + 2) << 16); }
     static long u32(byte[] b, int i) { return (u16(b, i) | ((long) u16(b, i + 2) << 16)) & 0xFFFFFFFFL; }
 
-    /** Parses getRawDescriptors(). Never throws; unknown / truncated descriptors are skipped. */
+
     public static Dev parse(byte[] raw) {
         Dev d = new Dev();
         if (raw == null) return d;
@@ -100,16 +96,16 @@ public final class Nv151UsbPure {
                 } else if (iso && in && usage == 1) {
                     cur.fbEp = addr; cur.fbMax = max; cur.fbInterval = ival;
                 } else if (iso && in && usage == 0 && cur.epOut >= 0 && len >= 9 && cur.syncAddr == addr) {
-                    cur.fbEp = addr; cur.fbMax = max; cur.fbInterval = ival;   // UAC1 sync endpoint named by bSynchAddress
+                    cur.fbEp = addr; cur.fbMax = max; cur.fbInterval = ival;
                 }
-                if (in && iso && cur.epOut < 0) { cur = null; }            // capture interface: ignore
+                if (in && iso && cur.epOut < 0) { cur = null; }
                 if (cur != null && cur.epOut >= 0 && !d.alts.contains(cur)) d.alts.add(cur);
             } else if (type == DT_CS_ENDPOINT && len >= 3 && cur != null && inPlaybackEp) {
                 if (cur.uac == 1 && u8(b, 2) == 1) cur.freqCtl = (u8(b, 3) & 1) != 0;
             }
             i += len;
         }
-        // drop non-audio / incomplete alts
+
         for (int k = d.alts.size() - 1; k >= 0; k--) {
             Alt a = d.alts.get(k);
             if (a.ch <= 0 || a.subslot < 1 || a.epOut < 0 || a.epMax <= 0) d.alts.remove(k);
@@ -154,17 +150,17 @@ public final class Nv151UsbPure {
                 for (int k = 0; k < e.src.length; k++) e.src[k] = u8(b, 5 + k);
                 break;
             }
-            case AC2_EFFECT:   // UAC2 effect unit: bUnitID, wEffectType, bSourceID; UAC1 subtype 7 = processing unit (pins at 6)
+            case AC2_EFFECT:
                 e.id = u8(b, 3);
                 if (v2) e.src = new int[]{u8(b, 6)};
                 else e.src = pins(b, 6);
                 break;
-            case AC2_PROCESSING: case AC2_EXTENSION:   // UAC2 PU / XU, UAC1 XU (8): bUnitID, 2-byte code, bNrInPins, baSourceID...
+            case AC2_PROCESSING: case AC2_EXTENSION:
                 e.id = u8(b, 3);
                 e.src = pins(b, 6);
                 break;
             case AC2_CLOCK_SOURCE:
-                if (!v2) return;   // UAC1 extension unit has subtype 8; 0x0A+ are UAC2 only
+                if (!v2) return;
                 e.id = u8(b, 3); e.clockAttr = u8(b, 4); e.clockCtl = u8(b, 5);
                 break;
             case AC2_CLOCK_SELECTOR: {
@@ -202,7 +198,7 @@ public final class Nv151UsbPure {
             } else if (a.uac == 1 && b.length >= 7) {
                 int tag = u16(b, 5);
                 a.formats = tag == 1 ? FMT2_PCM : (tag == 0x2001 || tag == 0x2002) ? FMT2_RAW : 0;
-                if (tag == 3) a.formats = 0;   // IEEE float: not used
+                if (tag == 3) a.formats = 0;
             }
         } else if (sub == AS_FORMAT_TYPE && b.length >= 4) {
             int ft = u8(b, 3);
@@ -222,9 +218,7 @@ public final class Nv151UsbPure {
         }
     }
 
-    // ------------------------------------------------------------------ clocks (UAC2)
 
-    /** UAC2: clock source ids reachable from the alt's input terminal (selector inputs in order, multipliers followed). */
     public static List<Integer> clockSources(Dev d, Alt a) {
         List<Integer> out = new ArrayList<>();
         Ent it = d.ents.get(a.terminal);
@@ -241,7 +235,7 @@ public final class Nv151UsbPure {
         for (int s : e.src) walkClock(d, s, out, depth + 1);
     }
 
-    /** UAC2: the entity the rate request goes to = the terminal's direct clock entity if it is a source, else the first source. */
+
     public static int clockSelector(Dev d, Alt a) {
         Ent it = d.ents.get(a.terminal);
         if (it == null) return -1;
@@ -249,7 +243,7 @@ public final class Nv151UsbPure {
         return c != null && c.sub == AC2_CLOCK_SELECTOR ? c.id : -1;
     }
 
-    /** UAC2 RANGE reply (wNumSubRanges + n × {dMIN, dMAX, dRES}) -> flat triplets. */
+
     public static int[] parseRange(byte[] r, int len) {
         if (r == null || len < 2) return new int[0];
         int n = u16(r, 0);
@@ -278,31 +272,24 @@ public final class Nv151UsbPure {
         return a.rmin > 0 && rate >= a.rmin && rate <= a.rmax;
     }
 
-    // ------------------------------------------------------------------ choosing the alt setting
 
-    /** Packet interval in µs. speed: 2 full, 3 high, 5+ super (from USBDEVFS_GET_SPEED); <=0 unknown -> guess from UAC version. */
     public static int intervalUs(int speed, int uac, int bInterval) {
         boolean hs = isHs(speed, uac);
         int b = Math.max(1, Math.min(16, bInterval <= 0 ? 1 : bInterval));
         int units = 1 << (b - 1);
-        if (!hs) return 1000 * Math.min(units, 32);   // full-speed iso: 2^(b-1) frames (UAC1 DACs use 1)
+        if (!hs) return 1000 * Math.min(units, 32);
         return 125 * Math.min(units, 64);
     }
 
     public static boolean isHs(int speed, int uac) { return speed >= 3 || (speed <= 0 && uac == 2); }
 
-    /** True if the alt's endpoint can carry rate: ceil(frames per packet) slots fit wMaxPacketSize (feedback asking for more is capped). */
+
     public static boolean fits(Alt a, int rate, int intervalUs) {
         long frames = ((long) rate * intervalUs + 999999L) / 1000000L;
         return frames * a.frameBytes() <= a.epMax;
     }
 
-    /**
-     * Best PCM alt for a stream. srcBits: 16 (16-bit), 24 (float / 24-bit), 32 (32-bit int). uac2Rates: flat RANGE triplets of the
-     * alt's clock (UAC2; null = assume supported). Rules: PCM type I, rate supported and fits the endpoint, >= 2 channels (or mono
-     * for a mono source), prefer valid bits >= source (smallest such = no wasted bandwidth), else the deepest; stereo preferred.
-     * Returns null when nothing matches (the caller falls back to Android audio).
-     */
+
     public static Alt choose(Dev d, int rate, int srcBits, int srcCh, int speed, int[] uac2Rates) {
         Alt best = null; int bestScore = Integer.MIN_VALUE;
         for (Alt a : d.alts) {
@@ -321,15 +308,13 @@ public final class Nv151UsbPure {
         return best;
     }
 
-    /** Raw-DSD capable alt (UAC2 bmFormats bit 31 / UAC1 0x2001), for information (native DSD is not fed in 1.22). */
+
     public static Alt rawDsd(Dev d) {
         for (Alt a : d.alts) if (a.raw() && a.subslot >= 1) return a;
         return null;
     }
 
-    // ------------------------------------------------------------------ Feature Unit (DAC hardware volume)
 
-    /** Feature unit with a host-programmable volume on the path IT(alt terminal) -> output terminal; null = none. */
     public static Ent volumeUnit(Dev d, Alt a) {
         for (Ent ot : d.ents.values()) {
             if (ot.sub != AC_OT || ot.termType == TT_USB_STREAMING) continue;
@@ -352,7 +337,7 @@ public final class Nv151UsbPure {
         return false;
     }
 
-    /** Channels to address for volume: {0} = master, else {1..n} logical channels that have a volume control. */
+
     public static int[] volumeChannels(Dev d, Ent fu) {
         if (fu == null) return new int[0];
         if (vol(d, fu.fuMaster)) return new int[]{0};
@@ -372,10 +357,7 @@ public final class Nv151UsbPure {
 
     static boolean vol(Dev d, int ctl) { return d.uac == 2 ? ((ctl >> 2) & 3) == 3 : (ctl & 2) != 0; }
 
-    /**
-     * Android media volume (index / max) -> DAC volume in 1/256 dB, inside [min, max] of the Feature Unit. Top index = DAC maximum;
-     * each step lowers linearly in dB over at most 60 dB. Index 0 -> Integer.MIN_VALUE (= mute / minimum).
-     */
+
     public static int volume256(int index, int maxIndex, int min256, int max256) {
         if (maxIndex <= 0 || index >= maxIndex) return max256;
         if (index <= 0) return Integer.MIN_VALUE;
@@ -384,7 +366,7 @@ public final class Nv151UsbPure {
         return Math.max(min256, Math.min(max256, v));
     }
 
-    /** Software gain (Q16, 65536 = unity = bit-perfect) for DACs without a volume control, same curve over 60 dB. */
+
     public static int gainQ16(int index, int maxIndex) {
         if (maxIndex <= 0 || index >= maxIndex) return 65536;
         if (index <= 0) return 0;
@@ -392,7 +374,7 @@ public final class Nv151UsbPure {
         return (int) Math.round(65536 * Math.pow(10, db / 20));
     }
 
-    /** media3 encoding -> source bit depth used to pick the alt (float carries up to 24-bit decoded content). */
+
     public static int srcBits(int enc) {
         switch (enc) {
             case 2: return 16;
@@ -403,7 +385,7 @@ public final class Nv151UsbPure {
         }
     }
 
-    /** "96 kHz / 24-bit" */
+
     public static String label(int rate, Alt a) {
         String k = rate % 1000 == 0 ? (rate / 1000) + " kHz" : String.format(java.util.Locale.ROOT, "%.1f kHz", rate / 1000f);
         return a == null ? k : k + " / " + a.bits + "-bit";

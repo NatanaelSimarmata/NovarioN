@@ -39,7 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** NovarioN 1.21 task 1: lyric photo / video editor (opened from Buat poster › Ekspor › Video lirik). */
+
 final class Nv121Ed {
     static final String TAG = "Nv121Ed";
 
@@ -60,14 +60,14 @@ final class Nv121Ed {
     volatile File audio;
     volatile float[] wave;
     Uri video;
-    int bgMode = 0;              // 0 cover, 1 photo, 2 video
+    int bgMode = 0;
     long segStart = 0, segLen = 30000;
     AtomicBoolean loadCancel = new AtomicBoolean();
     volatile boolean ready;
     MediaPlayer mp, vmp;
     boolean playing;
 
-    // views
+
     FrameLayout frame; TextureView tv; Prev pv; Wave wv; TextView status, lyrStatus, segLabel, playBtn, expBtn; EditText custom;
     LinearLayout songRow, bgRow, lenRow, fontRow, colRow, animRow, stickRow, ratioRow;
 
@@ -78,7 +78,7 @@ final class Nv121Ed {
     int dp(float v) { return Nv120.dp(a, v); }
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== UI
+
     void show() {
         d = new Dialog(a, th.dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -87,7 +87,7 @@ final class Nv121Ed {
         root.setBackgroundColor(th.bg);
         root.setPadding(0, 0, 0, 0);
 
-        // header
+
         LinearLayout hd = new LinearLayout(a);
         hd.setGravity(Gravity.CENTER_VERTICAL);
         hd.setPadding(dp(16), dp(10), dp(8), dp(6));
@@ -100,7 +100,7 @@ final class Nv121Ed {
         hd.addView(close);
         root.addView(hd);
 
-        // preview
+
         FrameLayout pvWrap = new FrameLayout(a);
         frame = new FrameLayout(a);
         frame.setBackgroundColor(0xFF000000);
@@ -116,7 +116,7 @@ final class Nv121Ed {
         status.setPadding(dp(16), dp(6), dp(16), dp(2));
         root.addView(status);
 
-        // controls
+
         ScrollView sv = new ScrollView(a);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -163,7 +163,7 @@ final class Nv121Ed {
         stickRow = row(col);
         col.addView(head(t("lv121_ratio"))); ratioRow = row(col);
 
-        // bottom bar
+
         LinearLayout bar = new LinearLayout(a);
         bar.setPadding(dp(16), dp(8), dp(16), dp(14));
         bar.setBackgroundColor(th.bg);
@@ -250,7 +250,7 @@ final class Nv121Ed {
     int[] colors() {
         int[] base = Nv121Render.COLORS;
         int[] out = new int[base.length + 1];
-        out[0] = th.acc | 0xFF000000;      // theme colour first
+        out[0] = th.acc | 0xFF000000;
         System.arraycopy(base, 0, out, 1, base.length);
         return out;
     }
@@ -333,7 +333,7 @@ final class Nv121Ed {
         else segStart = Math.max(0, segStart);
     }
 
-    // ================================================================== loading a song
+
     void selectSong(int k) {
         stopPreview();
         cur = k;
@@ -387,14 +387,14 @@ final class Nv121Ed {
         pv.invalidate();
     }
 
-    /** Start the segment just before the first lyric line (or at the chorus-ish 30 % mark). */
+
     boolean segChosen;
     void defaultSegment() {
         if (segChosen) return;
         Nv121Lrc.Lyrics l = L;
         int d = songDurMs();
         if (l != null && !l.empty() && !l.estimated) {
-            // the densest window: the one with most lines
+
             long best = l.lines.get(0).t; int bestN = -1;
             for (Nv121Lrc.Line ln : l.lines) {
                 int n = 0;
@@ -434,7 +434,7 @@ final class Nv121Ed {
             Bitmap b;
             try { b = BitmapFactory.decodeStream(in, null, o2); } finally { in.close(); }
             if (b == null) return null;
-            // EXIF rotation
+
             try {
                 InputStream e = c.getContentResolver().openInputStream(u);
                 try {
@@ -448,7 +448,7 @@ final class Nv121Ed {
         } catch (Throwable t) { Log.w(TAG, "photo", t); return null; }
     }
 
-    // ================================================================== background
+
     void pickBg(int k) {
         if (k == 0) { bgMode = 0; photo = null; video = null; releaseVideo(); tv.setVisibility(View.GONE); buildRows(); pv.invalidate(); return; }
         final boolean vid = k == 2;
@@ -486,7 +486,7 @@ final class Nv121Ed {
         } catch (Throwable t) { Log.w(TAG, "video preview", t); NvUtil.toast(t("lv121_pick_fail")); releaseVideo(); }
     }
 
-    /** Centre-crop the preview video into the frame. */
+
     void fitVideo() {
         try {
             if (vmp == null || tv == null) return;
@@ -505,7 +505,7 @@ final class Nv121Ed {
         vmp = null;
     }
 
-    // ================================================================== preview
+
     void startPreview() {
         if (!ready || audio == null) { NvUtil.toast(t("lv121_busy")); return; }
         try {
@@ -546,7 +546,7 @@ final class Nv121Ed {
         mp = null; playing = false;
     }
 
-    /** Song time shown in the preview. */
+
     long nowMs() {
         if (playing && mp != null) {
             try {
@@ -555,7 +555,7 @@ final class Nv121Ed {
                 return p;
             } catch (Throwable ignored) {}
         }
-        // still: show the first lyric line of the segment, fully faded in
+
         Nv121Lrc.Lyrics l = L;
         if (l != null && !l.empty()) for (Nv121Lrc.Line ln : l.lines) if (ln.t >= segStart && ln.t < segStart + segLen) return Math.min(ln.end - 300, ln.t + 900);
         return segStart + 900;
@@ -680,11 +680,11 @@ final class Nv121Ed {
         void changed() { clampSeg(); updateSegLabel(); invalidate(); pv.invalidate(); }
     }
 
-    // ================================================================== export
+
     Dialog prog;
     void export() {
         if (!ready || audio == null) { NvUtil.toast(t("lv121_busy")); return; }
-        final Nv156Ex.Pick exP = Nv156Ex.gate(a, segLen, 1080, st.square ? 1080 : 1920, true, new Runnable() { public void run() { export(); } }); if (exP == null) return;   // r5-ex: export settings sheet
+        final Nv156Ex.Pick exP = Nv156Ex.gate(a, segLen, 1080, st.square ? 1080 : 1920, true, new Runnable() { public void run() { export(); } }); if (exP == null) return;
         stopPreview();
         final AtomicBoolean cancel = new AtomicBoolean();
         final Dialog pd = new Dialog(a);
@@ -722,7 +722,7 @@ final class Nv121Ed {
             File out = new File(Nv121Audio.dir(ac), "out.mp4");
             try {
                 Nv121Audio.Pcm pcm = Nv121Audio.segment(src, start, start + len, cancel);
-                final int W = exP.w, H = exP.h; Nv156Ex.use(exP);   // r5-ex: chosen resolution / fps / bitrate
+                final int W = exP.w, H = exP.h; Nv156Ex.use(exP);
                 final Nv121Render r = new Nv121Render();
                 Nv121Export.run(ac, out, W, H, len, pcm, vid, new Nv121Export.Frame() {
                     public void draw(Canvas c, Bitmap b, long rel, boolean drawBg) {
@@ -793,7 +793,7 @@ final class Nv121Ed {
         releaseVideo();
         final Context ac = a.getApplicationContext();
         new Thread(new Runnable() { public void run() {
-            // keep the temp audio while an export is still finishing
+
             try { Thread.sleep(1000); } catch (Throwable ignored) {}
             if (prog == null || !prog.isShowing()) Nv121Audio.clear(ac);
         }}, "nv121-clean").start();

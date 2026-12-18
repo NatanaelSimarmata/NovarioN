@@ -23,13 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * NovarioN 1.22: "Video lirik" project (Buat Proyek); 1.01 vc38 task 3: merged "Video" project (look 0 "Lirik" + look 1
- * "Daftar putar"). 1.23 C7 (worker vt): the Lyrics style is DELETED (Nova): the Video project is the playlist video
- * (Nv122Pv helper: Standar / Gaya Spotify, theme, highlight) plus the 1.23 built-in templates (Nv152VtUi, C23–C27).
- * Old saved "lv" projects and look-0 "vid" projects open here as playlist video (their photo / video layers and the
- * free lyric layout are not used any more); saving such a project makes a new copy, the original stays untouched.
- */
+
 final class Nv122Lv extends Nv122Ed {
     static final int MAX_LAYERS = 6, MAX_VIDEO_LAYERS = 2;
 
@@ -70,9 +64,9 @@ final class Nv122Lv extends Nv122Ed {
                 "在這裡選擇圖層，然後在預覽任意位置拖曳／雙指縮放，移動的是所選圖層。未選擇時移動歌詞。再點一次可取消選擇。");
         Nv105T.p("pj122_lay_tb", "Picture top · text bottom", "Gambar atas · teks bawah", "Image en haut · texte en bas", "Kép fent · szöveg lent",
                 "画像は上・文字は下", "圖片上 · 文字下");
-        // 1.01 vc38 task 3: merged Video
+
         Nv105T.p("vd138_title", "Video", "Video", "Vidéo", "Videó", "動画", "影片");
-        // vd138_look_lv: kept only for the Galeri Template card label of old shared templates (Nv138Gal, coordinator)
+
         Nv105T.p("vd138_look_lv", "Lyrics", "Lirik", "Paroles", "Dalszöveg", "歌詞", "歌詞");
         Nv105T.p("vd138_look_pv", "Playlist", "Daftar putar", "Playlist", "Lejátszási lista", "プレイリスト", "播放清單");
         Nv105T.p("vd138_add", "+ Add song / moment", "+ Tambah lagu / momen", "+ Ajouter titre / moment", "+ Dal / pillanat", "＋ 曲／瞬間を追加", "＋ 新增歌曲／片段");
@@ -85,50 +79,46 @@ final class Nv122Lv extends Nv122Ed {
 
     final Nv122Pv pv = new Nv122Pv(this);
     final Nv152VtUi vt = new Nv152VtUi(this);
-    final Nv156Vid vid = new Nv156Vid(this);   // r5-vid: own photo / video overlays + text layers
-    /** Galeri Template layer slots of old shared templates (layers are gone since C7; kept so Nv138EdTpl still compiles / loads). */
+    final Nv156Vid vid = new Nv156Vid(this);
+
     List<org.json.JSONObject> tplSlots;
     volatile String expTpl = "";
     LinearLayout styleBox, lyrHead, lyrNote;
 
     Nv122Lv(Activity a) {
         super(a);
-        st.bg = Nv122LvR.BG_DARK; st.acc = 0xFF1ED760; st.ts = 1f;   // old Template defaults
+        st.bg = Nv122LvR.BG_DARK; st.acc = 0xFF1ED760; st.ts = 1f;
     }
 
-    /** 1.23 C7: the look argument of old callers is ignored — there is only the playlist video now. */
+
     Nv122Lv(Activity a, int look) { this(a); }
 
     String title() { return t("vd138_title"); }
     @Override String projType() { return Nv132Proj.T_VID; }
-    long maxTotal() { return Nv297ProjPure.MAX_TOTAL_MS; }   // 297 (Nova): proyek maks 10 menit (dulu 3)
+    long maxTotal() { return Nv297ProjPure.MAX_TOTAL_MS; }
     long minLen() { return 5000; }
-    int maxClips() { return Nv152VtPure.maxParts(st.tp.id); }   // 5, Profil 10 (C24)
-    long defLen() { return Nv152Tpl.CD.equals(st.tp.id) ? 16000 : Nv152Tpl.VIZ.equals(st.tp.id) ? 60000 : 20000; }   // r7-tmpl CD ~16 s/slot; r7-viz ~60 s segment
+    int maxClips() { return Nv152VtPure.maxParts(st.tp.id); }
+    long defLen() { return Nv152Tpl.CD.equals(st.tp.id) ? 16000 : Nv152Tpl.VIZ.equals(st.tp.id) ? 60000 : 20000; }
     String addKey() { return "vd138_add"; }
     String clipsKey() { return "vd138_parts"; }
     @Override String exportName() { return "NovarioN " + (expTpl.length() > 0 ? Nv152VtUi.name(expTpl) : t("pj122_pv")); }
-    @Override void export() { expTpl = st.tp.on() ? st.tp.id : ""; vid.snapExport(); /* r5-vid */ super.export(); }
+    @Override void export() { expTpl = st.tp.on() ? st.tp.id : ""; vid.snapExport();  super.export(); }
 
-    @Override void extraState(org.json.JSONObject j) throws Exception { j.put("look", 1); vid.put(j); /* r5-vid */ }
-    @Override void extraRestore(org.json.JSONObject j) throws Exception { vt.enforce(); vt.force = true; vid.undoRestore(j); /* r5-vid */ }
-    @Override boolean projEmpty() { return super.projEmpty() && vid.ls.isEmpty(); }   // r5-vid
-    @Override void afterShowRestore() { super.afterShowRestore(); vid.afterShow(); }   // r5-vid
-    @Override View tracksView() { return vid.tracksView(tl); }   // r5-vid: timeline + layer action strip
-    @Override Nv121Audio.Pcm withOverlays(android.content.Context ac, Nv121Audio.Pcm p, java.util.concurrent.atomic.AtomicBoolean cx) throws Exception { return vid.withOverlays(ac, p, cx); }   // r5-vid
-    @Override void exportDone() { vid.exportDone(); }   // r5-vid
+    @Override void extraState(org.json.JSONObject j) throws Exception { j.put("look", 1); vid.put(j);  }
+    @Override void extraRestore(org.json.JSONObject j) throws Exception { vt.enforce(); vt.force = true; vid.undoRestore(j);  }
+    @Override boolean projEmpty() { return super.projEmpty() && vid.ls.isEmpty(); }
+    @Override void afterShowRestore() { super.afterShowRestore(); vid.afterShow(); }
+    @Override View tracksView() { return vid.tracksView(tl); }
+    @Override Nv121Audio.Pcm withOverlays(android.content.Context ac, Nv121Audio.Pcm p, java.util.concurrent.atomic.AtomicBoolean cx) throws Exception { return vid.withOverlays(ac, p, cx); }
+    @Override void exportDone() { vid.exportDone(); }
 
-    /**
-     * 1.23 C7 migration: an old Lyrics-style project (look 0, or any photo / video layers) opens as playlist video.
-     * Its layers / free lyric layout are dropped from the editor and projId is cleared so "Simpan" writes a NEW project —
-     * the original saved project is never overwritten. Parts beyond the limit (5, Profil 10) are left out the same way.
-     */
+
     @Override void restore(org.json.JSONObject j) throws Exception {
         int look = j.optInt("look", 1);
         org.json.JSONArray cs = j.optJSONArray("clips");
         int nIn = cs == null ? 0 : cs.length();
         super.restore(j);
-        vid.restore(j);   // r5-vid: own layers (separate "vl156" key, untouched by the C7 migration below)
+        vid.restore(j);
         vt.enforce();
         boolean hadLayers = restLayers != null && !restLayers.isEmpty();
         restLayers = new ArrayList<Nv122LvR.Layer>();
@@ -138,25 +128,25 @@ final class Nv122Lv extends Nv122Ed {
         else if (cut) { projId = null; NvUtil.toast(f("vt152_mig_cut", maxClips())); }
     }
 
-    // ------------------------------------------------------------------ controls (1.01 vc38: split into the shell's tool panels)
+
     void controls() {
-        // ---- Template: chooser cards (Standar / Gaya Spotify / built-in templates) + Tema / Warna sorotan
+
         pv.controls(tTpl.panel);
-        // ---- Overlay: background (Nv122Ed) / template media slots (ovTpl, Nv152VtUi)
-        // ---- Teks: template texts (Standar / Gaya Spotify: a short note)
+
+
         vt.buildText(tText.panel);
-        vid.buildText(tText.panel);   // r5-vid: own text layers after the template texts
-        vid.buildOverlay(tOverlay.panel);   // r5-vid: photo / video overlays after Background
-        vid.attach(tl);   // r5-vid: timeline lanes
-        // ---- Lirik: font / colour / animation (Standar / Gaya Spotify) and, since r8-tmpl
-        // (Nova 12:27), the same kind of lyric controls for every built-in template too
+        vid.buildText(tText.panel);
+        vid.buildOverlay(tOverlay.panel);
+        vid.attach(tl);
+
+
         LinearLayout ly = tLyric.panel;
         lyrHead = sub(ly);
         lyrHead.addView(ui.head(t("pj122_pv_lyr")));
         lyrNote = sub(ly);
-        lyrNote.setVisibility(View.GONE);   // r8-tmpl: the old "template styles lyrics itself" note is gone
+        lyrNote.setVisibility(View.GONE);
         styleBox = sub(ly);
-        vt.buildLyricBox(ly);   // r8-tmpl
+        vt.buildLyricBox(ly);
     }
 
     LinearLayout sub(LinearLayout col) {
@@ -168,7 +158,7 @@ final class Nv122Lv extends Nv122Ed {
     void showLyricStyle(boolean on) {
         if (styleBox == null) return;
         styleBox.setVisibility(on ? View.VISIBLE : View.GONE);
-        if (vt.lyrBox != null) vt.lyrBox.setVisibility(on ? View.GONE : View.VISIBLE);   // r8-tmpl
+        if (vt.lyrBox != null) vt.lyrBox.setVisibility(on ? View.GONE : View.VISIBLE);
     }
 
     LinearLayout.LayoutParams lpTop(int top) { LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2); l.topMargin = dp(top); return l; }
@@ -200,14 +190,14 @@ final class Nv122Lv extends Nv122Ed {
         fontRow(styleBox, ch);
         colorRow(styleBox, ch);
         animRow(styleBox, ch);
-        Nv159Tmpl.buildSizeY(this, styleBox);   // r8-tmpl: lyric size / position also for Standar / Gaya Spotify
+        Nv159Tmpl.buildSizeY(this, styleBox);
         vt.refresh();
-        vid.refresh();   // r5-vid
+        vid.refresh();
         vt.prefetch();
         refreshAnim();
     }
 
-    /** 1.23 vt: a built-in template sets the video size itself (note instead of the size chips). */
+
     @Override void rebuildRatio() {
         if (st.tp.on()) {
             ratioRow.removeAllViews();
@@ -217,10 +207,10 @@ final class Nv122Lv extends Nv122Ed {
         super.rebuildRatio();
     }
 
-    // the playlist look's theme chips follow the background (old Template behaviour)
+
     @Override void rebuildBg() { super.rebuildBg(); pv.rebuild(); }
 
-    // ------------------------------------------------------------------ timeline labels
+
     @Override String[] textLabels() {
         if (st.tp.on()) return vt.textLabels();
         return new String[]{t("pj122_l_lyrics")};
@@ -231,17 +221,17 @@ final class Nv122Lv extends Nv122Ed {
         return super.overlayLabels();
     }
 
-    @Override void releaseExtra() { pv.release(); vt.release(); vid.release(); /* r5-vid */ }
+    @Override void releaseExtra() { pv.release(); vt.release(); vid.release();  }
 
-    // ------------------------------------------------------------------ drawing
+
     void drawUnder(Canvas c, int W, int H, long T) { if (st.tp.on()) return; pv.drawUnder(c, W, H, T); }
 
     void drawOver(Canvas c, int W, int H, long T) {
-        vid.prepare(W, H, T);   // r5-vid
-        if (st.tp.on()) { vt.drawOver(c, W, H, T); vid.drawPreview(c, W, H, T, Nv156VidR.P_ALL); return; }   // 1.23: built-in template paints the whole frame
-        vid.drawPreview(c, W, H, T, Nv156VidR.P_BACK);   // r5-vid
+        vid.prepare(W, H, T);
+        if (st.tp.on()) { vt.drawOver(c, W, H, T); vid.drawPreview(c, W, H, T, Nv156VidR.P_ALL); return; }
+        vid.drawPreview(c, W, H, T, Nv156VidR.P_BACK);
         pv.drawOver(c, W, H, T);
-        vid.drawPreview(c, W, H, T, Nv156VidR.P_FRONT);   // r5-vid
+        vid.drawPreview(c, W, H, T, Nv156VidR.P_FRONT);
     }
 
     @Override List<Nv131Anim.Target> animTargets() {
@@ -252,18 +242,18 @@ final class Nv122Lv extends Nv122Ed {
     @Override void onMix(Nv121Audio.Pcm p, String key) { vt.onMix(p, key); }
     @Override boolean bgAllowed() { return !st.tp.on(); }
 
-    // 1.22c task 6 touch handling belonged to the deleted Lyrics style; the playlist video has nothing to drag
-    boolean touchOver(View v, MotionEvent e) { return vid.touch(v, e); }   // r5-vid: own layers (drag / pinch / rotate)
 
-    /** Still used by the Poster editor (pinch maths). */
+    boolean touchOver(View v, MotionEvent e) { return vid.touch(v, e); }
+
+
     static float dist(MotionEvent e) { float x = e.getX(0) - e.getX(1), y = e.getY(0) - e.getY(1); return (float) Math.sqrt(x * x + y * y); }
     static float angle(MotionEvent e) { return (float) Math.toDegrees(Math.atan2(e.getY(1) - e.getY(0), e.getX(1) - e.getX(0))); }
 
-    // ------------------------------------------------------------------ export
+
     Nv121Export.Frame exportUnder(final Nv122LvR.St s, final List<Nv122.Clip> cl, final int W, final int H) { return Nv122Pv.exportUnder(s, cl, W, H); }
-    Nv121Export.Frame exportOver(final Nv122LvR.St s, final List<Nv122.Clip> cl, final int W, final int H) { return vid.wrap(Nv122Pv.exportOver(s, cl, W, H), false, cl, W, H); }   // r5-vid
+    Nv121Export.Frame exportOver(final Nv122LvR.St s, final List<Nv122.Clip> cl, final int W, final int H) { return vid.wrap(Nv122Pv.exportOver(s, cl, W, H), false, cl, W, H); }
     @Override List<Nv121Export.VL> exportLayers(Nv122LvR.St s, int W, int H) { return new ArrayList<Nv121Export.VL>(); }
     @Override Nv121Export.Frame exportTpl(Nv122LvR.St s, List<Nv122.Clip> cl, int W, int H, long len, Nv121Audio.Pcm pcm, java.util.concurrent.atomic.AtomicBoolean cx) {
-        return vid.wrap(vt.exportFrame(s, cl, W, H, len, pcm, cx), true, cl, W, H);   // r5-vid
+        return vid.wrap(vt.exportFrame(s, cl, W, H, len, pcm, cx), true, cl, W, H);
     }
 }

@@ -21,16 +21,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.22 vc30 task 8+9 (Nova 2026-12-08 21:30–21:55): name + NovarioN ID.
- *  - No name step after login and no username: new accounts start without a name and show "Pengguna <ID>".
- *  - The name is typed once by tapping the account circle on Beranda (warning + confirm) and is then locked forever
- *    (existing names are locked too). Only THE CREATORS can reset it (Studio "Reset username" -> admin/{u}.renameAt).
- *  - Free text 1..30 characters (spaces, symbols, duplicates OK) but never containing one of the 31 blocked names.
- *  - Every account gets a random 9-digit ID (ids/{id} -> {uid}, create-only, retried on collision); Nova's account = "∞".
- *  Friends/follow/chat keep using the Firebase user ids, the ID is only for finding someone.
- *  Old rules (1.16 / 1.17) still live: the ID stays local (unclaimed) and the profile is written without nid/nl/nla.
- */
+
 final class Nv122Id {
     static final String TAG = "Nv122Id";
     static final String ADMIN = "OlnqaVrya8VnVI8Wy57bp5Ip5Y42";
@@ -70,15 +61,14 @@ final class Nv122Id {
     static String t(String k) { return Nv105T.t(k); }
     static SharedPreferences p() { return NvCtx.prefs(); }
 
-    // ================================================================== name
-    /** The name the user typed (null = none yet). */
+
     static String realName() {
         try { String n = p().getString("user_name", null); n = n == null ? null : n.trim(); return n == null || n.isEmpty() ? null : n; }
         catch (Throwable t) { return null; }
     }
     static boolean hasName() { return realName() != null; }
 
-    /** NvName.get() (smali hook, patch122d): typed name or "Pengguna <ID>" -> every old caller keeps getting a name. */
+
     public static String shown() {
         String n = realName();
         if (n != null) return n;
@@ -86,7 +76,7 @@ final class Nv122Id {
     }
     static String placeholder() { return Nv105T.f("id122_user", localId()); }
 
-    /** True for "Pengguna 123456789" / "User ∞" in any app language (no typed name). */
+
     static boolean isPlaceholder(String n) {
         if (n == null) return true;
         String s = n.trim();
@@ -99,21 +89,17 @@ final class Nv122Id {
         return false;
     }
 
-    // ================================================================== blocked names (task 9; vc41: Omega Nexus Prime list)
-    /** 1.04 vc41 — Nova 2026-12-10: "Omega Nexus Prime (Karakter 1-31)" (#9 = kosong -> empty names) + NovarioN.
-     *  Rules: (1) old rule kept: whole listed name contained anywhere (normalised); (2) any username word equal to any word of a
-     *  listed name/alias ("The" counts; I / AM / That not counted); (3) a username word of >=4 letters that is the start of a
-     *  listed word (Natan -> Natanael, Beyond -> Beyonder); (4) "SCP" anywhere in any form; (5) "novarion" anywhere. Nova exempt. */
+
     static final String[] BLOCKED = {"Rizwan", "Johan Liebert", "Gipsy Danger", "Muichiro Tokito", "Gyomei Himejima", "Akaza",
             "Yoriichi Tsugikuni", "Tanjiro Kamado", "Cid Kagenou", "Adrien \u00C9mile Gabriel Donatien Athanase Agreste", "Adrien Agreste",
             "Harith", "Optimus Prime", "Orion Pax", "Kyoya Tachibana", "Yuu Otosaka", "Saitama", "Wally West", "Ren Amamiya",
             "Amura Veewither", "Murphy Lawden", "SCP-3143", "Omega Alpha", "Hajun", "Cosmic Armor Superman", "Nova Laos",
             "Novarion Cosmos", "The Beyonder", "Wang Ling", "Yogiri Takatou", "I AM THAT I AM", "\u2206\u03A9", "Nanami Kento",
             "Natanael Simarmata", "Natanael", "NovarioN"};
-    /** Words of the list that do not count on their own (Nova 10:12: "The" counts; I / AM / That not). */
+
     static final java.util.Set<String> SKIP = new java.util.HashSet<String>(java.util.Arrays.asList("i", "am", "that"));
     static volatile java.util.Set<String> WORDS;
-    /** Separators between words (letters, digits and leetspeak symbols stay inside a word). */
+
     static final String SEP = "[\\s\\u00A0/\\\\\\-_.,:;\\u00B7\\u2022~*#&()\\[\\]{}<>\"'`^=?%\u2013\u2014]+";
 
     static java.util.Set<String> words() {
@@ -130,7 +116,7 @@ final class Nv122Id {
         return w;
     }
 
-    /** True if nothing visible is left: blanks, zero-width/format chars, Hangul fillers, braille blank, combining marks only. */
+
     static boolean blank(String n) {
         if (n == null) return true;
         for (int i = 0; i < n.length(); ) {
@@ -147,7 +133,7 @@ final class Nv122Id {
         return true;
     }
 
-    /** Lowercase letters only: diacritics stripped, basic leetspeak (0 o, 1 i, 3 e, 4 a, 5 s, 7 t, @ a, $ s), the rest ignored. */
+
     static String norm(String s, boolean oneAsL) {
         String d = Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFKD).toLowerCase(Locale.ROOT);
         StringBuilder b = new StringBuilder();
@@ -164,18 +150,18 @@ final class Nv122Id {
                 default: break;
             }
             if (c >= 'a' && c <= 'z') b.append(c);
-            else if (Character.isLetter(c) && Character.getType(c) != Character.NON_SPACING_MARK) b.append(c);   // other scripts kept as-is
+            else if (Character.isLetter(c) && Character.getType(c) != Character.NON_SPACING_MARK) b.append(c);
         }
         return b.toString();
     }
 
-    /** "∆Ω" (and Δ/Ω/Ω variants, any spacing) - normalising would remove it. */
+
     static boolean deltaOmega(String s) {
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c == '\u2206' || c == '\u0394' || c == '\u03B4') b.append('D');        // ∆ Δ δ
-            else if (c == '\u03A9' || c == '\u2126' || c == '\u03C9') b.append('O');   // Ω Ω ω
+            if (c == '\u2206' || c == '\u0394' || c == '\u03B4') b.append('D');
+            else if (c == '\u03A9' || c == '\u2126' || c == '\u03C9') b.append('O');
             else if (Character.isLetterOrDigit(c)) b.append('x');
         }
         return b.indexOf("DO") >= 0;
@@ -186,7 +172,7 @@ final class Nv122Id {
         if (deltaOmega(name)) return true;
         String a = norm(name, false), b = norm(name, true);
         if (a.contains("scp") || b.contains("scp") || a.contains("novarion") || b.contains("novarion")) return true;
-        for (String x : BLOCKED) {                       // old rule: a whole listed name anywhere
+        for (String x : BLOCKED) {
             String k = norm(x, false);
             if (k.isEmpty()) continue;
             if (a.contains(k) || b.contains(k)) return true;
@@ -197,48 +183,44 @@ final class Nv122Id {
             String[] forms = {norm(part, false), norm(part, true)};
             for (String u : forms) {
                 if (u.isEmpty()) continue;
-                if (ws.contains(u)) return true;          // whole word
-                if (u.codePointCount(0, u.length()) >= 4)  // start of a listed word (>= 4 letters)
+                if (ws.contains(u)) return true;
+                if (u.codePointCount(0, u.length()) >= 4)
                     for (String w : ws) if (w.length() > u.length() && w.startsWith(u)) return true;
             }
         }
         return false;
     }
 
-    /** null = OK, else the text key of the problem. */
+
     static String check(String n) {
         if (n == null || n.trim().isEmpty() || blank(n)) return "id122_empty";
-        {   // 1.23 r2 acct (task 15): 2..28 visible characters (emoji = 1), Unicode trim
+        {
             int st = Nv153AcctPure.name(n);
             if (st == Nv153AcctPure.EMPTY) return "id122_empty";
             if (st == Nv153AcctPure.SHORT) return "acct153_name_short";
             if (st == Nv153AcctPure.LONG) return "acct153_name_long";
         }
-        if (Nv155Name.bad(n)) return "nm155_bad";   // 1.23 r4 item 4: strict profanity filter for names (everyone, Nova too)
+        if (Nv155Name.bad(n)) return "nm155_bad";
         if (!isAdmin() && blocked(n)) return "id122_blocked";
         if (isPlaceholder(n) && !isAdmin()) return "id122_blocked";
         return null;
     }
 
-    // ================================================================== admin
-    /** 1.22 vc31 (Nova 23:09): "∞" belongs to the account whose VERIFIED Google email is Nova's (the Google-linked account has
-     *  another Firebase uid than the old admin uid), plus the old admin uid. Checked from the Firebase ID token claims
-     *  (email + email_verified), else from the Google email saved by the link flow. Rules 1.20 check the same on the server. */
-    static final String CREATOR_MAIL = "creator@example.invalid" /* REDACTED for source publication: creator e-mail removed */;
-    static volatile String prevNid;   // 1.06 vc43: cleared by Nv143Ac.onAccountSwitch   // the random 9-digit ID already on the server profile (fallback while rules 1.19 live)
 
-    /** 1.06 vc43 (∞ leak): verified creator e-mail in the CURRENT uid's ID token only (no nv113_gmail fallback any more). */
+    static final String CREATOR_MAIL = "creator@example.invalid" ;
+    static volatile String prevNid;
+
+
     static boolean creatorMail() { return Nv143Ac.isCreatorToken(); }
 
-    /** 1.06 vc43: decided ONLY from the current uid's token claims (creator e-mail + email_verified, token.sub == uid) or
-     *  the admin uid (Firebase uid / current NovarioN id). Never from a cached pref. Also used for the name-block exemption. */
+
     static boolean isAdmin() { return Nv143Ac.isAdmin(); }
 
-    // ================================================================== NovarioN ID
+
     static final SecureRandom RND = new SecureRandom();
     static String newId() { return String.valueOf(100000000 + RND.nextInt(900000000)); }
 
-    /** Local ID (made on first use, claimed on the server by ensure()). */
+
     static synchronized String localId() {
         try {
             if (isAdmin()) return INF;
@@ -252,19 +234,19 @@ final class Nv122Id {
         } catch (Throwable t) { return "\u2026"; }
     }
 
-    /** Shown on the profile page; null while unknown. */
+
     static String id() { String s = localId(); return "\u2026".equals(s) ? null : s; }
 
     static long firstSeen() { try { return p().getLong(K_FIRST, 0); } catch (Throwable t) { return 0; } }
 
-    /** Forget the ID of the previous account (account switch / Google restore). */
+
     static void forgetAccount() {
         try { p().edit().remove(K_ID).remove(K_OK).remove(K_NLA).apply(); } catch (Throwable ignored) {}
     }
 
     static volatile long lastTry;
 
-    /** Background: adopt the ID already on the profile (new phone), or claim ids/{id}. Never throws. */
+
     static void ensure(String me) {
         try {
             if (me == null) return;
@@ -272,7 +254,7 @@ final class Nv122Id {
             long now = System.currentTimeMillis();
             if (now - lastTry < 60000L) return;
             lastTry = now;
-            // profile written by this account on another phone already has an ID -> keep that one
+
             JSONObject pr = null;
             try { pr = Nv112Friends.call("GET", Nv112Friends.FS() + "/profiles/" + me, null); } catch (Nv112Friends.NotReady e) { if (e.code != 403) return; }
             String have = pr != null && Nv112Friends.code(pr) < 300 ? Nv112Friends.fs(pr, "nid") : null;
@@ -284,21 +266,21 @@ final class Nv122Id {
             }
             if (have != null && have.matches("[0-9]{9}")) {
                 p().edit().putString(K_ID, have).putBoolean(K_OK, true).apply();
-                claim(have, me);   // make sure the mapping exists
+                claim(have, me);
                 return;
             }
             String id = localId();
             for (int i = 0; i < 8; i++) {
                 int r = claim(id, me);
                 if (r == 0) { p().edit().putString(K_ID, id).putBoolean(K_OK, true).apply(); return; }
-                if (r < 0) return;   // rules 1.19 not published yet: keep it local, try again later
-                id = newId();        // taken -> another random one
+                if (r < 0) return;
+                id = newId();
                 p().edit().putString(K_ID, id).putBoolean(K_OK, false).apply();
             }
         } catch (Throwable t) { Log.w(TAG, "ensure", t); }
     }
 
-    /** 0 = ids/{id} is ours, 1 = someone else's, -1 = not possible now (old rules / offline). */
+
     static int claim(String id, String me) {
         try {
             String url = Nv112Friends.FS() + "/ids/" + java.net.URLEncoder.encode(id, "UTF-8");
@@ -309,7 +291,7 @@ final class Nv122Id {
                 String o = Nv112Friends.fs(g, "uid");
                 if (me.equals(o)) return 0;
                 if (INF.equals(id) && isAdmin()) {
-                    // 1.12 vc49 (task 8): never move ∞ away from a profile that still exists (only a deleted target, 404)
+
                     int pc;
                     try {
                         JSONObject op = Nv112Friends.call("GET", Nv112Friends.FS() + "/profiles/" + o, null);
@@ -320,7 +302,7 @@ final class Nv122Id {
                         Log.w(TAG, "149 ids/\u221E points to an existing profile -> not moved (" + pc + ")");
                         return -1;
                     }
-                    // 1.22 vc31: "∞" still points to Nova's old account -> move it to this one (rules 1.20: creator only)
+
                     JSONObject body = new JSONObject().put("fields", new JSONObject().put("uid", Nv112Friends.sv(me)));
                     try {
                         JSONObject u = Nv112Friends.call("PATCH", url, body);
@@ -346,7 +328,7 @@ final class Nv122Id {
         } catch (Throwable t) { return -1; }
     }
 
-    /** Extra profile fields for rules 1.19 (removed again if the live rules don't know them). */
+
     static void profileFields(JSONObject f) throws Exception {
         String id = p().getBoolean(K_OK, false) || isAdmin() ? id() : null;
         if (id != null) f.put("nid", Nv112Friends.sv(id));
@@ -359,7 +341,7 @@ final class Nv122Id {
     }
     static final String[] NEW_FIELDS = {"nid", "nl", "nla"};
 
-    /** Search text -> Firebase user id: exact ID ("∞" / "inf" = Nova), old QR text, else null. */
+
     static String find(String q) throws Exception {
         if (q == null) return null;
         String s = q.trim();
@@ -378,8 +360,7 @@ final class Nv122Id {
         return Nv112Friends.fs(r, "uid");
     }
 
-    // ================================================================== Studio reset (admin/{u}.renameAt)
-    /** Replaces the old "choose a new username" dialog: the name is cleared, the user may type one once more. */
+
     static void resetByStudio() {
         try {
             p().edit().remove("user_name").remove(K_NLA).remove("nv112_name_key").apply();
@@ -390,10 +371,10 @@ final class Nv122Id {
         } catch (Throwable t) { Log.w(TAG, "reset", t); }
     }
 
-    // ================================================================== "Ketik namamu" (Beranda account circle)
+
     static volatile boolean asking;
 
-    /** Tap on the Beranda account circle: no name yet -> name dialog ("Nanti" opens the account page), else the page. */
+
     static void tapAvatar(final Context c, final Runnable openPage) {
         if (hasName()) { openPage.run(); return; }
         Activity a = c instanceof Activity ? (Activity) c : NvCtx.activity();
@@ -416,7 +397,7 @@ final class Nv122Id {
             e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
             e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(30)});
             l.addView(e);
-            final Nv153Acct.NameWatch nw = Nv153Acct.nameWatch(a, e, l);   // 1.23 r2 acct: live x/28 counter
+            final Nv153Acct.NameWatch nw = Nv153Acct.nameWatch(a, e, l);
             TextView w = new TextView(a);
             w.setText(t("id122_warn"));
             w.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
@@ -428,17 +409,17 @@ final class Nv122Id {
             d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface di) { asking = false; } });
             d.setOnShowListener(new android.content.DialogInterface.OnShowListener() { public void onShow(android.content.DialogInterface di) {
                 Button ok = d.getButton(AlertDialog.BUTTON_POSITIVE), no = d.getButton(AlertDialog.BUTTON_NEGATIVE);
-                nw.bind(ok);   // 1.23 r2 acct: confirm disabled while invalid
+                nw.bind(ok);
                 no.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); if (later != null) later.run(); } });
                 ok.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                    final String n = Nv153AcctPure.trim(e.getText().toString());   // 1.23 r2 acct: Unicode trim
+                    final String n = Nv153AcctPure.trim(e.getText().toString());
                     String bad = check(n);
                     if (bad != null) { e.setError(t(bad)); e.requestFocus(); return; }
                     new AlertDialog.Builder(a).setTitle(t("id122_confirm_t")).setMessage(Nv105T.f("id122_confirm", n))
                             .setNegativeButton(t("id122_back"), null)
                             .setPositiveButton(t("id122_yes"), new android.content.DialogInterface.OnClickListener() {
                                 public void onClick(android.content.DialogInterface di, int which) {
-                                    if (hasName()) { d.dismiss(); return; }   // locked
+                                    if (hasName()) { d.dismiss(); return; }
                                     p().edit().putLong(K_NLA, System.currentTimeMillis()).apply();
                                     NvName.set(n);
                                     d.dismiss();
@@ -453,7 +434,7 @@ final class Nv122Id {
         } catch (Throwable t) { asking = false; Log.w(TAG, "ask", t); if (later != null) later.run(); }
     }
 
-    // ================================================================== profile page: "ID: 482915370 ⧉" under the name
+
     static View idRow(final Context c, int color) {
         float dn = c.getResources().getDisplayMetrics().density;
         final TextView v = new TextView(c);

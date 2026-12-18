@@ -7,22 +7,15 @@ import android.util.Log;
 import android.widget.Toast;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.15 (vc18):
- *  - new gate config/app2 {enabled, message, minVc}. Old versions (1.01-1.14) keep reading config/app,
- *    so Studio can block them all with one switch without touching 1.15+.
- *  - per-user admin flag admin/{userId} {disabled, message, renameAt} (written only by Studio).
- *  - private/{userId}: device + Google email (if linked) for Studio statistics (owner + admin only).
- * NvFb.readConfig() is replaced by a call to readConfig() here (patch115.py).
- */
+
 final class Nv115 {
     private Nv115() {}
 
-    /** 1.09 vc46: installed versionCode (was hardcoded 30). */
+
     static int VC() { return Nv135Ver.code(); }
-    static String VER() { return Nv135Ver.name(); } // 1.02 vc39: real versionName (was hardcoded "1.00")
+    static String VER() { return Nv135Ver.name(); }
     static final String TAG = "NovarioN";
-    // Indonesian defaults; NvGate translates custom messages to the app language (YtL) like 1.01.
+
     static final String DEF_OLD = "Versi ini sudah tidak didukung. Silakan perbarui NovarioN ke versi terbaru.";
     static final String DEF_BAN = "Akunmu dinonaktifkan oleh pengembang NovarioN.";
 
@@ -65,20 +58,20 @@ final class Nv115 {
         return 0;
     }
 
-    /** Replaces NvFb.readConfig(). Same prefs as 1.01-1.14 (ks_disabled / ks_msg / ks_at) so NvGate works unchanged. */
+
     static void readConfig() {
         try {
             String tok = NvFb.token();
-            // 1.23 r2 (task 13): config/app3 {enabled, allowVc, msg, off, offMsg} = exact-version gate (absent -> legacy app2)
+
             JSONObject r3 = NvFb.http("GET", NvFb.FS + "/config/app3", null, null, tok);
-            if (r3 == null) return;   // network: keep the last state (like app2)
+            if (r3 == null) return;
             int c3 = r3.optInt("_code", 200);
             boolean a3 = false, en3 = false, off3 = false; long allowVc = 0; String msg3 = "", offMsg3 = "";
             if (c3 < 300 && r3.has("fields")) {
                 JSONObject f = fields(r3);
                 a3 = true; en3 = fb(f, "enabled", false); allowVc = flong(f, "allowVc");
                 msg3 = fstr(f, "msg"); off3 = fb(f, "off", false); offMsg3 = fstr(f, "offMsg");
-            } else if (c3 >= 500 || c3 == 429) return;   // server trouble: keep the last state; 404/403 = no app3
+            } else if (c3 >= 500 || c3 == 429) return;
             JSONObject r = NvFb.http("GET", NvFb.FS + "/config/app2", null, null, tok);
             if (r == null) return;
             int code = r.optInt("_code", 200);
@@ -92,7 +85,7 @@ final class Nv115 {
             String me = myId();
             if (me != null) {
                 JSONObject a = NvFb.http("GET", NvFb.FS + "/admin/" + me, null, null, tok);
-                Nv157Am.admin(a);   // r6-am: mute state for chat screens
+                Nv157Am.admin(a);
                 if (a != null && a.optInt("_code", 200) < 300 && a.has("fields")) {
                     JSONObject f = fields(a);
                     ban = fb(f, "disabled", false); bmsg = fstr(f, "message").trim(); renameAt = flong(f, "renameAt");
@@ -111,7 +104,7 @@ final class Nv115 {
                 askRename();
             }});
             if (!off && me != null) privDoc(tok, me);
-            if (!off) Nv157Am.tick(me);   // r6-am: Studio pop-ups (notices / broadcast), throttled
+            if (!off) Nv157Am.tick(me);
         } catch (Throwable t) { Log.w(TAG, "115 config " + t); }
     }
 
@@ -122,7 +115,7 @@ final class Nv115 {
         } catch (Throwable t) { return ""; }
     }
 
-    /** private/{userId}: name, device, Google email. Rewritten at most every 6 h or when something changes. */
+
     static void privDoc(String tok, String me) {
         try {
             String man = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER;
@@ -147,9 +140,9 @@ final class Nv115 {
             f.put("lang", sv(cut(lang, 10)));
             f.put("country", sv(cut(gl, 10)));
             f.put("at", new JSONObject().put("timestampValue", NvFb.iso(now)));
-            boolean ext = Nv116.privExtra(f); // 1.16 (4): supporter code + account settings (restored on a new phone)
+            boolean ext = Nv116.privExtra(f);
             JSONObject r = NvFb.http("PATCH", NvFb.FS + "/private/" + me, new JSONObject().put("fields", f).toString(), "application/json", tok);
-            if (ext && r != null && r.optInt("_code", 200) == 403) { // rules 1.17 not published yet
+            if (ext && r != null && r.optInt("_code", 200) == 403) {
                 f.remove("sc"); f.remove("set");
                 r = NvFb.http("PATCH", NvFb.FS + "/private/" + me, new JSONObject().put("fields", f).toString(), "application/json", tok);
             }
@@ -164,7 +157,7 @@ final class Nv115 {
 
     static volatile boolean asking;
 
-    /** Studio "Reset username": ask for a new username (name dialog), then publish the profile again. */
+
     static void askRename() {
         try {
             final long pend = p().getLong("nv115_ren_pending", 0);
@@ -173,7 +166,7 @@ final class Nv115 {
             if (a == null || a.isFinishing()) return;
             if (NvName.isShowing()) return;
             asking = true;
-            // 1.22 vc30: "Reset nama" - the name is cleared, the user may type one once more (Beranda account circle)
+
             Nv122Id.resetByStudio();
             p().edit().putLong("nv115_ren_done", pend).remove("nv115_ren_pending").remove("nv112_name_key").apply();
             asking = false;

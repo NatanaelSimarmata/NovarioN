@@ -32,27 +32,27 @@ import java.util.Map;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
-/** TUGAS 8: 7 theme modes, 7 palettes, bundled default photo + Slate Mist. */
+
 public final class Nv105Theme {
     private Nv105Theme() {}
 
     public static final int M_WHITE = 0, M_BLACK = 1, M_CREAM = 2, M_FROST = 3, M_TEAL = 4, M_GALLERY = 5, M_HEX = 6;
     public static final int P_DYN = 0, P_DEF = 1, P_GOLD = 2, P_GHOST = 3, P_ROSE = 4, P_MINT = 5, P_SLATE = 6;
     static final String[] MODE_KEYS = {"tm_white", "tm_black", "tm_cream", "tm_frost", "tm_teal", "tm_gallery", "tm_hex"};
-    // build 2 (Nova 08:53): Krem = TUGAS 4 welcome cream (#F6EADE, dominant mockup bg), Blue Frost = #B6D3EB, dark teal = #014D4E
+
     static final int[] MODE_BG = {0xFFFFFFFF, 0xFF000000, 0xFFF6EADE, 0xFFB6D3EB, 0xFF014D4E, 0xFF101018, 0xFF202020};
     static final String[] PAL_KEYS = {"pal_dyn", "pal_def", "pal_gold", "pal_ghost", "pal_rose", "pal_mint", "pal_slate"};
-    /** Seeds; index 1 = first old swatch of ThemeScreenKt.PaletteColors (0xFFEC5464). */
+
     static final int[] PAL_SEED = {0xFFC2623F, 0xFFEC5464, 0xFFF5C451, 0xFFA98BFF, 0xFFC2566B, 0xFF3DF5C4, 0xFF8FA3B8};
     static final int[] PAL_SEED2 = {0, 0, 0xFFFF9F43, 0xFF6FD3FF, 0xFFE8A0A8, 0xFF2FA6FF, 0xFFC7D3E0};
-    public static final int DEFAULT_THEME_COLOR = 0xFFC2623F; // app's "dynamic / from cover" seed
+    public static final int DEFAULT_THEME_COLOR = 0xFFC2623F;
 
     static SharedPreferences p() { return NvCtx.prefs(); }
     public static boolean configured() { try { return p().contains("tm_mode"); } catch (Throwable t) { return false; } }
-    public static int mode() { return Math.max(0, Math.min(6, p().getInt("tm_mode", M_BLACK))); }   // 217 default Hitam
+    public static int mode() { return Math.max(0, Math.min(6, p().getInt("tm_mode", M_BLACK))); }
     public static int pal() { return Math.max(0, Math.min(6, p().getInt("tm_pal", P_SLATE))); }
     public static int hex() { return p().getInt("tm_hex", 0xFF1E2A3A); }
-    /** vc8 Tugas 2: cards / tiles / bottom bar in a clearly different colour from the background. */
+
     public static boolean tabs() { try { return p().getBoolean("tm_tabs", true); } catch (Throwable t) { return true; } }
 
     static boolean isDarkMode(int m) {
@@ -60,7 +60,7 @@ public final class Nv105Theme {
         return m == M_BLACK || m == M_TEAL || m == M_GALLERY;
     }
 
-    // ------------------------------------------------------------- colour helpers
+
     static long c(int argb) { return NvTheme.c(argb); }
     static int argb(long v) { return NvTheme.argb(v); }
     static int mix(int a, int b, float f) { return NvBg.mix(a, b, f); }
@@ -74,21 +74,20 @@ public final class Nv105Theme {
         return Color.HSVToColor(hsv);
     }
 
-    // ------------------------------------------------------------- scheme hook
+
     static volatile String cacheKey;
     static volatile ColorScheme cacheOut;
 
-    /** Called first from NvTheme.adjust; null = keep old behaviour. */
-    /** 1.11: remember the final scheme for Nv111 (Perpustakaan dashboard colours). */
+
     public static ColorScheme adjust(ColorScheme cs) {
-        // r9-set: Efisien keeps the last-used theme (gallery photo as-is; video/live -> Blue Frost)
-        // via Nv160Set.effMode() in adjust0 — no plain-original restart. Saved tm_* prefs untouched.
+
+
         ColorScheme r = adjustB(cs);
-        // 222: readable dulu (box() memaksa opak), glassify TERAKHIR agar
-        // kaca Tinggi tidak diopakkan lagi; Normal/Rendah hasil sama
+
+
         try { if (r != null) r = Nv119Ui.readable(r); } catch (Throwable t) { Log.w(NvCtx.TAG, "119 readable", t); }
-        if (r != null && Nv174Ui.glassAmtMode() == 2) r = flatten220(r);   // 220 Rendah solid
-        else if (r != null && Nv174Ui.glassAmtMode() == 0) r = glassify221(r);   // 222 Tinggi bening sebanyak contoh Nova
+        if (r != null && Nv174Ui.glassAmtMode() == 2) r = flatten220(r);
+        else if (r != null && Nv174Ui.glassAmtMode() == 0) r = glassify221(r);
         Nv111.note(r != null ? r : cs);
         return r;
     }
@@ -98,7 +97,7 @@ public final class Nv105Theme {
         ColorScheme out = adjust0(cs);
         try {
             if (out != null && tabs()) {
-                int pl = Nv160Set.effPal();   // r9-set: effective palette (same source as YouTube)
+                int pl = Nv160Set.effPal();
                 int accent = (pl == P_DYN || pl == P_DEF) ? argb(cs.primary) : PAL_SEED[pl];
                 String k = "tabs/" + System.identityHashCode(out) + "/" + accent;
                 if (k.equals(tabsKey) && tabsOut != null) return tabsOut;
@@ -110,14 +109,9 @@ public final class Nv105Theme {
         return out;
     }
 
-    /** 220 Rendah: semua permukaan opak solid warna palet, tanpa kaca/
-     *  transparansi/gradasi (kartu, sheet, dialog, bilah bawah, menu). */
-    /** 238 (crash 1.15m ColorSpace id 62): Compose Color sRGB = ARGB<<32,
-     *  id ruang warna di 6 bit terbawah. Manipulasi alpha WAJIB lewat
-     *  argb()/c(); OR alpha ke 32 bit bawah menghasilkan id tak valid
-     *  (0xB3FFFFFF -> id 63 -> toColorLong 62 -> Paint.setColor crash). */
+
     static long alphaOf(long v, int a) {
-        if ((v & 0x3FL) != 0) return v;   // non-sRGB: jangan rusak
+        if ((v & 0x3FL) != 0) return v;
         return c((argb(v) & 0xFFFFFF) | (a << 24));
     }
 
@@ -142,12 +136,10 @@ public final class Nv105Theme {
                 o.tertiaryFixed, o.tertiaryFixedDim, o.onTertiaryFixed, o.onTertiaryFixedVariant);
     }
 
-    /** 221 Tinggi: permukaan kaca bening berjenjang (tab/menu/obrolan/
-     *  pesan/tombol/kartu/bilah bawah/mini player memakai skema ini);
-     *  sebagian tetap lebih pekat agar bergradasi halus dan teks terbaca. */
+
     static ColorScheme glassify221(ColorScheme o) {
-        // 222: sebanyak contoh Nova 18:03 — bening nyata di semua
-        // permukaan; sebagian (inverse/highest) tetap lebih pekat
+
+
         java.util.function.LongUnaryOperator a26 = v -> alphaOf(v, 0x26);
         java.util.function.LongUnaryOperator a33 = v -> alphaOf(v, 0x33);
         java.util.function.LongUnaryOperator a40 = v -> alphaOf(v, 0x40);
@@ -156,18 +148,17 @@ public final class Nv105Theme {
         java.util.function.LongUnaryOperator a8C = v -> alphaOf(v, 0x8C);
         java.util.function.LongUnaryOperator aD9 = v -> alphaOf(v, 0xD9);
         return new ColorScheme(
-                // 225: Compose (Beranda/Pencarian/Perpustakaan/Jelajahi/
-                // bilah bawah/mini player) lebih bening + tepi outline
-                // terang agar benar-benar kaca seperti foto contoh
-                aD9.applyAsLong(o.primary), o.onPrimary, a66.applyAsLong(o.primaryContainer), o.onPrimaryContainer, o.inversePrimary,   // 240 batas tab jelas
+
+
+                aD9.applyAsLong(o.primary), o.onPrimary, a66.applyAsLong(o.primaryContainer), o.onPrimaryContainer, o.inversePrimary,
                 aD9.applyAsLong(o.secondary), o.onSecondary, a40.applyAsLong(o.secondaryContainer), o.onSecondaryContainer,
                 aD9.applyAsLong(o.tertiary), o.onTertiary, a40.applyAsLong(o.tertiaryContainer), o.onTertiaryContainer,
-                o.background, o.onBackground, a4D.applyAsLong(o.surface), o.onSurface,   // 240
+                o.background, o.onBackground, a4D.applyAsLong(o.surface), o.onSurface,
                 a40.applyAsLong(o.surfaceVariant), o.onSurfaceVariant, o.surfaceTint,
                 a66.applyAsLong(o.inverseSurface), o.inverseOnSurface,
                 o.error, o.onError, a40.applyAsLong(o.errorContainer), o.onErrorContainer,
-                c(0xFFFFFFFF), c(0xE6FFFFFF), o.scrim,   // 240 tepi gelembung tegas sRGB valid
-                a4D.applyAsLong(o.surfaceBright), a40.applyAsLong(o.surfaceDim),   // 240
+                c(0xFFFFFFFF), c(0xE6FFFFFF), o.scrim,
+                a4D.applyAsLong(o.surfaceBright), a40.applyAsLong(o.surfaceDim),
                 a40.applyAsLong(o.surfaceContainer), a4D.applyAsLong(o.surfaceContainerHigh),
                 a66.applyAsLong(o.surfaceContainerHighest), a40.applyAsLong(o.surfaceContainerLow),
                 a40.applyAsLong(o.surfaceContainerLowest),
@@ -181,11 +172,10 @@ public final class Nv105Theme {
 
     static int keepAlpha(long orig, int rgb) { return (argb(orig) & 0xFF000000) | (rgb & 0xFFFFFF); }
 
-    /** Contrast surfaces: surfaceContainer* / surfaceVariant (cards, settings groups, account tiles, nav bar, sheets) get an
-     *  accent-tinted colour that differs clearly from the background; text on them is re-picked for readability. */
+
     static ColorScheme contrast(ColorScheme o, int accent) {
-        // 1.19 (task 5): with the welcome art / photo the background is transparent (alpha 0) -> "| 0xFF000000" made it
-        // black, so Krem got dark slate cards and dialogs while the text stayed dark. Use the real mode colour instead.
+
+
         int bg = (argb(o.background) >>> 24) >= 0x80 ? (argb(o.background) | 0xFF000000) : (argb(o.inverseOnSurface) | 0xFF000000);
         boolean dark = lum(bg) < 0.5f;
         int acc = accent | 0xFF000000;
@@ -216,7 +206,7 @@ public final class Nv105Theme {
     static ColorScheme adjust0(ColorScheme cs) {
         try {
             if (NvCtx.ctx() == null || !configured()) return null;
-            int m = Nv160Set.effMode(), pl = Nv160Set.effPal();   // r9-set: effective theme (Efisien substitution)
+            int m = Nv160Set.effMode(), pl = Nv160Set.effPal();
             int accent, accent2;
             if (pl == P_DYN || pl == P_DEF) {
                 accent = argb(cs.primary);
@@ -234,7 +224,7 @@ public final class Nv105Theme {
                     }
                     return NvBg.scheme(cs);
                 }
-                m = M_BLACK; // photo missing -> dark fallback
+                m = M_BLACK;
             }
             int bg = m == M_HEX ? (hex() | 0xFF000000) : MODE_BG[m];
             boolean dark = m == M_HEX ? lum(bg) < 0.5f : isDarkMode(m);
@@ -254,7 +244,7 @@ public final class Nv105Theme {
         }
     }
 
-    /** 1.10: colour modes show the welcome art (Nv110Bg) -> background/surface transparent while building. */
+
     static volatile boolean ART;
 
     static ColorScheme build(ColorScheme cs, int bg, boolean dark, int accent, int accent2) {
@@ -287,9 +277,8 @@ public final class Nv105Theme {
                 c(fg), c(bg),
                 cs.error, cs.onError, cs.errorContainer, cs.onErrorContainer,
                 c(outline), c(outlineV), cs.scrim,
-                // surfaceBright, surfaceDim, surfaceContainer, -High, -Highest, -Low, -Lowest.
-                // build 2: every surface stays on the mode colour itself (no mixing toward white/black that washed
-                // Krem/Blue Frost out to white and darkened teal); containers only step toward a hue-preserving shade.
+
+
                 c(bg), c(mix(bg, shade, 0.10f)),
                 c(mix(bg, shade, 0.05f)), c(mix(bg, shade, 0.09f)), c(mix(bg, shade, 0.13f)), c(bg), c(bg),
                 cs.primaryFixed, cs.primaryFixedDim, cs.onPrimaryFixed, cs.onPrimaryFixedVariant,
@@ -297,7 +286,7 @@ public final class Nv105Theme {
                 cs.tertiaryFixed, cs.tertiaryFixedDim, cs.onTertiaryFixed, cs.onTertiaryFixedVariant);
     }
 
-    // ------------------------------------------------------------- apply / persist
+
     static void invalidate() {
         cacheKey = null; cacheOut = null; tabsKey = null; tabsOut = null;
         NvBg.checked = 0L; NvBg.bmp = null; NvTheme.checked = 0L;
@@ -314,12 +303,12 @@ public final class Nv105Theme {
         return ds;
     }
 
-    /** Persist mode/palette (on a worker), then restart the activity so every screen re-themes. */
+
     static void commit(final int m, final int pl, final boolean bgOn, final boolean restart) { commitLive(m, pl, bgOn, restart, 0); }
 
-    /** 1.08 vc45: live = 1..3 selects a live theme (Nv145Th, stored on top of Hitam); every other choice passes 0. */
+
     static void commitLive(final int m, final int pl, final boolean bgOn, final boolean restart, final int live) {
-        if (Nv159Set.guard()) return;   // r8-set #4: theme locked in Efisien (all pickers funnel here)
+        if (Nv159Set.guard()) return;
         final Context ctx = NvCtx.ctx();
         if (ctx == null) return;
         p().edit().putInt("tm_mode", m).putInt("tm_pal", pl).putBoolean("bg_on", bgOn).putInt(Nv145Th.K_LIVE, live).commit();
@@ -334,7 +323,7 @@ public final class Nv105Theme {
         }});
     }
 
-    /** Copies the bundled, lightly blurred default photo to NvBg's file. */
+
     static boolean installDefaultPhoto(Context ctx) {
         try {
             File dst = NvBg.file(ctx);
@@ -353,16 +342,16 @@ public final class Nv105Theme {
         }
     }
 
-    /** 1.23 r4 (Nova 18:01): default theme = Blue Frost (#B6D3EB) + its per-theme art (Nv110Bg "frost") + Slate Mist (was Krem). Blocking; call off the main thread. */
+
     public static void applyDefault(Context ctx, boolean restart) {
-        // r9-set: in Efisien the theme is locked as-is; record the default in the snapshot instead,
-        // so it takes effect on leaving Efisien and never recolours the locked theme mid-mode.
+
+
         try { if (Nv159Set.noteDefaultWhileLocked()) return; } catch (Throwable ignored) {}
         try {
-            p().edit().putInt("tm_mode", M_BLACK).putInt("tm_pal", P_SLATE).putBoolean("tm_tabs", true)   // 217 Hitam + Kabut Batu
+            p().edit().putInt("tm_mode", M_BLACK).putInt("tm_pal", P_SLATE).putBoolean("tm_tabs", true)
                     .putBoolean("bg_on", false).putInt(Nv145Th.K_LIVE, 0).commit();
             invalidate();
-            NvDs.put(ctx, dsFor(M_BLACK, P_SLATE));   // 217
+            NvDs.put(ctx, dsFor(M_BLACK, P_SLATE));
             try { Nv105.forceFixed(ctx); } catch (Throwable ignored) {}
             invalidate();
             Log.i(NvCtx.TAG, "default theme applied (blue frost + art)");
@@ -373,7 +362,7 @@ public final class Nv105Theme {
         } catch (Throwable t) { Log.w(NvCtx.TAG, "apply default", t); }
     }
 
-    // ------------------------------------------------------------- Theme screen (replaces Theme Mode + Color Palette card)
+
     static final Function1 FACTORY = new Function1() { public Object invoke(Object o) { return panel((Context) o); } };
     static final Function1 UPDATE = new Function1() { public Object invoke(Object o) { return Unit.INSTANCE; } };
 
@@ -382,7 +371,7 @@ public final class Nv105Theme {
     }
 
     static final class Swatch extends View {
-        int kind; // 0 mode circle, 1 palette tile
+        int kind;
         int c1, c2;
         String icon;
         boolean sel;
@@ -473,17 +462,17 @@ public final class Nv105Theme {
 
     static View panel(final Context c) {
         try { NvCtx.init(c); } catch (Throwable ignored) {}
-        final boolean dark = Nv160Set.effDark(NvUtil.dark(c)) || (Nv160Set.effMode() == M_GALLERY && NvBg.active());   // r9-set
+        final boolean dark = Nv160Set.effDark(NvUtil.dark(c)) || (Nv160Set.effMode() == M_GALLERY && NvBg.active());
         final int fg = dark ? 0xFFEDEEF2 : 0xFF17181C;
         final int ring = dark ? 0xFFFFFFFF : 0xFF17181C;
-        final int m = configured() ? Nv160Set.effMode() : -1;   // r9-set: panel shows the effective theme
+        final int m = configured() ? Nv160Set.effMode() : -1;
         final int pl = configured() ? Nv160Set.effPal() : -1;
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = NvUtil.dp(c, 4);
         root.setPadding(pad, pad, pad, pad);
 
-        if (Nv159Set.locked()) {   // r8-set #4: locked note on top, everything below dimmed (at return)
+        if (Nv159Set.locked()) {
             TextView note = new TextView(c);
             note.setText(Nv158Set.lockedNote() + " · " + Nv159Set.themeNote());
             note.setTextColor(fg);
@@ -499,7 +488,7 @@ public final class Nv105Theme {
         for (int i = 0; i < 7; i++) {
             final int idx = i;
             Swatch sw = new Swatch(c);
-            sw.kind = 0; sw.ring = ring; sw.sel = m == i && !(i == M_BLACK && Nv160SetPure.effLive(Nv159Set.locked(), Nv145Th.live()) > 0);   // 1.08 live tile; r9-set: none in Efisien (Blue Frost selected)
+            sw.kind = 0; sw.ring = ring; sw.sel = m == i && !(i == M_BLACK && Nv160SetPure.effLive(Nv159Set.locked(), Nv145Th.live()) > 0);
             sw.c1 = i == M_HEX ? (hex() | 0xFF000000) : (i == M_GALLERY ? 0xFF2A2350 : MODE_BG[i]);
             if (i == M_GALLERY) sw.icon = "image";
             if (i == M_HEX) sw.icon = "hash";
@@ -507,7 +496,7 @@ public final class Nv105Theme {
         }
         hs.addView(row);
         root.addView(hs);
-        // 1.08 vc45 task 6: live (animated) themes
+
         try { Nv145Th.addSection(c, root, fg, ring, m); } catch (Throwable t) { Log.w(NvCtx.TAG, "145 live section", t); }
 
         root.addView(head(c, Nv105T.t("pal_head"), fg), lpTop(c, 18));
@@ -522,15 +511,15 @@ public final class Nv105Theme {
             if (i == P_DYN) { sw.c1 = 0xFFC2623F; sw.icon = "palette"; }
             else { sw.c1 = PAL_SEED[i]; sw.c2 = i == P_DEF ? mix(PAL_SEED[i], 0xFF000000, 0.45f) : PAL_SEED2[i]; }
             row2.addView(item(c, sw, Nv105T.t(PAL_KEYS[i]), fg, 56, new View.OnClickListener() { public void onClick(View v) {
-                if (Nv159Set.guard()) return;   // r8-set #4
+                if (Nv159Set.guard()) return;
                 int mm = configured() ? mode() : M_BLACK;
-                commitLive(mm, idx, mm == M_GALLERY && NvBg.file(v.getContext()).exists(), true, mm == M_BLACK ? Nv145Th.live() : 0);   // 1.08: palette keeps the live theme
+                commitLive(mm, idx, mm == M_GALLERY && NvBg.file(v.getContext()).exists(), true, mm == M_BLACK ? Nv145Th.live() : 0);
             } }));
         }
         hs2.addView(row2);
         root.addView(hs2);
 
-        // vc8 Tugas 2: contrast tabs toggle
+
         LinearLayout tr = new LinearLayout(c);
         tr.setOrientation(LinearLayout.HORIZONTAL);
         tr.setGravity(Gravity.CENTER_VERTICAL);
@@ -547,7 +536,7 @@ public final class Nv105Theme {
         sw.setChecked(tabs());
         sw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
-                if (Nv159Set.locked()) { b.setChecked(tabs()); Nv159Set.guard(); return; }   // r8-set #4
+                if (Nv159Set.locked()) { b.setChecked(tabs()); Nv159Set.guard(); return; }
                 p().edit().putBoolean("tm_tabs", on).commit();
                 invalidate();
                 final Activity a = NvCtx.activity();
@@ -555,9 +544,9 @@ public final class Nv105Theme {
             }
         });
         tr.addView(sw);
-        tr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (!Nv159Set.guard()) sw.toggle(); } });   // r8-set #4
+        tr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (!Nv159Set.guard()) sw.toggle(); } });
         root.addView(tr, lpTop(c, 18));
-        if (Nv159Set.locked()) for (int i = 1; i < root.getChildCount(); i++) root.getChildAt(i).setAlpha(0.45f);   // r8-set #4 dimmed (note stays full)
+        if (Nv159Set.locked()) for (int i = 1; i < root.getChildCount(); i++) root.getChildAt(i).setAlpha(0.45f);
         return root;
     }
 
@@ -568,11 +557,11 @@ public final class Nv105Theme {
     }
 
     static void pickMode(final Context c, final int idx) {
-        if (Nv159Set.guard()) return;   // r8-set #4: no live/gallery/custom theme change in Efisien
+        if (Nv159Set.guard()) return;
         final int pl = configured() ? pal() : P_SLATE;
         if (idx == M_GALLERY) {
-            String[] items = {Nv105T.t("tm_pick_def"), Nv105T.t("th145_pick_media")};   // 1.08: photo OR video (<= 7.3 s, trim)
-            // r7-set #10: themed sheet (was plain-white AlertDialog)
+            String[] items = {Nv105T.t("tm_pick_def"), Nv105T.t("th145_pick_media")};
+
             Activity act0 = c instanceof Activity ? (Activity) c : NvCtx.activity();
             DialogInterface.OnClickListener pickCb = new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int which) {
@@ -584,7 +573,7 @@ public final class Nv105Theme {
                             NvUtil.MAIN.post(new Runnable() { public void run() { commit(M_GALLERY, pl, true, true); } });
                         }});
                     } else {
-                        // keep a photo in place so cancelling the picker still leaves a valid gallery theme
+
                         if (!NvBg.file(app).exists()) installDefaultPhoto(app);
                         p().edit().putInt("tm_mode", M_GALLERY).putInt("tm_pal", pl).putInt(Nv145Th.K_LIVE, 0).commit();
                         invalidate();
@@ -633,7 +622,7 @@ public final class Nv105Theme {
             public void onTextChanged(CharSequence s, int a, int b, int d) {}
             public void afterTextChanged(Editable s) { int v = parseHex(s.toString()); if (v != 0) prev.setBackgroundColor(v); }
         });
-        try { e.setTextColor(Nv120.th(c).fg); e.setHintTextColor(Nv120.th(c).fg2); } catch (Throwable ignored) {}   // r7-set #10
+        try { e.setTextColor(Nv120.th(c).fg); e.setHintTextColor(Nv120.th(c).fg2); } catch (Throwable ignored) {}
         final AlertDialog d = Nv158Set.builder(c).setTitle(Nv105T.t("tm_hex_title")).setView(l)
                 .setPositiveButton(Nv105T.t("tm_ok"), null).setNegativeButton(Nv105T.t("tm_cancel"), null).create();
         d.setOnShowListener(new DialogInterface.OnShowListener() { public void onShow(DialogInterface di) {
@@ -645,6 +634,6 @@ public final class Nv105Theme {
                 commit(M_HEX, pl, false, true);
             }});
         }});
-        Nv158Set.showThemed(d, c);   // r7-set #10
+        Nv158Set.showThemed(d, c);
     }
 }

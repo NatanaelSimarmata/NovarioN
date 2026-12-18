@@ -43,12 +43,7 @@ import kotlin.jvm.functions.Function2;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.20 task 4: ⋯ menu on Liked / album / playlist lists.
- * Adds Play next, Filter (genre / mood / year — view only, order kept), Merge playlists, Share link / QR and
- * Pin to top of Beranda (+ phone shortcut). Add to queue, Make poster and Download stay as they were (never twice).
- * No Shuffle Play (the screen already has the shuffle button).
- */
+
 public final class Nv120List {
     private Nv120List() {}
 
@@ -61,16 +56,16 @@ public final class Nv120List {
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return Nv120.dp(c, v); }
 
-    /** A list: kind pl / liked / album / online / auto. */
+
     static final class L {
         final String kind, id, title, thumb;
-        List<Nv120.Row> rows;               // our own pages
-        List<Object> raw;                   // Metrolist menus: Song / SongItem / PlaylistSong / MediaMetadata
+        List<Nv120.Row> rows;
+        List<Object> raw;
         L(String kind, String id, String title, String thumb) { this.kind = kind; this.id = id; this.title = title; this.thumb = thumb; }
         String key() { return kind + ":" + id; }
     }
 
-    // =================================================================== resolve songs (off main thread)
+
     static List<MediaMetadata> songs(L l) {
         List<MediaMetadata> out = new ArrayList<MediaMetadata>();
         try {
@@ -81,7 +76,7 @@ public final class Nv120List {
             }
             if ("album".equals(l.kind) && l.id != null) { List<MediaMetadata> m = Nv120.mds(Nv120.albumRows(l.id)); if (!m.isEmpty()) return m; }
             if (("album".equals(l.kind) || "online".equals(l.kind)) && l.id != null) {
-                // vc24: YouTube Music album / playlist not in the local DB -> its track list
+
                 String bid = "online".equals(l.kind) && !l.id.startsWith("VL") ? "VL" + l.id : l.id;
                 List<Nv120.Row> rows = new ArrayList<Nv120.Row>();
                 try {
@@ -123,7 +118,7 @@ public final class Nv120List {
         }});
     }
 
-    // =================================================================== our own ⋯ sheet (playlist / Liked pages)
+
     static void menu(final Activity a, final L l, boolean own) {
         final Nv120.Th th = Nv120.th(a);
         LinearLayout c = Nv120Pl.col(a);
@@ -136,7 +131,7 @@ public final class Nv120List {
         c.addView(Nv120Pl.row(a, th, "queue", t("lm120_queue"), null, click(d, new Runnable() { public void run() {
             withSongs(a, l, new Cb<List<MediaMetadata>>() { public void on(List<MediaMetadata> s) { Nv120.addQueue(s); } }); } })));
         for (View v : extraRows(a, th, l, d)) c.addView(v);
-        // 1.22 vc31 task 8: "Buat poster" row removed (Poster now lives in Buat Proyek)
+
         c.addView(Nv120Pl.row(a, th, "download", t("lm120_dl"), t("lm120_dl_s"), click(d, new Runnable() { public void run() {
             withSongs(a, l, new Cb<List<MediaMetadata>>() { public void on(List<MediaMetadata> s) { Nv120.downloadAll(s); } }); } })));
         d[0] = Nv120Pl.sheet(a, th, c);
@@ -147,11 +142,11 @@ public final class Nv120List {
         return new View.OnClickListener() { public void onClick(View v) { Nv120Pl.dismiss(d[0]); r.run(); } };
     }
 
-    /** The task-4 additions (same order in our sheet and in Metrolist's menus). */
+
     static List<View> extraRows(final Activity a, Nv120.Th th, final L l, final Dialog[] d) {
         List<View> v = new ArrayList<View>();
         v.add(Nv120Pl.row(a, th, "next", t("lm120_next"), t("lm120_next_s"), click(d, new Runnable() { public void run() { act(a, l, 0); } })));
-        // vc24 fix 3: Favorit / Unduhan have filter chips above the list -> no Filter row here (nothing twice)
+
         if (!chipsHere(l)) v.add(Nv120Pl.row(a, th, "filter", t("lm120_filter"), t("lm120_filter_s"), click(d, new Runnable() { public void run() { act(a, l, 1); } })));
         v.add(Nv120Pl.row(a, th, "merge", t("lm120_merge"), t("lm120_merge_s"), click(d, new Runnable() { public void run() { act(a, l, 2); } })));
         v.add(Nv120Pl.row(a, th, "qr", t("lm120_share"), t("lm120_share_s"), click(d, new Runnable() { public void run() { act(a, l, 3); } })));
@@ -171,7 +166,7 @@ public final class Nv120List {
         }
     }
 
-    // =================================================================== Filter (Deezer genre + year, mood estimated from genre)
+
     static final class Info { String genre; int year; }
     static final Map<String, Info> INFO = new HashMap<String, Info>();
     static volatile boolean infoLoaded;
@@ -226,7 +221,7 @@ public final class Nv120List {
 
     static final Map<Long, String> GENRE_NAMES = new HashMap<Long, String>();
 
-    /** Deezer (free, no key): search track -> album -> genres + release date. Cached per song id. */
+
     static Info info(MediaMetadata m) {
         synchronized (INFO) { Info i = INFO.get(m.id); if (i != null) return i; }
         Info i = new Info();
@@ -268,7 +263,7 @@ public final class Nv120List {
         return n;
     }
 
-    /** Mood estimated from the Deezer genre (Nova: "Yeah"). */
+
     static String mood(String genre) {
         if (genre == null) return null;
         String g = genre.toLowerCase(Locale.ROOT);
@@ -390,7 +385,7 @@ public final class Nv120List {
         return v;
     }
 
-    /** Single-select chips (tap again to clear). values == null -> labels are the values. */
+
     static View chips(final Context c, final Nv120.Th th, final List<String> labels, final List<String> values, final String[] sel) {
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
         hs.setHorizontalScrollBarEnabled(false);
@@ -437,11 +432,11 @@ public final class Nv120List {
         d[0].show();
     }
 
-    // =================================================================== Merge
+
     static void merge(final Activity a, final L l) {
         Nv120.IO.execute(new Runnable() { public void run() {
             final List<Nv120.Pl> pls = Nv120.playlists(true);
-            final int likedN = Nv120.likedRows().size();   // 205
+            final int likedN = Nv120.likedRows().size();
             NvUtil.MAIN.post(new Runnable() { public void run() { mergeSheet(a, l, pls, likedN); } });
         }});
     }
@@ -454,8 +449,8 @@ public final class Nv120List {
         h.setPadding(dp(a, 20), dp(a, 4), dp(a, 20), dp(a, 6));
         c.addView(h);
         final Dialog[] d = new Dialog[1];
-        // 205 (Nova 14:32): Favorit/Disukai is a merge target too, not only playlists.
-        // likeAll skips songs already liked (no duplicates) and toasts how many were added.
+
+
         if (!"liked".equals(l.kind)) {
             c.addView(Nv120Pl.row(a, th, "heart", Nv105T.t("pl120_liked") + " (Favorit)", Nv105T.f("pl120_n", likedN),
                     click(d, new Runnable() { public void run() {
@@ -520,8 +515,7 @@ public final class Nv120List {
         d[0].show();
     }
 
-    // =================================================================== Share link / QR
-    /** Firestore shares/{auto id}; on failure the link carries the song ids inline. */
+
     static void share(final Activity a, final L l, final List<MediaMetadata> s) {
         NvUtil.toast(t("lm120_wait"));
         Nv120.IO.execute(new Runnable() { public void run() {
@@ -558,7 +552,7 @@ public final class Nv120List {
         c.addView(Nv120.one(a, l.title, 18f, th.fg, true));
         final boolean[][] m = Nv112Qr.encode(url);
         if (m != null) {
-            // QR stays black on a white tile (scannable); the frame around it follows the theme
+
             FrameLayout frame = new FrameLayout(a);
             frame.setPadding(dp(a, 12), dp(a, 12), dp(a, 12), dp(a, 12));
             frame.setBackground(Nv120.box(th.card2, dp(a, 22), th.line, dp(a, 1)));
@@ -614,14 +608,14 @@ public final class Nv120List {
         return b;
     }
 
-    /** https://natanaelsimarmata.github.io/p/?id=… or ?s=… (verified app link). true = handled. */
+
     public static boolean openLink(final Activity a, Uri u) {
         try {
             if (u == null || u.getHost() == null || !SHARE_HOST.equalsIgnoreCase(u.getHost())) return false;
             String path = u.getPath() == null ? "" : u.getPath();
             if (!(path.equals("/p") || path.startsWith("/p/"))) return false;
-            final String tpl = u.getQueryParameter("tpl");   // 1.22 vc35 task 5A: shared Template
-            if (tpl != null) return true;   // 1.00 vc37: shared-template links removed -> app just opens
+            final String tpl = u.getQueryParameter("tpl");
+            if (tpl != null) return true;
             final String id = u.getQueryParameter("id"), inline = u.getQueryParameter("s"), title0 = u.getQueryParameter("t");
             final String local = u.getQueryParameter("l");
             if (local != null) { openLocal(a, local); return true; }
@@ -664,7 +658,7 @@ public final class Nv120List {
         } catch (Throwable t) { Log.w(TAG, "link", t); return false; }
     }
 
-    /** Song id -> row: from the local DB, else YouTube Music search by id. */
+
     static Nv120.Row resolve(String id) {
         List<String[]> r = Nv120.q("SELECT " + Nv120.ROW_COLS + " FROM song s WHERE s.id = ?", id);
         if (!r.isEmpty()) return Nv120.row(r.get(0), 0);
@@ -678,7 +672,7 @@ public final class Nv120List {
         return x;
     }
 
-    // =================================================================== Pin to top of Beranda (speed dial) + home-screen shortcut
+
     static void pin(final Activity a, final L l) {
         Nv120.IO.execute(new Runnable() { public void run() {
             final String sid = pinId(l);
@@ -687,7 +681,7 @@ public final class Nv120List {
             String type = "album".equals(l.kind) ? "ALBUM" : "PLAYLIST";
             String thumb = l.thumb;
             if (thumb == null && "pl".equals(l.kind)) { Nv120.Pl p = Nv120.playlist(l.id); if (p != null) thumb = p.thumb; }
-            if (thumb == null && "liked".equals(l.kind)) thumb = Nv120Pl.likedCoverUrl(a.getApplicationContext());   // 1.22b task 8
+            if (thumb == null && "liked".equals(l.kind)) thumb = Nv120Pl.likedCoverUrl(a.getApplicationContext());
             Nv120.pin(sid, l.title, null, thumb, type, "album".equals(l.kind) ? l.id : null, "album".equals(l.kind) ? l.title : null);
             NvUtil.toast(t("lm120_pinned"));
             final String th2 = thumb;
@@ -739,7 +733,7 @@ public final class Nv120List {
             try { src = android.graphics.BitmapFactory.decodeStream(in); } finally { in.close(); }
         }
         if (src == null) return null;
-        // adaptive icon: 108 dp canvas, content in the inner 72 dp
+
         int s = 432;
         Bitmap out = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(out);
@@ -749,7 +743,7 @@ public final class Nv120List {
         return out;
     }
 
-    /** Shortcut target: kind:id. */
+
     static void openLocal(Activity a, String local) {
         int c = local.indexOf(':');
         String kind = c > 0 ? local.substring(0, c) : local, id = c > 0 ? local.substring(c + 1) : null;
@@ -759,7 +753,7 @@ public final class Nv120List {
         else if ("online".equals(kind) && id != null) Nv119Menu.nav("online_playlist/" + id);
     }
 
-    // =================================================================== Metrolist menus: context hooks + extra rows
+
     static volatile L CUR;
     static volatile long CUR_AT;
     static volatile boolean PENDING;
@@ -772,12 +766,12 @@ public final class Nv120List {
         PENDING = true;
     }
 
-    /** AutoPlaylistMenu(…, List<Song> songs, String title, …) — Liked / Downloaded / … */
+
     public static void ctxAuto(List songs, String title, Function0 dm) {
         DISMISS = dm;
         try { L l = new L("auto", title, title, null); l.raw = songs == null ? null : new ArrayList<Object>(songs); note(l); } catch (Throwable ignored) {}
     }
-    /** LocalPlaylistMenu(Playlist, List songs, …) */
+
     public static void ctxLocal(Object pl, List songs, Function0 dm) {
         DISMISS = dm;
         try {
@@ -787,17 +781,17 @@ public final class Nv120List {
             note(l);
         } catch (Throwable ignored) {}
     }
-    /** AlbumMenu(Album, …) */
+
     public static void ctxAlbum(Object al, Function0 dm) {
         DISMISS = dm;
         try { com.metrolist.music.db.entities.Album x = (com.metrolist.music.db.entities.Album) al; note(new L("album", x.album.id, x.album.title, x.album.thumbnailUrl)); } catch (Throwable ignored) {}
     }
-    /** YouTubeAlbumMenu(AlbumItem, …) */
+
     public static void ctxYtAlbum(Object al, Function0 dm) {
         DISMISS = dm;
         try { com.metrolist.innertube.models.AlbumItem x = (com.metrolist.innertube.models.AlbumItem) al; note(new L("album", x.browseId, x.title, x.thumbnail)); } catch (Throwable ignored) {}
     }
-    /** YouTubePlaylistMenu(PlaylistItem, List songs, …) */
+
     public static void ctxYtPl(Object pl, List songs, Function0 dm) {
         DISMISS = dm;
         try {
@@ -810,7 +804,7 @@ public final class Nv120List {
 
     static final Map<String, List<Object>> ROWS = new HashMap<String, List<Object>>();
 
-    /** From MenuKt.Material3MenuGroup (after Nv119Ui.menuFilter): the first group of a list menu gets the task-4 rows. */
+
     static List inject(List in) {
         try {
             L l = CUR;
@@ -823,7 +817,7 @@ public final class Nv120List {
                 if (extra == null) { extra = items(l); ROWS.clear(); ROWS.put(l.key(), extra); }
             }
             ArrayList out = new ArrayList(in);
-            int at = Math.min(1, out.size()); // after "Add to queue" / the first row
+            int at = Math.min(1, out.size());
             out.addAll(at, extra);
             return out;
         } catch (Throwable t) { Log.w(TAG, "inject", t); return in; }
@@ -848,7 +842,7 @@ public final class Nv120List {
         return out;
     }
 
-    /** Closes Metrolist's menu sheet (MenuState.dismiss) when known. */
+
     static volatile Function0 DISMISS;
     static void closeMenu() { try { Function0 f = DISMISS; if (f != null) f.invoke(); } catch (Throwable ignored) {} }
 
@@ -860,7 +854,7 @@ public final class Nv120List {
         return sub ? 0xFF4A4D55 : 0xFF14161A;
     }
 
-    /** Composable text slot implemented as an AndroidView (TextView) — no Compose compiler needed. */
+
     static final class Lbl implements Function2 {
         final String s; final float sp; final boolean sub;
         Lbl(String s, float sp, boolean sub) { this.s = s; this.sp = sp; this.sub = sub; }

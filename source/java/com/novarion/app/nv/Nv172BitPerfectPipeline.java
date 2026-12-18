@@ -2,15 +2,7 @@ package com.novarion.app.nv;
 
 import android.content.SharedPreferences;
 
-/**
- * NovarioN 1.23 r20 task 4 — BitPerfect pipeline: the single gate every DSP stage asks before
- * touching audio, plus the persisted mode. Paths: Driver NovarioN (Nv151Usb, own USB Audio
- * Class driver, exclusive) and Android 14 mixer bit-perfect (Nv148Bp, setPreferredMixerAttributes).
- * Mode AUTO tries the driver first and falls back to Android 14; if neither engages the audio
- * plays through the normal Android path and the settings row says "Fallback … tidak bit-perfect"
- * instead of claiming bit-perfect. No DAC proof is claimed: engagement is what the OS/driver
- * reported, the DAC itself was not measured (Nova has no USB DAC yet).
- */
+
 public final class Nv172BitPerfectPipeline {
     private Nv172BitPerfectPipeline() {}
 
@@ -44,7 +36,7 @@ public final class Nv172BitPerfectPipeline {
 
     static volatile int modeCache = -1;
 
-    /** Current mode (MODE_AUTO / MODE_ANDROID14 / MODE_DRIVER), migrated from the old usb151_mode. */
+
     public static int mode() {
         int m = modeCache;
         if (m >= 0) return m;
@@ -56,7 +48,7 @@ public final class Nv172BitPerfectPipeline {
         return m;
     }
 
-    /** Sets the mode and keeps the legacy usb151_mode in sync (driver allowed -> 1) for older call sites. */
+
     public static void setMode(int m) {
         if (m < Nv172BitPerfectPure.MODE_AUTO || m > Nv172BitPerfectPure.MODE_AAUDIO) return;
         modeCache = m;
@@ -64,19 +56,15 @@ public final class Nv172BitPerfectPipeline {
         if (p != null) p.edit().putInt(K_MODE, m).apply();
         Nv151Usb.setMode(Nv172BitPerfectPure.driverAllowed(m) ? 1 : 0);
         Nv148Bp.apply();
-        try { Nv242Aaudio.onModeChanged(); } catch (Throwable ignored) {}   // 1.20 task 242
+        try { Nv242Aaudio.onModeChanged(); } catch (Throwable ignored) {}
     }
 
-    /** Path carrying audio now: PATH_OFF / PATH_ANDROID14 / PATH_DRIVER / PATH_FALLBACK. */
+
     public static int path() {
         return Nv172BitPerfectPure.path(Nv148Bp.onCache, mode(), Nv151Usb.engaged, Nv148Bp.applied, Nv242Aaudio.engaged);
     }
 
-    /**
-     * Audio-thread gate (cheap volatile reads, never throws): true = leave the samples untouched.
-     * Covers EQ, Gaya suara, Suara Spasial, Audio 3D, volume normalisation, crossfade, Smart
-     * AutoMix and tempo/pitch. Called from patched smali too — must stay public.
-     */
+
     public static boolean dspBypass() {
         try {
             return Nv172BitPerfectPure.dspBypass(Nv148Bp.onCache, mode(), Nv151Usb.engaged,

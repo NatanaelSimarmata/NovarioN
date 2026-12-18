@@ -4,15 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 325 pure logic (no platform deps): AutoEq parametric EQ profiles + RBJ biquad
- * engine, output-device matching, and transcode planning (MP3/WAV).
- * Java 8. All entry points public static; nested types public.
- */
+
 public final class Nv325Pure {
     private Nv325Pure() {}
 
-    // ---- filter types ----
+
     public static final int PK = 0;
     public static final int LS = 1;
     public static final int HS = 2;
@@ -65,7 +61,7 @@ public final class Nv325Pure {
         return v;
     }
 
-    /** Valid filter ranges: fc 10..24000 Hz, gain -24..24 dB, Q 0.1..20. */
+
     public static boolean validFilter(Filter f) {
         return f != null
                 && (f.type == PK || f.type == LS || f.type == HS)
@@ -91,15 +87,7 @@ public final class Nv325Pure {
         }
     }
 
-    /**
-     * Parse an AutoEq ParametricEQ.txt body, e.g.
-     *   Preamp: -6.4 dB
-     *   Filter 1: ON PK Fc 105 Hz Gain -3.2 dB Q 0.70
-     * OFF filters and unrelated lines are ignored. Also accepts the compact
-     * per-line form "PK 105 -3.2 0.7" (LS/HS likewise). At most 10 filters;
-     * filters outside the valid ranges are rejected. Returns null when no
-     * valid filter is present.
-     */
+
     public static Profile parseAutoEq(String name, String device, String text) {
         if (text == null) return null;
         double preamp = 0.0;
@@ -117,7 +105,7 @@ public final class Nv325Pure {
             if (out.size() >= MAX_FILTERS) continue;
             Filter f = null;
             if (tok.length >= 4 && typeOf(tok[0].toUpperCase(Locale.ROOT)) >= 0) {
-                // compact: PK <fc> <gain> <q>
+
                 Double fc = numAfter(tok, 1);
                 Double g = numAfter(tok, 2);
                 Double q = numAfter(tok, 3);
@@ -126,7 +114,7 @@ public final class Nv325Pure {
                             fc.doubleValue(), g.doubleValue(), q.doubleValue());
                 }
             } else if (tok.length >= 3 && "Filter".equalsIgnoreCase(tok[0])) {
-                // Filter <n>: ON|OFF <type> Fc <fc> Hz Gain <g> dB Q <q>
+
                 boolean on = false;
                 int type = -1;
                 Double fc = null, g = null, q = null;
@@ -151,7 +139,6 @@ public final class Nv325Pure {
                 out.toArray(new Filter[out.size()]));
     }
 
-    // ---- one-line pref serialization (exact roundtrip) ----
 
     private static String esc(String s) {
         if (s == null) return "";
@@ -167,7 +154,7 @@ public final class Nv325Pure {
         return b.toString();
     }
 
-    /** Split on unescaped '|', unescaping each field. */
+
     private static List<String> splitEsc(String s) {
         List<String> out = new ArrayList<String>();
         StringBuilder b = new StringBuilder();
@@ -177,7 +164,7 @@ public final class Nv325Pure {
                 char n = s.charAt(++i);
                 if (n == 'n') b.append('\n');
                 else if (n == 'r') b.append('\r');
-                else b.append(n); // \| and \\ and anything else literal
+                else b.append(n);
             } else if (c == '|') {
                 out.add(b.toString());
                 b.setLength(0);
@@ -189,11 +176,7 @@ public final class Nv325Pure {
         return out;
     }
 
-    /**
-     * NV325|1|name|device|preamp|count|type,fc,gain,q;type,fc,gain,q;...
-     * name/device are escaped so the result is always a single line.
-     * Returns "" for a null profile.
-     */
+
     public static String serialize(Profile p) {
         if (p == null) return "";
         Filter[] fs = p.filters == null ? new Filter[0] : p.filters;
@@ -215,7 +198,7 @@ public final class Nv325Pure {
         return b.toString();
     }
 
-    /** Inverse of serialize(); null on malformed input. */
+
     public static Profile parseProfile(String s) {
         if (s == null || s.length() == 0) return null;
         List<String> parts = splitEsc(s);
@@ -248,13 +231,7 @@ public final class Nv325Pure {
         }
     }
 
-    // ---- RBJ biquad ----
 
-    /**
-     * RBJ audio-EQ-cookbook coefficients {b0,b1,b2,a1,a2}, normalized a0=1.
-     * Shelf alpha uses the Q form alpha = sin(w)/(2Q) (AutoEq/APO style).
-     * Returns null for an invalid filter/rate or fc >= rate/2 (Nyquist).
-     */
     public static double[] coeffs(Filter f, int rate) {
         if (!validFilter(f) || rate <= 0 || f.fc >= rate / 2.0) return null;
         double a = Math.pow(10.0, f.gain / 40.0);
@@ -277,7 +254,7 @@ public final class Nv325Pure {
             a0 = (a + 1.0) + (a - 1.0) * cos + t;
             a1 = -2.0 * ((a - 1.0) + (a + 1.0) * cos);
             a2 = (a + 1.0) + (a - 1.0) * cos - t;
-        } else { // HS
+        } else {
             double t = 2.0 * Math.sqrt(a) * alpha;
             b0 = a * ((a + 1.0) + (a - 1.0) * cos + t);
             b1 = -2.0 * a * ((a - 1.0) + (a + 1.0) * cos);
@@ -290,7 +267,7 @@ public final class Nv325Pure {
         return new double[]{b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0};
     }
 
-    /** Magnitude response of one biquad at freq, in dB. */
+
     private static double biquadDb(double[] c, double freq, int rate) {
         double w = 2.0 * Math.PI * freq / rate;
         double cw = Math.cos(w), sw = Math.sin(w);
@@ -305,10 +282,7 @@ public final class Nv325Pure {
         return 10.0 * Math.log10(num / den);
     }
 
-    /**
-     * Total response in dB at freq, preamp included. Null profile -> 0.
-     * freq is clamped into (0, rate/2); filters at/above Nyquist contribute 0.
-     */
+
     public static double responseDb(Profile p, double freq, int rate) {
         if (p == null || rate <= 0 || !finite(freq)) return 0.0;
         double f = clamp(freq, 1.0, rate / 2.0 - 1.0);
@@ -322,11 +296,7 @@ public final class Nv325Pure {
         return total;
     }
 
-    /**
-     * Preamp that keeps the summed filter response (without preamp) at or
-     * below 0 dB: -(max over a log grid 20..16000 Hz plus each fc, floored
-     * at 0), rounded down to 0.1 dB, clamped to -24..0. Evaluated at 48 kHz.
-     */
+
     public static double autoPreamp(Filter[] filters) {
         if (filters == null || filters.length == 0) return 0.0;
         final int rate = 48000;
@@ -350,14 +320,10 @@ public final class Nv325Pure {
         return clamp(pre, -24.0, 0.0);
     }
 
-    /**
-     * Streaming stereo biquad cascade (direct form I, double state per
-     * channel per filter). Bypass when profile is null or rate <= 0.
-     * Non-finite input samples are sanitized to 0 so NaN never poisons state.
-     */
+
     public static class EqEngine {
-        private double[][] coef;   // [filter][b0,b1,b2,a1,a2]
-        private double[][] state;  // [filter][lx1,lx2,ly1,ly2, rx1,rx2,ry1,ry2]
+        private double[][] coef;
+        private double[][] state;
         private double preampGain = 1.0;
         private boolean active = false;
 
@@ -417,10 +383,7 @@ public final class Nv325Pure {
             return y;
         }
 
-        /**
-         * Process n frames in place. r may be null (mono, l only).
-         * In bypass the samples pass through except non-finite -> 0.
-         */
+
         public void process(float[] l, float[] r, int n) {
             if (l == null || n <= 0) return;
             int frames = Math.min(n, l.length);
@@ -438,18 +401,12 @@ public final class Nv325Pure {
         }
     }
 
-    // ---- output-device matching ----
 
-    /**
-     * Normalize a device name for matching: lowercase, trim, collapse runs
-     * of whitespace to one space, drop punctuation except ':' and '-'.
-     * Null -> "".
-     */
     public static String deviceKey(String raw) {
         if (raw == null) return "";
         String s = raw.toLowerCase(Locale.ROOT);
         StringBuilder b = new StringBuilder(s.length());
-        boolean lastSpace = true; // also trims leading space
+        boolean lastSpace = true;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
             if (Character.isWhitespace(c)) {
@@ -461,14 +418,14 @@ public final class Nv325Pure {
                 b.append(c);
                 lastSpace = false;
             }
-            // other punctuation dropped
+
         }
         int len = b.length();
         while (len > 0 && b.charAt(len - 1) == ' ') len--;
         return b.substring(0, len);
     }
 
-    /** 100 exact key match, 60 one key contains the other (min length 3), else 0. */
+
     public static int matchScore(String profileDevice, String currentDevice) {
         String a = deviceKey(profileDevice);
         String b = deviceKey(currentDevice);
@@ -479,7 +436,7 @@ public final class Nv325Pure {
         return 0;
     }
 
-    /** Index of the highest-scoring device (>0), first on ties; -1 if none. */
+
     public static int bestProfileIndex(String[] devices, String current) {
         if (devices == null) return -1;
         int best = -1, bestScore = 0;
@@ -493,7 +450,6 @@ public final class Nv325Pure {
         return best;
     }
 
-    // ---- transcode plan ----
 
     public static final int FORMAT_MP3 = 0;
     public static final int FORMAT_WAV16 = 1;
@@ -508,7 +464,7 @@ public final class Nv325Pure {
         return false;
     }
 
-    /** LAME VBR quality: -1 = CBR, else 0 (best) .. 9. */
+
     public static boolean validVbrQ(int q) {
         return q == -1 || (q >= 0 && q <= 9);
     }
@@ -529,10 +485,7 @@ public final class Nv325Pure {
         for (int i = 0; i < s.length(); i++) b[off + i] = (byte) s.charAt(i);
     }
 
-    /**
-     * Canonical 44-byte PCM WAV header. Sizes are capped at 0xFFFFFFFF.
-     * Returns null for invalid rate/channels/bits/dataBytes.
-     */
+
     public static byte[] wavHeader(int rate, int ch, int bits, long dataBytes) {
         if (rate <= 0 || ch <= 0 || ch > 64 || dataBytes < 0
                 || (bits != 8 && bits != 16 && bits != 24 && bits != 32)) {
@@ -547,7 +500,7 @@ public final class Nv325Pure {
         putAscii(b, 8, "WAVE");
         putAscii(b, 12, "fmt ");
         putLe32(b, 16, 16);
-        putLe16(b, 20, 1); // PCM
+        putLe16(b, 20, 1);
         putLe16(b, 22, ch);
         putLe32(b, 24, rate);
         putLe32(b, 28, byteRate);
@@ -558,10 +511,7 @@ public final class Nv325Pure {
         return b;
     }
 
-    /**
-     * Estimated output size in bytes. MP3: kbps*125*durMs/1000.
-     * WAV: rate*ch*bits/8*durMs/1000 + 44. -1 on invalid input.
-     */
+
     public static long estimateBytes(int format, int kbps, long durMs,
                                      int rate, int ch) {
         if (durMs < 0) return -1;
@@ -589,11 +539,7 @@ public final class Nv325Pure {
         return "";
     }
 
-    /**
-     * Safe file base name: illegal/path/control characters become spaces,
-     * whitespace collapsed, leading/trailing dots and spaces trimmed,
-     * max 80 chars. Empty result (or null) -> "NovarioN".
-     */
+
     public static String sanitizeName(String raw) {
         if (raw == null) return "NovarioN";
         StringBuilder b = new StringBuilder(raw.length());

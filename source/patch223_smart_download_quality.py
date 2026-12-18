@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """223 (Nova 18:09 foto Unduhan Pintar): tampilan Smart Download semirip
 foto (sudah neon kaca gelap biru: heksagon, toggle, 3 kartu mode, Alamat
 Unduhan, Berapa Banyak 1-300 slider -/+, catatan, BATAL/SIMPAN) + bagian
@@ -30,7 +30,7 @@ edit('Nv105Dl.java', [
  '''    /** 223 Kualitas download: 0 Medium, 1 High (default), 2 Ultra. */
     public static int dlQuality() { return Math.max(0, Math.min(2, p().getInt("ad_quality", 1))); }
     public static int loc() {'''),
-# glass amount on cards/panel: Tinggi bening, Rendah solid polos
+
 ('''    static LinearLayout card(Context c, boolean strong) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -52,7 +52,7 @@ edit('Nv105Dl.java', [
  '        panel.setBackground(new Nv105Draw.Neon(c, 26, glassCol(0xFF0A1728), glassCol(0xFF050C17), 0xFF27D8FF, 1.4f, Nv174Ui.glassAmtMode() == 2 ? 0 : 6));   // 223'),
 ('        final int[] cnt = {count()};',
  '        final int[] cnt = {count()};\n        final int[] qual = {dlQuality()};   // 223'),
-# quality section before How Much
+
 ('        // How Much (replaces estimated storage)',
  '''        // 223 Kualitas download Medium | High | Ultra (3 ubin sejajar, pas)
         LinearLayout ql = new LinearLayout(c);
@@ -101,7 +101,7 @@ edit('Nv105Dl.java', [
         panel.addView(qtiles, mp(c, 10));
 
         // How Much (replaces estimated storage)'''),
-# save quality
+
 ('''            p().edit().putBoolean("dl_wifi", wifi.on).putBoolean("ad_on", auto.on).putInt("ad_src5", src[0])
                     .putInt("ad_count", cnt[0]).putInt("ad_loc", loc[0]).putBoolean("ad_hold", false).commit();''',
  '''            p().edit().putBoolean("dl_wifi", wifi.on).putBoolean("ad_on", auto.on).putInt("ad_src5", src[0])

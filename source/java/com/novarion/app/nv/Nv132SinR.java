@@ -5,13 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.RectF;
 import java.util.List;
 
-/**
- * NovarioN renderer of "Gaya Spotify" (vc32 "Sinematik", ref2) of the Template / playlist video.
- * vc38 sin: only Bingkai bioskop + Lirik di baris berikutnya remain; lines / punch / cinematic water / top bar / icons deleted.
- * Used by Nv122PvR only when st.sin.any() (= Gaya Spotify chosen); otherwise the Standar path draws, unchanged.
- * Geometry measured on ref2 (720 x 1278): cinema strip 0.40 H in the middle, row pitch 0.194 x content width,
- * active row at 0.32 of the strip. One instance per surface (preview / export); not thread-safe.
- */
+
 final class Nv132SinR {
     static final float PITCH = 0.194f, ACT = 0.32f, BAND_TALL = 0.40f, BAND_OTHER = 0.62f;
     static final long SCROLL = 560;
@@ -24,7 +18,7 @@ final class Nv132SinR {
 
     static float clamp(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
-    /** Layout of one frame. */
+
     static final class G {
         float bt, bh, cw, cx0, P, y0; boolean band;
     }
@@ -43,14 +37,14 @@ final class Nv132SinR {
         return g;
     }
 
-    /** Everything above the background (Gaya Spotify path). */
+
     void over(Canvas c, int W, int H, Nv122LvR.St st, List<Nv122.Clip> clips, long T, boolean bgUnder) {
         Nv132Sin s = st.sin;
         G g = geo(W, H, s);
         if (!bgUnder) pr.lv.bgFx(c, W, H, st, T);
         st.fx.clouds(c, W, H, T);
         content(c, W, H, st, clips, T, g);
-        // one water only — our own Pantulan air (switched on when Gaya Spotify is chosen)
+
         if (st.fx.is(Nv122Fx.WATER)) {
             Bitmap scene = pr.composeScene(W, H, st, T, bgUnder);
             content(pr.sc, W, H, st, clips, T, g);
@@ -58,7 +52,7 @@ final class Nv132SinR {
             else bandWater(c, scene, W, g, st, T);
         }
         st.fx.sun(c, W, H, T);
-        if (g.band) {   // cinema bars: drawn last so nothing leaks outside the strip
+        if (g.band) {
             fp.setColor(0xFF000000);
             c.drawRect(0, 0, W, g.bt, fp);
             c.drawRect(0, g.bt + g.bh, W, H, fp);
@@ -67,7 +61,7 @@ final class Nv132SinR {
 
     Bitmap band; Canvas bandC;
 
-    /** Pantulan air inside the cinema strip: the strip is treated as the whole frame. */
+
     void bandWater(Canvas c, Bitmap scene, int W, G g, Nv122LvR.St st, long T) {
         int bt = Math.round(g.bt), bh = Math.max(2, Math.round(g.bh));
         if (band == null || band.getWidth() != W || band.getHeight() != bh) {
@@ -103,9 +97,9 @@ final class Nv132SinR {
         int n = clips.size();
         final float U = Math.min(W, H);
         int k = Math.max(0, Nv122.clipAt(clips, T));
-        float p = Nv138Gulir.pos(st.gul, clips, T, SCROLL);   // vc38 sin: song scroll (+ Gulir Spotify intro)
+        float p = Nv138Gulir.pos(st.gul, clips, T, SCROLL);
         final boolean nextLyr = s.is(Nv132Sin.LYRIC);
-        float gap = nextLyr ? 0 : g.P * 1.05f;   // without the next-row lyric the lyric keeps its own gap under the active row
+        float gap = nextLyr ? 0 : g.P * 1.05f;
         int rw = Math.round(g.cw), rhI = Math.round(g.P);
         float x0 = g.cx0;
         if (rows) {
@@ -139,21 +133,21 @@ final class Nv132SinR {
             int oldAl = st.align; st.align = Nv122LvR.AL_CENTER;
             try {
                 if (nextLyr) {
-                    // in the NEXT row's slot (over the blurred next song), white serif with a soft white glow, wraps to 2 lines
-                    float size = g.P * 0.25f * st.ts * Nv159TmplPure.sizeScale(st.tp.lyrSize);   // r8-tmpl
+
+                    float size = g.P * 0.25f * st.ts * Nv159TmplPure.sizeScale(st.tp.lyrSize);
                     int bw = Math.round(g.cw * 0.50f);
                     float left = g.cx0 + g.cw * 0.24f;
                     float slot = g.y0 + g.P;
                     float h = pr.lv.measure(st, L, songT, bw, size);
                     if (h <= 0) h = size * 1.2f;
-                    float top = slot - h / 2f + Nv159TmplPure.yFrac(st.tp.lyrY) * H;   // r8-tmpl
+                    float top = slot - h / 2f + Nv159TmplPure.yFrac(st.tp.lyrY) * H;
                     pr.lv.glowOverride = 0xFFFFFFFF;
                     try { pr.lv.lyric(q, left, top, bw, st, L, songT, U, size); }
                     finally { pr.lv.glowOverride = 0; }
                 } else {
                     int bw = Math.round(g.cw * 0.86f);
-                    float left = (fW - bw) / 2f, top = g.y0 + g.P * 0.5f + U * 0.04f + Nv159TmplPure.yFrac(st.tp.lyrY) * H;   // r8-tmpl
-                    pr.lv.lyric(q, left, top, bw, st, L, songT, U, U * 0.056f * st.ts * Nv159TmplPure.sizeScale(st.tp.lyrSize));   // r8-tmpl
+                    float left = (fW - bw) / 2f, top = g.y0 + g.P * 0.5f + U * 0.04f + Nv159TmplPure.yFrac(st.tp.lyrY) * H;
+                    pr.lv.lyric(q, left, top, bw, st, L, songT, U, U * 0.056f * st.ts * Nv159TmplPure.sizeScale(st.tp.lyrSize));
                 }
             } finally { st.align = oldAl; }
         }});

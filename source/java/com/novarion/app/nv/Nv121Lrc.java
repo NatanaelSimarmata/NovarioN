@@ -16,27 +16,20 @@ import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.21 task 2 + lyric data for the lyric video.
- * The app's own lyrics engine (11 providers, synced > plain ranking, word sync) stays as it is. On top of it:
- * 1.12 vc49: instead of LrcLib alone, all 17 providers are walked in the fixed best-first order (Nv149Ly.walk).
- * when the stored lyrics of the playing song are plain (no timing) or "not found", LrcLib (free, no key) is asked once
- * (per song per 7 days) for time-synced LRC with a matching title / artist / duration (±3 s). A match is stored through
- * the app's Room database, so the lyrics screen switches to synced lyrics live. Hand-made lyrics ("Manual") are never touched.
- */
+
 public final class Nv121Lrc {
     static final String TAG = "Nv121Lrc";
     static final String UA = "NovarioN 1.21 (https://github.com/NatanaelSimarmata/NovarioN)";
     private Nv121Lrc() {}
 
-    // ================================================================== model
+
     static final class Line {
-        long t, end;           // ms
+        long t, end;
         String text;
-        long[] wt;             // word start times (ms) or null
-        String[] words;        // words (with their trailing spaces) or null
-        long[] we;             // word end times (ms) or null (1.22b)
-        // 1.22b karaoke timing cache (real word timing or an estimate), see Nv122K
+        long[] wt;
+        String[] words;
+        long[] we;
+
         long[] ks, ke; int[] kc0, kc1;
     }
 
@@ -46,7 +39,7 @@ public final class Nv121Lrc {
         String source;
         boolean empty() { return lines.isEmpty(); }
 
-        /** Index of the line playing at ms (-1 before the first line). */
+
         int at(long ms) {
             int k = -1;
             for (int i = 0; i < lines.size(); i++) { if (lines.get(i).t <= ms) k = i; else break; }
@@ -54,7 +47,7 @@ public final class Nv121Lrc {
         }
     }
 
-    // ================================================================== parsing
+
     static final Pattern STAMP = Pattern.compile("\\[(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?\\]");
     static final Pattern WORD = Pattern.compile("<(\\d{1,3}):(\\d{2})[.:](\\d{2,3})>");
     static final Pattern TAG_LINE = Pattern.compile("^\\[[a-zA-Z]+:.*\\]\\s*$");
@@ -82,7 +75,7 @@ public final class Nv121Lrc {
         return x.trim();
     }
 
-    /** LRC (optionally enhanced with <mm:ss.xx> word stamps) -> lines. durMs > 0 closes the last line. */
+
     static Lyrics parse(String raw, long durMs) {
         Lyrics L = new Lyrics();
         if (raw == null) return L;
@@ -93,7 +86,7 @@ public final class Nv121Lrc {
             if (TAG_LINE.matcher(row).matches()) continue;
             if (row.trim().startsWith("[bg:")) continue;
             if (row.trim().startsWith("<") && row.trim().endsWith(">") && !WORD.matcher(row).find()) {
-                // 1.22b: the app's own word timing row "<word:start:end|word:start:end>" (seconds) belongs to the line above
+
                 wordRow(row.trim(), prev, L);
                 continue;
             }
@@ -103,7 +96,7 @@ public final class Nv121Lrc {
             while (m.find() && m.start() == end) { ts.add(ms(m.group(1), m.group(2), m.group(3))); end = m.end(); }
             if (ts.isEmpty()) continue;
             String body = row.substring(end);
-            // word stamps
+
             List<Long> wt = new ArrayList<Long>();
             List<String> ws = new ArrayList<String>();
             Matcher w = WORD.matcher(body);
@@ -135,14 +128,14 @@ public final class Nv121Lrc {
         }
         java.util.Collections.sort(L.lines, new java.util.Comparator<Line>() {
             public int compare(Line a, Line b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : 0; } });
-        // drop empty "gap" lines but use them as ends
+
         List<Line> out = new ArrayList<Line>();
         for (int i = 0; i < L.lines.size(); i++) {
             Line ln = L.lines.get(i);
             long next = i + 1 < L.lines.size() ? L.lines.get(i + 1).t : (durMs > 0 ? durMs : ln.t + 5000);
             ln.end = Math.max(ln.t + 300, Math.min(next, ln.t + 12000));
             if (ln.wt != null) {
-                // word ends: given (app format) or the next word's start; the last word ends with the line
+
                 if (ln.we == null || ln.we.length != ln.wt.length) {
                     ln.we = new long[ln.wt.length];
                     for (int k = 0; k < ln.wt.length; k++) ln.we[k] = k + 1 < ln.wt.length ? ln.wt[k + 1] : Math.min(ln.end, ln.wt[k] + 1500);
@@ -157,7 +150,7 @@ public final class Nv121Lrc {
         return L;
     }
 
-    /** 1.22b: "<Hello:12.34:12.80|world:12.80:13.40>" (seconds) -> word timing of the line(s) just parsed. */
+
     static void wordRow(String row, List<Line> prev, Lyrics L) {
         if (prev == null || prev.isEmpty()) return;
         try {
@@ -188,7 +181,7 @@ public final class Nv121Lrc {
 
     static String cleanWord(String w) { return w.replaceAll("\\{[^}]*\\}", ""); }
 
-    /** Plain text spread evenly over the song (estimate). */
+
     static Lyrics even(String raw, long durMs) {
         Lyrics L = new Lyrics();
         if (raw == null) return L;
@@ -204,14 +197,13 @@ public final class Nv121Lrc {
         return L;
     }
 
-    // ================================================================== DB
-    /** {lyrics, provider} or null. */
+
     static String[] stored(String id) {
         List<String[]> r = Nv120.q("SELECT lyrics, provider FROM lyrics WHERE id = ?", id);
         return r.isEmpty() ? null : r.get(0);
     }
 
-    /** {title, artist, durationSec} from the song table (artist may be null). */
+
     static String[] songMeta(String id) {
         List<String[]> r = Nv120.q("SELECT s.title, (SELECT a.name FROM song_artist_map m JOIN artist a ON a.id = m.artistId WHERE m.songId = s.id ORDER BY m.position LIMIT 1), s.duration FROM song s WHERE s.id = ?", id);
         return r.isEmpty() ? null : r.get(0);
@@ -229,7 +221,7 @@ public final class Nv121Lrc {
         } catch (Throwable t) { Log.w(TAG, "store " + id, t); return false; }
     }
 
-    // ================================================================== LrcLib (free, no key)
+
     static String cleanTitle(String t) {
         if (t == null) return "";
         String x = t.replaceAll("(?i)[\\(\\[][^\\)\\]]*(official|video|lyric|lirik|audio|visuali[sz]er|mv|m/v|remaster|live|hd|4k)[^\\)\\]]*[\\)\\]]", "");
@@ -271,7 +263,7 @@ public final class Nv121Lrc {
         return a.equals(b) || a.contains(b) || b.contains(a);
     }
 
-    /** Synced LRC from LrcLib or null. Network thread. */
+
     static String lrclib(String title, String artist, int durSec) {
         String tt = cleanTitle(title), ar = cleanArtist(artist);
         if (tt.length() == 0) return null;
@@ -307,13 +299,7 @@ public final class Nv121Lrc {
         } catch (Throwable t) { Log.w(TAG, "lrclib", t); return null; }
     }
 
-    /**
-     * 1.12 vc49 (task 7): TIMED lyrics from the app's providers walked in the fixed best-first order (Nv149Ly.walk,
-     * ~7 s each, first timed result wins). 254: podcast/long-form walks YouTube Subtitle (caption transcript)
-     * first with 30 s, so load()/upgrade() really try the transcript and store it like synced lyrics.
-     * If the provider registry can't be used, LrcLib is asked directly as before.
-     * {lrc, providerName} or null. Network thread.
-     */
+
     static String[] fetch(String id, String title, String artist, int durSec) {
         try {
             android.content.Context app = NvCtx.ctx();
@@ -328,8 +314,7 @@ public final class Nv121Lrc {
         return lrc == null ? null : new String[]{lrc, "LrcLib"};
     }
 
-    // ================================================================== lyric video: best lyrics for one song
-    /** Network/IO thread. Never null. */
+
     static Lyrics load(String id, String title, String artist, int durSec) {
         long durMs = durSec > 0 ? durSec * 1000L : 0;
         String[] st = null;
@@ -341,7 +326,7 @@ public final class Nv121Lrc {
             if (!L.empty()) { L.source = st[1]; return L; }
         }
         if (!manual) {
-            String[] w = fetch(id, title, artist, durSec);   // 1.12 vc49: all 17 providers, fixed best-first order
+            String[] w = fetch(id, title, artist, durSec);
             if (w != null) {
                 Lyrics L = parse(w[0], durMs);
                 if (!L.empty()) {
@@ -355,15 +340,7 @@ public final class Nv121Lrc {
         return new Lyrics();
     }
 
-    // ================================================================== Top Part (239, shared player + Recap 258)
-    /**
-     * 239 Top Part (Nova 21:17), moved here 258 so the player button and the Recap
-     * music use ONE detection: the best part from honest data we have = the most
-     * repeated chorus block of the synced lyrics. No repetition / no synced
-     * lyrics / unknown duration -> -1 (honest "not found", never a random jump,
-     * never a fake label). Estimated (even-spread) lyrics are rejected: their
-     * timestamps are invented, so a Top Part from them would be too.
-     */
+
     static long topPartMs(Lyrics L, long durMs) {
         try {
             if (L == null || !L.synced || L.estimated || L.lines.size() < 8 || durMs <= 0)
@@ -396,13 +373,7 @@ public final class Nv121Lrc {
         } catch (Throwable t) { return -1; }
     }
 
-    /**
-     * Top Part from the STORED lyrics only (no network). DB/IO thread.
-     * >= 0: Top Part ms. -1: definitively none (stored synced lyrics without a
-     * repeated chorus, hand-made plain lyrics load() would never replace, or
-     * unknown duration). -2: stored lyrics missing / plain / not-found, so a
-     * timed fetch (load) may still find one.
-     */
+
     static long topPartStored(String id, int durSec) {
         try {
             if (id == null || durSec <= 0) return -1;
@@ -416,7 +387,7 @@ public final class Nv121Lrc {
         } catch (Throwable t) { return -2; }
     }
 
-    // ================================================================== task 2: background upgrade of the playing song
+
     static volatile String lastId;
     static volatile long since;
     static final java.util.Set<String> DONE = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
@@ -431,8 +402,8 @@ public final class Nv121Lrc {
     static final Runnable TICK = new Runnable() { public void run() {
         boolean pending = false;
         try { pending = tick(); } catch (Throwable t) { Log.w(TAG, "tick", t); }
-        // r19-perf: 4 s while a song awaits its upgrade check (unchanged);
-        // 10 s heartbeat with no song / already checked (was 4 s forever).
+
+
         NvUtil.MAIN.postDelayed(this, Nv170PerfPure.lrcTickMs(pending));
     }};
 
@@ -443,8 +414,7 @@ public final class Nv121Lrc {
         NvUtil.MAIN.postDelayed(TICK, 6000);
     }
 
-    /** Main thread: once a song has played 10 s, check its stored lyrics (once per song per session).
-     *  Returns true while a song is pending its check (r19-perf cadence). */
+
     static boolean tick() {
         com.metrolist.music.playback.PlayerConnection p = Nv120.pc();
         if (p == null) return false;
@@ -465,16 +435,16 @@ public final class Nv121Lrc {
     static void upgrade(String id) {
         try {
             String[] st = stored(id);
-            if (st == null) return;                       // the app has not looked this song up yet
-            if ("Manual".equals(st[1])) return;          // hand-made lyrics: never replaced
-            if (hasTiming(st[0])) return;                 // already synced
+            if (st == null) return;
+            if ("Manual".equals(st[1])) return;
+            if (hasTiming(st[0])) return;
             if (recentlyTried(id)) return;
             String[] m = songMeta(id);
             if (m == null) return;
             markTried(id);
             int dur = 0;
             try { dur = Integer.parseInt(m[2]); } catch (Throwable ignored) {}
-            String[] w = fetch(id, m[0], m[1], dur);   // 1.12 vc49: all 17 providers, fixed best-first order
+            String[] w = fetch(id, m[0], m[1], dur);
             if (w != null && !parse(w[0], dur * 1000L).empty()) store(id, w[0], w[1]);
         } catch (Throwable t) { Log.w(TAG, "upgrade " + id, t); }
     }

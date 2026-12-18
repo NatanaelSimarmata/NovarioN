@@ -21,27 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * NovarioN 1.23 r8 worker "ai" — #3 AI input above the keyboard (robust), #10 YouTube-layer AI
- * collections, #11 voice language (tag only; intent in Nv142AiVoice), #12 quick chips.
- * Pure decisions in Nv159AiPure (qa159/ai). Music collections stay in Nv158Ai (r7).
- *
- * #3 root cause (evidence tasks/r7test-7-keyboard.mp4, frames 1-5): the sheet DID rise (top ~5% of the
- * screen, chips exactly at the keyboard's top edge) but the input row below the chips stayed entirely
- * behind the keyboard. So r7's kbFix ran and its padding was applied — the IME inset it trusted
- * under-reports the visible keyboard on Nova's phone by the Gboard translate toolbar ("Auto → French"
- * bar, ~55dp) sitting above the keys. Padding = ime inset is therefore not enough. r8 pads by
- * max(ime, nav, obscured-from-visible-frame, measured input shortfall after layout) and re-checks on
- * every layout while the keyboard is up, so the input row is lifted fully above whatever is actually
- * covering it; the window still grows so results stay visible. API <30 keeps ADJUST_RESIZE (as r7).
- *
- * #10: layer is captured when the sheet opens (Nv142AiUi.openMusic/openOverlay/openVideo) and carried
- * on the Reply. Favorit/liked + Riwayat/history resolve to YouTube liked videos / watch history in the
- * YouTube layer (Nv140YtApi.liked/history, first video opened in the watch page — the watch page has no
- * queue API, so following videos are its related list; noted in NOTES-159-ai). Watch later/subscriptions
- * and My Mix are reachable in either layer by their explicit names. Empty/error = honest message with
- * the real reason, never a title search.
- */
+
 final class Nv159Ai {
     private Nv159Ai() {}
 
@@ -92,27 +72,19 @@ final class Nv159Ai {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== #11 voice language
-    /** Recogniser tag following the app language (id-ID when the app is Indonesian). */
+
     static String speechTag() {
         String l = null;
         try { l = NvCtx.lang(); } catch (Throwable ignored) {}
         return Nv159AiPure.speechTag(l);
     }
 
-    // ================================================================== #3 keyboard
-    /** r9-ai A: superseded by Nv160Ai.kbFix (ADJUST_PAN + live visible frame; r8 ADJUST_NOTHING
-     *  blinded its own obscured/shortfall measurement — see Nv160AiPure). Kept as a delegate so
-     *  there is exactly one keyboard implementation. */
+
     static void kbFix(final View root, final Window w, final ScrollView sc, final View input) {
         Nv160Ai.kbFix(root, w, sc, input);
     }
 
-    // ================================================================== #10/#12 collections per layer
-    /**
-     * Local collection command, checked BEFORE Nv143AiCmd/AI (bg thread). YouTube/My Mix decisions are
-     * handled here; music decisions delegate to r7 (Nv158Ai.tryLocal). true = handled, no AI/quota.
-     */
+
     static boolean tryLocal(String userText, Nv142Ai.Reply rep) {
         try {
             Nv159AiPure.Dec d = Nv159AiPure.decide(userText, rep.ytLayer, null);
@@ -121,7 +93,7 @@ final class Nv159Ai {
         } catch (Throwable t) { Log.w(TAG, "tryLocal", t); return false; }
     }
 
-    /** AI playSong query redirect, layer-aware (exact collection names only, as r7). */
+
     static boolean tryQuery(String query, Nv142Ai.Reply rep) {
         try {
             Nv159AiPure.Dec d = Nv159AiPure.decideQuery(query, rep.ytLayer, null);
@@ -130,7 +102,7 @@ final class Nv159Ai {
         } catch (Throwable t) { Log.w(TAG, "tryQuery", t); return false; }
     }
 
-    /** playCollection function call, layer-aware. Unknown kind/name = false (caller reports, never searches). */
+
     static boolean tryKind(String kind, String name, boolean shuffle, Nv142Ai.Reply rep) {
         try {
             Nv159AiPure.Dec d = Nv159AiPure.decideKind(kind, shuffle, rep.ytLayer);
@@ -155,7 +127,7 @@ final class Nv159Ai {
         }
     }
 
-    /** YouTube collection: fetch first page (bg), open the first (or a shuffled) video in the watch page. */
+
     static void playYt(final int yk, boolean shuffle, final Nv142Ai.Reply rep) {
         final String title = ytTitle(yk);
         Context c = rep.ctx != null ? rep.ctx : NvCtx.ctx();
@@ -172,7 +144,7 @@ final class Nv159Ai {
         if (r != null && r.ok && r.v != null)
             for (Nv140Yt.Video v : r.v.items) if (v != null && v.id != null) vids.add(v);
         if (vids.isEmpty()) {
-            // honest: real error (sign-in/network) or genuinely empty — never a title search
+
             rep.did.add(r != null && !r.ok && r.err != null ? r.err : Nv105T.f("ai159_yt_empty", title));
             return;
         }
@@ -189,7 +161,7 @@ final class Nv159Ai {
         rep.did.add(Nv105T.f("ai143_c_play", label + " (" + vids.size() + ")"));
     }
 
-    /** My Mix: remembered account mixes (Nv110Lib, from Home) -> tracks -> real queue. No search fallback. */
+
     static void playMix(String fragment, boolean shuffle, Nv142Ai.Reply rep) {
         List<Nv110Lib.Mix> mixes;
         try { mixes = Nv110Lib.mixes(); } catch (Throwable t) { mixes = null; }
@@ -220,7 +192,7 @@ final class Nv159Ai {
         rep.did.add(Nv105T.f("ai143_c_play", title + " (" + mds.size() + ")"));
     }
 
-    // ================================================================== #12 quick chips
+
     static String chipLabel(int chip) {
         switch (chip) {
             case Nv159AiPure.CHIP_MIX: return t("ai159_chip_mix");
@@ -230,10 +202,10 @@ final class Nv159Ai {
         }
     }
 
-    /** r9-ai B/C: superseded by Nv160Ai.addChips (style/ambient split, YouTube chips differ). */
+
     static void addChips(final Nv142AiUi.Sheet s) { Nv160Ai.addChips(s); }
 
-    /** Chip tap = a local turn (no AI/quota): bubble the label, run it, confirm like a typed command. */
+
     static void chipTap(final Nv142AiUi.Sheet s, final String label, final int chip) {
         if (s.busy) return;
         s.turnNo++;
@@ -266,7 +238,7 @@ final class Nv159Ai {
         }});
     }
 
-    /** ≈ chip: random sound style (never the current one) + Ambient Mode as labelled. Bg thread. */
+
     static void styleAmbient(final Nv142AiUi.Sheet s, Nv142Ai.Reply rep) {
         final int cur = Nv119Fx.style();
         final int k = Nv159AiPure.pickStyle(cur, Nv142AiCore.STYLES.length, Math.random());
@@ -277,8 +249,8 @@ final class Nv159Ai {
                 NvCtx.prefs().edit().putInt("fx119_style", k).apply();
                 Nv119Menu.applyParams();
             } catch (Throwable t) { Log.w(TAG, "style", t); }
-            // Ambient Mode is a full-screen in-app view: only over a playing song, inside NovarioN
-            // (the Dynamic Island overlay surface gets the style + an honest note, like Nv154DiFx).
+
+
             try {
                 if (!s.ov && s.a instanceof Activity && Nv119Ambient.now() != null) {
                     Nv119Ambient.show((Activity) s.a);
@@ -289,7 +261,7 @@ final class Nv159Ai {
         rep.did.add(Nv105T.f(ambient[0] ? "ai159_ambient_on" : "ai159_ambient_app", Nv119Menu.ST_T[k]));
     }
 
-    /** Prompt line so the model also knows the layer (local parsing already covers the common cases). */
+
     static String systemLine(boolean ytLayer) {
         if (ytLayer)
             return "The user is in the YouTube layer of NovarioN: Favorit/liked and Riwayat/history mean their "

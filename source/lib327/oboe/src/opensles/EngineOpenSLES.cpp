@@ -1,18 +1,5 @@
-/*
- * Copyright 2017 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #include <dlfcn.h>
 
@@ -22,8 +9,7 @@
 
 using namespace oboe;
 
-// OpenSL ES is deprecated in SDK 30.
-// So we use custom dynamic linking to access the library.
+
 #define LIB_OPENSLES_NAME "libOpenSLES.so"
 
 EngineOpenSLES &EngineOpenSLES::getInstance() {
@@ -31,11 +17,7 @@ EngineOpenSLES &EngineOpenSLES::getInstance() {
     return sInstance;
 }
 
-// Satisfy extern in OpenSLES.h
-// These are required because of b/337360630, which was causing
-// Oboe to have link failures if libOpenSLES.so was not available.
-// If you are statically linking Oboe and libOpenSLES.so in a shared library
-// and you observe crashes, you can pass DO_NOT_DEFINE_OPENSL_ES_CONSTANTS to cmake.
+
 #ifndef DO_NOT_DEFINE_OPENSL_ES_CONSTANTS
 SL_API const SLInterfaceID SL_IID_ENGINE = nullptr;
 SL_API const SLInterfaceID SL_IID_ANDROIDSIMPLEBUFFERQUEUE = nullptr;
@@ -52,18 +34,16 @@ static const char *getSafeDlerror() {
     return (errorMessage == nullptr) ? defaultMessage : errorMessage;
 }
 
-// Load the OpenSL ES library and the one primary entry point.
-// @return true if linked OK
+
 bool EngineOpenSLES::linkOpenSLES() {
     if (mDynamicLinkState == kLinkStateBad) {
         LOGE("%s(), OpenSL ES not available, based on previous link failure.", __func__);
     } else if (mDynamicLinkState == kLinkStateUninitialized) {
-        // Set to BAD now in case we return because of an error.
-        // This is safe form race conditions because this function is always called
-        // under mLock amd the state is only accessed from this function.
+
+
         mDynamicLinkState = kLinkStateBad;
-        // Use RTLD_NOW to avoid the unpredictable behavior that RTLD_LAZY can cause.
-        // Also resolving all the links now will prevent a run-time penalty later.
+
+
         mLibOpenSlesLibraryHandle = dlopen(LIB_OPENSLES_NAME, RTLD_NOW);
         if (mLibOpenSlesLibraryHandle == nullptr) {
             LOGE("%s() could not dlopen(%s), %s", __func__, LIB_OPENSLES_NAME, getSafeDlerror());
@@ -79,7 +59,7 @@ bool EngineOpenSLES::linkOpenSLES() {
                 return false;
             }
 
-            // Load IID interfaces.
+
             LOCAL_SL_IID_ENGINE = getIidPointer("SL_IID_ENGINE");
             if (LOCAL_SL_IID_ENGINE == nullptr) return false;
             LOCAL_SL_IID_ANDROIDSIMPLEBUFFERQUEUE = getIidPointer(
@@ -103,9 +83,7 @@ bool EngineOpenSLES::linkOpenSLES() {
     return (mDynamicLinkState == kLinkStateGood);
 }
 
-// A symbol like SL_IID_PLAY is a pointer to a structure.
-// The dlsym() function returns the address of the pointer, not the structure.
-// To get the address of the structure we have to dereference the pointer.
+
 SLInterfaceID EngineOpenSLES::getIidPointer(const char *symbolName) {
     SLInterfaceID *iid_address = (SLInterfaceID *) dlsym(
             mLibOpenSlesLibraryHandle,
@@ -114,7 +92,7 @@ SLInterfaceID EngineOpenSLES::getIidPointer(const char *symbolName) {
         LOGE("%s(): dlsym(%s) returned null, %s", __func__, symbolName, getSafeDlerror());
         return (SLInterfaceID) nullptr;
     }
-    return *iid_address; // Get address of the structure.
+    return *iid_address;
 }
 
 SLresult EngineOpenSLES::open() {
@@ -122,27 +100,27 @@ SLresult EngineOpenSLES::open() {
 
     SLresult result = SL_RESULT_SUCCESS;
     if (mOpenCount++ == 0) {
-        // load the library and link to it
+
         if (!linkOpenSLES()) {
             result = SL_RESULT_FEATURE_UNSUPPORTED;
             goto error;
         };
 
-        // create engine
+
         result = (*mFunction_slCreateEngine)(&mEngineObject, 0, NULL, 0, NULL, NULL);
         if (SL_RESULT_SUCCESS != result) {
             LOGE("EngineOpenSLES - slCreateEngine() result:%s", getSLErrStr(result));
             goto error;
         }
 
-        // realize the engine
+
         result = (*mEngineObject)->Realize(mEngineObject, SL_BOOLEAN_FALSE);
         if (SL_RESULT_SUCCESS != result) {
             LOGE("EngineOpenSLES - Realize() engine result:%s", getSLErrStr(result));
             goto error;
         }
 
-        // get the engine interface, which is needed in order to create other objects
+
         result = (*mEngineObject)->GetInterface(mEngineObject,
                                                 EngineOpenSLES::getInstance().getIidEngine(),
                                                 &mEngineInterface);
@@ -164,7 +142,7 @@ void EngineOpenSLES::close() {
     close_l();
 }
 
-// This must be called under mLock
+
 void EngineOpenSLES::close_l() {
     if (--mOpenCount == 0) {
         if (mEngineObject != nullptr) {

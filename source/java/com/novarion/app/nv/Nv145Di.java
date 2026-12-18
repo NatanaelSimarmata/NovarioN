@@ -25,16 +25,7 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.util.List;
 
-/**
- * NovarioN 1.08 vc45 (worker di, tasks 3 + 4): Dynamic Island presets.
- * - State: preset (5), Runtutan sub-theme (T3/T4/T5/T7; 257: T6 Kristal Es + T8 White Holes presets deleted, stored values migrate on read), corner radius %, highest flame EVER reached (never goes down,
- *   seeded from the current streak + the longest run of listening days, guests excluded).
- * - Synced lyrics for the expanded card (the song's stored LRC, read-only from the lyrics table via Nv121Lrc).
- * - Page "Dynamic Island" (full screen; 1.23 C22a: was "Dynamic Island dan widget"): on/off + permission, preset chips, Runtutan sub-chips with locks,
- *   Pratinjau, "Di layar" island preview (tap = opens the card), "Kartu diperluas", "Kelengkungan sudut", positions.
- * - 1.23 vc23 (worker di): preset Meleleh -> "Ombak" (C22b), size defaults 225 x 45 dp + reset button (C20), position
- *   "Menempel di samping" replaces "Menempel di bawah" (C19, side card preview docked to the stage edge).
- */
+
 public final class Nv145Di {
     private Nv145Di() {}
 
@@ -42,7 +33,7 @@ public final class Nv145Di {
     static final String K_PRESET = "di145_preset", K_SUB = "di145_sub", K_RAD = "di145_rad", K_HI = "di145_hi";
 
     static {
-        p("di145_page", "Dynamic Island", "Dynamic Island", "Dynamic Island", "Dynamic Island", "Dynamic Island", "Dynamic Island");   // 1.23 C22a: the old "and widget" suffix removed
+        p("di145_page", "Dynamic Island", "Dynamic Island", "Dynamic Island", "Dynamic Island", "Dynamic Island", "Dynamic Island");
         p("di145_presetof", "Preset: %s", "Preset: %s", "Préréglage : %s", "Előbeállítás: %s", "プリセット：%s", "預設：%s");
         p("di145_preset", "Preset", "Preset", "Préréglage", "Előbeállítás", "プリセット", "預設");
         p("di145_apply", "Tap to apply", "Ketuk untuk menerapkan", "Touchez pour appliquer", "Koppints az alkalmazáshoz", "タップして適用", "輕觸即可套用");
@@ -53,17 +44,17 @@ public final class Nv145Di {
         p("di145_rad", "Corner roundness: %d%%", "Kelengkungan sudut: %d%%", "Arrondi des coins : %d %%", "Sarkok kerekítése: %d%%", "角の丸み：%d%%", "圓角程度：%d%%");
         p("di145_p_runtutan", "Streak", "Runtutan", "Série", "Sorozat", "連続記録", "連續紀錄");
         p("di145_p_yinyang", "Yin-Yang", "Yin-Yang", "Yin-Yang", "Jin-Jang", "陰陽", "陰陽");
-        p("di145_p_ombak", "Wave", "Ombak", "Vague", "Hullám", "波", "海浪");   // 1.23 C22b: replaces Meleleh (old value migrates)
+        p("di145_p_ombak", "Wave", "Ombak", "Vague", "Hullám", "波", "海浪");
         p("di145_p_dinamis", "Dynamic", "Dinamis", "Dynamique", "Dinamikus", "ダイナミック", "動態");
         p("di145_p_neon", "Neon", "Neon", "Néon", "Neon", "ネオン", "霓虹");
         p("di145_lvl", "Level %d", "Tingkat %d", "Niveau %d", "%d. szint", "レベル %d", "第 %d 級");
-        // 1.11 vc48 task 6
+
         p("di155_size_d", "Applies in every position (Floating, Stick to top, Stick to side, Merged with the edge) and also sizes the expanded card.",
                 "Berlaku di semua posisi (Mengambang, Menempel di atas, Menempel di samping, Menyatu di tepi) dan juga mengatur ukuran kartu yang diperluas.",
                 "S'applique à toutes les positions et dimensionne aussi la carte agrandie.",
                 "Minden pozícióban érvényes, és a kibontott kártya méretét is szabályozza.",
                 "すべての位置に適用され、展開カードの大きさも調整します。",
-                "適用於所有位置，也會調整展開卡片的大小。");   // r28: expanded card sized too
+                "適用於所有位置，也會調整展開卡片的大小。");
         p("di148_size", "Island size", "Ukuran pulau", "Taille de l'île", "A sziget mérete", "アイランドのサイズ", "島的大小");
         p("di148_w", "Island width", "Lebar pulau", "Largeur de l'île", "A sziget szélessége", "アイランドの幅", "島的寬度");
         p("di148_h", "Island height", "Tinggi pulau", "Hauteur de l'île", "A sziget magassága", "アイランドの高さ", "島的高度");
@@ -71,7 +62,7 @@ public final class Nv145Di {
         p("di148_pos", "Position", "Posisi", "Position", "Pozíció", "位置", "位置");
         p("di148_float", "Floating", "Mengambang", "Flottante", "Lebegő", "フローティング", "浮動");
         p("di148_top", "Stick to top", "Menempel di atas", "Collée en haut", "Fent rögzítve", "上に固定", "固定在上方");
-        // 1.23 C19 / C20 (worker di): "Menempel di bawah" (di148_bottom) replaced by "Menempel di samping"
+
         p("di152_side", "Stick to side", "Menempel di samping", "Collée sur le côté", "Oldalt rögzítve", "横に固定", "固定在側邊");
         p("di152_pos_d", "Floating: move it with the sliders below. Stick to top: centred just under the status bar. Stick to side: a small card on the screen edge \u2014 drag it up or down, or across to the other side; it snaps to the nearest edge and stays there.",
                 "Mengambang: atur dengan slider di bawah. Menempel di atas: di tengah, tepat di bawah bilah status. Menempel di samping: kartu kecil di tepi layar \u2014 seret ke atas/bawah, atau ke sisi lain; otomatis menempel ke tepi terdekat dan posisinya diingat.",
@@ -104,9 +95,9 @@ public final class Nv145Di {
                 "Koppintás: zenevezérlők  \u2022  Nyomva tartás vagy felfelé húzás: elrejtés a következő dalig  \u2022  Fekvő módban és teljes képernyős alkalmazásokban is látszik.",
                 "タップ：音楽操作  \u2022  長押し・上スワイプ：次の曲まで非表示  \u2022  横向きや全画面アプリでも表示されます。",
                 "輕觸：音樂控制  \u2022  長按或上滑：隱藏至下一首  \u2022  橫向與全螢幕應用程式中也會顯示。");
-        // flavour lines for the previews (2 "lyric" lines, mockup style)
+
         p("di145_d1", "Uniting or dividing existence\u2026\nI am the absolute balance.", "Menyatukan atau memisahkan eksistensi\u2026\nAku adalah keseimbangan mutlak.", "Unir ou séparer l'existence\u2026\nJe suis l'équilibre absolu.", "Egyesíteni vagy szétválasztani a létezést\u2026\nÉn vagyok az abszolút egyensúly.", "存在を一つにし、また分かつ\u2026\n我こそ絶対の均衡。", "合一或分離存在\u2026\n我即絕對的平衡。");
-        p("di145_d2", "Wave after wave rolls in\u2026\nlet the rhythm carry you.", "Ombak datang silih berganti\u2026\nbiarkan irama membawamu.", "Vague après vague, la mer arrive\u2026\nlaisse le rythme te porter.", "Hullám hullám után érkezik\u2026\nhadd vigyen a ritmus.", "寄せては返す波\u2026\nリズムに身をまかせて。", "浪潮一波接一波\u2026\n讓節奏帶你前行。");   // 1.23 C22b Ombak line
+        p("di145_d2", "Wave after wave rolls in\u2026\nlet the rhythm carry you.", "Ombak datang silih berganti\u2026\nbiarkan irama membawamu.", "Vague après vague, la mer arrive\u2026\nlaisse le rythme te porter.", "Hullám hullám után érkezik\u2026\nhadd vigyen a ritmus.", "寄せては返す波\u2026\nリズムに身をまかせて。", "浪潮一波接一波\u2026\n讓節奏帶你前行。");
         p("di145_d3", "Pure black, a ring of light\u2026\nonly the music moves.", "Hitam pekat, cincin cahaya\u2026\nhanya musik yang bergerak.", "Noir pur, un anneau de lumière\u2026\nseule la musique bouge.", "Tiszta fekete, fénygyűrű\u2026\ncsak a zene mozog.", "漆黒に光の輪\u2026\n動くのは音楽だけ。", "純黑之中一圈光\u2026\n唯有音樂在流動。");
         p("di145_d4", "City lights hum in the night\u2026\nturn it up, glow brighter.", "Lampu kota berdengung di malam hari\u2026\nkeraskan, menyala lebih terang.", "Les lumières de la ville vibrent la nuit\u2026\nmonte le son, brille plus fort.", "Városi fények zúgnak az éjben\u2026\nhangosabban, ragyogj jobban.", "夜の街の灯がうなる\u2026\n音を上げて、もっと輝け。", "城市燈火在夜裡低鳴\u2026\n調大聲，更耀眼。");
         p("di145_d13", "A gentle ember in the calm,\na lamp that never goes out\u2026", "Bara lembut dalam ketenangan,\npelita yang tak padam\u2026", "Une braise douce dans le calme,\nune lampe qui ne s'éteint jamais\u2026", "Szelíd parázs a csendben,\nmécses, mely sosem alszik ki\u2026", "静けさの中の優しい残り火、\n消えることのない灯\u2026", "寧靜中的溫柔餘燼，\n永不熄滅的燈火\u2026");
@@ -120,18 +111,13 @@ public final class Nv145Di {
     static SharedPreferences sp() { return NvCtx.prefs(); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // ================================================================== state
+
     static boolean guest() { try { return Nv137Guest.isGuest(); } catch (Throwable t) { return false; } }
     static boolean wh() { try { return Nv134.whOwned(); } catch (Throwable t) { return false; } }
     static String preset() { try { migrateRemoved(); return Nv145DiPure.normPreset(sp().getString(K_PRESET, null)); } catch (Throwable t) { return Nv145DiPure.DEFAULT_PRESET; } }
     static int sub() { try { migrateRemoved(); return sp().getInt(K_SUB, 0); } catch (Throwable t) { return 0; } }
 
-    /** 257 (Nova 2026-12-16 16:39): DI presets Tingkat 6 Kristal Es / Tingkat 8 White Holes deleted.
-     *  Migration on read (also covers restored backups): a stored sub 6/8 moves to the highest remaining
-     *  unlocked Runtutan sub-theme (e.g. Kristal Es -> Api Petir, or Mahkota Emas if already reached;
-     *  White Holes -> the user's highest remaining tier). If none is unlocked and Runtutan was the active
-     *  preset, the preset becomes Dinamis. A leftover sub 6/8 under another preset is cleaned the same way
-     *  without touching that preset. Idempotent; runs before preset()/sub()/theme() answer. */
+
     static void migrateRemoved() {
         try {
             int stored = sp().getInt(K_SUB, 0);
@@ -150,7 +136,7 @@ public final class Nv145Di {
 
     static volatile long hiCheckedAt;
 
-    /** Highest flame ever reached (0..7), refreshed from the live streak (at most every 60 s; force on the page). */
+
     static int hi(boolean force) {
         int s = hiStored();
         long now = android.os.SystemClock.uptimeMillis();
@@ -168,7 +154,7 @@ public final class Nv145Di {
         } catch (Throwable t) { return s; }
     }
 
-    /** Theme id for the island right now. */
+
     static int theme() {
         try { return Nv145DiPure.resolve(preset(), sub(), hi(false), wh(), guest()); } catch (Throwable t) { return Nv145DiPure.TH_YINYANG; }
     }
@@ -178,7 +164,7 @@ public final class Nv145Di {
     static String flameName(Context c, int i) {
         try {
             List all = com.metrolist.music.utils.StreakTiers.all;
-            int nr = ((com.metrolist.music.utils.StreakTier) all.get(i)).nameRes; String s152 = Nv152Tx.str(nr); return s152 != null ? s152 : c.getString(nr);   // 1.23 C8 app language
+            int nr = ((com.metrolist.music.utils.StreakTier) all.get(i)).nameRes; String s152 = Nv152Tx.str(nr); return s152 != null ? s152 : c.getString(nr);
         } catch (Throwable e) {
             String[] n = {"", "Sumbu Berasap", "Kilau Percik", "Nyala Lilin", "Gelombang Api", "Api Petir", "Kristal Es", "Mahkota Emas"};
             String r152 = i >= 1 ? Nv152Tx.res("novarion_flame_" + (i - 1)) : null; if (r152 != null && r152.length() > 0) return r152;
@@ -186,12 +172,12 @@ public final class Nv145Di {
         }
     }
 
-    /** "Tingkat 5 Api Petir". */
+
     static String subName(Context c, int s) {
         return Nv105T.f("di145_lvl", s) + " " + flameName(c, s);
     }
 
-    /** Short label for the Tampilan row summary: "Yin-Yang" / "Runtutan · Api Petir". */
+
     public static String rowLabel() {
         try {
             String pr = preset();
@@ -213,13 +199,13 @@ public final class Nv145Di {
         return new String[]{nm, ar, k > 0 ? l.substring(0, k) : l, k > 0 ? l.substring(k + 1) : null};
     }
 
-    // ================================================================== synced lyrics (read-only)
+
     static volatile String lyrId;
     static volatile long[] lyrT;
     static volatile String[] lyrS;
     static volatile long lyrTried;
 
-    /** {current, next} synced lines for the playing song, nulls when there are no TIMED lyrics stored. */
+
     static String[] lyrics(final String id, long pos, final long dur) {
         try {
             if (id == null) return new String[]{null, null};
@@ -245,15 +231,15 @@ public final class Nv145Di {
         } catch (Throwable t) { return new String[]{null, null}; }
     }
 
-    // ================================================================== page "Dynamic Island"
+
     static WeakReference<Runnable> pageRefresh;
     static boolean showRun;
 
-    /** Builds and shows the full-screen page; null = ok, else a short error. */
+
     static String page(final Activity a) {
         final Nv120.Th th = Nv120.th(a);
-        try { Nv152Di.migrate(); } catch (Throwable ignored) {}   // 1.23: before the sliders / chips read the prefs
-        try { Nv153Di.migrate(); } catch (Throwable ignored) {}   // 1.23 r2 task 20: Dinamis + Menempel di atas (once)
+        try { Nv152Di.migrate(); } catch (Throwable ignored) {}
+        try { Nv153Di.migrate(); } catch (Throwable ignored) {}
         hi(true);
         showRun = false;
         final Dialog d = new Dialog(a, android.R.style.Theme_DeviceDefault_NoActionBar);
@@ -267,7 +253,7 @@ public final class Nv145Di {
         col.setPadding(pad, Nv120.statusBar(a) + dp(a, 6), pad, dp(a, 28));
         sv.addView(col, new ScrollView.LayoutParams(-1, -2));
 
-        // ---- top bar
+
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         View back = new BackIcon(a, th.fg);
@@ -282,7 +268,7 @@ public final class Nv145Di {
         col.addView(bar);
         back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
 
-        // ---- on/off (existing 1.00 switch + permission flow)
+
         LinearLayout onCard = card(a, th);
         LinearLayout sr = new LinearLayout(a);
         sr.setGravity(Gravity.CENTER_VERTICAL);
@@ -292,7 +278,7 @@ public final class Nv145Di {
         stx.addView(desc);
         final TextView ssum = Nv120.tv(a, Nv137Di.summary(), 13.5f, th.acc, true);
         stx.addView(ssum);
-        final TextView diag = Nv120.tv(a, "", 12f, th.fg2, false);   // 1.23 r2 task 4: last decision outside NovarioN
+        final TextView diag = Nv120.tv(a, "", 12f, th.fg2, false);
         diag.setVisibility(View.GONE);
         stx.addView(diag);
         sr.addView(stx, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -306,7 +292,7 @@ public final class Nv145Di {
         onCard.addView(sr);
         col.addView(onCard, lp(a, 12));
 
-        // ---- presets
+
         col.addView(label(a, th, t("di145_preset")), lp(a, 18));
         LinearLayout pc = card(a, th);
         final TextView pName = Nv120.tv(a, "", 19f, th.fg, true);
@@ -324,7 +310,7 @@ public final class Nv145Di {
         pc.addView(subBox);
         col.addView(pc, lp(a, 6));
 
-        // ---- previews
+
         col.addView(label(a, th, t("di145_prev")), lp(a, 18));
         LinearLayout prc = card(a, th);
         prc.addView(Nv120.tv(a, t("di145_prev_d"), 15f, th.fg, false));
@@ -348,8 +334,7 @@ public final class Nv145Di {
         scr.setMinimumHeight(dp(a, 92));
         col.addView(scr, lp(a, 6));
 
-        // 1.23 r2 task 19 (Nova): the static "Kartu diperluas" preview section is DELETED — tapping the "Di layar"
-        // preview opens the expanded card in place (hint "Ketuk pratinjau untuk membuka kartu" above).
+
         final Nv137DiView cv = null;
 
         View.OnClickListener open = new View.OnClickListener() { public void onClick(View v) { pv.setExpanded(!pv.expanded); } };
@@ -357,15 +342,13 @@ public final class Nv145Di {
         scr.setOnClickListener(open);
         pv.setOnClickListener(open);
 
-        // ---- 1.11 vc48 task 6: size, position, collapse (saved + applied at once; live preview above)
-        // 1.23 r4 (di155, Nova's S): ONE "Ukuran pulau" group = Lebar + Tinggi + Kelengkungan sudut (the corner card that
-        // stood alone above it moved in here, nothing duplicated) + hint + reset; the sizes now apply in EVERY position.
+
         final Runnable[] geoRefresh = {null};
         LinearLayout gc = card(a, th);
         gc.addView(Nv120.tv(a, t("di148_size"), 15f, th.fg, true));
         final Object[] sw1 = geoSlider(a, gc, th, t("di148_w"), Nv148DiGeo.W_MIN, Nv148DiGeo.W_MAX, Nv148DiGeo.K_W, geoRefresh);
         final Object[] sw2 = geoSlider(a, gc, th, t("di148_h"), Nv148DiGeo.H_MIN, Nv148DiGeo.H_MAX, Nv148DiGeo.K_H, geoRefresh);
-        // ---- corner radius (same pref di145_rad / listener as before; now inside the size group)
+
         final TextView rl = Nv120.tv(a, Nv105T.f("di145_rad", radPct()), 14.5f, th.fg, false);
         gc.addView(rl, lp(a, 10));
         SeekBar rs = new SeekBar(a);
@@ -373,14 +356,14 @@ public final class Nv145Di {
         tint(rs, th.acc);
         gc.addView(rs, new LinearLayout.LayoutParams(-1, -2));
         gc.addView(Nv120.tv(a, t("di155_size_d"), 12.5f, th.fg2, false), lp(a, 8));
-        // 1.23 C20: reset = the new defaults 225 x 45 dp (sliders stay adjustable)
-        TextView rst = Nv120.tv(a, Nv153Di.t("di153_reset"), 14f, th.acc, true);   // 1.23 r2 task 20: also preset + position
+
+        TextView rst = Nv120.tv(a, Nv153Di.t("di153_reset"), 14f, th.acc, true);
         rst.setGravity(Gravity.CENTER);
         rst.setPadding(dp(a, 12), dp(a, 10), dp(a, 12), dp(a, 10));
         rst.setBackground(Nv120.box(th.card2, dp(a, 18), th.line, 1));
         gc.addView(rst, lp(a, 12));
         rst.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            Nv153Di.resetDefaults();   // 225 x 45 dp + Dinamis + Menempel di atas (+ floating drag position forgotten)
+            Nv153Di.resetDefaults();
             geoSet(sw1, t("di148_w"), Nv148DiGeo.W_DEF, Nv148DiGeo.W_MIN);
             geoSet(sw2, t("di148_h"), Nv148DiGeo.H_DEF, Nv148DiGeo.H_MIN);
             showRun = false;
@@ -396,14 +379,14 @@ public final class Nv145Di {
         final LinearLayout posChips = new LinearLayout(a);
         posChips.setOrientation(LinearLayout.VERTICAL);
         posc.addView(posChips, lp(a, 6));
-        TextView posD = Nv120.tv(a, Nv153Di.t("di153_pos_d"), 12.5f, th.fg2, false);   // 1.23 r2 (drag + top panel; was di152_pos_d)
+        TextView posD = Nv120.tv(a, Nv153Di.t("di153_pos_d"), 12.5f, th.fg2, false);
         posc.addView(posD, lp(a, 6));
         col.addView(posc, lp(a, 10));
-        // r22 tasks 3/5: merged anim/content + Ikuti lanskap (own section, no duplicated rows)
+
         try { col.addView(Nv175Di.rows(a, th, new Runnable() { public void run() { if (geoRefresh[0] != null) geoRefresh[0].run(); } }), lp(a, 10)); }
         catch (Throwable t175) { Log.w(TAG, "175 di rows", t175); }
 
-        // ---- positions (existing 1.00 sliders, same keys; 1.11: only active while "Mengambang")
+
         final LinearLayout sliders = card(a, th);
         Nv137Di.slider(a, sliders, th, t("di137_vpos"), 0, 40, sp().getInt(Nv137Di.K_Y, 0), Nv137Di.K_Y, 0, pv, prl);
         Nv137Di.slider(a, sliders, th, t("di137_hpos"), 0, 80, sp().getInt(Nv137Di.K_X, 0) + 40, Nv137Di.K_X, -40, pv, prl);
@@ -424,24 +407,24 @@ public final class Nv145Di {
                 boolean free = on && Nv148DiGeo.freeMove(pos);
                 sliders.setAlpha(free ? 1f : 0.45f);
                 for (int i = 0; i < sliders.getChildCount(); i++) Nv137Di.setEnabledDeep(sliders.getChildAt(i), free);
-                chips148(a, th, posChips, new String[]{t("di148_float"), t("di148_top"), t("di152_side"), Nv175Di.t("di175_merged")}, pos, Nv148DiGeo.K_POS, this);   // 1.23 C19; r22 4th: Menyatu di tepi
+                chips148(a, th, posChips, new String[]{t("di148_float"), t("di148_top"), t("di152_side"), Nv175Di.t("di175_merged")}, pos, Nv148DiGeo.K_POS, this);
                 chips148(a, th, colChips, new String[]{t("di148_col5"), t("di148_coltap")}, Nv148DiGeo.col(sp().getInt(Nv148DiGeo.K_COL, 0)), Nv148DiGeo.K_COL, this);
                 previewGeo(a, pv, cv, prl, W);
                 Nv137Di.movePreview(a, pv, prl);
             } catch (Throwable t) { Log.w(TAG, "148 geo refresh", t); }
         } };
 
-        try { col.addView(Nv153DiCard.rows(a, th, null), lp(a, 18)); } catch (Throwable t) { Log.w(TAG, "153 dic rows", t); }   // 1.23 r2 dic
+        try { col.addView(Nv153DiCard.rows(a, th, null), lp(a, 18)); } catch (Throwable t) { Log.w(TAG, "153 dic rows", t); }
         TextView how = Nv120.tv(a, guest() ? t("di145_how_g") : t("di145_how"), 12.5f, th.fg2, false);
         how.setLineSpacing(0f, 1.15f);
         col.addView(how, lp(a, 12));
 
-        // ---- behaviour
+
         final boolean[] busy = {false};
         final Runnable refresh = new Runnable() { public void run() {
             busy[0] = true;
             try {
-                boolean lk = Nv158Set.locked();   // r7-set #8
+                boolean lk = Nv158Set.locked();
                 boolean on = !lk && sp().getBoolean(Nv137Di.K_ON, false) && Nv137Di.canDraw();
                 sw.setChecked(on);
                 sw.setEnabled(!lk);
@@ -457,14 +440,14 @@ public final class Nv145Di {
                 pName.setText(nm);
                 sub.setText(Nv105T.f("di145_presetof", nm));
                 String[] dm = demo(a, theme);
-                for (Nv137DiView v : new Nv137DiView[]{pv}) {   // 1.23 r2: cv (Kartu diperluas) deleted
+                for (Nv137DiView v : new Nv137DiView[]{pv}) {
                     v.setTheme(theme, radPct());
                     v.lastId = null;
                     v.update("~demo" + theme, dm[0], dm[1], null, true, 42000, 200000);
                     v.setLyrics(dm[2], dm[3]);
                 }
                 buildChips(a, th, chips, subBox, this);
-                if (geoRefresh[0] != null) geoRefresh[0].run();   // 1.11 vc48 (also re-applies the "Mengambang"-only slider state)
+                if (geoRefresh[0] != null) geoRefresh[0].run();
             } catch (Throwable t) { Log.w(TAG, "145 di refresh", t); }
             busy[0] = false;
         } };
@@ -474,22 +457,22 @@ public final class Nv145Di {
         sw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             public void onCheckedChanged(android.widget.CompoundButton b, boolean v) {
                 if (busy[0]) return;
-                if (Nv158Set.locked()) { refresh.run(); Nv158Set.toastLocked(); return; }   // r7-set #8
+                if (Nv158Set.locked()) { refresh.run(); Nv158Set.toastLocked(); return; }
                 if (v && !Nv137Di.canDraw()) { refresh.run(); Nv137Di.askPermission(a); return; }
                 sp().edit().putBoolean(Nv137Di.K_ON, v).putBoolean(Nv137Di.K_WANT, false).apply();
                 if (!v) Nv137Di.removeWin(); else Nv137Di.demo();
                 refresh.run();
-                Nv144Fx.diBump();   // 1.07 vc44
+                Nv144Fx.diBump();
                 Nv137Di.kick(0);
             }
         });
-        sr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (Nv158Set.locked()) Nv158Set.toastLocked(); else sw.toggle(); } });   // r7-set #8
+        sr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (Nv158Set.locked()) Nv158Set.toastLocked(); else sw.toggle(); } });
         rs.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s, int v, boolean user) {
                 rl.setText(Nv105T.f("di145_rad", v));
                 if (!user) return;
                 sp().edit().putInt(K_RAD, v).apply();
-                pv.setTheme(pv.theme, v);   // 1.23 r4: cv (deleted in r2, always null) no longer touched -> no NullPointerException
+                pv.setTheme(pv.theme, v);
                 Nv137Di.restyle(false);
             }
             public void onStartTrackingTouch(SeekBar s) {}
@@ -515,9 +498,7 @@ public final class Nv145Di {
         return null;
     }
 
-    // ================================================================== 1.11 vc48 task 6 helpers
-    /** Size slider (dp); 1.23: shows the stored value or the default (225 / 45 dp, no more "Otomatis").
-     *  Returns {label TextView, SeekBar} for the reset button. */
+
     static Object[] geoSlider(final Activity a, LinearLayout parent, Nv120.Th th, final String label, final int min, final int max, final String key,
                               final Runnable[] after) {
         int stored = sp().getInt(key, 0);
@@ -549,7 +530,7 @@ public final class Nv145Di {
 
     static String geoText(String label, int dpv) { return label + ": " + dpv + " dp"; }
 
-    /** One-choice chips; tap saves key = index, rebuilds the live island, refreshes. */
+
     static void chips148(final Activity a, Nv120.Th th, LinearLayout box, String[] names, int sel, final String key, final Runnable refresh) {
         box.removeAllViews();
         LinearLayout row = null;
@@ -574,8 +555,8 @@ public final class Nv145Di {
         }
     }
 
-    /** Applies width / height / stuck position to the two page previews. */
-    static void previewGeo(Context a, Nv137DiView pv, Nv137DiView cv, FrameLayout.LayoutParams prl, int W) {   // cv may be null (1.23 r2)
+
+    static void previewGeo(Context a, Nv137DiView pv, Nv137DiView cv, FrameLayout.LayoutParams prl, int W) {
         int hs = sp().getInt(Nv148DiGeo.K_H, 0), ws = sp().getInt(Nv148DiGeo.K_W, 0);
         int h = dp(a, Nv148DiGeo.height(hs, 0));
         int w = Nv148DiGeo.width(ws);
@@ -583,13 +564,13 @@ public final class Nv145Di {
         pv.pillW = w > 0 ? dp(a, w) : 0;
         pv.geometry(h, dp(a, 22), W - dp(a, 24), pv.acc);
         if (cv != null) cv.geometry(h, dp(a, 22), W - dp(a, 24), cv.acc, dp(a, 14));
-        boolean side = pos == Nv148DiGeo.POS_SIDE, right = Nv152Di.right();   // 1.23 C19: side card docked to the stage edge
+        boolean side = pos == Nv148DiGeo.POS_SIDE, right = Nv152Di.right();
         pv.setSide(side, right, ws, hs);
-        boolean top = pos == Nv148DiGeo.POS_TOP;   // 1.23 r2 task 6: the top panel hangs from the stage's top edge
+        boolean top = pos == Nv148DiGeo.POS_TOP;
         pv.setTop(top, W, dp(a, 30), W / 2, dp(a, 29));
-        boolean merged = pos == Nv148DiGeo.POS_MERGED;   // r22 task 2: fused to the stage's top edge
+        boolean merged = pos == Nv148DiGeo.POS_MERGED;
         pv.setMerged(merged, W);
-        if (merged) { pv.merged.playing = true; pv.merged.measureWant(); pv.merged.invalidate(); }   // demo lyric line via setLyrics in refresh()
+        if (merged) { pv.merged.playing = true; pv.merged.measureWant(); pv.merged.invalidate(); }
         prl.gravity = Gravity.TOP | (side ? (right ? Gravity.RIGHT : Gravity.LEFT) : Gravity.CENTER_HORIZONTAL);
         prl.topMargin = (top || merged) ? -dp(a, 14) : side ? dp(a, 10) : 0;
         pv.setLayoutParams(prl);
@@ -624,7 +605,7 @@ public final class Nv145Di {
         return v;
     }
 
-    /** Dark "stage" behind the previews (like the mockup panels). */
+
     static GradientDrawable stage(Context a) {
         GradientDrawable g = new Nv225Gd(GradientDrawable.Orientation.TL_BR, new int[]{0xFF1E2133, 0xFF2B2F45, 0xFF15182A});
         g.setCornerRadius(dp(a, 26));
@@ -632,7 +613,7 @@ public final class Nv145Di {
         return g;
     }
 
-    // ---------------------------------------------------------------- chips
+
     static void buildChips(final Activity a, final Nv120.Th th, LinearLayout chips, LinearLayout subBox, final Runnable refresh) {
         chips.removeAllViews();
         subBox.removeAllViews();
@@ -652,7 +633,7 @@ public final class Nv145Di {
             chips.addView(c, l);
             c.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 if (Nv145DiPure.RUNTUTAN.equals(pr)) {
-                    showRun = true;   // sub-chips (with locks) are always shown; the preset only changes when something is unlocked
+                    showRun = true;
                     if (guest()) NvUtil.toast(t("di145_lock_guest"));
                     else if (!Nv145DiPure.anySub(hiStored(), wh(), false)) NvUtil.toast(Nv105T.f("di145_none", subName(a, 3)));
                     else sp().edit().putString(K_PRESET, pr).apply();
@@ -661,7 +642,7 @@ public final class Nv145Di {
             } });
         }
         if (!Nv145DiPure.RUNTUTAN.equals(cur) && !showRun) return;
-        // Runtutan sub-themes (Tingkat 3, 4, 5, 7; 257: 6 Kristal Es / 8 White Holes deleted)
+
         LinearLayout grid = new LinearLayout(a);
         grid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout row = null;
@@ -697,7 +678,7 @@ public final class Nv145Di {
         Nv144Fx.diBump();
     }
 
-    /** Preset / sub-theme chip: selected = mini island in that look; unlocked = soft tint; locked = grey + lock. */
+
     static final class Chip extends TextView {
         final Nv145DiCanvas g = new Nv145DiCanvas();
         final int look; final boolean sel, locked; final Nv120.Th th;
@@ -738,11 +719,11 @@ public final class Nv145Di {
                     Nv145DiArt.lock(gg, bx, by - br * 0.05f, br * 1.1f, sel ? 0xFFFFFFFF : th.fg2 | 0xFF000000, d);
                 } else Nv145DiArt.orb(gg, bx, by, br, look, t, d);
             } catch (Throwable ignored) {}
-            if (isShown() && (sel || !locked)) postInvalidateDelayed(Nv157Mode.frameDelay(sel ? 40 : 120));   // r19-perf: Efisien half rate
+            if (isShown() && (sel || !locked)) postInvalidateDelayed(Nv157Mode.frameDelay(sel ? 40 : 120));
         }
     }
 
-    /** "<" back arrow drawn in code. */
+
     static final class BackIcon extends View {
         final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         BackIcon(Context c, int col) {

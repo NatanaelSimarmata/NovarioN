@@ -1,4 +1,4 @@
-# 1.07 vc44 coordinator: App Check (Play Integrity) needs the GMS version meta-data that play-services-basement reads.
+
 _pm = os.path.join(W, 'AndroidManifest.xml')
 _s = rd(_pm)
 _a = '<application android:allowBackup="true"'

@@ -1,16 +1,5 @@
-# 1.23 r18 worker D (QS listening effect non-pausing): manifest side is assert-only.
-# exec'd from patch137.py AFTER patch168_qs.py (coordinator: add 'patch169_qs.py' after it,
-# in the _f158 list or a new r18 list). Globals: rd, wr, LOG, W, os, re.
-# Idempotent: it never writes the manifest, so every run is the same logged verification.
-#
-# The effect moved from the trampoline activity (r17 Nv168Qs, which paused the video
-# underneath) to a WindowManager overlay window (Nv169Qs). That needs SYSTEM_ALERT_WINDOW,
-# which is ALREADY declared exactly once — in dec/ (original Metrolist) and in work/ (19
-# uses-permission total, Dynamic Island uses it) — so no permission is added here and the
-# count must not change. The runtime "draw over other apps" grant is checked in Nv169Qs;
-# without it there is no effect and listening stays notification-only (non-pausing).
-# Also pinned: the r17 tile logo (nv168_qs_n, Nova-approved) and the r9 trampoline
-# taskAffinity="" (own task) must survive, and no full-screen-intent permission may appear.
+
+
 
 _mf169qs = os.path.join(W, 'AndroidManifest.xml')
 _s169qs = rd(_mf169qs)

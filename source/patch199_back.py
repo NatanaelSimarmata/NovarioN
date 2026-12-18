@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """199: Back delay port from build-1.20e patch192_b (never entered 1.15b/c).
 Root cause there: hardware layer first rendered on the collapse frame +
 kickAfter(60) full controller step mid-spring. Port: pre-warm layer while

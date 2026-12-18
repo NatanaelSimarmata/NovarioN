@@ -21,7 +21,7 @@ import com.metrolist.music.widget.NovarionWidgetState;
 import java.io.InputStream;
 import java.util.HashMap;
 
-/** TUGAS 1: every NovarioN widget (1x1, 2x2, 4x1, 2x4, 4x2) = Cosmos + Kristal Diamond, inside the crystal frame only. */
+
 public final class Nv105Widget {
     private Nv105Widget() {}
 
@@ -32,7 +32,7 @@ public final class Nv105Widget {
     static final long MAX_PX = 520_000L;
     static final float MAX_SIDE = 900f;
 
-    /** Hook from NovarionWidgetRenderer.build(...). Returns null to fall back to the old renderer. */
+
     public static RemoteViews build(Context ctx, Object cfg, NovarionWidgetState st, int wdp, int hdp, boolean flag) {
         try {
             return render(ctx, st, Math.max(40, wdp), Math.max(40, hdp));
@@ -45,8 +45,8 @@ public final class Nv105Widget {
     static RemoteViews render(Context ctx, NovarionWidgetState st, int wdp, int hdp) {
         Resources res = ctx.getResources();
         float dens = res.getDisplayMetrics().density;
-        // build 2: same budget as the 1.04 widget that launchers accepted (longest side <= 900 px, <= MAX_PX pixels),
-        // so the RemoteViews never exceeds the launcher / binder bitmap limits.
+
+
         float longest = Math.max(wdp, hdp) * dens;
         if (longest > MAX_SIDE) dens = dens * (MAX_SIDE / longest);
         long px = (long) (wdp * dens) * (long) (hdp * dens);
@@ -73,7 +73,7 @@ public final class Nv105Widget {
         int img = id(res, pkg, "nvw_img");
         Bitmap send = bmp;
         if (Build.VERSION.SDK_INT >= 31) {
-            // ashmem-backed immutable copy: sent to the launcher as a shared fd instead of being copied into the binder buffer
+
             try { Bitmap sh = bmp.asShared(); if (sh != null) send = sh; } catch (Throwable ignored) {}
         }
         rv.setImageViewBitmap(img, send);
@@ -91,14 +91,14 @@ public final class Nv105Widget {
             RectF r = p.hits[i];
             if (abs) {
                 if (r == null) { rv.setViewVisibility(hits[i], 8); continue; }
-                float f = k / dens; // design unit -> dp
+                float f = k / dens;
                 rv.setViewVisibility(hits[i], 0);
                 rv.setViewLayoutWidth(hits[i], r.width() * f, 1);
                 rv.setViewLayoutHeight(hits[i], r.height() * f, 1);
-                rv.setViewLayoutMargin(hits[i], 4 /* START */, r.left * f, 1);
-                rv.setViewLayoutMargin(hits[i], 1 /* TOP */, r.top * f, 1);
+                rv.setViewLayoutMargin(hits[i], 4 , r.left * f, 1);
+                rv.setViewLayoutMargin(hits[i], 1 , r.top * f, 1);
             } else if (i > 0) {
-                // pre-Android 12: three equal columns (prev | play | next); TINY = play only
+
                 rv.setViewVisibility(hits[i], r == null ? 8 : 0);
             }
         }
@@ -110,7 +110,7 @@ public final class Nv105Widget {
     static PendingIntent openApp(Context ctx) {
         Intent i = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
         if (i == null) i = new Intent(Intent.ACTION_MAIN).setPackage(ctx.getPackageName());
-        i.putExtra("nv152_norestore", true);   // 1.23 C6
+        i.putExtra("nv152_norestore", true);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         return PendingIntent.getActivity(ctx, 0x4e5d105, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }

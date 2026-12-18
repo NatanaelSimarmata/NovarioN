@@ -17,28 +17,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.23 r3 worker "acct" (item 6): the Google identity survives slow / broken networks.
- *
- *  - auth(): replaces base NvFb.auth() (patch154_acct.py makes NvFb.auth() a one-line call to this). Same contract
- *    (returns the current Firebase uid or null, keeps novarion_fb uid/idt/rt/exp), but:
- *      * a failed refresh is only "dead" when securetoken says so (TOKEN_EXPIRED, USER_DISABLED, USER_NOT_FOUND,
- *        INVALID_REFRESH_TOKEN, MISSING_REFRESH_TOKEN); timeouts / no network / 5xx / 429 / 403 return null and keep
- *        the session for the next try (backoff 3 s .. 60 s) — base auth() signed up a NEW anonymous uid here;
- *      * a Google session is never replaced by accounts:signUp, even when dead: uid + identity stay, the Akun NovarioN
- *        card offers "Masuk ulang dengan Google" (same account back, data kept) — no gate;
- *      * one refresh at a time (lock), never blocking the main thread;
- *      * the Google session (uid + refresh token) is backed up so Nv143Ac.audit can put it back if anything else
- *        ever overwrites uid.
- *  - record()/diagLine(): 'Terakhir keluar akun: <alasan> · <waktu>' (Akun NovarioN, only after such an event).
- */
+
 public final class Nv154Acct {
     private Nv154Acct() {}
 
     static final String TAG = "Nv154Acct";
-    // novarion_fb (not part of .backup): backed-up Google session
+
     static final String K_GS_UID = "nv154_gs_uid", K_GS_RT = "nv154_gs_rt";
-    // nv prefs: diagnostics + "sign in again" flag
+
     static final String K_OUT_R = "nv154_out_r", K_OUT_T = "nv154_out_t", K_OUT_C = "nv154_out_c", K_REAUTH = "nv154_reauth";
 
     static final String TOKEN_URL = "https://securetoken.googleapis.com/v1/token?key=";
@@ -96,17 +82,17 @@ public final class Nv154Acct {
     static SharedPreferences fb() { return NvFb.p(); }
     static SharedPreferences nv() { return NvCtx.prefs(); }
 
-    // ================================================================== auth (replaces NvFb.auth)
+
     static final ReentrantLock LOCK = new ReentrantLock();
-    static volatile long nextTry;      // no network attempt before this (backoff after transient failures)
-    static volatile int fails;         // consecutive transient failures
-    static volatile boolean toasted;   // "sign in again" toast once per process
+    static volatile long nextTry;
+    static volatile int fails;
+    static volatile boolean toasted;
 
     static boolean fresh(String uid, String idt, long exp) {
         return uid != null && idt != null && System.currentTimeMillis() < exp - 120000L;
     }
 
-    /** NvFb.auth(): current Firebase uid with a valid cached ID token (NvFb.token()), or null. Never throws. */
+
     public static String auth() {
         try {
             SharedPreferences p = fb();
@@ -124,8 +110,8 @@ public final class Nv154Acct {
         SharedPreferences p = fb();
         String uid = p.getString("uid", null), idt = p.getString("idt", null), rt = p.getString("rt", null);
         long exp = p.getLong("exp", 0L);
-        if (fresh(uid, idt, exp)) return uid;                     // another thread refreshed meanwhile
-        if (main) return null;                                     // base auth() also failed on the main thread (no network there)
+        if (fresh(uid, idt, exp)) return uid;
+        if (main) return null;
         long now = System.currentTimeMillis();
         if (now < nextTry) return null;
         Context c = NvCtx.ctx();
@@ -156,7 +142,7 @@ public final class Nv154Acct {
         if (a == Nv154AcctPure.A_SIGNUP) return signUp(key);
         if (a == Nv154AcctPure.A_LOST) {
             lost(Nv154AcctPure.code(err));
-            nextTry = System.currentTimeMillis() + 10 * 60000L;   // maybe misclassified: try the same token again later
+            nextTry = System.currentTimeMillis() + 10 * 60000L;
             return null;
         }
         fails++;
@@ -164,7 +150,7 @@ public final class Nv154Acct {
         return null;
     }
 
-    /** Anonymous account (fresh install / guest with a dead token): unchanged base behaviour. */
+
     static String signUp(String key) {
         Resp r = post(SIGNUP_URL + key, "{\"returnSecureToken\":true}", "application/json");
         JSONObject j = r == null ? null : r.json;
@@ -179,7 +165,7 @@ public final class Nv154Acct {
 
     static long secs(String s) { try { return Long.parseLong(s); } catch (Throwable t) { return 3600L; } }
 
-    /** The session on this phone belongs to Google (never replaced by an anonymous signUp). */
+
     static boolean isGoogle(String uid) {
         try {
             SharedPreferences n = nv();
@@ -187,10 +173,10 @@ public final class Nv154Acct {
             boolean tg = c != null && uid != null && uid.equals(c.sub) && (c.google || (c.email != null && c.email.length() > 0));
             return Nv154AcctPure.googleSession(n.getString("nv113_gmail", null), n.getString(Nv143Ac.K_GUID, null),
                     fb().getString(K_GS_UID, null), uid, tg);
-        } catch (Throwable t) { return true; }   // unsure -> never sign up over it
+        } catch (Throwable t) { return true; }
     }
 
-    /** Google session really refused by the server: keep everything, ask once for a fresh Google sign-in. */
+
     static void lost(String code) {
         try {
             boolean first = !nv().getBoolean(K_REAUTH, false);
@@ -209,7 +195,7 @@ public final class Nv154Acct {
     public static boolean needReauth() { try { return nv().getBoolean(K_REAUTH, false); } catch (Throwable t) { return false; } }
     static void clearReauth() { try { nv().edit().remove(K_REAUTH).apply(); fails = 0; nextTry = 0; } catch (Throwable ignored) {} }
 
-    // ================================================================== Google session backup
+
     static void backup(String uid, String rt) {
         try {
             if (uid == null || uid.length() == 0 || rt == null || rt.length() == 0) return;
@@ -219,7 +205,7 @@ public final class Nv154Acct {
         } catch (Throwable ignored) {}
     }
 
-    /** Backs up the current session (called right after a Google link / switch saved it). */
+
     static void backupCurrent() {
         try { backup(fb().getString("uid", null), fb().getString("rt", null)); } catch (Throwable ignored) {}
     }
@@ -228,7 +214,7 @@ public final class Nv154Acct {
 
     static String backupUid() { try { return fb().getString(K_GS_UID, null); } catch (Throwable t) { return null; } }
 
-    /** Nv143Ac.audit S_STALE: put the backed-up Google session back (uid + refresh token; next auth() refreshes). */
+
     static boolean restoreBackup() {
         try {
             SharedPreferences p = fb();
@@ -242,8 +228,7 @@ public final class Nv154Acct {
         } catch (Throwable t) { return false; }
     }
 
-    // ================================================================== diagnostics
-    /** Remember the last sign-out / session event (reason code + time). */
+
     static void record(String reason, String code) {
         try {
             nv().edit().putString(K_OUT_R, reason).putLong(K_OUT_T, System.currentTimeMillis())
@@ -252,12 +237,12 @@ public final class Nv154Acct {
         } catch (Throwable ignored) {}
     }
 
-    /** From Nv143Ac.onAccountSwitch(ctx, reason): record only if a Google identity was really there. */
+
     static void onSwitch(String reason, String gmailBefore) {
         if (Nv154AcctPure.record(reason, gmailBefore)) record(reason, "");
     }
 
-    /** 'Terakhir keluar akun: <alasan> · <waktu>' or null when nothing happened. */
+
     public static String diagLine() {
         try {
             SharedPreferences n = nv();
@@ -272,7 +257,7 @@ public final class Nv154Acct {
         } catch (Throwable t) { return null; }
     }
 
-    // ================================================================== http (error bodies kept, like Nv113Glink.post)
+
     static final class Resp { int code; JSONObject json; }
 
     static String enc(String s) { try { return URLEncoder.encode(s, "UTF-8"); } catch (Throwable t) { return s; } }
@@ -281,7 +266,7 @@ public final class Nv154Acct {
         if (j == null) return "";
         JSONObject e = j.optJSONObject("error");
         if (e != null) return e.optString("message", "");
-        return j.optString("error", "");   // securetoken may answer {"error":"..."} in old formats
+        return j.optString("error", "");
     }
 
     static Resp post(String url, String body, String type) {

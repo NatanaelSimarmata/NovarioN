@@ -1,18 +1,5 @@
-/*
- * Copyright 2018 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #include <algorithm>
 #include <unistd.h>
@@ -36,7 +23,7 @@ int32_t SinkI24::read(void *data, int32_t numFrames) {
 
     int32_t framesLeft = numFrames;
     while (framesLeft > 0) {
-        // Run the graph and pull data through the input port.
+
         int32_t framesRead = pullData(framesLeft);
         if (framesRead <= 0) {
             break;
@@ -53,8 +40,8 @@ int32_t SinkI24::read(void *data, int32_t numFrames) {
         const int32_t kI24PackedMin = 0xFF800000;
         for (int i = 0; i < numSamples; i++) {
             int32_t n = (int32_t) (*floatData++ * 0x00800000);
-            n = std::min(kI24PackedMax, std::max(kI24PackedMin, n)); // clip
-            // Write as a packed 24-bit integer in Little Endian format.
+            n = std::min(kI24PackedMax, std::max(kI24PackedMin, n));
+
             *byteData++ = (uint8_t) n;
             *byteData++ = (uint8_t) (n >> 8);
             *byteData++ = (uint8_t) (n >> 16);

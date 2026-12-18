@@ -13,16 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.File;
 
-/**
- * NovarioN 1.08 (vc45) task 6: live themes + gallery-theme video.
- *  - Live themes (Alam / Bintang-bintang & Asteroid / Aurora) are stored as tm_mode = Hitam (dark scheme, transparent
- *    Compose background exactly like the art modes) + th145_live = 1..3. Every other theme choice resets th145_live to 0,
- *    so no existing theme changes behaviour. Background = (1.10) Nv147ThLive: Nova's looping videos (1.08: Nv145ThLive drawable).
- *  - Gallery theme video: nv_bg_vid.mp4 (<= 7.3 s, trimmed by Nv145Trim) plays muted + looped behind the content; its
- *    first frame goes through the old NvBg.make pipeline (poster, accent palette, dim) so text colours stay as with photos.
- *    The video switches itself off when nv_bg.jpg is replaced by any other path (photo pick, default photo, Void) because
- *    the stored timestamp no longer matches.
- */
+
 public final class Nv145Th {
     private Nv145Th() {}
 
@@ -36,19 +27,16 @@ public final class Nv145Th {
     }
 
     public static boolean liveOn() {
-        try { return Nv159SetPure.heavyThemeAllowed(Nv157Mode.mode()) && Nv105Theme.configured() && Nv105Theme.mode() == Nv105Theme.M_BLACK && live() > 0; } catch (Throwable t) { return false; }   // r8-set #4
+        try { return Nv159SetPure.heavyThemeAllowed(Nv157Mode.mode()) && Nv105Theme.configured() && Nv105Theme.mode() == Nv105Theme.M_BLACK && live() > 0; } catch (Throwable t) { return false; }
     }
 
     static File vidFile(Context c) { return new File(c.getFilesDir(), "nv_bg_vid.mp4"); }
 
-    // r14-perf: effMode() (Compose colour hooks, per recomposition) reaches savedVideoOn(), whose
-    // exists()/lastModified() stats ran on every call for gallery-theme users. Cache the stat result
-    // for 5 s, keyed by the prefs that change when a new gallery video/photo is picked (gvid+stamp),
-    // so a pick is seen at once; only an external file delete can be stale, by at most 5 s.
+
     private static volatile long svAt, svKey = Long.MIN_VALUE;
     private static volatile boolean svVal;
 
-    /** Saved gallery theme media is a video (no Mode gate; Nv160Set needs this to substitute Blue Frost). */
+
     static boolean savedVideoOn(Context c) {
         try {
             if (!Nv105Theme.configured() || Nv105Theme.mode() != Nv105Theme.M_GALLERY) return false;
@@ -67,18 +55,18 @@ public final class Nv145Th {
     }
 
     static boolean videoOn(Context c) {
-        // r8-set #4 / r9-set: no gallery-video decoder in Efisien (photo poster theme stays instead)
+
         return Nv159SetPure.heavyThemeAllowed(Nv157Mode.mode()) && savedVideoOn(c);
     }
 
-    /** First call of Nv110Bg.apply (which is the first call of NvBg.apply on every onResume). true = handled. */
+
     public static boolean apply(Activity a) {
         if (a == null) return false;
         try {
             if (liveOn()) {
                 Nv145ThVid.remove(a);
                 Nv147ThLive.cleanup146(a);
-                Nv147ThLive.attach(a, live());   // 1.10 (vc47): all 3 live themes = Nova's own looping videos
+                Nv147ThLive.attach(a, live());
                 return true;
             }
             Nv147ThLive.remove(a);
@@ -89,7 +77,7 @@ public final class Nv145Th {
         return false;
     }
 
-    // ------------------------------------------------------------------ gallery: photo or video
+
     static void pickGallery(final Activity a, final int pl) {
         final Context app = a.getApplicationContext();
         Nv145Trim.pick(a, app.getFilesDir(), "nv145_gal", Nv145Trim.MAX_MS, new Nv145Trim.Cb() {
@@ -97,7 +85,7 @@ public final class Nv145Th {
                 if (!isVideo) {
                     p().edit().putBoolean(K_GVID, false).commit();
                     Activity cur = NvCtx.activity();
-                    NvBg.onPicked(cur != null ? cur : a, Uri.fromFile(f));   // old photo pipeline (dim, palette, restart)
+                    NvBg.onPicked(cur != null ? cur : a, Uri.fromFile(f));
                     return;
                 }
                 NvUtil.toast(Nv105T.t("tm_working"));
@@ -123,8 +111,7 @@ public final class Nv145Th {
         });
     }
 
-    // ------------------------------------------------------------------ theme screen section
-    /** "Tema Hidup" header + 3 animated round tiles; m = current mode (-1 = not configured). */
+
     static void addSection(final Context c, LinearLayout root, int fg, int ring, int m) {
         final int cur = (m == Nv105Theme.M_BLACK) ? live() : 0;
         TextView hd = Nv105Theme.head(c, Nv105T.t("th145_live_head"), fg);
@@ -144,7 +131,7 @@ public final class Nv145Th {
             final int kind = k;
             final boolean sel = cur == k;
             View t;
-            Nv147ThLive.Tile lt = new Nv147ThLive.Tile(c, k); lt.sel = sel; lt.ring = ring; t = lt;   // 1.10: first frame of the video
+            Nv147ThLive.Tile lt = new Nv147ThLive.Tile(c, k); lt.sel = sel; lt.ring = ring; t = lt;
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER_HORIZONTAL);

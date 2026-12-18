@@ -1,8 +1,5 @@
-# NovarioN 1.23 vc23 — worker "set" (exec'd at the end of patch137.py; patch105 globals: smali, rd, wr, LOG)
-#  C2  settings sub-page spacing: inter-group spacers draw nothing, top/bottom spacers open/close the Nv152Set window
-#  C16 Volume: "Maksimum" -> "200%", "∆! Max (Beta)" 500 % row, knob "[¿]", Max ends on any other set()
-# Anchors are located relative to unique neighbouring calls inside ONE method (never by line number); every expected
-# count is asserted, a missing/changed anchor raises.
+
+
 
 _N = 'Lcom/novarion/app/nv/Nv152Set;->'
 _SPACER = 'Landroidx/compose/foundation/layout/OffsetKt;->Spacer(Landroidx/compose/runtime/Composer;Landroidx/compose/ui/Modifier;)V'
@@ -66,7 +63,6 @@ def _s152_first_after_last(s, old, new, after_pat, tag):
     return s[:i] + new + s[i + len(old):]
 
 
-# ------------------------------------------------------------------ C2 PlayerSettings (Suara/Antrean/Timer/Perangkat/Sampul)
 _p = smali('com/metrolist/music/ui/screens/settings/PlayerSettingsKt')
 _s = rd(_p)
 assert _N not in _s, 'set152 PlayerSettings already patched'
@@ -76,7 +72,7 @@ _s = _s152_sub(_s, _i, _j, _OUTL, _SM, 2, 'C2 PlayerSettings inter-group outline
 _s = _s152_first_after_last(_s, _BBOT_O, _BBOT, _G102, 'C2 PlayerSettings BarsBottomSpacer -> Nv152Set.bottom (window closes)')
 wr(_p, _s)
 
-# ------------------------------------------------------------------ C2 AppearanceSettings (Tampilan, Lirik)
+
 _p = smali('com/metrolist/music/ui/screens/settings/AppearanceSettingsKt')
 _s = rd(_p)
 assert _N not in _s, 'set152 Appearance already patched'
@@ -90,7 +86,7 @@ _s = _s152_sub(_s, _i, _j, _OUTL, _SM, 3, 'C2 Appearance inter-group outline spa
 _s = _s152_first_after_last(_s, _BBOT_O, _BBOT, _G102, 'C2 Appearance BarsBottomSpacer -> Nv152Set.bottom (window closes)')
 wr(_p, _s)
 
-# ------------------------------------------------------------------ C2 ContentSettings (embedded Umum in Tampilan, Bahasa & Konten, Penyedia lirik)
+
 _p = smali('com/metrolist/music/ui/screens/settings/ContentSettingsKt')
 _s = rd(_p)
 assert _N not in _s, 'set152 Content already patched'
@@ -100,7 +96,7 @@ _i, _j = _s152_range(_s, 'Lcom/novarion/app/nv/Nv133;->cgGeneral(', 'Lcom/novari
 _s = _s152_sub(_s, _i, _j, _SPACER, _GAP, 2, 'C2 Content Spacers -> gap')
 wr(_p, _s)
 
-# ------------------------------------------------------------------ C2 AiSettings (Terjemahan AI): spacers of the 2 removed groups
+
 _p = smali('com/metrolist/music/ui/screens/settings/AiSettingsKt')
 _s = rd(_p)
 assert _N not in _s, 'set152 Ai already patched'
@@ -108,7 +104,7 @@ _i, _j = _s152_range(_s, 'Lcom/novarion/app/nv/Nv102;->noGroup(', 'Lcom/novarion
 _s = _s152_sub(_s, _i, _j, _OUTL, _SM, 2, 'C2 Ai outline spacers of removed groups -> sm')
 wr(_p, _s)
 
-# ------------------------------------------------------------------ C16 NvSound (smali-only, Volume page)
+
 _p = smali('com/novarion/app/nv/NvSound')
 _s = rd(_p)
 assert _N not in _s, 'set152 NvSound already patched'
@@ -119,17 +115,17 @@ def _s152_meth(s, sig, tag):
     j = s.find('\n.end method', i)
     return i, j
 
-# set(II): Max ends first; gain hook after gain was computed
+
 _i, _j = _s152_meth(_s, 'static set(II)V', 'C16 set')
 _s = _s152_sub(_s, _i, _j, '    .locals 2\n', '    .locals 2\n\n    invoke-static {}, ' + _N + 'onSet()V\n', 1, 'C16 NvSound.set start -> Nv152Set.onSet (Max ends)')
 _i, _j = _s152_meth(_s, 'static set(II)V', 'C16 set')
 _s = _s152_sub(_s, _i, _j, '    sput p0, Lcom/novarion/app/nv/NvSound;->gain:F\n',
                '    sput p0, Lcom/novarion/app/nv/NvSound;->gain:F\n\n    invoke-static {}, ' + _N + 'applyGain()V\n', 1, 'C16 NvSound.set gain -> Nv152Set.applyGain')
-# load(): gain hook
+
 _i, _j = _s152_meth(_s, 'static load()V', 'C16 load')
 _s = _s152_sub(_s, _i, _j, '    sput v0, Lcom/novarion/app/nv/NvSound;->gain:F\n',
                '    sput v0, Lcom/novarion/app/nv/NvSound;->gain:F\n\n    invoke-static {}, ' + _N + 'applyGain()V\n', 1, 'C16 NvSound.load gain -> Nv152Set.applyGain')
-# volPage: 8th preset label + 3rd row with Max (v0 = Activity, v5 = preset grid, v4 = refresh Runnable)
+
 _i, _j = _s152_meth(_s, 'static volPage(Landroid/app/Activity;)Landroid/view/View;', 'C16 volPage')
 _s = _s152_sub(_s, _i, _j,
                '    const-string v10, "snd_max"\n\n    invoke-static {v10}, Lcom/novarion/app/nv/NvText;->t(Ljava/lang/String;)Ljava/lang/String;\n',
@@ -139,7 +135,7 @@ _old = '    move-object/from16 v24, v12\n\n    const/16 v3, 0xe\n'
 _s = _s152_sub(_s, _i, _j, _old,
                '    move-object/from16 v24, v12\n\n    invoke-static {v0, v5, v4}, ' + _N + 'addMax(Landroid/app/Activity;Landroid/widget/LinearLayout;Ljava/lang/Runnable;)V\n\n    const/16 v3, 0xe\n',
                1, 'C16 volPage 3rd row: Nv152Set.addMax')
-# refresh lambda: knob label + chips
+
 _sig = 'static synthetic lambda$volPage$6(Lcom/novarion/app/nv/NvSound$Knob;Lcom/novarion/app/nv/NvSound$Slider;Landroid/widget/TextView;[Landroid/widget/TextView;[[I)V'
 _i, _j = _s152_meth(_s, _sig, 'C16 refresh')
 _s = _s152_sub(_s, _i, _j, '    invoke-virtual {p2, p0}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V\n',

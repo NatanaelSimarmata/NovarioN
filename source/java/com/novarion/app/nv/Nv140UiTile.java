@@ -16,16 +16,7 @@ import androidx.navigation.NavBackStackEntry;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 
-/**
- * 1.03 vc40 worker "ui": the floating YouTube tile on Beranda (Duolingo-style, LEFT edge, below the greeting/profile
- * header). Nova's cracked-stone play button + candles (assets/nv140/yt_tile.png, transparent, no "YouTube" label).
- *
- * Hook (zero smali): Nv112.homeView -> Nv140UiTile.attach(c, headerFrame). The tile itself lives in the Activity's
- * window decor (Compose layers would swallow taps). Visible only while Beranda's root screen is the current
- * NavHost entry (entry id remembered when the header attaches; header-shown fallback before the nav controller is
- * known), no expanded player / bottom sheet, YouTube mode closed. Another tab or a page pushed from Beranda hides it.
- * Tap: guest / no Google link -> the existing "Perlu akun Google / Tautkan dengan Google" prompt; else the YouTube mode.
- */
+
 public final class Nv140UiTile {
     private Nv140UiTile() {}
 
@@ -36,10 +27,10 @@ public final class Nv140UiTile {
 
     static volatile WeakReference<View> HEADER = new WeakReference<View>(null);
     static volatile String homeEntryId;
-    /** Tile top in SCREEN coordinates (shared with the return tile inside the YouTube mode). */
+
     static volatile int screenY = -1;
 
-    /** Called from Nv112.homeView (Beranda header AndroidView). */
+
     public static void attach(final Context c, final View header) {
         try {
             if (header == null) return;
@@ -58,7 +49,7 @@ public final class Nv140UiTile {
         } catch (Throwable t) { Log.w(TAG, "attach", t); }
     }
 
-    // ------------------------------------------------------------------ Beranda detection
+
     static NavBackStackEntry top() {
         try { NavBackStackEntry e = Nv120Pg.top(); if (e != null) return e; } catch (Throwable ignored) {}
         try {
@@ -76,7 +67,7 @@ public final class Nv140UiTile {
 
     static boolean onBeranda() {
         String cur = topId(), home = homeEntryId;
-        // nav controller became known after the header attached: learn Beranda's entry while its header is on screen
+
         if (home == null && cur != null && headerShown()) { homeEntryId = home = cur; }
         if (cur != null && home != null) return cur.equals(home);
         return headerShown();
@@ -84,19 +75,16 @@ public final class Nv140UiTile {
 
     static boolean shouldShow() {
         try {
-            if (Nv140YtMode.isActive()) return false;           // 1.23 vc23: also while the mode is suspended in its settings view
+            if (Nv140YtMode.isActive()) return false;
             if (!onBeranda()) return false;
-            // 298 root cause: Nv112.sheetOpen() counts the COLLAPSED
-            // miniplayer as open (progress > 0.02), so the tile vanished
-            // whenever music played and Nova had to clear the queue.
-            // Hide only for a genuinely expanded sheet (full player /
-            // menu), the same check the search FAB uses since r14.
+
+
             if (Nv163Search.fabSheetBlocks()) return false;
             return true;
         } catch (Throwable t) { return false; }
     }
 
-    // ------------------------------------------------------------------ the tile view
+
     static void ensure(Activity a) {
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
         if (decor.findViewWithTag(TILE_TAG) != null) return;
@@ -120,10 +108,10 @@ public final class Nv140UiTile {
 
     static int defaultY(Context c) {
         try { int y = NvCtx.prefs().getInt(K_Y, -1); if (y > 0) return y; } catch (Throwable ignored) {}
-        return Nv140UiKit.dp(c, 24 + 64 + GAP_DP);   // status bar + greeting header (approx.) until measured
+        return Nv140UiKit.dp(c, 24 + 64 + GAP_DP);
     }
 
-    /** Tile top (screen px) for the return tile in the YouTube mode. */
+
     static int tileScreenY(Context c) { return screenY > 0 ? screenY : defaultY(c); }
 
     static final class Tile extends ImageView {
@@ -131,10 +119,9 @@ public final class Nv140UiTile {
         final Rect vis = new Rect();
         boolean running;
         int lastY = -2;
-        final Nv152YtDrag drag;   // 1.23 vc23 C5b: draggable anywhere, position remembered, never removable
-        // r19-perf: window hidden (backgrounded) = skip update() entirely
-        // (header rect/location, route/sheet checks, drag prefs read) and
-        // heartbeat at 1 s; visibility change below wakes it at once.
+        final Nv152YtDrag drag;
+
+
         final Runnable tick = new Runnable() { public void run() {
             boolean vis = getWindowVisibility() == View.VISIBLE;
             if (vis) update();
@@ -155,18 +142,18 @@ public final class Nv140UiTile {
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); running = true; post(tick); }
         @Override protected void onWindowVisibilityChanged(int v) {
             super.onWindowVisibilityChanged(v);
-            if (v == View.VISIBLE && running) { removeCallbacks(tick); post(tick); }   // r19-perf: fresh on return
+            if (v == View.VISIBLE && running) { removeCallbacks(tick); post(tick); }
         }
         @Override protected void onDetachedFromWindow() { running = false; removeCallbacks(tick); super.onDetachedFromWindow(); }
 
         void update() {
             try {
-                // measure the header bottom while it is fully on screen (Beranda scrolled to the top)
+
                 View h = HEADER.get();
                 if (h != null && h.isAttachedToWindow() && h.isShown() && h.getHeight() > 0 && h.getGlobalVisibleRect(vis) && vis.height() >= h.getHeight()) {
                     h.getLocationOnScreen(xy);
                     int y = xy[1] + h.getHeight() + Nv140UiKit.dp(getContext(), GAP_DP);
-                    // accept a value only when stable for two ticks (no enter animation / scroll in progress)
+
                     if (y == lastY && y != screenY) {
                         screenY = y;
                         try { NvCtx.prefs().edit().putInt(K_Y, y).apply(); } catch (Throwable ignored) {}
@@ -176,7 +163,7 @@ public final class Nv140UiTile {
                 int sy = tileScreenY(getContext());
                 View decor = (View) getParent();
                 if (decor != null) decor.getLocationOnScreen(dxy);
-                if (!drag.busy() && !drag.apply()) {          // dragged by the user -> stored place; else the automatic place
+                if (!drag.busy() && !drag.apply()) {
                     setTranslationX(Nv140UiKit.dp(getContext(), LEFT_DP));
                     setTranslationY(sy - dxy[1]);
                 }
@@ -203,7 +190,7 @@ public final class Nv140UiTile {
         }
     }
 
-    /** C5b: the whole window minus system bars (6 dp margin). */
+
     static final Nv152YtDrag.Bounds BOUNDS = new Nv152YtDrag.Bounds() { public int[] get(View v) {
         View d = (View) v.getParent();
         if (d == null || d.getWidth() == 0) return null;
@@ -214,10 +201,8 @@ public final class Nv140UiTile {
             android.view.WindowInsets in = d.getRootWindowInsets();
             if (in != null) { l += in.getSystemWindowInsetLeft(); t += in.getSystemWindowInsetTop(); r += in.getSystemWindowInsetRight(); b += in.getSystemWindowInsetBottom(); }
         } catch (Throwable ignored) {}
-        // 298: while the miniplayer is present (sheetOpen = collapsed or
-        // expanded), keep the tile's bottom edge above miniplayer+nav
-        // (FAB_BOTTOM_DP above the content bottom) so a remembered drag
-        // position never overlaps them; no music = full area as before.
+
+
         int reserve = 0;
         try {
             if (Nv112.sheetOpen()) reserve = Nv140UiKit.dp(v.getContext(),

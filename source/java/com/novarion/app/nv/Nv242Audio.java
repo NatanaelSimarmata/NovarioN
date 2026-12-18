@@ -29,25 +29,12 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.20 task 242 — "Audio Lanjutan" panel (Volume & Equalizer › Kualitas audio row -> grouped sheet)
- * plus the DSP engine Nv119Fx calls. 265 (Nova 2026-12-16) first-listen defaults, ONLY for a
- * pref that was never set (a stored choice always wins, nothing is overwritten): TPDF dither ON
- * and HQ resampling ON; every other DSP feature stays OFF, precision follows the stream, the
- * bit-perfect mode is whatever it already was, Automix length/style/performance are
- * Otomatis/Otomatis/Seimbang and smart alignment defaults ON because that is what AutoMix
- * already did. ReplayGain/normalisation stay OFF: the original audioNormalization is already
- * locked ON at BALANCED -14 (Nv116), so a second loudness gain would double-normalise.
- * Nothing here runs while
- * a bit-perfect path is engaged (Nv172BitPerfectPipeline.dspBypass gate in Nv119Fx).
- * No new permissions. Labels are honest: 24-bit = float container quantised to 24 bits,
- * AAudio only counts when the OS granted exclusive, ReplayGain measures the previous song.
- */
+
 public final class Nv242Audio {
     private Nv242Audio() {}
     static final String TAG = "Nv242Audio";
 
-    // preference keys (nv242_*)
+
     static final String K_PREC = "nv242_precision", K_DAC = "nv242_dac_vidpid",
             K_LOWDAC = "nv242_lowdac", K_DITHER = "nv242_dither", K_RESAMPLE = "nv242_resample",
             K_RG = "nv242_replaygain", K_NORM = "nv242_loudnorm", K_CONV = "nv242_convolution",
@@ -60,7 +47,7 @@ public final class Nv242Audio {
     static {
         reg("au242_title", "Advanced Audio", "Audio Lanjutan");
         reg("au242_desc", "Bit-perfect output, precision, DAC, dither, loudness, convolution, Automix",
-                "Output bit-perfect, presisi, DAC, dither, kenyaringan, konvolusi, Automix"); // 323: crossfeed sudah dihapus
+                "Output bit-perfect, presisi, DAC, dither, kenyaringan, konvolusi, Automix");
         reg("au242_g_output", "OUTPUT", "OUTPUT");
         reg("au242_g_dsp", "SOUND PROCESSING", "PEMROSESAN SUARA");
         reg("au242_g_loud", "LOUDNESS", "KENYARINGAN");
@@ -75,7 +62,7 @@ public final class Nv242Audio {
         reg("au242_a14", "Android 14", "Android 14");
         reg("au242_driver", "Driver NovarioN (USB)", "Driver NovarioN (USB)");
         reg("au242_aaudio", "Oboe exclusive (built-in)", "Oboe exclusive (built-in)");
-        // 328: deskripsi tiap pilihan output bit-perfect (kata NovarioN sendiri, sesuai kode)
+
         reg("au242_out_off_d", "Normal Android output through the system mixer. All NovarioN DSP (EQ, effects, normalisation) works as usual.",
                 "Output Android biasa lewat mixer sistem. Semua DSP NovarioN (EQ, efek, normalisasi) berjalan seperti biasa.");
         reg("au242_out_auto_d", "Tries the NovarioN driver to a USB DAC first, then Android 14 bit-perfect. If both fail, normal Android output is used and labelled fallback.",
@@ -130,14 +117,12 @@ public final class Nv242Audio {
         reg("au242_norm", "Loudness normalisation", "Normalisasi kenyaringan");
         reg("au242_norm_d", "Adapts gain within the song toward -14 LUFS with a lookahead limiter",
                 "Menyesuaikan gain di dalam lagu menuju -14 LUFS dengan limiter lookahead");
-        reg("au242_mix", "Smart AutoMix", "Smart AutoMix"); // 248 Nova 11:59 no BETA
+        reg("au242_mix", "Smart AutoMix", "Smart AutoMix");
         reg("au242_mix_d", "Same switch as Smart AutoMix in Sound (one state)",
                 "Sakelar yang sama seperti Smart AutoMix di Suara (satu state)");
         reg("au242_mixperf", "Smart AutoMix level", "Tingkat Smart AutoMix");
-        // 1.32 (Nova foto 1.31: label tingkat kepanjangan -> kartu kosong raksasa, teks
-        // meluber): nama tingkat PENDEK saja di chip/pilihan, keterangan pendek terpisah
-        // di bawah judul baris dan di bawah nama pada dialog pilihan. Kunci lama
-        // (max=Seimbang 0, bal=Tinggi 1, saver=Ultra 2) dipertahankan.
+
+
         reg("au242_perf_max", "Balanced", "Seimbang");
         reg("au242_perf_bal", "High", "Tinggi");
         reg("au242_perf_saver", "Ultra", "Ultra");
@@ -147,7 +132,7 @@ public final class Nv242Audio {
                 "Beat This! small0 + kunci DSP · unduhan terpisah · baterai sedang");
         reg("au242_perf_saver_d", "Beat This! final0 + DSP key + DSP structure · separate download · more battery",
                 "Beat This! final0 + kunci DSP + struktur DSP · unduhan terpisah · baterai lebih besar");
-        // 259 model packs: real Beat This! downloads (hash-pinned), honest status.
+
         reg("au242_model_builtin", "Built-in DSP analysis · 0 MB download",
                 "Analisis DSP bawaan · unduhan 0 MB");
         reg("au242_model_missing", "%1$s not downloaded yet · %2$s download · built-in DSP is used until then",
@@ -191,7 +176,7 @@ public final class Nv242Audio {
         reg("au242_applied", "Applied now", "Berlaku sekarang");
         reg("au242_st_lufs", "Last measured", "Terakhir terukur");
         reg("au242_close", "Close", "Tutup");
-        // 275 P0-5: signal-chain card (read-only state, honest fallback reasons)
+
         Nv105T.p("sc275_g", "SIGNAL CHAIN", "RANTAI SINYAL", "CHAÎNE DU SIGNAL", "JELLÁNC", "信号チェーン", "訊號鏈");
         Nv105T.p("sc275_src", "Source", "Sumber", "Source", "Forrás", "ソース", "來源");
         Nv105T.p("sc275_dsp", "Processing", "Pemrosesan", "Traitement", "Feldolgozás", "処理", "處理");
@@ -211,7 +196,7 @@ public final class Nv242Audio {
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
 
-    /** 262: model status only here; download/delete live in Penyimpanan > Alat AI (button opens that page). */
+
     static void modelPackRow(LinearLayout root, final Activity a, final Nv120.Th th, final int level) {
         final TextView st = Nv120.tv(a, "", 12, th.fg2, false);
         st.setPadding(Nv120.dp(a, 4), 0, Nv120.dp(a, 4), Nv120.dp(a, 2));
@@ -241,7 +226,7 @@ public final class Nv242Audio {
             }
             if (status == Nv259Beat.ST_READY) {
                 st.setText(f("au242_model_ready", name));
-                btn.setVisibility(View.GONE);   // ready: status only, nothing to manage here
+                btn.setVisibility(View.GONE);
             } else if (status == Nv259Beat.ST_DOWNLOADING) {
                 Nv259Beat.Job j = Nv259Beat.job;
                 if (frozenNeed[0] == 0) frozenNeed[0] = Nv259Beat.needBytes(a, level);
@@ -261,10 +246,10 @@ public final class Nv242Audio {
             Nv262AiTools.open(a, new Runnable() { public void run() { refresh[0].run(); } });
         }});
         refresh[0].run();
-        NvUtil.MAIN.postDelayed(refresh[0], 400);   // first attach
+        NvUtil.MAIN.postDelayed(refresh[0], 400);
     }
 
-    // ================================================================ prefs (cached volatiles)
+
     static SharedPreferences sp() { try { return NvCtx.prefs(); } catch (Throwable t) { return null; } }
     static volatile boolean loaded;
     static volatile int prec, resample, mixLen, mixStyle, mixPerf, xfeedAmt, convWet;
@@ -277,18 +262,18 @@ public final class Nv242Audio {
         SharedPreferences p = sp();
         if (p == null) return;
         prec = p.getInt(K_PREC, Nv242AudioPure.PREC_STREAM);
-        resample = p.getInt(K_RESAMPLE, Nv242AudioPure.RESAMPLE_HQ);   // 265: HQ resampling default (unset only)
+        resample = p.getInt(K_RESAMPLE, Nv242AudioPure.RESAMPLE_HQ);
         mixLen = p.getInt(K_MIXLEN, Nv242AudioPure.MIXLEN_AUTO);
         mixStyle = p.getInt(K_MIXSTYLE, Nv242AudioPure.MIXSTYLE_AUTO);
         mixPerf = p.getInt(K_MIXPERF, Nv242AudioPure.MIXPERF_MAX);
         xfeedAmt = p.getInt(K_XFEED_AMT, 1);
         convWet = p.getInt(K_CONV_WET, 1);
         lowDac = p.getBoolean(K_LOWDAC, false);
-        dither = p.getBoolean(K_DITHER, true);   // 265: TPDF dither default (unset only)
+        dither = p.getBoolean(K_DITHER, true);
         rg = p.getBoolean(K_RG, false);
         norm = p.getBoolean(K_NORM, false);
         conv = p.getBoolean(K_CONV, false);
-        xfeed = false; // 248 Crossfeed deleted (Nova 12:01)
+        xfeed = false;
         align = p.getBoolean(K_ALIGN, true);
         skipSilence = p.getBoolean(K_SILENCE, false);
         muteSpk = p.getBoolean(K_MUTE_SPK, false);
@@ -298,23 +283,23 @@ public final class Nv242Audio {
     static void putInt(String k, int v) { SharedPreferences p = sp(); if (p != null) p.edit().putInt(k, v).apply(); loaded = false; load(); }
     static void putBool(String k, boolean v) { SharedPreferences p = sp(); if (p != null) p.edit().putBoolean(k, v).apply(); loaded = false; load(); }
 
-    // getters used by other classes (same package)
-    static int mixLen() { return 0; } // 248 automatic internal
-    static int mixStyle() { return 0; } // 248 automatic internal
-    static int mixPerfStride() { load(); return 1; } // 248 Seimbang=current stride; Tinggi/Ultra deeper, not coarser
+
+    static int mixLen() { return 0; }
+    static int mixStyle() { return 0; }
+    static int mixPerfStride() { load(); return 1; }
     static int mixLevel() { load(); return mixPerf; }
     static boolean alignOn() { load(); return align; }
     static String dacPref() { load(); return dacPref; }
 
-    /** Any new DSP that needs the float path in Nv119Fx (never while bypassed). */
+
     static boolean dspActive() {
         load();
         return xfeed || conv || rg || norm || muteSpk || skipSilence
-                || prec == Nv242AudioPure.PREC_24 || dither   // 1.22: dither alone was a shell (passthrough returned before encode)
-                || Nv325.on();   // 325: AutoEQ pintar (impor ParametricEQ) butuh jalur float DSP
+                || prec == Nv242AudioPure.PREC_24 || dither
+                || Nv325.on();
     }
 
-    // ================================================================ output choice / status
+
     static final int OUT_OFF = 0, OUT_AUTO = 1, OUT_A14 = 2, OUT_DRIVER = 3, OUT_AAUDIO = 4;
     static int outputChoice() {
         if (!Nv148Bp.on()) return OUT_OFF;
@@ -338,12 +323,8 @@ public final class Nv242Audio {
         }
         bump();
     }
-    /**
-     * 1.22: apply an output/format change NOW. Root cause of "only a shell": the AAudio/USB tap
-     * and the precision/resampling format were only (re)configured in onConfigure/onFlush, i.e.
-     * at the next song. Re-preparing the same queue at the same position reconfigures the audio
-     * sink: music stops briefly and resumes from the same position with the new output.
-     */
+
+
     static void applyNow() {
         try {
             final androidx.media3.exoplayer.ExoPlayerImpl p = Nv119Menu.player();
@@ -351,8 +332,8 @@ public final class Nv242Audio {
             final long pos = Math.max(0, p.getCurrentPosition());
             final int idx = p.getCurrentMediaItemIndex();
             final boolean was = p.getPlayWhenReady();
-            // stop+prepare keeps the whole queue and forces the audio sink to reconfigure
-            // (onConfigure -> new output/format), then resume at the same position.
+
+
             p.stop();
             p.prepare();
             p.seekTo(idx, pos);
@@ -360,7 +341,7 @@ public final class Nv242Audio {
             Log.i(TAG, "applyNow pos=" + pos + " was=" + was);
         } catch (Throwable t) { Log.w(TAG, "applyNow", t); }
         bump();
-        // status line refresh once the new stream has had a chance to engage/fall back
+
         try {
             NvUtil.MAIN.postDelayed(new Runnable() { public void run() {
                 bump();
@@ -369,7 +350,7 @@ public final class Nv242Audio {
         } catch (Throwable ignored) {}
     }
 
-    /** Warning dialog like the reference app, in the app language, before enabling bit-perfect. */
+
     static void warnThenApply(final Activity a, final Dialog parent, final int choice) {
         if (choice == OUT_OFF || choice == outputChoice()) { setOutputChoice(choice); applyNow(); return; }
         Nv120.Th th = Nv120.th(a);
@@ -414,11 +395,7 @@ public final class Nv242Audio {
         d.show();
     }
 
-    /**
-     * Opaque bubble-glass box for this sheet: Nv120.box at Jumlah kaca Tinggi uses alpha
-     * 0x66/0x4D, so the settings text behind the sheet showed through and overlapped (Nova
-     * photo 08:42). Same glossy edge/highlight, near-opaque fill, readable at Tinggi.
-     */
+
     static android.graphics.drawable.GradientDrawable solidBox(int fill, float rPx, int stroke) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         int rgb = fill & 0x00FFFFFF;
@@ -466,7 +443,7 @@ public final class Nv242Audio {
             default: return t("au242_prec_stream");
         }
     }
-    /** Honest device/stream precision line. */
+
     static String precisionStatus() {
         load();
         String stream = Nv172BitPerfectPure.formatLabel(Nv148Bp.streamRate, Nv148Bp.streamEnc, Nv148Bp.streamCh);
@@ -484,7 +461,7 @@ public final class Nv242Audio {
             if (nativeRate > 0) sb.append(" · ").append(t("au242_st_device")).append(' ')
                     .append(Nv172BitPerfectPure.khz(nativeRate));
             sb.append(" · ").append(precisionName(prec));
-            // 258: honest float fallback label (24-bit float container too)
+
             if (floatFallbackActive() && (prec == Nv242AudioPure.PREC_FLOAT32
                     || prec == Nv242AudioPure.PREC_24 || conv || rg || norm))
                 sb.append("\n").append(t("au242_prec_fb"));
@@ -515,17 +492,13 @@ public final class Nv242Audio {
         return null;
     }
 
-    /**
-     * Nv119Fx.onConfigure: {outRate, outEnc} to declare downstream. Precision float/24 and HQ
-     * resampling only when not bypassed and stereo/mono; otherwise the stream format unchanged.
-     * Downstream taps accept float (Nv152A3dTap formatOk, Nv151UsbTap srcBits float=24).
-     */
+
     static int[] outputFormat(int inRate, int inEnc, int ch, boolean bypass) {
         load();
         int outRate = inRate, outEnc = inEnc;
-        // AAudio exclusive must receive the exact stream; precision/resampling would defeat it.
-        // If the exclusive open then fails, DSP still applies at the stream format (fallback).
-        try { if (Nv242Aaudio.wanted() || Nv148Bp.onCache) return new int[]{inRate, inEnc}; } catch (Throwable ignored) {}   // any bit-perfect path wanted: exact stream
+
+
+        try { if (Nv242Aaudio.wanted() || Nv148Bp.onCache) return new int[]{inRate, inEnc}; } catch (Throwable ignored) {}
         if (!bypass && ch >= 1 && ch <= 2) {
             outEnc = Nv242AudioPure.precisionEnc(prec, inEnc, false);
             if (resample == Nv242AudioPure.RESAMPLE_HQ || lowDac) {
@@ -537,20 +510,12 @@ public final class Nv242Audio {
                     target = deviceNativeRate();
                 if (target > 0 && target != inRate) outRate = target;
             }
-            // DSP that needs float headroom forces a float container
+
             if ((xfeed || conv || rg || norm) && outEnc == 2 && prec == Nv242AudioPure.PREC_STREAM)
                 outEnc = 4;
         }
-        // 258 (Nova 19:52+19:53): 32-bit float AND 24-bit (float container)
-        // both lag on the TECNO LI7 and end in AUDIO_OUTPUT "output not
-        // responding" — the float AudioTrack path, not the DSP maths. Probe
-        // the float output before declaring it; if it is not usable, or it
-        // already failed once this session (floatBroken, set by the
-        // Nv152Aq watchdog on a 5xxx error), declare 16-bit PCM instead.
-        // DSP still runs in float internally and Nv119Fx encodes with TPDF
-        // dither in fallback, so quality is kept; precisionStatus() labels
-        // the fallback honestly. Bit-perfect/bypass paths never reach here
-        // (exact stream returned above), USB DAC bit-perfect unaffected.
+
+
         floatFallback = false;
         if (outEnc == 4 && !bypass) {
             if (floatBroken || !probeFloat(outRate, ch)) {
@@ -563,9 +528,9 @@ public final class Nv242Audio {
         return new int[]{outRate, outEnc};
     }
 
-    // 258 float-output probe/fallback state (see outputFormat)
-    static volatile boolean floatBroken;     // AUDIO_OUTPUT seen with float declared
-    static volatile boolean floatFallback;   // last outputFormat fell back to PCM16
+
+    static volatile boolean floatBroken;
+    static volatile boolean floatFallback;
     static int probeRate = -1, probeCh = -1;
     static boolean probeOk;
 
@@ -584,7 +549,7 @@ public final class Nv242Audio {
         return ok;
     }
 
-    /** Nv152Aq watchdog: float output failed at runtime; latch + report. */
+
     static boolean markFloatBroken() {
         load();
         boolean wasFloat = prec == Nv242AudioPure.PREC_FLOAT32
@@ -596,7 +561,7 @@ public final class Nv242Audio {
 
     static boolean floatFallbackActive() { return floatFallback || floatBroken; }
 
-    // ================================================================ DSP engine (per audio thread)
+
     static final class Engine {
         int rate;
         final Nv242AudioPure.Crossfeed xf = new Nv242AudioPure.Crossfeed();
@@ -608,7 +573,7 @@ public final class Nv242Audio {
         final Nv242AudioPure.Dither dithR = new Nv242AudioPure.Dither(0x2422);
         float gainLin = 1f, muteLin = 1f;
         long framesSinceFlush;
-        long lufsAtMs;          // 258: integratedLufs() throttle (was per buffer)
+        long lufsAtMs;
         double lufsCache = Double.NaN;
         float normDbCache;
         void configure(int r) {
@@ -633,9 +598,9 @@ public final class Nv242Audio {
     static volatile float lastPeak;
     static volatile float rgGainDb;
 
-    /** Nv119Fx.onFlush: finalise loudness of the song that just ended, re-arm silence. */
+
     static void onFlush() {
-        try { Nv325.resetEngine(); } catch (Throwable ignored) {}   // 325: state filter AutoEQ bersih antar lagu
+        try { Nv325.resetEngine(); } catch (Throwable ignored) {}
         try {
             Engine e = ENG.get();
             if (e == null) return;
@@ -680,11 +645,7 @@ public final class Nv242Audio {
         return speakerRoute;
     }
 
-    /**
-     * In-place stereo DSP from Nv119Fx (not bypassed, dspActive). Order: measure (pre-gain) ->
-     * crossfeed -> convolution -> loudness gain (smoothed) -> limiter -> speaker mute ->
-     * 24-bit quantise. Dither is applied at 16-bit encode (encode16).
-     */
+
     static void process(float[] l, float[] r, int n, int rate) {
         load();
         Engine e = engine(rate);
@@ -705,16 +666,14 @@ public final class Nv242Audio {
         }
         e.framesSinceFlush += n;
         if (xfeed) { e.xf.configure(rate, xfeedAmt == 0 ? 0.3f : xfeedAmt == 2 ? 0.65f : 0.45f); e.xf.process(l, r, n); }
-        Nv325.process(l, r, n, rate);   // 325: AutoEQ pintar sebelum konvolusi (no-op bila mati)
+        Nv325.process(l, r, n, rate);
         if (conv) { e.cv.wet = convWet == 0 ? 0.12f : convWet == 2 ? 0.35f : 0.22f; e.cv.process(l, r, n); }
-        // loudness gain
+
         float wantDb = 0f;
         if (rg) wantDb += rgGainDb;
         if (norm && e.loud.seconds() >= 5) {
-            // 258: integratedLufs() allocates and rescans every 100 ms
-            // sub-block; calling it per audio buffer (~50-100x/s) burned CPU
-            // on the playback thread for a value that moves slowly. Once a
-            // second is plenty (gain already glides over ~0.5 s).
+
+
             long nowMs = SystemClock.uptimeMillis();
             if (nowMs - e.lufsAtMs >= 1000L) {
                 e.lufsAtMs = nowMs;
@@ -728,10 +687,10 @@ public final class Nv242Audio {
         float wantLin = Nv242AudioPure.dbToLin(wantDb);
         boolean gainOn = wantLin != 1f || e.gainLin != 1f;
         if (gainOn) {
-            float step = (wantLin - e.gainLin) / Math.max(1, rate / 2);   // ~0.5 s glide, per frame below
+            float step = (wantLin - e.gainLin) / Math.max(1, rate / 2);
             for (int i = 0; i < n; i++) {
                 e.gainLin += step;
-                // 258: never overshoot the target inside one large buffer
+
                 if ((step > 0 && e.gainLin > wantLin) || (step < 0 && e.gainLin < wantLin))
                     e.gainLin = wantLin;
                 l[i] *= e.gainLin;
@@ -739,17 +698,13 @@ public final class Nv242Audio {
             }
             if (Math.abs(e.gainLin - wantLin) < 0.001f) e.gainLin = wantLin;
         }
-        // 258: limiter whenever anything upstream can push peaks over 1.0 —
-        // convolution adds wet on top of full-level dry and crossfeed sums
-        // channels, but before only the loudness-gain branch ran the
-        // limiter, so conv/xfeed overshoots hard-clipped at encode (harsh
-        // serak edge). Ceiling/lookahead unchanged; below-ceiling audio is
-        // only delayed 5 ms, not reshaped.
-        if (gainOn || conv || xfeed || Nv325.on()) e.lim.process(l, r, n);   // 325: boost AutoEQ juga bisa lewat 1.0
+
+
+        if (gainOn || conv || xfeed || Nv325.on()) e.lim.process(l, r, n);
         if (muteSpk) {
             float want = onSpeaker() ? 0f : 1f;
             if (want != e.muteLin) {
-                float step = (want - e.muteLin) / Math.max(1, rate / 20);   // 50 ms fade
+                float step = (want - e.muteLin) / Math.max(1, rate / 20);
                 for (int i = 0; i < n; i++) {
                     e.muteLin += step;
                     if ((step > 0 && e.muteLin > want) || (step < 0 && e.muteLin < want)) e.muteLin = want;
@@ -769,10 +724,10 @@ public final class Nv242Audio {
         }
     }
 
-    /** 16-bit encode with optional TPDF dither (Nv119Fx encode path). */
+
     static short encode16(float x, boolean left) {
         load();
-        // 258: caller only calls this when dither is wanted (pref or float fallback)
+
         if (!dither && !floatFallbackActive()) return (short) Math.max(-32768, Math.min(32767, Math.round(x * 32767f)));
         Engine e = ENG.get();
         if (e == null) { e = new Engine(); ENG.set(e); }
@@ -780,21 +735,21 @@ public final class Nv242Audio {
     }
     static boolean ditherOn() { load(); return dither; }
 
-    // ---- skip-silence seek (main thread, cooldown, never loops)
+
     static volatile String lastSeekId;
     static volatile long lastSeekAt;
     static void requestSilenceSeek(final long targetMs) {
         try {
             NvUtil.MAIN.post(new Runnable() { public void run() {
                 try {
-                    if (Nv148Bp.bypass()) return;   // died while posting
+                    if (Nv148Bp.bypass()) return;
                     androidx.media3.exoplayer.ExoPlayerImpl p = Nv119Menu.player();
                     if (p == null || !p.isPlaying()) return;
                     long pos = p.getCurrentPosition(), dur = p.getDuration();
                     String id = p.getCurrentMediaItem() == null ? null : p.getCurrentMediaItem().mediaId;
                     long now = SystemClock.uptimeMillis();
                     if (id != null && id.equals(lastSeekId) && now - lastSeekAt < 60000) return;
-                    if (pos > 15000 || pos >= targetMs) return;          // music already audible
+                    if (pos > 15000 || pos >= targetMs) return;
                     if (dur > 0 && targetMs >= dur - 1000) return;
                     lastSeekId = id;
                     lastSeekAt = now;
@@ -805,7 +760,7 @@ public final class Nv242Audio {
         } catch (Throwable ignored) {}
     }
 
-    // ================================================================ settings row + sheet
+
     static final ParcelableSnapshotMutableFloatState VER = new ParcelableSnapshotMutableFloatState(0f);
     private static List<Object> rows;
     static void bump() {
@@ -813,13 +768,13 @@ public final class Nv242Audio {
         catch (Throwable ignored) {}
     }
 
-    /** One row in Pengaturan › Suara (after Nv184Focus/Nv146Aq via Nv137Hub), opens the sheet. */
+
     static List addRows(List out) {
         if (out == null || out.isEmpty()) return out;
         try {
             androidx.compose.ui.graphics.painter.Painter icon = null;
             for (Object o : out) {
-                if (rows != null && rows.contains(o)) return out;   // never twice
+                if (rows != null && rows.contains(o)) return out;
                 if (icon == null && o instanceof Material3SettingsItem) icon = ((Material3SettingsItem) o).icon;
             }
             if (rows == null) {
@@ -850,13 +805,13 @@ public final class Nv242Audio {
         } catch (Throwable t) { Log.w(TAG, "row", t); return out; }
     }
 
-    // ---- sheet UI (own views, theme colours from Nv120.th like the other sheets)
+
     static Dialog dlg;
-    static ScrollView sheetSc;   // 1.32: ScrollView yang sama dipakai ulang saat refresh (scroll tidak reset)
+    static ScrollView sheetSc;
     static void openSheet(final Activity a) {
         if (a == null) return;
         load();
-        sheetSc = null;   // buka baru = mulai dari atas
+        sheetSc = null;
         final Dialog d = new Dialog(a);
         dlg = d;
         d.setContentView(sheetContent(a, d));
@@ -871,19 +826,16 @@ public final class Nv242Audio {
         d.show();
     }
     static void refreshSheet(Activity a, Dialog d) {
-        if (d == null || d != dlg) return;   // jangan rebut ScrollView sheet yang sedang tampil
-        // 1.32 (Nova 12:58): toggle/pilihan dulu membangun ScrollView BARU lewat
-        // setContentView, jadi scrollY reset 0 dan menu lompat ke atas. Sekarang
-        // ScrollView yang sama dipakai ulang (hanya isinya diganti) + jangkar baris
-        // teratas dipulihkan setelah layout, jadi perubahan tinggi konten di atas
-        // posisi layar (mis. baris kredit Automix muncul/hilang) tidak menggeser tampilan.
+        if (d == null || d != dlg) return;
+
+
         int[] an = scrollAnchor(sheetSc);
         try { d.setContentView(sheetContent(a, d)); } catch (Throwable ignored) {}
         restoreScroll(sheetSc, an);
         bump();
     }
 
-    /** {scrollY, indeks anak teratas yang terlihat, offset anak itu dari atas viewport} atau null di atas. */
+
     static int[] scrollAnchor(ScrollView sc) {
         try {
             if (sc == null) return null;
@@ -931,14 +883,14 @@ public final class Nv242Audio {
         catch (Throwable ignored) {}
     }
 
-    // ================================================================ 275 P0-5 signal chain
+
     static final String K_VOLLOCK = "nv275_vol_lock";
     static boolean volLockOn() {
         SharedPreferences p = sp();
         return p != null && p.getBoolean(K_VOLLOCK, false);
     }
     static volatile boolean volLockTicking;
-    /** From Nv105.init: enforce a saved volume lock after restart (ticker only runs while the lock is on). */
+
     static void initVolLock() { if (volLockOn()) volLockTick(); }
     static void volLockTick() {
         if (volLockTicking) return;
@@ -950,7 +902,7 @@ public final class Nv242Audio {
             volLockTick();
         } }, 2000);
     }
-    /** Lock bites only while a bit-perfect path is really engaged (Nv275Pure.volLockApplies). */
+
     static void enforceVolLock() {
         try {
             boolean bypass = false;
@@ -964,7 +916,7 @@ public final class Nv242Audio {
         } catch (Throwable ignored) {}
     }
 
-    /** One readable card: source -> processing (active/skipped) -> output + honest bit-perfect verdict. */
+
     static void signalChain(LinearLayout root, Activity a, Nv120.Th th, final Dialog d) {
         load();
         group(root, a, th, t("sc275_g"));
@@ -992,7 +944,7 @@ public final class Nv242Audio {
             if (dither) addDsp(b, t("au242_dither"));
             if (rg) addDsp(b, t("au242_rg"));
             if (norm) addDsp(b, t("au242_norm"));
-            addDsp(b, t("sc275_norm"));   // Nv116 locked BALANCED -14, always on outside bypass
+            addDsp(b, t("sc275_norm"));
             dsp = b.length() == 0 ? t("sc275_none") : b.toString();
         }
 
@@ -1038,10 +990,10 @@ public final class Nv242Audio {
         sub.setPadding(0, Nv120.dp(a, 4), 0, Nv120.dp(a, 6));
         root.addView(sub);
 
-        // 275 P0-5: signal chain first — what is really happening to the audio right now
+
         try { signalChain(root, a, th, d); } catch (Throwable t) { Log.w(TAG, "signal chain", t); }
 
-        // OUTPUT
+
         group(root, a, th, t("au242_g_output"));
         choiceRow(root, a, th, d, t("au242_out"), t("au242_out_d") + "\n" + outputStatus(),
                 outputName(outputChoice()),
@@ -1053,7 +1005,7 @@ public final class Nv242Audio {
         choiceRow(root, a, th, d, t("au242_prec"), t("au242_prec_d") + "\n" + precisionStatus(),
                 precisionName(prec),
                 new String[]{t("au242_prec_stream"), t("au242_prec16"), t("au242_prec24"), t("au242_prec32")},
-                prec, new Pick() { public void pick(int i) { prec = i; floatBroken = false; probeRate = -1; putInt(K_PREC, i); applyNow(); } });   // 258: explicit re-pick retries float once
+                prec, new Pick() { public void pick(int i) { prec = i; floatBroken = false; probeRate = -1; putInt(K_PREC, i); applyNow(); } });
         dacRow(root, a, th, d);
         toggleRow(root, a, th, d, t("au242_lowdac"), t("au242_lowdac_d"), lowDac,
                 new Tog() { public void set(boolean v) { lowDac = v; putBool(K_LOWDAC, v); applyNow(); } });
@@ -1064,9 +1016,9 @@ public final class Nv242Audio {
         toggleRow(root, a, th, d, t("au242_dither"), t("au242_dither_d"), dither,
                 new Tog() { public void set(boolean v) { dither = v; putBool(K_DITHER, v); } });
 
-        // DSP
+
         group(root, a, th, t("au242_g_dsp"));
-        // 248: Crossfeed + Kekuatan Crossfeed deleted (Nova 12:01)
+
         toggleRow(root, a, th, d, t("au242_conv"), t("au242_conv_d"), conv,
                 new Tog() { public void set(boolean v) { conv = v; putBool(K_CONV, v); } });
         choiceRow(root, a, th, d, t("au242_conv") + " · " + t("au242_amt"), "",
@@ -1074,7 +1026,7 @@ public final class Nv242Audio {
                 new Pick() { public void pick(int i) { convWet = i; putInt(K_CONV_WET, i); } });
         toggleRow(root, a, th, d, t("au242_spatial"), t("au242_spatial_d"), Nv152A3d.on(),
                 new Tog() { public void set(boolean v) { Nv152A3d.setOn(v); } });
-        // 325: satu baris ke sheet AutoEQ pintar + Audiophile Profile (Nv325)
+
         TextView eqChip = Nv120.tv(a, "›", 16, th.fg, true);
         eqChip.setPadding(Nv120.dp(a, 10), Nv120.dp(a, 6), Nv120.dp(a, 10), Nv120.dp(a, 6));
         LinearLayout eqRow = rowBase(a, th, Nv325.title(), Nv325.rowDesc(), eqChip);
@@ -1085,7 +1037,7 @@ public final class Nv242Audio {
         });
         root.addView(eqRow);
 
-        // LOUDNESS
+
         group(root, a, th, t("au242_g_loud"));
         String lufs = Double.isNaN(lastLufs) ? "" : "\n" + t("au242_st_lufs") + ": "
                 + String.format(java.util.Locale.ROOT, "%.1f LUFS", lastLufs);
@@ -1094,7 +1046,7 @@ public final class Nv242Audio {
         toggleRow(root, a, th, d, t("au242_norm"), t("au242_norm_d"), norm,
                 new Tog() { public void set(boolean v) { norm = v; putBool(K_NORM, v); } });
 
-        // AUTOMIX
+
         group(root, a, th, t("au242_g_mix"));
         toggleRow(root, a, th, d, t("au242_mix"), t("au242_mix_d"), Nv149Mix.on(),
                 new Tog() { public void set(boolean v) { Nv149Mix.set(v); } });
@@ -1105,24 +1057,23 @@ public final class Nv242Audio {
                 new String[]{t("au242_perf_max_d"), t("au242_perf_bal_d"), t("au242_perf_saver_d")},
                 mixPerf, new Pick() { public void pick(int i) {
                     mixPerf = i; putInt(K_MIXPERF, i);
-                    try { Nv149Mix.levelChanged(); } catch (Throwable ignored) {}   // apply to the current transition too
+                    try { Nv149Mix.levelChanged(); } catch (Throwable ignored) {}
                 } });
-        // 259: real model-pack status + download/delete for the selected level.
-        // Exact bytes (model + shared AI engine when missing), quota and battery
-        // are stated; without the model the level honestly runs built-in DSP.
+
+
         if (mixPerf >= 1) modelPackRow(root, a, th, mixPerf);
         else {
             TextView modelSt = Nv120.tv(a, t("au242_model_builtin"), 12, th.fg2, false);
             modelSt.setPadding(Nv120.dp(a, 4), 0, Nv120.dp(a, 4), Nv120.dp(a, 8));
             root.addView(modelSt);
         }
-        // 248: Panjang/Gaya Automix deleted, automatic internal (Nova 11:58)
+
         toggleRow(root, a, th, d, t("au242_align"), t("au242_align_d"), align,
                 new Tog() { public void set(boolean v) { align = v; putBool(K_ALIGN, v); } });
 
-        // OTHER
+
         group(root, a, th, t("au242_g_other"));
-        // 243 readable architecture + buffer stats (auditability, no double entry)
+
         TextView arch = Nv120.tv(a, NovarioNAudioArchitecture.summary(), 12, th.fg2, false);
         arch.setPadding(Nv120.dp(a, 4), Nv120.dp(a, 2), Nv120.dp(a, 4), Nv120.dp(a, 8));
         root.addView(arch);
@@ -1200,7 +1151,7 @@ public final class Nv242Audio {
         choiceRow(root, a, th, d, title, desc, value, options, null, selected, pick);
     }
 
-    /** 328: choiceRow with per-option descriptions + a footnote under the options. */
+
     static void choiceRow(LinearLayout root, final Activity a, Nv120.Th th, final Dialog d,
                           String title, String desc, String value,
                           final String[] options, final String[] optionDescs, final String footnote,
@@ -1220,7 +1171,7 @@ public final class Nv242Audio {
         root.addView(row);
     }
 
-    /** optionDescs (may be null): short description under each option name in the picker. */
+
     static void choiceRow(LinearLayout root, final Activity a, Nv120.Th th, final Dialog d,
                           String title, String desc, String value,
                           final String[] options, final String[] optionDescs,
@@ -1228,12 +1179,8 @@ public final class Nv242Audio {
         TextView chip = Nv120.tv(a, value + "  ›", 13, th.fg, true);
         chip.setBackground(solidBox(th.card2, Nv120.dp(a, 14), th.line));
         chip.setPadding(Nv120.dp(a, 12), Nv120.dp(a, 6), Nv120.dp(a, 12), Nv120.dp(a, 6));
-        // 1.32 root cause of the giant empty card: the chip carried the full long level
-        // label, LinearLayout measured it first at almost the whole row width, the text
-        // wrapped into many lines and squeezed the weighted title column to a sliver
-        // (title wrapping per word -> huge card, label overflowing). The chip is now
-        // single-line, ellipsised and capped at 46% of the screen; the row height stays
-        // wrap-content (rowBase) and the title/description keep the remaining width.
+
+
         chip.setSingleLine(true);
         chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
         chip.setMaxWidth((int) (a.getResources().getDisplayMetrics().widthPixels * 0.46f));
@@ -1263,9 +1210,8 @@ public final class Nv242Audio {
         root.addView(Nv120.tv(a, title, 17, th.fg, true));
         for (int i = 0; i < options.length; i++) {
             final int idx = i;
-            // 1.32: short name on its own line, short description below it; the card is
-            // wrap-content height (never a fixed/match-parent height), text wraps inside
-            // the card instead of overflowing it.
+
+
             LinearLayout o = new LinearLayout(a);
             o.setOrientation(LinearLayout.VERTICAL);
             o.setBackground(solidBox(th.card, Nv120.dp(a, 14), th.line));
@@ -1299,7 +1245,7 @@ public final class Nv242Audio {
             fn.setPadding(Nv120.dp(a, 4), Nv120.dp(a, 12), Nv120.dp(a, 4), 0);
             root.addView(fn);
         }
-        ScrollView pickSc = new ScrollView(a);   // 328: 5 descriptions + footnote must scroll
+        ScrollView pickSc = new ScrollView(a);
         pickSc.addView(root);
         d.setContentView(pickSc);
         Window w = d.getWindow();

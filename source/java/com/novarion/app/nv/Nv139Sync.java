@@ -26,44 +26,18 @@ import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.02 vc39 task 7 (Nova 2026-12-10 00:06/00:09): Google accounts keep their library on the server.
- * Firestore (Spark, REST via Nv112Friends.call), owner only:
- *   users/{me}/sync/{part}   {d: JSON string, h: sha1(d), n: items, v: 1, at}
- *   parts: streak | hist | top | art | alb | liked0..liked3 | pl0..pl3   (max 13 docs, each d <= 700 KB in-app, rules 900000)
- *     streak  listening-day ranges + recoveries + cur/best/left/quota/last/idle/tier/White Holes progress (info only)
- *     hist    last 137 plays [songId, ts, playMs]   (1.06 vc43, was 100)   + song dict
- *     top     Teratas 70 [songId, totalMs, plays, firstTs] (1.06, was 100) + song dict
- *     liked*  liked songs [songId, likedDate] newest first                 + song dict
- *     pl*     local playlists {i, n, c, u, o (offset), s [songIds]}        + song dict
- *     art     followed artists [id, name, thumb, bookmarkedAt]
- *     alb     saved albums [id, playlistId, title, year, thumb, songCount, duration, explicit, bookmarkedAt]
- *   song dict: {id: [title, durSec, thumb, albumId, albumName, isVideo, explicit, [[artistId, artistName]...]]}
- * Guests: nothing. Upload: app in background, max 1x / 30 min (a delayed final run catches later changes), only parts
- * whose hash changed, one :commit. Restore: the first time a Google account is seen on this install (new install,
- * reinstall, Masuk dengan Google, Tautkan) and after a Cadangkan restore: server data is MERGED into song.db (union,
- * never deletes or unlikes, never resets). No upload before that merge succeeded, so an empty phone can never
- * overwrite the server. 403 (rules 1.23 not published) / offline: silent, next try after 30 min.
- * Never grants Ultimate Supporter / White Holes (those come from profiles.frame / private.set as before).
- *
- * 1.23 vc23 C12 (Nova 2026-12-11 22:32): the AUTOMATIC upload is OFF by default (no upload on background, no
- * delayed/retry uploads, no push after a merge). Uploads happen when the user presses "Perbarui data" (Akun
- * NovarioN › Akun Google, UI in Nv152Sync) -> upload(). Restore/merge on a new install / login stays automatic
- * (init + activity start, independent of any upload) and restores the last manual upload. Same document format.
- * 309 (Nova 2026-12-17 13:19): opt-in "Otomatis" switch (default off, Perhari/Mingguan/Bulanan) re-enables the
- * same upload() on schedule, checked only in foreground()/background() below — no alarm, no new permission.
- */
+
 public final class Nv139Sync {
     private Nv139Sync() {}
 
     static final String TAG = "Nv139Sync";
     static final long GAP = 30L * 60L * 1000L;
-    static final int BUDGET = 700000;          // bytes of d per doc (rules: 900000)
-    static final int MAXCH = 4;                // liked0..3, pl0..3
-    // 1.06 vc43 (Nova 2026-12-10 15:34): server caps. Restore accepts any length (old docs with 100 entries still
-    // merge completely - nothing that was already saved is thrown away).
-    static final int HIST_N = 137;             // Riwayat: last 137 plays (was 100)
-    static final int TOP_N = 70;               // Teratas: 70 songs (was 100), same as the in-app "Teratas Saya"
+    static final int BUDGET = 700000;
+    static final int MAXCH = 4;
+
+
+    static final int HIST_N = 137;
+    static final int TOP_N = 70;
     static final String[] SINGLE = {"streak", "hist", "top", "art", "alb"};
 
     static final ScheduledExecutorService EX = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(
@@ -73,7 +47,7 @@ public final class Nv139Sync {
     static {
         try {
             Nv105T.p("sy139_bk_t", "Backup created", "Cadangan dibuat", "Sauvegarde créée", "Biztonsági mentés kész", "バックアップを作成しました", "已建立備份");
-            // 1.23 C12: the Google copy is made with "Perbarui data" (no automatic upload any more)
+
             Nv105T.p("sy139_bk", "Liked songs, playlists, Runtutan, history, Teratas 70, artists and albums are saved in your Google account when you tap Update data (NovarioN account › Google account). This backup file keeps the rest (chat history, background, settings, ...).",
                     "Lagu disukai, playlist, Runtutan, riwayat, Teratas 70, artis dan album tersimpan di akun Google kamu saat kamu menekan Perbarui data (Akun NovarioN › Akun Google). File cadangan ini menyimpan sisanya (riwayat obrolan, latar, pengaturan, dll.).",
                     "Titres aimés, playlists, Runtutan, historique, Teratas 70, artistes et albums sont enregistrés dans votre compte Google quand vous touchez Mettre à jour les données (Compte NovarioN › Compte Google). Ce fichier de sauvegarde contient le reste (historique des discussions, arrière-plan, paramètres, ...).",
@@ -94,12 +68,11 @@ public final class Nv139Sync {
 
     static SharedPreferences sp() {
         Context c = app != null ? app : NvCtx.ctx();
-        // own file: not inside the Cadangkan backup (Nv116.PREF_FILES), so a restored backup can't fake "already merged"
+
         return c.getSharedPreferences("nv139sync", 0);
     }
 
-    // ================================================================== lifecycle
-    /** From Nv105.init (MainActivity.onCreate path). */
+
     public static void init(Context c) {
         if (inited || c == null) return;
         inited = true;
@@ -125,46 +98,40 @@ public final class Nv139Sync {
     }
 
     static long lastFg;
-    /** Activity started: Google account not merged on this install yet (login / link just happened) -> merge soon. */
+
     static void foreground() {
         long now = System.currentTimeMillis();
         if (now - lastFg < 5000) return;
         lastFg = now;
         try { EX.schedule(new Runnable() { public void run() { mergeIfNeeded(); } }, 4, TimeUnit.SECONDS); } catch (Throwable ignored) {}
-        // 309: opt-in Otomatis schedule check on app open (delayed past the merge above; off/not due = no-op)
+
         try { Nv152Sync.maybeAuto(app, 8); } catch (Throwable ignored) {}
     }
 
-    /**
-     * 1.23 C12: app went to background. The automatic upload is OFF by default (Nova: no continuous scanning).
-     * 309: only the opt-in Otomatis schedule is checked here (immediate; off/not due = no-op, same upload path).
-     */
+
     static void background() {
         try { Nv152Sync.maybeAuto(app, 0); } catch (Throwable ignored) {}
     }
 
-    /** Smali hook: start of BackupRestoreViewModel.restore (Pulihkan). The restored song.db must be merged with the
-     *  server again (union) before the next upload, so the backup never overwrites newer server data. */
+
     public static void onBackupRestore(Context c) {
         try {
             if (app == null && c != null) app = c.getApplicationContext();
-            Nv167Data.snapshot(c, "restore");   // r16: keep the pre-restore song.db (newest 3 snapshots)
+            Nv167Data.snapshot(c, "restore");
             SharedPreferences.Editor e = sp().edit();
             for (String k : sp().getAll().keySet()) if (k.startsWith("m_") || k.startsWith("h_") || k.startsWith("force_")) e.remove(k);
             e.commit();
-            resetRetry();   // r17-perf: post-restore merge is prompt, never backed off
+            resetRetry();
         } catch (Throwable t) { Log.w(TAG, "backup restore", t); }
     }
 
-    /** r16: ask for a merge check soon (after login / account switch). Cheap no-op when merged and library non-empty. */
+
     public static void kick() {
-        resetRetry();   // r17-perf: login/switch recovery is prompt again, never backed off
+        resetRetry();
         try { EX.schedule(new Runnable() { public void run() { mergeIfNeeded(); } }, 2, TimeUnit.SECONDS); } catch (Throwable ignored) {}
     }
 
-    // r17-perf: consecutive merge failures in this process, for retry backoff
-    // (Nv168PerfPure.retryDelayMs). Reset by a successful merge, login kick
-    // and forgetSync; a process restart also starts prompt (recovery first).
+
     static volatile int failStreak;
 
     public static void resetRetry() {
@@ -172,11 +139,11 @@ public final class Nv139Sync {
         try { sp().edit().remove("retry").apply(); } catch (Throwable ignored) {}
     }
 
-    /** Smali hook: replaces the "Backup created" toast. Google accounts get the short note (task 7), guests the old toast. */
+
     public static void backupDone(final Context c) {
         NvUtil.MAIN.post(new Runnable() { public void run() {
             try {
-                if (!on()) { old(c); return; }   // guests: the original toast (backup = everything, unchanged)
+                if (!on()) { old(c); return; }
                 Activity a = NvCtx.activity();
                 if (a != null && !a.isFinishing()) {
                     new AlertDialog.Builder(a).setTitle(t("sy139_bk_t")).setMessage(t("sy139_bk"))
@@ -193,8 +160,8 @@ public final class Nv139Sync {
         } catch (Throwable ignored) {}
     }
 
-    // ================================================================== streak days hook
-    static volatile long[] EXTRA;   // listening days restored from the server (not in event table)
+
+    static volatile long[] EXTRA;
 
     static long[] extra() {
         long[] e = EXTRA;
@@ -204,7 +171,7 @@ public final class Nv139Sync {
         return e;
     }
 
-    /** Smali hook before Nv134.days (after Nv139Guest.days): adds the server-restored listening days. Newest first. */
+
     public static List days(List l) {
         try {
             if (l == null || !on()) return l;
@@ -219,7 +186,7 @@ public final class Nv139Sync {
         } catch (Throwable t) { Log.w(TAG, "days", t); return l; }
     }
 
-    // ================================================================== helpers
+
     static long nowLocal() { long n = System.currentTimeMillis(); return n + TimeZone.getDefault().getOffset(n); }
     static long today() { return Math.floorDiv(nowLocal(), 86400000L); }
 
@@ -242,7 +209,7 @@ public final class Nv139Sync {
             {"https://yt3.ggpht.com/", "@a/"}, {"https://yt3.googleusercontent.com/", "@b/"}};
     static String thIn(String u) {
         if (u == null) return "";
-        if (u.startsWith("file:") || u.startsWith("/") || u.startsWith("content:")) return "";   // own covers stay local
+        if (u.startsWith("file:") || u.startsWith("/") || u.startsWith("content:")) return "";
         for (String[] p : PFX) if (u.startsWith(p[0])) return p[1] + u.substring(p[0].length());
         return cut(u, 600);
     }
@@ -286,12 +253,12 @@ public final class Nv139Sync {
         return r;
     }
 
-    // ================================================================== local data -> parts
+
     static final String SONG_SQL = "SELECT s.id, s.title, s.duration, s.thumbnailUrl, s.albumId, s.albumName, s.isVideo, s.explicit, "
             + "(SELECT GROUP_CONCAT(x, char(30)) FROM (SELECT a.id || char(31) || a.name AS x FROM song_artist_map m JOIN artist a ON a.id = m.artistId "
-            + "WHERE m.songId = s.id ORDER BY m.position)) FROM song s WHERE s.isLocal = 0 AND s.id IN ";   // device files stay local
+            + "WHERE m.songId = s.id ORDER BY m.position)) FROM song s WHERE s.isLocal = 0 AND s.id IN ";
 
-    /** id -> dict entry for the given ids (batches of 400). */
+
     static Map<String, JSONArray> songs(List<String> ids) {
         Map<String, JSONArray> out = new HashMap<String, JSONArray>();
         for (int i = 0; i < ids.size(); i += 400) {
@@ -347,7 +314,7 @@ public final class Nv139Sync {
         o.put("idle", last > 0 ? Math.max(0, td - last) : -1);
         o.put("tier", Nv134.tierOf(cur));
         o.put("bestTier", Nv134.tierOf(Math.max(best, cur)));
-        o.put("wh", Nv134.whOwned());     // info only, never read back as a grant
+        o.put("wh", Nv134.whOwned());
         o.put("whp", cur % Nv134.WH_DAYS);
         return o.toString();
     }
@@ -376,10 +343,7 @@ public final class Nv139Sync {
         return withSongs(new JSONObject().put("top", a), ids);
     }
 
-    /** 253: jumlah artis disukai yang diketahui milik akun ini (server/picker), untuk
-     *  mendeteksi "artis saja hilang" — dulu pulih-dari-server hanya terpicu bila
-     *  likes+playlist kosong, jadi artis yang di-unbookmark SyncUtils YTM tidak pernah
-     *  pulih selama Favorit/playlist masih ada. */
+
     static void noteArtCount(int n) {
         try {
             String me = localMe();
@@ -387,23 +351,20 @@ public final class Nv139Sync {
         } catch (Throwable ignored) {}
     }
 
-    /** Off main. true = DB artis kosong padahal akun ini diketahui punya artis
-     *  (artn_ > 0, atau belum pernah tercatat = instalasi lama sebelum 253, cek sekali
-     *  ke server lalu applyFetched mencatatnya). Repair prefs dulu: bila prefs masih
-     *  punya, DB terisi lagi di sini dan tidak perlu ke server. */
+
     static boolean artistsMissing(String me) {
         try {
             if (me == null) return false;
             Nv114Artists.repairThrottled();
             List<String[]> r = Nv120.q("SELECT EXISTS(SELECT 1 FROM artist WHERE bookmarkedAt IS NOT NULL)");
-            if (r.isEmpty() || !"0".equals(r.get(0)[0])) return false;   // ada artis / tidak diketahui
+            if (r.isEmpty() || !"0".equals(r.get(0)[0])) return false;
             SharedPreferences p = sp();
             return !p.contains("artn_" + me) || p.getInt("artn_" + me, 0) > 0;
         } catch (Throwable t) { Log.w(TAG, "253 artistsMissing", t); return false; }
     }
 
     static String artPart() throws Exception {
-        try { Nv114Artists.repair(); } catch (Throwable ignored) {}   // 253: upload tidak boleh menyusut karena DB baru di-wipe sync YTM
+        try { Nv114Artists.repair(); } catch (Throwable ignored) {}
         JSONArray a = new JSONArray();
         for (String[] r : Nv120.q("SELECT id, name, thumbnailUrl, bookmarkedAt FROM artist WHERE bookmarkedAt IS NOT NULL ORDER BY bookmarkedAt DESC LIMIT 2000"))
             a.put(new JSONArray().put(r[0]).put(cut(r[1], 100)).put(thIn(r[2])).put(l(r[3])));
@@ -419,7 +380,7 @@ public final class Nv139Sync {
         return new JSONObject().put("alb", a).toString();
     }
 
-    /** Chunker for liked / playlist rows that reference songs: each chunk carries its own song dict. */
+
     static final class Chunks {
         final String key; final List<String> out = new ArrayList<String>();
         JSONArray rows = new JSONArray(); JSONObject dict = new JSONObject(); int size = 64; boolean full;
@@ -453,7 +414,7 @@ public final class Nv139Sync {
         Map<String, JSONArray> m = songs(ids);
         Chunks c = new Chunks("liked");
         for (String[] r : rows) {
-            if (!c.add(new JSONArray().put(r[0]).put(l(r[1])), Collections.singletonList(r[0]), m)) break;   // > 4 chunks: oldest stay local only
+            if (!c.add(new JSONArray().put(r[0]).put(l(r[1])), Collections.singletonList(r[0]), m)) break;
         }
         return c.done();
     }
@@ -469,7 +430,7 @@ public final class Nv139Sync {
             int off = 0;
             boolean stop = false;
             do {
-                // segments of <= 300 songs so a huge playlist can span chunks
+
                 List<String> seg = sids.subList(off, Math.min(sids.size(), off + 300));
                 JSONObject row = new JSONObject().put("i", p[0]).put("n", cut(p[1], 200)).put("c", l(p[2])).put("u", l(p[3])).put("o", off)
                         .put("s", new JSONArray(seg));
@@ -481,11 +442,10 @@ public final class Nv139Sync {
         return c.done();
     }
 
-    // ================================================================== upload ("Perbarui data"; 309 Otomatis reuses it as-is)
-    /** Progress of a manual upload, called on the EX thread: 1 = check / restore first, 2 = collect, 3 = send. */
+
     interface Progress { void stage(int s); }
 
-    /** Current NovarioN id from local prefs only (same source as Nv112Friends.me(), but never touches the network). */
+
     static String localMe() {
         try {
             String uid = NvFb.p().getString("uid", null);
@@ -496,40 +456,32 @@ public final class Nv139Sync {
         } catch (Throwable t) { return null; }
     }
 
-    /** Time of the last successful upload for the current account known on this install (0 = never / unknown):
-     *  a manual press here, the newest server 'at' seen at restore, or (1.22 -> 1.23 update) the last automatic upload. */
+
     static long lastAt() {
         try {
             String me = localMe();
             if (me == null) return 0;
             SharedPreferences p = sp();
             long t = p.getLong("t_" + me, 0);
-            if (t <= 0 && p.getBoolean("m_" + me, false)) t = p.getLong("last", 0);   // legacy auto-sync time of this account
+            if (t <= 0 && p.getBoolean("m_" + me, false)) t = p.getLong("last", 0);
             return Math.max(0, t);
         } catch (Throwable t) { return 0; }
     }
 
-    /** This install already merged (restored) the current account's server data. */
+
     static boolean merged() {
         try { String me = localMe(); return me != null && sp().getBoolean("m_" + me, false); } catch (Throwable t) { return false; }
     }
 
-    /** true when an upload was started and the app process died before it ended (no result ever shown). */
+
     static boolean interrupted() {
         try { String me = localMe(); return me != null && sp().getLong("run_" + me, 0) > 0; } catch (Throwable t) { return false; }
     }
 
-    static volatile int lastSkipped;   // parts the rules would refuse (d > 900000 chars), not sent
-    static volatile List<String> lastRefused;   // r16: parts/groups the upload guard refused (local empty, server kept)
+    static volatile int lastSkipped;
+    static volatile List<String> lastRefused;
 
-    /**
-     * Uploads ALL synced parts now (same docs / fields as 1.02–1.22: users/{me}/sync/{part} {d, h, n, v, at}).
-     * Parts whose hash equals the hash stored ON THE SERVER are skipped (read with a field mask: only h + at),
-     * "streak" is always written so the server 'at' = time of this press. Liked/playlist chunks that are no longer
-     * needed are deleted. One atomic :commit -> a process death mid-upload leaves the server either old or new.
-     * Never before this install merged the server data (an empty phone can't overwrite the server).
-     * @return Nv152SyncPure result code (OK, OFFLINE, NET, RULES, BUSY, GUEST, ERR, MERGE, KILL)
-     */
+
     static int upload(Progress cb) {
         synchronized (LOCK) {
             String me = null;
@@ -540,16 +492,14 @@ public final class Nv139Sync {
                 stage(cb, 1);
                 me = Nv112Friends.me();
                 SharedPreferences p = sp();
-                p.edit().putLong("run_" + me, System.currentTimeMillis()).commit();   // process death -> "interrupted" hint
-                // r16 data safety: never upload from an empty local library without first trying to
-                // restore it from the server (reinstall / account-switch recovery), even when m_ is set.
-                // 253: same when only the artists vanished (SyncUtils YTM unbookmark) — uploading
-                // then would shrink/empty the server art part.
+                p.edit().putLong("run_" + me, System.currentTimeMillis()).commit();
+
+
                 if (!p.getBoolean("m_" + me, false) || Nv167Data.libraryEmpty() || artistsMissing(me)) {
                     if (!merge(me, false)) return Nv152SyncPure.MERGE;
                     p.edit().putLong("last", 0).apply();
                 }
-                try { Nv150Merge.run(me); } catch (Throwable ignored) {}   // one-time old ∞ library (no-op when done / not creator)
+                try { Nv150Merge.run(me); } catch (Throwable ignored) {}
                 stage(cb, 2);
                 Map<String, String> docs = new LinkedHashMap<String, String>();
                 docs.put("streak", streakPart());
@@ -563,11 +513,11 @@ public final class Nv139Sync {
                 Map<String, String> hs = new HashMap<String, String>();
                 for (Map.Entry<String, String> e : docs.entrySet()) hs.put(e.getKey(), sha1(e.getValue()));
                 stage(cb, 3);
-                // what the server has now (small: field mask h + at + n; n = item count per part, r16 guard)
+
                 JSONObject sr = Nv112Friends.call("GET", Nv112Friends.FS() + "/users/" + me + "/sync?pageSize=30&mask.fieldPaths=h&mask.fieldPaths=at&mask.fieldPaths=n", null);
                 int sc = Nv112Friends.code(sr);
                 if (sc >= 300 && sc != 404 && sc != 400) return Nv152SyncPure.classify(sc, true);
-                // 400 (field mask not accepted - not expected): server state unknown -> write non-empty parts, delete nothing
+
                 Map<String, String> srv = sc == 400 ? null : new HashMap<String, String>();
                 Map<String, Integer> srvN = sc == 400 ? null : new HashMap<String, Integer>();
                 JSONArray sa = sc == 404 || sc == 400 ? null : sr.optJSONArray("documents");
@@ -579,16 +529,13 @@ public final class Nv139Sync {
                     srv.put(id, h == null ? "" : h);
                     srvN.put(id, (int) Math.min(Integer.MAX_VALUE, Nv112Friends.fl(d, "n")));
                 }
-                // r16 upload guard: a part/group empty on this phone but non-empty on the server (or
-                // server unknown) is REFUSED — not written, and its server chunks are never deleted.
-                // This is what stops an empty post-reset/reinstall library from wiping the server copy.
+
+
                 Map<String, Integer> locN = new HashMap<String, Integer>();
                 for (Map.Entry<String, String> e : docs.entrySet()) locN.put(e.getKey(), count(e.getValue()));
                 List<String> refused = Nv167DataPure.refusedParts(locN, srvN);
-                // 253: artis lokal lebih sedikit dari server = sebagian hilang di HP ini
-                // (bukan penghapusan yang terbukti) -> jangan timpa server dengan yang
-                // menyusut; bagian lain tetap ter-upload. Hapus artis tidak pernah
-                // menghapus data server (union, sama seperti merge restore).
+
+
                 if (srvN != null && !refused.contains("art")
                         && locN.get("art") != null && srvN.get("art") != null
                         && locN.get("art").intValue() < srvN.get("art").intValue()) {
@@ -628,10 +575,10 @@ public final class Nv139Sync {
                     if (c >= 300) { Log.w(TAG, "152 commit " + c); return Nv152SyncPure.classify(c, true); }
                 }
                 SharedPreferences.Editor e = p.edit().remove("retry");
-                // r16: a fully-refused upload (nothing written) must not look like a successful update
+
                 if (refused.isEmpty() || w.length() > 0) e.putLong("t_" + me, now).putLong("last", now);
-                // 253: catat jumlah artis yang kini ada di server (yang lebih besar menang,
-                // art yang ditolak guard berarti server tetap yang terbanyak)
+
+
                 if (locN.get("art") != null) {
                     int srvArt = srvN != null && srvN.get("art") != null ? srvN.get("art").intValue() : 0;
                     e.putInt("artn_" + me, Math.max(locN.get("art").intValue(), refused.contains("art") ? srvArt : 0));
@@ -659,7 +606,7 @@ public final class Nv139Sync {
 
     static void stage(Progress cb, int s) { try { if (cb != null) cb.stage(s); } catch (Throwable ignored) {} }
 
-    /** Firestore doc field 'at' (timestampValue) -> epoch ms, 0 when missing. */
+
     static long atOf(JSONObject doc) {
         try {
             JSONObject f = doc == null ? null : doc.optJSONObject("fields");
@@ -672,13 +619,13 @@ public final class Nv139Sync {
         try {
             JSONObject o = new JSONObject(d);
             for (String k : new String[]{"hist", "top", "liked", "pl", "art", "alb"}) if (o.has(k)) return o.getJSONArray(k).length();
-            // r16: streak n = listening days (was constant 1), so the upload guard can see an empty Runtutan
+
             if (o.has("days")) return rangesToDays(o.optString("days", "")).length;
             return 1;
         } catch (Throwable t) { return 0; }
     }
 
-    /** Item count of one parsed sync part (same meaning as the stored n field). */
+
     static int partCount(String id, JSONObject o) {
         try {
             if (o == null) return 0;
@@ -691,11 +638,8 @@ public final class Nv139Sync {
     }
 
     static void fail(SharedPreferences p, String why) {
-        // r16: retry a failed/empty restore after 2 min (was 30), and on the next app open/login after that.
-        // r17-perf: the first 3 failures keep that 2 min cadence (documented
-        // recovery), repeated failures back off to 10 then 30 min instead of
-        // a full fetch+parse+apply burst every 2 min forever while the
-        // library stays empty. Login/forgetSync/success reset the streak.
+
+
         long delay = Nv168PerfPure.retryDelayMs(++failStreak);
         Log.i(TAG, "later: " + why + " (failure " + failStreak + ", retry in " + (delay / 60000) + " min)");
         p.edit().putLong("retry", System.currentTimeMillis() + delay).apply();
@@ -706,55 +650,47 @@ public final class Nv139Sync {
         try {
             ScheduledFuture<?> f = pending;
             if (f != null && !f.isDone()) return;
-            // 1.23 C12: never an automatic upload any more; a scheduled run only retries a pending restore/merge
-            // (cheap no-op when this install already merged; Nv150Merge.run returns at once when its flag is set).
+
+
             pending = EX.schedule(new Runnable() { public void run() { pending = null; mergeIfNeeded(); } }, Math.max(1000, ms), TimeUnit.MILLISECONDS);
         } catch (Throwable ignored) {}
     }
 
-    // ================================================================== restore (merge)
+
     static void mergeIfNeeded() {
         synchronized (LOCK) {
             try {
-                // 253: pulihkan artis dari prefs tiap foreground (maks 1x/60 dtk),
-                // termasuk tamu — sync YTM bisa meng-unbookmark sesudah Perpustakaan dibuka.
+
+
                 try { Nv114Artists.repairThrottled(); } catch (Throwable ignored) {}
                 if (!on()) return;
                 SharedPreferences p = sp();
                 long retryAt = p.getLong("retry", 0), now = System.currentTimeMillis();
-                if (now < retryAt) { later(retryAt - now + 500); return; }   // r16: still retry in-process after the gap
+                if (now < retryAt) { later(retryAt - now + 500); return; }
                 String lm = localMe();
                 boolean mergedFlag = lm != null && p.getBoolean("m_" + lm, false);
-                // r16 recovery path: Google-linked (on() = not guest) + local library empty (no likes,
-                // no playlists) -> force a re-merge from the server regardless of m_, throttled per account.
-                // r17-perf: prefs throttle FIRST, then the (cached-non-empty)
-                // library check — r16 ran a DB open + COUNT scans on every
-                // foreground for every merged user. Empty is never cached, so
-                // the recovery path below is unchanged when it matters.
-                // 253: artis saja hilang (likes/playlist utuh) juga memulihkan dari server;
-                // repair prefs di dalam artistsMissing mengisi DB lokal dulu bila bisa,
-                // jadi fetch server hanya bila prefs ikut kosong. Sekali tercatat artn_=0
-                // (memang tidak punya artis) tidak fetch berulang.
+
+
                 boolean artMiss = mergedFlag && artistsMissing(lm);
                 boolean force = mergedFlag
                         && (artMiss || (Nv167DataPure.forceDue(now, p.getLong("force_" + lm, 0), p.getBoolean("pend_" + lm, false))
                         && Nv167Data.libraryEmptyForForce()));
-                // 1.23 C12 (lighter): already merged on this install and nothing one-time pending -> no token/network work
-                // at every activity start. Same outcome as before (Nv150Merge.run returns at once in these cases).
+
+
                 if (mergedFlag && !force
                         && (p.getBoolean(Nv150Merge.K, false) || Nv150Merge.OLD.equals(lm) || !Nv122Id.isAdmin())) return;
                 String me = Nv112Friends.me();
-                if (p.getBoolean("m_" + me, false) && !force) { Nv150Merge.run(me); return; }   // 1.13 vc50: one-time old ∞ library merge
+                if (p.getBoolean("m_" + me, false) && !force) { Nv150Merge.run(me); return; }
                 if (force) p.edit().putLong("force_" + me, now).apply();
-                if (merge(me, true)) { p.edit().putLong("last", 0).apply(); Nv150Merge.run(me); }   // 1.23 C12: no automatic push; user presses Perbarui data
+                if (merge(me, true)) { p.edit().putLong("last", 0).apply(); Nv150Merge.run(me); }
             } catch (Nv112Friends.NotReady nr) { fail(sp(), "merge not ready " + nr.code); }
             catch (Throwable t) { Log.w(TAG, "merge", t); }
         }
     }
 
-    /** r16: one verified read of users/{id}/sync (parts + counts + newest 'at'), nothing written yet. */
+
     public static final class Fetch {
-        public boolean ok;                 // read verified (200 parts read / 404 verified empty)
+        public boolean ok;
         public int code = -1;
         public final Map<String, JSONObject> parts = new HashMap<String, JSONObject>();
         public final Map<String, Integer> counts = new HashMap<String, Integer>();
@@ -783,10 +719,7 @@ public final class Nv139Sync {
         return f;
     }
 
-    /**
-     * r16: read the TARGET Google account's server library with ITS token, before any local reset
-     * (guest->Google switch). ok=false (offline / 403 / 5xx) -> caller must abort and keep local data.
-     */
+
     public static Fetch fetchVerified(String userId, String token) {
         try {
             JSONObject r = NvFb.http("GET", NvFb.FS + "/users/" + userId + "/sync?pageSize=30", null, null, token);
@@ -800,17 +733,10 @@ public final class Nv139Sync {
         }
     }
 
-    /**
-     * Applies a verified fetch (union, never deletes) and updates the merge flags.
-     * r16: m_{me} is set only per Nv167DataPure.setMerged — server returned nothing after a reset
-     * (pend_) or for a known-uploaded account whose local library is still empty -> m_ stays off,
-     * pend_ stays on, retry is scheduled, and false is returned so callers do not upload over it.
-     * LOCK must be held. Toasts the restored counts when the local library actually grew.
-     */
+
     public static boolean applyFetched(String me, Fetch f, boolean toast) throws Exception {
-        // r17-perf: before-counts only when a restored toast can show; one
-        // fresh after-counts query also answers localEmpty (unknown != empty,
-        // same verdict as the old separate libraryEmpty() call).
+
+
         int[] before = (toast && f.library() > 0) ? Nv167Data.libraryCounts() : null;
         if (!f.parts.isEmpty()) apply(f.parts);
         SharedPreferences p = sp();
@@ -822,8 +748,8 @@ public final class Nv139Sync {
         SharedPreferences.Editor e = p.edit();
         if (setM) e.putBoolean("m_" + me, true).remove("pend_" + me);
         else e.remove("m_" + me);
-        // 253: jumlah artis di server sesudah restore ini (0 = memang tidak ada,
-        // supaya artistsMissing tidak fetch berulang; lokal yang lebih banyak menang)
+
+
         if (f.ok) {
             Integer srvArt = f.counts.get("art");
             int locArt = 0;
@@ -833,7 +759,7 @@ public final class Nv139Sync {
             } catch (Throwable ignored) {}
             e.putInt("artn_" + me, Math.max(locArt, srvArt == null ? 0 : srvArt.intValue()));
         }
-        // 1.23 C12: newest 'at' on the server = time of the last upload (any phone) -> "Terakhir diperbarui"
+
         if (f.at > p.getLong("t_" + me, 0)) e.putLong("t_" + me, f.at);
         e.apply();
         Log.i(TAG, "merged " + f.parts.size() + " parts counts=" + f.counts + " setM=" + setM
@@ -841,7 +767,7 @@ public final class Nv139Sync {
         if (toast && f.library() > 0) {
             boolean grew = before != null && after != null && (after[0] > before[0] || after[1] > before[1]);
             if (grew || pend) {
-                int fav = 0, art = 0;   // r17-perf: from f.counts (already parsed), no partCount re-walk
+                int fav = 0, art = 0;
                 for (Map.Entry<String, Integer> x : f.counts.entrySet()) {
                     String g = Nv167DataPure.groupOf(x.getKey());
                     if ("liked".equals(g)) fav += x.getValue().intValue();
@@ -872,11 +798,11 @@ public final class Nv139Sync {
             fail(p, "server empty after reset/known upload, restore still pending");
             return false;
         }
-        failStreak = 0;   // r17-perf: merged; next failure starts prompt again
+        failStreak = 0;
         return true;
     }
 
-    /** Reads all users/{me}/sync docs and merges them into song.db. true = merged (see applyFetched). */
+
     static boolean merge(String me, boolean toast) throws Exception {
         JSONObject r = Nv112Friends.call("GET", Nv112Friends.FS() + "/users/" + me + "/sync?pageSize=30", null);
         int code = Nv112Friends.code(r);
@@ -895,7 +821,7 @@ public final class Nv139Sync {
         Set<String> have = new HashSet<String>();
         for (String[] r : Nv120.q("SELECT id FROM song")) have.add(r[0]);
         Sql q = new Sql();
-        // songs first (FKs of event / playlist_song_map)
+
         List<String> keys = new ArrayList<String>(parts.keySet());
         Collections.sort(keys);
         for (String k : keys) {
@@ -923,7 +849,7 @@ public final class Nv139Sync {
                 }
             }
         }
-        // liked: union, never unlike
+
         for (String k : keys) if (k.startsWith("liked")) {
             JSONArray l = parts.get(k).optJSONArray("liked");
             if (l != null) for (int i = 0; i < l.length(); i++) {
@@ -933,7 +859,7 @@ public final class Nv139Sync {
                 q.add("UPDATE song SET liked = 1, likedDate = COALESCE(likedDate, ?) WHERE id = ? AND liked = 0", ld > 0 ? ld : nowL, x.optString(0));
             }
         }
-        // playlists: same id -> append missing songs, new id -> create (order kept)
+
         for (String k : keys) if (k.startsWith("pl")) {
             JSONArray l = parts.get(k).optJSONArray("pl");
             if (l != null) for (int i = 0; i < l.length(); i++) {
@@ -953,7 +879,7 @@ public final class Nv139Sync {
                 }
             }
         }
-        // artists / albums: bookmark union
+
         JSONObject ap = parts.get("art");
         JSONArray al = ap == null ? null : ap.optJSONArray("art");
         if (al != null) for (int i = 0; i < al.length(); i++) {
@@ -976,10 +902,10 @@ public final class Nv139Sync {
                     yr > 0 ? Long.valueOf(yr) : null, thOut(x.optString(4, "")), x.optLong(5, 0), x.optLong(6, 0), x.optInt(7, 0), nowL, bm);
             q.add("UPDATE album SET bookmarkedAt = ? WHERE id = ? AND bookmarkedAt IS NULL", bm, id);
         }
-        // history: real plays, skipped when already here
+
         JSONObject hp = parts.get("hist");
         JSONArray hl = hp == null ? null : hp.optJSONArray("hist");
-        if (hl != null) for (int i = hl.length() - 1; i >= 0; i--) {   // oldest first -> newest gets the highest id
+        if (hl != null) for (int i = hl.length() - 1; i >= 0; i--) {
             JSONArray x = hl.optJSONArray(i);
             if (x == null || !have.contains(x.optString(0))) continue;
             String sid = x.optString(0); long ts = x.optLong(1, 0), pt = x.optLong(2, 0);
@@ -988,8 +914,8 @@ public final class Nv139Sync {
                     sid, ts, pt, sid, ts);
         }
         if (!q.run()) throw new Exception("merge write");
-        try { Nv114Artists.repair(); } catch (Throwable ignored) {}   // 253: artis dari server masuk prefs anti-hilang juga
-        // Teratas (70; old docs 100): missing play time / plays come back as plays on the song's first day (after history is in)
+        try { Nv114Artists.repair(); } catch (Throwable ignored) {}
+
         JSONObject tp = parts.get("top");
         JSONArray tl = tp == null ? null : tp.optJSONArray("top");
         if (tl != null) {
@@ -1011,7 +937,7 @@ public final class Nv139Sync {
             }
             t.run();
         }
-        // Runtutan: union of listening days + recoveries (the streak is recomputed from them, never reset)
+
         JSONObject st = parts.get("streak");
         if (st != null) {
             Set<Long> local = new HashSet<Long>();
@@ -1023,7 +949,7 @@ public final class Nv139Sync {
             if (any || !ex.isEmpty()) {
                 sp().edit().putString("days", days2ranges(ex, 3000)).apply();
                 EXTRA = null;
-                try { Nv139Guest.clearStart(); } catch (Throwable ignored) {}   // existing account restored: server Runtutan counts
+                try { Nv139Guest.clearStart(); } catch (Throwable ignored) {}
             }
             String rec = "";
             try { NvPrefs.invalidate(); String s = NvPrefs.string(app, "streakRecoveries"); if (s != null) rec = s; } catch (Throwable ignored) {}
@@ -1035,7 +961,7 @@ public final class Nv139Sync {
             StringBuilder b = new StringBuilder();
             for (Map.Entry<Long, Long> e : m.entrySet()) { if (b.length() > 0) b.append(','); b.append(e.getKey()).append(':').append(e.getValue()); }
             try {
-                if (!b.toString().equals(rec)) NvDs.put(app, "streakRecoveries", b.toString());   // DataStore change -> streak recomputed
+                if (!b.toString().equals(rec)) NvDs.put(app, "streakRecoveries", b.toString());
                 else if (any) NvDs.put(app, "nv139SyncAt", String.valueOf(System.currentTimeMillis()));
             } catch (Throwable t) { Log.w(TAG, "rec", t); }
         }

@@ -30,11 +30,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * NovarioN 1.20 (vc23) core: strings, theme colours (opaque, contrast >= 4.5:1), DB helpers,
- * user playlists (Metrolist's own playlist / playlist_song_map tables), local covers (also stored as a
- * blob inside song.db so the Cadangkan backup carries them), speed dial pins.
- */
+
 public final class Nv120 {
     private Nv120() {}
 
@@ -42,7 +38,7 @@ public final class Nv120 {
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     static {
-        // ---- task 1 / 2: playlists
+
         Nv105T.p("pl120_pick", "Save to playlist", "Simpan ke playlist", "Enregistrer dans une playlist", "Mentés lejátszási listába", "プレイリストに保存", "儲存到播放清單");
         Nv105T.p("pl120_new", "Create new playlist", "Buat playlist baru", "Créer une playlist", "Új lejátszási lista", "新しいプレイリストを作成", "建立新播放清單");
         Nv105T.p("pl120_name", "Playlist name", "Nama playlist", "Nom de la playlist", "Lista neve", "プレイリスト名", "播放清單名稱");
@@ -50,7 +46,7 @@ public final class Nv120 {
         Nv105T.p("pl120_none", "No playlists yet. Tap + to make one.", "Belum ada playlist. Ketuk + untuk membuat.", "Aucune playlist. Touchez + pour en créer une.",
                 "Még nincs lejátszási lista. Koppints a + gombra.", "プレイリストはまだありません。+ で作成", "還沒有播放清單，點 + 建立");
         Nv105T.p("pl120_title", "Your Playlists", "Playlist Kamu", "Vos playlists", "Lejátszási listáid", "あなたのプレイリスト", "你的播放清單");
-        Nv105T.p("pl120_title_short", "Playlists", "Playlist", "Playlists", "Listák", "プレイリスト", "播放清單");   // 205
+        Nv105T.p("pl120_title_short", "Playlists", "Playlist", "Playlists", "Listák", "プレイリスト", "播放清單");
         Nv105T.p("pl120_n", "%1$d items", "%1$d item", "%1$d éléments", "%1$d elem", "%1$d 件", "%1$d 項");
         Nv105T.p("pl120_by", "by %1$s", "oleh %1$s", "par %1$s", "készítette: %1$s", "%1$s 作成", "由 %1$s 建立");
         Nv105T.p("pl120_me", "You", "Kamu", "Vous", "Te", "あなた", "你");
@@ -72,7 +68,7 @@ public final class Nv120 {
                 "このプレイリストは空です。⋮ メニューから曲やエピソードを追加", "此播放清單是空的，可從 ⋮ 選單加入歌曲或節目");
         Nv105T.p("pl120_liked", "Liked", "Disukai", "Titres aimés", "Kedvelt", "高評価", "已按讚");
         Nv105T.p("pl120_ep", "Episode", "Episode", "Épisode", "Epizód", "エピソード", "單集");
-        // ---- task 4: list menu
+
         Nv105T.p("lm120_next", "Play next", "Putar berikutnya", "Lire ensuite", "Következő lejátszása", "次に再生", "接著播放");
         Nv105T.p("lm120_next_s", "Right after the current song", "Tepat setelah lagu yang diputar", "Juste après le titre en cours", "Közvetlenül a mostani dal után", "再生中の曲のすぐ後", "在目前歌曲之後");
         Nv105T.p("lm120_queue", "Add to queue", "Tambahkan ke antrean", "Ajouter à la file", "Hozzáadás a sorhoz", "キューに追加", "加入佇列");
@@ -127,7 +123,7 @@ public final class Nv120 {
         Nv105T.p("lm120_save", "Save as playlist", "Simpan sebagai playlist", "Enregistrer comme playlist", "Mentés listaként", "プレイリストとして保存", "儲存為播放清單");
         Nv105T.p("lm120_bad", "This link can't be opened", "Tautan ini tidak bisa dibuka", "Ce lien ne peut pas être ouvert", "Ez a link nem nyitható meg", "このリンクは開けません", "無法開啟此連結");
         Nv105T.p("lm120_pinned_t", "Pinned", "Disematkan", "Épinglés", "Rögzítve", "固定済み", "已釘選");
-        // ---- task 5: song menu
+
         Nv105T.p("sm120_play", "Play", "Putar", "Lecture", "Lejátszás", "再生", "播放");
         Nv105T.p("sm120_share", "Share", "Bagikan", "Partager", "Megosztás", "共有", "分享");
         Nv105T.p("sm120_radio", "Start radio", "Mulai radio", "Lancer la radio", "Rádió indítása", "ラジオを開始", "開始電台");
@@ -153,20 +149,20 @@ public final class Nv120 {
         Nv105T.p("sm120_d_plays", "Listening time", "Waktu didengar", "Temps d'écoute", "Hallgatási idő", "再生時間", "收聽時間");
         Nv105T.p("sm120_d_year", "Year", "Tahun", "Année", "Év", "年", "年份");
         Nv105T.p("sm120_no_artist", "No artist page for this song", "Tidak ada halaman artis untuk lagu ini", "Pas de page artiste pour ce titre", "Ehhez a dalhoz nincs előadói oldal", "この曲のアーティストページはありません", "此歌曲沒有藝人頁面");
-        // ---- task 3
+
         Nv105T.p("qr120_scan", "Scan to support NovarioN", "Pindai untuk mendukung NovarioN", "Scannez pour soutenir NovarioN", "Olvasd be a NovarioN támogatásához", "スキャンして NovarioN を応援", "掃描以支持 NovarioN");
     }
 
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
     static int dp(Context c, float v) {
-        // r21: own-code views follow Kepadatan tampilan like Compose does (default Nyaman = unchanged)
+
         float f = 1f;
         try { f = Nv174UiPure.densityFactor(Nv174Ui.densityMode()); } catch (Throwable ignored) {}
         return Math.round(v * f * c.getResources().getDisplayMetrics().density);
     }
 
-    // =================================================================== colour / contrast
+
     static double rl(int c) {
         double[] v = {((c >> 16) & 255) / 255.0, ((c >> 8) & 255) / 255.0, (c & 255) / 255.0};
         for (int i = 0; i < 3; i++) v[i] = v[i] <= 0.03928 ? v[i] / 12.92 : Math.pow((v[i] + 0.055) / 1.055, 2.4);
@@ -183,22 +179,22 @@ public final class Nv120 {
         return 0xFF000000 | (r << 16) | (g << 8) | bl;
     }
     static int alpha(int c, int a) { return (c & 0xFFFFFF) | ((a & 255) << 24); }
-    /** Text colour for a surface: white or near-black, whichever contrasts more (always >= 4.5:1). */
+
     static int on(int s) { return contrast(0xFFFFFFFF, s) >= contrast(0xFF121318, s) ? 0xFFFFFFFF : 0xFF121318; }
-    /** Secondary text: softened toward the surface but kept >= 4.5:1. */
+
     static int on2(int s) {
         int fg = on(s);
         for (float f = 0.38f; f > 0.01f; f -= 0.04f) { int c = mix(fg, s, f); if (contrast(c, s) >= 4.6) return c; }
         return fg;
     }
-    /** An accent usable as text/icon on s (>= 3:1 for icons, falls back toward fg). */
+
     static int accOn(int acc, int s) {
         int fg = on(s), c = acc | 0xFF000000;
         for (float f = 0f; f <= 1f; f += 0.1f) { int m = mix(c, fg, f); if (contrast(m, s) >= 4.5) return m; }
         return fg;
     }
 
-    /** Current theme as opaque colours. */
+
     static final class Th {
         int bg, card, card2, fg, fg2, acc, accFg, onAcc, line; boolean dark;
     }
@@ -206,7 +202,7 @@ public final class Nv120 {
     static Th th(Context c) {
         Th t = new Th();
         int mode = 2;
-        try { mode = Nv160Set.effMode(); if (mode < 0) mode = Nv105Theme.mode(); } catch (Throwable ignored) {}   // r9-set: effective theme
+        try { mode = Nv160Set.effMode(); if (mode < 0) mode = Nv105Theme.mode(); } catch (Throwable ignored) {}
         int base;
         try { base = mode == Nv105Theme.M_HEX ? Nv105Theme.hex() : Nv105Theme.MODE_BG[mode]; } catch (Throwable e) { base = 0xFFF6EADE; }
         if (mode == Nv105Theme.M_GALLERY) base = 0xFF101018;
@@ -221,13 +217,13 @@ public final class Nv120 {
         t.fg2 = on2(t.card);
         int acc;
         try { acc = Nv110W.accent(); } catch (Throwable e) { acc = 0xFF8A5CFF; }
-        try { if (Nv160Set.effPal() == Nv105Theme.P_DYN) acc = Nv105Theme.DEFAULT_THEME_COLOR; } catch (Throwable ignored) {}   // r9-set
+        try { if (Nv160Set.effPal() == Nv105Theme.P_DYN) acc = Nv105Theme.DEFAULT_THEME_COLOR; } catch (Throwable ignored) {}
         t.acc = acc | 0xFF000000;
         t.accFg = accOn(t.acc, t.card);
-        // filled accent buttons: make sure their label contrasts
+
         t.onAcc = on(t.acc);
         t.line = t.dark ? 0x26FFFFFF : 0x1F000000;
-        // r21: Teks lebih jelas (opt-in): secondary text nearer full contrast, dividers stronger
+
         try {
             if (Nv174Ui.contrastOn()) {
                 t.fg2 = mix(t.fg, t.card, 0.14f);
@@ -240,11 +236,10 @@ public final class Nv120 {
 
     static GradientDrawable box(int fill, float rPx, int stroke, int strokePx) {
         GradientDrawable g = new GradientDrawable();
-        // r21: Sudut kartu (Tajam/Lembut/Bulat) scales own card/sheet radii; default Lembut = unchanged
+
         try { rPx = Nv174UiPure.scaledRadius(rPx, Nv174Ui.radiusMode()); } catch (Throwable ignored) {}
-        // 224 Jumlah kaca Tinggi = gelembung kaca jelas di banyak tempat:
-        // permukaan cembung gradien terang-atas ke bening ke gelap-bawah,
-        // tepi terang tebal. Normal persis, Rendah polos, tidak diubah.
+
+
         boolean bubble = false;
         try { bubble = Nv174Ui.glassAmtMode() == 0; } catch (Throwable ignored) {}
         if (bubble) {
@@ -252,7 +247,7 @@ public final class Nv120 {
             int a = (fill >>> 24);
             if (a == 0) a = 0x66;
             g.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
-            // 225: gelembung lebih jelas seperti foto contoh Nova
+
             g.setColors(new int[]{
                     0x99FFFFFF,
                     (Math.min(a, 0x66) << 24) | rgb,
@@ -292,7 +287,7 @@ public final class Nv120 {
         return h > 0 ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", h, m, s) : String.format(java.util.Locale.ROOT, "%d:%02d", m, s);
     }
 
-    // =================================================================== DB
+
     static Activity act() { try { return NvCtx.activity(); } catch (Throwable t) { return null; } }
     static Context ctx() { try { return NvCtx.ctx(); } catch (Throwable t) { return act(); } }
 
@@ -307,7 +302,7 @@ public final class Nv120 {
         return SQLiteDatabase.openDatabase(f.getPath(), null, SQLiteDatabase.OPEN_READONLY);
     }
 
-    /** Rows as String[] (null-safe). Off the main thread. */
+
     static List<String[]> q(String sql, String... args) {
         List<String[]> out = new ArrayList<String[]>();
         Context c = ctx();
@@ -339,10 +334,7 @@ public final class Nv120 {
         finally { try { if (k != null) k.close(); } catch (Throwable ignored) {} try { if (d != null) d.close(); } catch (Throwable ignored) {} }
     }
 
-    /**
-     * Write through Room's own connection so Metrolist's screens refresh (invalidation tracker);
-     * falls back to a separate connection (screens then refresh on the next query). Off the main thread.
-     */
+
     static boolean w(String[] sqls, Object[][] args) {
         MusicDatabase db = db();
         if (db != null) {
@@ -373,7 +365,7 @@ public final class Nv120 {
     }
     static boolean w1(String sql, Object... a) { return w(new String[]{sql}, new Object[][]{a}); }
 
-    // =================================================================== playlists
+
     static final class Pl { String id, name, thumb, cover; int count; boolean editable; long upd; }
 
     static final String PL_SQL = "SELECT p.id, p.name, p.thumbnailUrl, "
@@ -382,7 +374,7 @@ public final class Nv120 {
             + "p.isEditable, MAX(IFNULL(p.lastUpdateTime, 0), IFNULL(p.createdAt, 0)) "
             + "FROM playlist p WHERE p.id NOT LIKE 'LP\\_%' ESCAPE '\\' ";
 
-    /** User playlists (editable, not the auto "Terpopuler" ones), newest first. */
+
     static List<Pl> playlists(boolean editableOnly) {
         List<Pl> out = new ArrayList<Pl>();
         for (String[] r : q(PL_SQL + (editableOnly ? "AND p.isEditable = 1 " : "") + "ORDER BY 7 DESC")) {
@@ -417,7 +409,7 @@ public final class Nv120 {
         return !r.isEmpty() && "1".equals(r.get(0)[0]);
     }
 
-    /** Row of a list: song or podcast episode. */
+
     static final class Row { String id, title, artist, thumb, albumId, artistId; int dur; boolean ep; long mapId; int pos; }
 
     static final String ROW_COLS = "s.id, s.title, (SELECT GROUP_CONCAT(a.name, ', ') FROM song_artist_map sam JOIN artist a ON a.id = sam.artistId WHERE sam.songId = s.id), "
@@ -443,11 +435,11 @@ public final class Nv120 {
         return out;
     }
 
-    /** 1.20 vc24: Unduhan page — same rule as the Perpustakaan tile count (Nv110Lib). Newest download first. */
+
     static List<Row> downloadedRows() {
         List<Row> out = new ArrayList<Row>();
-        try { Nv153FixDl.healOnce(); } catch (Throwable ignored) {}   // 1.23 r2 task 17 (fix): once per process
-        for (String[] r : q("SELECT " + ROW_COLS + " FROM song s WHERE " + Nv153FixDlPure.DL_WHERE_S + " ORDER BY s.dateDownload DESC"   /* 1.23 r2 task 17 (fix): real downloads only */)) out.add(row(r, 0));
+        try { Nv153FixDl.healOnce(); } catch (Throwable ignored) {}
+        for (String[] r : q("SELECT " + ROW_COLS + " FROM song s WHERE " + Nv153FixDlPure.DL_WHERE_S + " ORDER BY s.dateDownload DESC"   )) out.add(row(r, 0));
         return out;
     }
 
@@ -463,7 +455,7 @@ public final class Nv120 {
         return out;
     }
 
-    /** New playlist through Metrolist's own entity (id generated by the entity). Off the main thread. Returns id. */
+
     static String create(String name) {
         MusicDatabase db = db();
         if (db == null) return null;
@@ -474,7 +466,7 @@ public final class Nv120 {
         } catch (Throwable t) { Log.w(TAG, "create", t); return null; }
     }
 
-    /** Appends songs (skips the ones already in the playlist). Off the main thread. Returns how many were added. */
+
     static int addAll(String plId, List<MediaMetadata> mds) {
         MusicDatabase db = db();
         if (db == null || plId == null) return 0;
@@ -516,7 +508,7 @@ public final class Nv120 {
         return ok;
     }
 
-    /** Positions 0..n-1 in the given order of map ids. */
+
     static boolean reorder(String plId, List<Long> mapIds) {
         String[] s = new String[mapIds.size()];
         Object[][] a = new Object[mapIds.size()][];
@@ -532,7 +524,7 @@ public final class Nv120 {
         reorder(plId, ids);
     }
 
-    // =================================================================== covers (gallery photo, compressed, inside song.db + a file for coil)
+
     static volatile boolean coverTable;
     static void ensureCoverTable() {
         if (coverTable) return;
@@ -546,7 +538,7 @@ public final class Nv120 {
         return new File(d, plId.replaceAll("[^A-Za-z0-9_-]", "_") + ".jpg");
     }
 
-    /** file:// URL of the cover; re-creates the file from song.db after a restore. Off the main thread. */
+
     static String coverFile(String plId) {
         File f = coverPath(plId);
         if (f == null) return null;
@@ -561,7 +553,7 @@ public final class Nv120 {
         } catch (Throwable t) { return null; }
     }
 
-    /** Square crop, 512 px, JPEG 82 (~40 KB). Stored in song.db (so Cadangkan carries it) + file; thumbnailUrl -> file. */
+
     static boolean setCover(Context c, String plId, android.net.Uri uri) {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
@@ -599,8 +591,7 @@ public final class Nv120 {
         return w(new String[]{"DELETE FROM nv_cover WHERE id = ?", "UPDATE playlist SET thumbnailUrl = NULL WHERE id = ?"}, new Object[][]{{plId}, {plId}});
     }
 
-    // =================================================================== MediaMetadata
-    /** Off the main thread. */
+
     static MediaMetadata md(String id) {
         MusicDatabase db = db();
         try {
@@ -631,7 +622,7 @@ public final class Nv120 {
         return out;
     }
 
-    // =================================================================== playback
+
     static com.metrolist.music.playback.PlayerConnection pc() {
         Activity a = act();
         try { if (a instanceof MainActivity) return ((MainActivity) a).playerConnection; } catch (Throwable ignored) {}
@@ -644,7 +635,7 @@ public final class Nv120 {
         return out;
     }
 
-    /** Main thread. */
+
     static void playAll(String title, List<MediaMetadata> l, int start, boolean shuffle) {
         com.metrolist.music.playback.PlayerConnection p = pc();
         if (p == null || l.isEmpty()) return;
@@ -655,11 +646,7 @@ public final class Nv120 {
         } catch (Throwable t) { Log.w(TAG, "play", t); }
     }
 
-    /**
-     * vc25 bug 5: Berurut ↓↓ / ↑↑ keep the song that is playing now and continue in the chosen order from its position
-     * (the rest of the list after it, then the songs before it), instead of restarting the list from the top.
-     * Nothing playing, or the playing song is not in this list -> play the list in that order from the top (as before).
-     */
+
     static void playOrderedFromCurrent(String title, List<MediaMetadata> l) {
         com.metrolist.music.playback.PlayerConnection p = pc();
         if (p == null || l.isEmpty()) return;
@@ -698,7 +685,7 @@ public final class Nv120 {
         try { p.playQueueSafely(com.metrolist.music.playback.queues.YouTubeQueue.Companion.radio(m)); } catch (Throwable t) { Log.w(TAG, "radio", t); }
     }
 
-    /** Make poster (Metrolist's PosterScreen) for up to the list's songs. Main thread. */
+
     static void poster(String title, List<MediaMetadata> l) {
         try {
             ArrayList<com.metrolist.music.poster.PosterSong> ps = new ArrayList<com.metrolist.music.poster.PosterSong>();
@@ -721,11 +708,11 @@ public final class Nv120 {
         } catch (Throwable t) { Log.w(TAG, "dl all", t); }
     }
 
-    // =================================================================== speed dial (Home shows it only when something is pinned)
+
     static volatile int pinned = -1;
     static volatile long pinnedAt;
 
-    /** Called from HomeScreen composition: cached, refreshed in the background. */
+
     public static boolean hasPinned() {
         long now = System.currentTimeMillis();
         if (now - pinnedAt > 4000) {
@@ -738,11 +725,8 @@ public final class Nv120 {
     static volatile boolean likedFixed;
 
     static void refreshPinned() {
-        // 1.22b task 8: a "Disukai" pin made before 1.22b has no picture -> give it the Favorit page cover
-        // 1.22 vc31 task 4 (regression, Nova 23:19): the picture is a file in the app's files/ folder. After clearing the app /
-        // reinstall + "Pulihkan cadangan" the pin comes back from the backup database but the file does not, so the tile
-        // was empty again. Now checked on every refresh: missing / empty / unreadable file -> drawn again under a new name
-        // (new name = new image key, so the Beranda tile reloads at once).
+
+
         try { fixLikedPin(); } catch (Throwable t) { Log.w(TAG, "liked pin", t); }
         List<String[]> r = q("SELECT COUNT(*) FROM speed_dial_item");
         try { pinned = r.isEmpty() ? 0 : Integer.parseInt(r.get(0)[0]); } catch (Throwable t) { pinned = 0; }
@@ -752,14 +736,14 @@ public final class Nv120 {
         List<String[]> r = q("SELECT thumbnailUrl FROM speed_dial_item WHERE id = ?", Nv120Pl.LIKED);
         if (r.isEmpty()) return;
         String cur = r.get(0).length > 0 ? r.get(0)[0] : null;
-        if (cur != null && cur.length() > 0 && !cur.startsWith("file:")) return;   // some other picture: keep it
+        if (cur != null && cur.length() > 0 && !cur.startsWith("file:")) return;
         if (cur != null && cur.startsWith("file:")) {
             try {
                 java.io.File f = new java.io.File(android.net.Uri.parse(cur).getPath());
-                if (f.exists() && f.length() > 0 && f.canRead()) return;          // fine
+                if (f.exists() && f.length() > 0 && f.canRead()) return;
             } catch (Throwable ignored) {}
         }
-        if (likedFixed && cur != null && cur.length() > 0) return;              // already tried this process run
+        if (likedFixed && cur != null && cur.length() > 0) return;
         likedFixed = true;
         Context c = ctx();
         if (c == null) { likedFixed = false; return; }
@@ -767,7 +751,7 @@ public final class Nv120 {
         String u = Nv120Pl.likedCoverUrl(c, name);
         if (u == null) { likedFixed = false; return; }
         w1("UPDATE speed_dial_item SET thumbnailUrl = ? WHERE id = ?", u, Nv120Pl.LIKED);
-        // remove older copies (never the one in use, never the Favorit page cover itself)
+
         try {
             java.io.File[] fs = c.getFilesDir().listFiles();
             if (fs != null) for (java.io.File f : fs) {
@@ -779,7 +763,7 @@ public final class Nv120 {
 
     static boolean isPinned(String id) { return !q("SELECT 1 FROM speed_dial_item WHERE id = ?", id).isEmpty(); }
 
-    /** type: SONG / PLAYLIST / ALBUM / ARTIST. Off the main thread. */
+
     static boolean pin(String id, String title, String sub, String thumb, String type, String albumId, String albumName) {
         boolean ok = w1("INSERT OR REPLACE INTO speed_dial_item (id, secondaryId, title, subtitle, subtitleIds, thumbnailUrl, type, explicit, createDate, albumId, albumName) "
                 + "VALUES (?, NULL, ?, ?, NULL, ?, ?, 0, ?, ?, ?)", id, title == null ? id : title, sub, thumb, type, System.currentTimeMillis(), albumId, albumName);
@@ -789,7 +773,7 @@ public final class Nv120 {
 
     static boolean unpin(String id) { boolean ok = w1("DELETE FROM speed_dial_item WHERE id = ?", id); refreshPinned(); return ok; }
 
-    // =================================================================== small icon view (stroke icons, currentColor style)
+
     static class Ico extends View {
         String kind; int col;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

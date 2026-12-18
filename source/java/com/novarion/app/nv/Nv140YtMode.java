@@ -19,17 +19,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 1.03 vc40 — YouTube mode shell (owner: worker "ui").
- * A full-screen Dialog over the current Activity (no new Activity): old YouTube look (circa 2020-2021, light/dark per
- * system theme, red accents), top bar with logo + search + account avatar, own bottom nav replacing NovarioN's:
- * Beranda · Shorts · + · Subscriber · Account. "+" hands off to the official YouTube app (upload never in-app).
- * Floating RETURN tile at the same left position as the Beranda YouTube tile, showing the current NovarioN launcher
- * icon: closes the mode back to NovarioN Beranda. Back pops inner pages, then closes the mode from a tab root.
- *
- * Layering for the other workers: the watch page / Shorts player / download sheet may be Dialogs (they stack on top).
- * openChannel from such a Dialog opens the channel as its own full-screen page dialog above it (see openChannel).
- */
+
 public final class Nv140YtMode {
     private Nv140YtMode() {}
 
@@ -38,19 +28,19 @@ public final class Nv140YtMode {
 
     static volatile WeakReference<Mode> CUR = new WeakReference<Mode>(null);
 
-    static { try { Class.forName("com.novarion.app.nv.Nv140UiKit"); } catch (Throwable ignored) {} }   // texts
+    static { try { Class.forName("com.novarion.app.nv.Nv140UiKit"); } catch (Throwable ignored) {} }
 
     public static void open(Activity a) {
         try {
             if (a == null || a.isFinishing()) return;
-            if (Nv137Guest.block(a, "YouTube")) return;           // guest / no Google link -> "Tautkan dengan Google"
-            if (Nv152Yt.reopenSuspended()) return;                // 1.23 vc23: mode is behind its settings view -> back to it
+            if (Nv137Guest.block(a, "YouTube")) return;
+            if (Nv152Yt.reopenSuspended()) return;
             if (isOpen()) return;
             Mode m = new Mode(a);
             CUR = new WeakReference<Mode>(m);
             m.show();
-            Nv152Yt.modeShown();                                   // 1.23 vc23 C6: last mode = YouTube
-            try { Nv140YtWatch.adoptMini(); } catch (Throwable ignored) {}   // 1.07 vc44: outside mini -> into the mode
+            Nv152Yt.modeShown();
+            try { Nv140YtWatch.adoptMini(); } catch (Throwable ignored) {}
         } catch (Throwable t) { Log.w(TAG, "open", t); Nv140UiKit.toast(Nv140UiKit.t("yt140_mode_err")); }
     }
 
@@ -60,10 +50,7 @@ public final class Nv140YtMode {
         CUR = new WeakReference<Mode>(null);
     }
 
-    /**
-     * Channel page. Pushed inside the mode when the mode is the top window; otherwise (called from a watch-page
-     * Dialog above the mode, or outside the mode) it opens as a standalone full-screen page dialog on top.
-     */
+
     public static void openChannel(Activity a, String channelId) {
         try {
             if (a == null || channelId == null || channelId.length() == 0) return;
@@ -83,20 +70,20 @@ public final class Nv140YtMode {
         return m != null && m.isShowing();
     }
 
-    /** 1.23 vc23: open OR suspended behind the NovarioN settings hub opened from its ⚙ (still "in YouTube mode"). */
+
     public static boolean isActive() { return isOpen() || Nv152Yt.ytSettingsOpen(); }
 
-    /** Root layer of the open mode (for workers that prefer adding Views over Dialogs); null when closed. */  // added by ui
+
     public static FrameLayout layerHost() {
         Mode m = CUR.get();
         return m != null && m.isShowing() ? m.root : null;
     }
 
-    // ================================================================== window styling shared by the dialogs
+
     static void style(Dialog d, Nv140UiKit.Pal p) {
         Window w = d.getWindow();
         if (w == null) return;
-        w.setBackgroundDrawable(Nv177YtTheme.background(d.getContext(), p.bg, p.dark));   // r22 task 10: full theme imagery
+        w.setBackgroundDrawable(Nv177YtTheme.background(d.getContext(), p.bg, p.dark));
         w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
         try {
             w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
@@ -113,7 +100,7 @@ public final class Nv140YtMode {
         return p.dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar;
     }
 
-    // ================================================================== the mode
+
     static final class Mode extends Dialog implements Nv140UiPages.Host {
         final Activity a;
         final Nv140UiKit.Pal p;
@@ -128,7 +115,7 @@ public final class Nv140YtMode {
         ImageView back;
         int tab = -1;
         boolean signInAsked;
-        boolean pipHold;             // PiP: really dismissed while in PiP (hide() skipped the PiP resize); onDismiss must not tear down
+        boolean pipHold;
 
         Mode(Activity a) {
             super(a, theme(Nv140UiKit.Pal.of(a)));
@@ -136,7 +123,7 @@ public final class Nv140YtMode {
             this.p = Nv140UiKit.Pal.of(a);
             try { requestWindowFeature(Window.FEATURE_NO_TITLE); } catch (Throwable ignored) {}
             root = new FrameLayout(a);
-            Nv177YtTheme.apply(root, p.bg, p.dark);   // r22 task 10
+            Nv177YtTheme.apply(root, p.bg, p.dark);
             root.setFitsSystemWindows(true);
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
@@ -163,16 +150,16 @@ public final class Nv140YtMode {
             setContentView(root);
             style(this, p);
             setOnDismissListener(new OnDismissListener() { public void onDismiss(android.content.DialogInterface d) {
-                if (pipHold) return;                       // PiP hold: CUR/mode state kept, Nv158Pip re-shows on restore
+                if (pipHold) return;
                 if (CUR.get() == Mode.this) CUR = new WeakReference<Mode>(null);
-                Nv152Yt.modeLeft(a);                               // 1.23 vc23 C6: user left the mode -> last mode = music
+                Nv152Yt.modeLeft(a);
                 try { if (shortsView != null && shortsView.getParent() instanceof ViewGroup) ((ViewGroup) shortsView.getParent()).removeView(shortsView); } catch (Throwable ignored) {}
             }});
             showTab(TAB_HOME);
             checkSignIn();
         }
 
-        // ------------------------------------------------------------ Host
+
         public Activity act() { return a; }
         public Nv140UiKit.Pal pal() { return p; }
 
@@ -214,7 +201,7 @@ public final class Nv140YtMode {
             try {
                 clearPages();
                 if (i == tab) return;
-                // leaving Shorts: detach the player view (player worker should pause on detach)
+
                 if (tab == TAB_SHORTS && shortsView != null && shortsView.getParent() instanceof ViewGroup)
                     ((ViewGroup) shortsView.getParent()).removeView(shortsView);
                 for (View v : tabs) if (v != null) v.setVisibility(View.GONE);
@@ -241,7 +228,7 @@ public final class Nv140YtMode {
             }
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
-            col.setBackgroundColor(0);   // r22 task 10: theme imagery on root shows through
+            col.setBackgroundColor(0);
             ImageView[] av = new ImageView[1];
             col.addView(Nv140UiPages.tabBar(this, av));
             avatars[i] = av[0];
@@ -281,7 +268,7 @@ public final class Nv140YtMode {
                     }});
         }
 
-        // ------------------------------------------------------------ sign-in
+
         boolean signedIn() {
             try { return Nv140YtAuth.signedIn(a.getApplicationContext()); } catch (Throwable t) { return false; }
         }
@@ -313,7 +300,7 @@ public final class Nv140YtMode {
             Nv140UiPages.ACCOUNT = null;
             for (ImageView x : avatars) if (x != null) fillAvatar(x);
             for (Nv140UiList l : lists) if (l != null) l.started = false;
-            // Account tab is rebuilt so its header shows the new account
+
             if (tabs[TAB_ACCOUNT] != null) { stack.removeView(tabs[TAB_ACCOUNT]); tabs[TAB_ACCOUNT] = null; }
             int t = tab; tab = -1; showTab(t < 0 ? TAB_HOME : t);
         }
@@ -327,7 +314,7 @@ public final class Nv140YtMode {
             checkSignIn();
         }
 
-        // ------------------------------------------------------------ return tile
+
         ImageView returnTile() {
             final ImageView iv = new ImageView(a);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -345,7 +332,7 @@ public final class Nv140YtMode {
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(s, s, Gravity.TOP | Gravity.START);
             root.addView(iv, lp);
             final int[] xy = new int[2];
-            // 1.23 vc23 C5b: draggable anywhere above the YouTube bottom bar, position remembered, never removable; tap = back to NovarioN
+
             final Nv152YtDrag drag = new Nv152YtDrag(iv, Nv152Yt.K_RET_FX, Nv152Yt.K_RET_FY, new Nv152YtDrag.Bounds() { public int[] get(View v) {
                 int w = root.getWidth() - root.getPaddingLeft() - root.getPaddingRight(), h = root.getHeight() - root.getPaddingTop() - root.getPaddingBottom();
                 if (w <= 0 || h <= 0) return null;
@@ -369,13 +356,13 @@ public final class Nv140YtMode {
 
         @Override public void onBackPressed() {
             try {
-                if (!pages.isEmpty()) { if (Nv144AiBack.consume(pages.get(pages.size() - 1))) return; pop(); return; }   // 1.07 vc44: page Back first
+                if (!pages.isEmpty()) { if (Nv144AiBack.consume(pages.get(pages.size() - 1))) return; pop(); return; }
                 dismiss();
             } catch (Throwable t) { try { dismiss(); } catch (Throwable ignored) {} }
         }
     }
 
-    // ================================================================== bottom nav item (old style)
+
     static final class NavItem extends LinearLayout {
         final Nv140UiKit.Ic ic; final TextView label; final String out, fill; final Nv140UiKit.Pal p; final boolean plus;
         NavItem(Context c, Nv140UiKit.Pal p, String out, String fill, String text, boolean plus) {
@@ -401,7 +388,7 @@ public final class Nv140YtMode {
         }
     }
 
-    // ================================================================== standalone page dialog (channel above a watch page)
+
     static final class PageDialog extends Dialog implements Nv140UiPages.Host {
         final Activity a; final Nv140UiKit.Pal p; final FrameLayout root;
         final List<View> pages = new ArrayList<View>();
@@ -410,7 +397,7 @@ public final class Nv140YtMode {
             this.a = a; this.p = Nv140UiKit.Pal.of(a);
             try { requestWindowFeature(Window.FEATURE_NO_TITLE); } catch (Throwable ignored) {}
             root = new FrameLayout(a);
-            Nv177YtTheme.apply(root, p.bg, p.dark);   // r22 task 10
+            Nv177YtTheme.apply(root, p.bg, p.dark);
             root.setFitsSystemWindows(true);
             setContentView(root);
             style(this, p);
@@ -431,17 +418,15 @@ public final class Nv140YtMode {
         }
         public void openSearch() { push(Nv140UiPages.search(this)); }
         public void showTab(int i) {
-            // leave this page dialog; the mode below handles tabs
+
             dismiss();
             Mode m = CUR.get();
             if (m != null && m.isShowing()) m.showTab(i);
         }
-        @Override public void onBackPressed() { if (!pages.isEmpty() && Nv144AiBack.consume(pages.get(pages.size() - 1))) return; pop(); }   // 1.07 vc44: page Back first
+        @Override public void onBackPressed() { if (!pages.isEmpty() && Nv144AiBack.consume(pages.get(pages.size() - 1))) return; pop(); }
     }
 
-    // ---- vc41 contract stub (owner: worker "chan")
-    // Gabung = official YouTube membership page; payment never happens inside NovarioN.
-    // 1) YouTube app (channel URL + "/join"), 2) browser, 3) toast.
+
     public static void openJoin(android.app.Activity a, String channelId, String joinUrl) {
         if (a == null) return;
         String u = null;

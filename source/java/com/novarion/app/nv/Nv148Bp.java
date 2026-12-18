@@ -11,14 +11,7 @@ import android.os.Build;
 import android.util.Log;
 import java.util.List;
 
-/**
- * NovarioN 1.11 vc48 task 9 (Nova 13:06) — "Bit-perfect USB DAC" (Volume Suara & Equalizer › Kualitas audio, default off).
- * Android 14+ only: AudioManager.getSupportedMixerAttributes(usb) -> a MIXER_BEHAVIOR_BIT_PERFECT entry with the current
- * stream's decoded rate / PCM encoding -> setPreferredMixerAttributes(media attributes, usb, it). Cleared when switched off,
- * when the DAC is unplugged (AudioDeviceCallback) and when the stream rate has no bit-perfect entry. No permission needed.
- * While applied, NovarioN's own DSP is skipped (bypass()): NvSound EQ/bass/virtualizer/gain (Proc, patch148_bp.py),
- * Gaya suara + Suara Spasial (Nv119Fx), tempo/pitch (Nv119Menu.applyParams -> 1.0). Stored settings are not changed.
- */
+
 public final class Nv148Bp {
     private Nv148Bp() {}
     static final String TAG = "Nv148Bp";
@@ -45,8 +38,8 @@ public final class Nv148Bp {
     static SharedPreferences sp() { try { return NvCtx.prefs(); } catch (Throwable t) { return null; } }
     static boolean on() { SharedPreferences p = sp(); return p != null && p.getBoolean(K_ON, false); }
 
-    /** Audio thread / player: true = leave the audio untouched (no NovarioN DSP). Cheap (volatile reads). */
-    public static boolean bypass() { return Nv172BitPerfectPipeline.dspBypass(); }   // 1.23 r20: one BitPerfect gate (EQ/normalisation/crossfade/AutoMix/tempo)
+
+    public static boolean bypass() { return Nv172BitPerfectPipeline.dspBypass(); }
     static volatile boolean onCache;
 
     static AudioManager am() { Context c = app != null ? app : NvCtx.ctx(); return c == null ? null : (AudioManager) c.getSystemService(Context.AUDIO_SERVICE); }
@@ -66,7 +59,7 @@ public final class Nv148Bp {
         return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     }
 
-    /** Current availability reason (OK = the switch can work now). */
+
     static int reason() {
         if (Build.VERSION.SDK_INT < 34) return Nv148BpPure.R_SDK;
         AudioDeviceInfo d = usb();
@@ -84,18 +77,18 @@ public final class Nv148Bp {
         return b;
     }
 
-    /** Applies or clears the preference for the current state. Main thread or any; never throws. */
+
     static synchronized void apply() {
         try {
             onCache = on();
             if (Build.VERSION.SDK_INT < 34) { applied = false; lastReason = Nv148BpPure.R_SDK; return; }
             AudioManager a = am(); if (a == null) return;
             AudioDeviceInfo d = usb();
-            // 1.22 vc22: mode Driver NovarioN owns the DAC while engaged; when the driver is not running (failed / no permission /
-            // unsupported rate) the Android 14 bit-perfect path below is the automatic fallback.
-            int bpMode = Nv172BitPerfectPipeline.mode();   // 1.23 r20 modes: AUTO / ANDROID14 / DRIVER
+
+
+            int bpMode = Nv172BitPerfectPipeline.mode();
             if (onCache && Nv172BitPerfectPure.driverAllowed(bpMode) && Nv151Usb.engaged) { clear(a, d); lastReason = Nv148BpPure.OK; return; }
-            if (onCache && !Nv172BitPerfectPure.android14Allowed(bpMode)) { clear(a, d); lastReason = Nv148BpPure.R_NOBP; return; }   // DRIVER-only: no Android 14 fallback, honest label
+            if (onCache && !Nv172BitPerfectPure.android14Allowed(bpMode)) { clear(a, d); lastReason = Nv148BpPure.R_NOBP; return; }
             if (!onCache || d == null) { clear(a, d); lastReason = !onCache ? Nv148BpPure.R_OFF : Nv148BpPure.R_NODAC; return; }
             List<AudioMixerAttributes> l = a.getSupportedMixerAttributes(d);
             int n = l == null ? 0 : l.size();
@@ -108,7 +101,7 @@ public final class Nv148Bp {
                 chans[i] = m.getFormat().getChannelCount();
             }
             if (!Nv172BitPerfectPure.offersBitPerfect(beh)) { clear(a, d); lastReason = Nv148BpPure.R_NOBP; return; }
-            // DAC format negotiation: exact rate + channels only, never a silent resample.
+
             int k = Nv172BitPerfectPure.negotiate(beh, rates, encs, chans, streamRate, streamEnc, streamCh);
             if (k < 0) { clear(a, d); lastReason = Nv148BpPure.R_RATE; return; }
             if (applied && appliedRate == streamRate && appliedEnc == encs[k] && appliedCh == chans[k]) { lastReason = Nv148BpPure.OK; return; }
@@ -117,7 +110,7 @@ public final class Nv148Bp {
             lastReason = ok ? Nv148BpPure.OK : Nv148BpPure.R_NOBP;
             Log.i(TAG, "bit-perfect " + (ok ? "set " + streamRate : "refused"));
             try { NvUtil.MAIN.post(new Runnable() { public void run() { Nv119Menu.applyParams(); } }); } catch (Throwable ignored) {}
-            try { Nv149Mix.reschedule(); } catch (Throwable ignored) {}   // 1.23 r20: drop/restore queued crossfade
+            try { Nv149Mix.reschedule(); } catch (Throwable ignored) {}
         } catch (Throwable t) { Log.w(TAG, "apply " + t.getClass().getSimpleName()); applied = false; }
     }
 
@@ -130,7 +123,7 @@ public final class Nv148Bp {
         if (was) { try { NvUtil.MAIN.post(new Runnable() { public void run() { Nv119Menu.applyParams(); } }); } catch (Throwable ignored) {} try { Nv149Mix.reschedule(); } catch (Throwable ignored) {} }
     }
 
-    /** Nv119Fx.onConfigure: decoded stream format of the song being prepared. */
+
     public static void onStream(int rate, int enc) { onStream(rate, enc, streamCh); }
 
     public static void onStream(int rate, int enc, int ch) {
@@ -146,17 +139,17 @@ public final class Nv148Bp {
         apply();
     }
 
-    /** From Nv105.init: restores the preference, watches plug / unplug. */
+
     public static void init(Context c) {
         if (app != null || c == null) return;
         app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         onCache = on();
-        try { Nv151Usb.init(app); } catch (Throwable t) { Log.w(TAG, "usb151 " + t); }   // 1.22 vc22 Driver NovarioN receivers
+        try { Nv151Usb.init(app); } catch (Throwable t) { Log.w(TAG, "usb151 " + t); }
         if (Build.VERSION.SDK_INT < 23) return;
         try {
             am().registerAudioDeviceCallback(new AudioDeviceCallback() {
                 @Override public void onAudioDevicesAdded(AudioDeviceInfo[] a) {
-                    for (AudioDeviceInfo d : a) if (d.getType() == AudioDeviceInfo.TYPE_USB_DEVICE || d.getType() == AudioDeviceInfo.TYPE_USB_HEADSET) Nv151Usb.onUsbAudioAdded();   // 1.22
+                    for (AudioDeviceInfo d : a) if (d.getType() == AudioDeviceInfo.TYPE_USB_DEVICE || d.getType() == AudioDeviceInfo.TYPE_USB_HEADSET) Nv151Usb.onUsbAudioAdded();
                     apply();
                 }
                 @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] r) {
@@ -170,24 +163,24 @@ public final class Nv148Bp {
         if (onCache) apply();
     }
 
-    /** 1.22: the switch can be turned on = Android 14 bit-perfect available OR a USB DAC for Driver NovarioN is attached. */
+
     static boolean canEnable() { return reason() == Nv148BpPure.OK || Nv151Usb.dacPresent(); }
 
-    /** Row subtitle. */
+
     static String state() {
         if (!on()) {
             int r = reason();
             return r == Nv148BpPure.OK || Nv151Usb.dacPresent() ? t("bp148_off") : why(r);
         }
         int bpMode = Nv172BitPerfectPipeline.mode();
-        if (bpMode == Nv172BitPerfectPure.MODE_AAUDIO) {   // 1.20 task 242
+        if (bpMode == Nv172BitPerfectPure.MODE_AAUDIO) {
             try { return Nv242Audio.outputStatus(); } catch (Throwable ignored) {}
         }
         String fmt = Nv172BitPerfectPure.formatLabel(appliedRate, appliedEnc, appliedCh);
-        if (Nv172BitPerfectPure.driverAllowed(bpMode)) {   // AUTO / DRIVER: driver first
+        if (Nv172BitPerfectPure.driverAllowed(bpMode)) {
             if (Nv151Usb.engaged) return Nv151Usb.state();
-            if (applied) return Nv151Usb.state() + " · " + t("bp148_active").replace("%s", fmt);   // AUTO fell back to Android 14
-            int dr = Nv151Usb.lastReason;   // waiting/ready is not fallback yet; a real failure is
+            if (applied) return Nv151Usb.state() + " · " + t("bp148_active").replace("%s", fmt);
+            int dr = Nv151Usb.lastReason;
             boolean failed = dr == Nv151Usb.R_DENIED || dr == Nv151Usb.R_UNSUP || dr == Nv151Usb.R_RATE
                     || dr == Nv151Usb.R_FAIL || dr == Nv151Usb.R_NOLIB || dr == Nv151Usb.R_NODAC;
             return failed ? Nv151Usb.state() + " · " + Nv172BitPerfectPipeline.t("bp172_fallback") : Nv151Usb.state();

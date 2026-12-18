@@ -6,7 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.util.Log;
 
-/** r25: headless file picker for Alight Motion XML (same mechanism as Nv120Pick, no manifest entry). */
+
 public final class Nv181Pick extends Fragment {
     static final int RQ = 0x4E81;
     static volatile Nv120List.Cb<Uri> CB;

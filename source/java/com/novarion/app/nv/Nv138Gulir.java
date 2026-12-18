@@ -2,20 +2,7 @@ package com.novarion.app.nv;
 
 import java.util.List;
 
-/**
- * NovarioN vc38 sin task 6a: "Gulir Spotify" (Efek, default OFF) — state + scroll maths of the Template list.
- * Reference: Nova's video (media_library c7c7b5d7…, 720x1278, analysed at 10 fps, first 3 s): the video opens on the
- * LAST songs of the list, the list scrolls slowly toward the top, short pause, then a second faster scroll runs up past the
- * remaining songs and lands softly on the FIRST song, which then plays as normal.
- * Exact timing (timeline ms from the start of the video; p = list position in rows, 0 = first song in the active slot):
- *   0    .. 1300  first scroll, slow: p from n-1 to n-1-min(1, 0.4(n-1))   (sine ease-in-out)
- *   1300 .. 2000  pause (p held)
- *   2000 .. 2900  second scroll: p down to 0 (soft start, ease-out-cubic landing)
- *   2600 .. 3100  lyric of song 1 fades in (hidden before)
- *   >= 2900       normal behaviour (scroll at every song change as before)
- * Capped so the intro always ends before the 2nd song starts (moments are >= 5 s). Same maths in preview and export
- * (pure function of the timeline time). Works with Standar and Gaya Spotify. Needs >= 2 songs (1 song: nothing to scroll).
- */
+
 final class Nv138Gulir {
     static final long A1 = 1300, HOLD = 2000, END = 2900, LF0 = 2600, LF1 = 3100;
 
@@ -45,7 +32,7 @@ final class Nv138Gulir {
 
     static boolean intro(Nv138Gulir g, List<Nv122.Clip> clips, long T) { return g != null && g.on && clips.size() >= 2 && T < end(clips); }
 
-    /** List position (rows) at timeline time T: the normal song-change scroll (smoothstep over {@code scroll} ms) + the intro. */
+
     static float pos(Nv138Gulir g, List<Nv122.Clip> clips, long T, long scroll) {
         int k = Math.max(0, Nv122.clipAt(clips, T));
         long dt = T - Nv122.offset(clips, k);
@@ -53,17 +40,17 @@ final class Nv138Gulir {
         if (k > 0 && dt < scroll) p = k - 1 + ss(dt / (float) scroll);
         if (!intro(g, clips, T)) return p;
         int n = clips.size();
-        float sc = end(clips) / (float) END;           // shortened proportionally if the first moment is short
+        float sc = end(clips) / (float) END;
         float a1 = A1 * sc, hold = HOLD * sc, e = END * sc;
         float p0 = n - 1, p1 = p0 - Math.min(1f, 0.4f * (n - 1));
         if (T < a1) return p0 + (p1 - p0) * sine(T / a1);
         if (T < hold) return p1;
         float x = (T - hold) / (e - hold);
-        float q = outCubic(0.3f * ss(x) + 0.7f * x);   // soft start, fast middle, gentle landing
+        float q = outCubic(0.3f * ss(x) + 0.7f * x);
         return p1 * (1 - q);
     }
 
-    /** Alpha of the first song's lyric during the intro (0 hidden .. 1). */
+
     static float lyricAlpha(Nv138Gulir g, List<Nv122.Clip> clips, long T) {
         if (g == null || !g.on || clips.size() < 2) return 1f;
         float sc = end(clips) / (float) END;

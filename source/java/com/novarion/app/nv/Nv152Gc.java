@@ -18,16 +18,7 @@ import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.23 C10: "Chat Global" — one public room inside Obrolan for every Google-linked NovarioN account.
- * Firestore REST on Spark (no listeners, no Cloud Functions, no TTL), reusing Nv132Chat.req/commit/upd (unchanged).
- *   gchat/{id}     from (NovarioN id), nid (ID shown), name, text (<= 300), at (server time)
- *   gmeta/{uid}    last (id of my last message), at — written in the SAME commit as the message (rules: 3 s slow mode)
- *   greports/{msgId_uid}  by, msg, from, nid, name, text, why, at — create only; read by Studio / THE CREATORS
- *   admin/{id}.gmute      set by Studio ("Bisukan di Chat Global"); admin/{id}.disabled = existing account ban
- * Rules: firestore-rules-1.25.txt (section "NovarioN 1.25: Chat Global"). Name + ID must equal the sender's public profile.
- * Moderation: Nv152GcPure (client, full lists) + a core regex in the rules.
- */
+
 public final class Nv152Gc {
     private Nv152Gc() {}
 
@@ -60,7 +51,7 @@ public final class Nv152Gc {
                 "全球聊天未啟用（伺服器未更新），重試緊…");
         Nv105T.p("gc152_net", "No connection. Trying again…", "Tidak ada koneksi. Mencoba lagi…", "Pas de connexion. Nouvel essai…",
                 "Nincs kapcsolat. Újra…", "接続なし。再試行中…", "冇網絡，重試緊…");
-        // send problems (shown as toast, text stays in the box)
+
         Nv105T.p("gc152_bad", "Your message contains a rude word. Please change it.", "Pesanmu berisi kata kasar. Ubah dulu ya.",
                 "Votre message contient un mot grossier. Modifiez-le.", "Az üzeneted durva szót tartalmaz. Kérlek, javítsd.",
                 "メッセージに不適切な言葉が含まれています。書き直してください。", "你嘅訊息有粗口，請改一改。");
@@ -94,7 +85,7 @@ public final class Nv152Gc {
                 "Le serveur a refusé ce message (filtre). Modifiez-le.", "A szerver elutasította az üzenetet (szűrő). Kérlek, módosítsd.",
                 "サーバーがこのメッセージを拒否しました（フィルター）。書き直してください。", "伺服器拒絕咗呢則訊息（過濾），請改一改。");
         Nv105T.p("gc152_fail", "Couldn't send", "Gagal mengirim", "Échec de l'envoi", "Nem sikerült elküldeni", "送信できませんでした", "傳送失敗");
-        // long-press sheet
+
         Nv105T.p("gc152_copy", "Copy text", "Salin teks", "Copier le texte", "Szöveg másolása", "テキストをコピー", "複製文字");
         Nv105T.p("gc152_copied", "Copied", "Disalin", "Copié", "Kimásolva", "コピーしました", "已複製");
         Nv105T.p("gc152_report", "Report", "Laporkan", "Signaler", "Jelentés", "報告", "舉報");
@@ -118,7 +109,7 @@ public final class Nv152Gc {
         Nv105T.p("gc152_muted_ok", "%s is muted. Their messages are hidden on this phone.", "%s dibisukan. Pesannya disembunyikan di HP ini.",
                 "%s est masqué. Ses messages sont cachés sur ce téléphone.", "%s némítva. Az üzenetei rejtve ezen a telefonon.",
                 "%s をミュートしました。このスマホでは非表示になります。", "已隱藏 %s，佢嘅訊息喺呢部手機唔會顯示。");
-        // header menu
+
         Nv105T.p("gc152_mutes", "Muted users (%d)", "Pengguna dibisukan (%d)", "Utilisateurs masqués (%d)", "Némított felhasználók (%d)",
                 "ミュート中のユーザー (%d)", "已隱藏用戶 (%d)");
         Nv105T.p("gc152_nomutes", "No muted users", "Tidak ada pengguna yang dibisukan", "Aucun utilisateur masqué", "Nincs némított felhasználó",
@@ -147,10 +138,10 @@ public final class Nv152Gc {
         Nv105T.p("gc152_new", "New messages ↓", "Pesan baru ↓", "Nouveaux messages ↓", "Új üzenetek ↓", "新しいメッセージ ↓", "新訊息 ↓");
     }
 
-    // ================================================================== identity
+
     static String me() { try { return Nv112Friends.me(); } catch (Throwable t) { return null; } }
     static String uid() { try { return NvFb.p().getString("uid", null); } catch (Throwable t) { return null; } }
-    /** THE CREATORS: creator token / admin uid, or my own server profile has ID ∞ (rules: gBoss = isCreator or member of ids/∞.uid). */
+
     static boolean admin() {
         try { if (Nv143Ac.isAdmin()) return true; } catch (Throwable ignored) {}
         String m = me();
@@ -158,10 +149,10 @@ public final class Nv152Gc {
     }
     static boolean guest() { try { return Nv137Guest.isGuest(); } catch (Throwable t) { return true; } }
 
-    /** My public profile name + nid exactly as on the server (the rules compare them). Cached 10 min. */
+
     static volatile String pName, pNid, pFor; static volatile long pAt;
 
-    /** 0 ok, 404 no profile, other = HTTP / -1 network. Background thread. */
+
     static int profile(boolean force) {
         String m = me();
         if (m == null) return -1;
@@ -177,11 +168,11 @@ public final class Nv152Gc {
         } catch (Throwable t) { return -1; }
     }
 
-    // ================================================================== messages
+
     static final class Msg {
         String id, from, nid, name, text, kind, extra, media, mime; long ms; boolean mine, local;
     }
-    // 1.23 media/pin/poll/react state (rules 1.28 draft, not published without Nova)
+
     static volatile String pinId="", pinText="";
     static final java.util.Map<String,java.util.Map<String,Integer>> REACTS=new java.util.HashMap<String,java.util.Map<String,Integer>>();
     static final java.util.Map<String,String> MYREACT=new java.util.HashMap<String,String>();
@@ -200,7 +191,7 @@ public final class Nv152Gc {
 
     static final class Err extends Exception { final int code; Err(int c) { super("152 gc " + c); code = c; } }
 
-    /** sinceMs <= 0: newest KEEP (returned oldest first). Otherwise at >= sinceMs, oldest first, max 100. */
+
     static List<Msg> fetch(long sinceMs) throws Exception {
         JSONObject q = new JSONObject().put("from", new JSONArray().put(new JSONObject().put("collectionId", "gchat")));
         JSONObject at = new JSONObject().put("fieldPath", "at");
@@ -223,7 +214,7 @@ public final class Nv152Gc {
 
     static final Nv152GcPure.Gate GATE = new Nv152GcPure.Gate();
 
-    /** Local checks only (main thread): null = ok, else the text to show. */
+
     static String precheck(String text) {
         int c = Nv152GcPure.check(text);
         switch (c) {
@@ -255,7 +246,7 @@ public final class Nv152Gc {
         return new JSONObject().put("code", r.code);
     }
 
-    /** Background thread. text already passed precheck(). */
+
     static Sent send(String text) {
         Sent s = new Sent();
         try {
@@ -277,13 +268,13 @@ public final class Nv152Gc {
                     return s;
                 }
                 if (code != 403 && code != 400) { s.err = t(code == 401 ? "gc152_off" : "gc152_fail") + " (" + code + ")"; return s; }
-                // 403: muted / banned / name or ID changed / filter / rules not published
+
                 String why = adminWhy(me);
                 if (why != null) { s.err = why; return s; }
                 if (attempt == 0) {
                     String oldN = pName, oldId = pNid;
                     int p2 = profile(true);
-                    if (p2 == 0 && (!eq(oldN, pName) || !eq(oldId, pNid))) continue;   // profile changed -> send again with the server values
+                    if (p2 == 0 && (!eq(oldN, pName) || !eq(oldId, pNid))) continue;
                 }
                 s.err = rulesLive() ? t("gc152_reject") : t("gc152_off");
                 return s;
@@ -295,15 +286,15 @@ public final class Nv152Gc {
 
     static boolean eq(String a, String b) { return a == null ? b == null : a.equals(b); }
 
-    /** admin/{me}: disabled -> banned text, gmute -> muted text, else null. */
+
     static String adminWhy(String me) {
         try {
             Nv132Chat.Res r = Nv132Chat.req("GET", Nv132Chat.FS() + "/admin/" + me, null);
             if (r.code >= 300) return null;
             JSONObject fl = r.obj().optJSONObject("fields");
-            if (fl == null) { Nv157Am.why(null); return null; }   // r6-am
+            if (fl == null) { Nv157Am.why(null); return null; }
             if (bool(fl, "disabled")) return t("gc152_banned");
-            String am157 = Nv157Am.why(fl); if (am157 != null) return am157;   // r6-am: mute (all messages)
+            String am157 = Nv157Am.why(fl); if (am157 != null) return am157;
             if (bool(fl, "gmute")) return t("gc152_muted");
         } catch (Throwable ignored) {}
         return null;
@@ -314,7 +305,7 @@ public final class Nv152Gc {
         return v != null && v.optBoolean("booleanValue", false);
     }
 
-    /** Rules 1.25 published? (reading gchat is allowed only from 1.25.) */
+
     static boolean rulesLive() {
         try {
             JSONObject q = new JSONObject().put("from", new JSONArray().put(new JSONObject().put("collectionId", "gchat"))).put("limit", 1);
@@ -346,7 +337,7 @@ public final class Nv152Gc {
             if(r.code<300){MYREACT.put(m.id,emoji);return true;}return false;
         }catch(Throwable t){return false;}
     }
-    /** Vote once, locked: create-only doc, no update/delete in rules. */
+
     static boolean vote(Msg m,int choice){
         String u=uid();if(u==null||MYVOTE.containsKey(m.id))return false;
         try{
@@ -387,7 +378,7 @@ public final class Nv152Gc {
         catch (Throwable t) { return false; }
     }
 
-    /** 0 ok, 1 already reported, -1 failed. why: bad / spam / link / other. */
+
     static int report(Msg m, String why) {
         String u = uid();
         if (u == null || m == null || m.id == null) return -1;
@@ -402,7 +393,7 @@ public final class Nv152Gc {
             if (r.code < 300) { addReported(m.id); return 0; }
             if (r.code == 409 || (r.code == 400 && (r.body.contains("ALREADY_EXISTS") || r.body.contains("FAILED_PRECONDITION")))) { addReported(m.id); return 1; }
             if (r.code == 403 && r.body.contains("PERMISSION")) {
-                // an existing report doc of mine is "update" for the rules -> denied: treat as already reported only if it exists
+
                 Nv132Chat.Res g = Nv132Chat.req("GET", Nv132Chat.FS() + "/greports/" + m.id + "_" + u, null);
                 if (g.code < 300) { addReported(m.id); return 1; }
             }
@@ -410,14 +401,14 @@ public final class Nv152Gc {
         } catch (Throwable t) { Log.w(TAG, "152 report", t); return -1; }
     }
 
-    /** Opportunistic cleanup (any Google user, max once / 6 h / phone): messages older than 7 days. */
+
     static void cleanup() {
         try {
             SharedPreferences p = NvCtx.prefs();
             long now = System.currentTimeMillis();
             if (now - p.getLong(K_CLEAN, 0) < 6 * 3600000L) return;
             p.edit().putLong(K_CLEAN, now).apply();
-            long cut = now - WEEK - 15 * 60000L;   // 15 min margin for the phone clock (rules use server time)
+            long cut = now - WEEK - 15 * 60000L;
             JSONObject at = new JSONObject().put("fieldPath", "at");
             JSONObject q = new JSONObject().put("from", new JSONArray().put(new JSONObject().put("collectionId", "gchat")))
                     .put("where", new JSONObject().put("fieldFilter", new JSONObject().put("field", at).put("op", "LESS_THAN")
@@ -437,7 +428,7 @@ public final class Nv152Gc {
         } catch (Throwable t) { Log.w(TAG, "152 gc cleanup " + t); }
     }
 
-    // ================================================================== local mute / reported (this phone only)
+
     static Set<String> muted() { try { return new HashSet<String>(NvCtx.prefs().getStringSet(K_MUTE, new HashSet<String>())); } catch (Throwable t) { return new HashSet<String>(); } }
 
     static void setMuted(String id, String name, boolean on) {
@@ -449,7 +440,7 @@ public final class Nv152Gc {
         NvCtx.prefs().edit().putStringSet(K_MUTE, s).putStringSet(K_MUTEN, n).apply();
     }
 
-    /** [id, name] of muted users. */
+
     static List<String[]> mutedList() {
         List<String[]> out = new ArrayList<String[]>();
         Set<String> s = muted();
@@ -471,15 +462,15 @@ public final class Nv152Gc {
         NvCtx.prefs().edit().putStringSet(K_REP, s).apply();
     }
 
-    /** Last message preview for the Obrolan entry (no network). */
+
     static void saveLast(Msg m) {
         try { if (m != null && m.text != null) NvCtx.prefs().edit().putString(K_LAST, (m.name == null ? "" : m.name) + ": " + m.text).apply(); } catch (Throwable ignored) {}
     }
 
-    // ================================================================== Obrolan entry (pinned card at the top of the list)
+
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    /** Hook (Nv113Page.PageView.build, right after the header): the pinned "Chat Global" card. Never null. */
+
     public static View entry(final Context c) {
         try {
             int card = Nv110Lib.cardC(c), cfg = Nv111.on(card), cfg2 = Nv111.onV(card), acc = Nv110Lib.acc() | 0xFF000000;
@@ -512,7 +503,7 @@ public final class Nv152Gc {
         } catch (Throwable t) { Log.w(TAG, "152 gc entry", t); return new View(c); }
     }
 
-    /** Small globe icon (accent circle + meridians), drawn — no new resources. */
+
     static final class Globe extends View {
         final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         final int acc;

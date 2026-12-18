@@ -21,7 +21,7 @@ import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** NovarioN 1.10 vc47 task 12 (worker ic): themed crop screen for "Ikon aplikasi" (square, pan + pinch, live previews). */
+
 final class Nv147IcCrop {
     private Nv147IcCrop() {}
 
@@ -39,7 +39,7 @@ final class Nv147IcCrop {
         final int p12 = Nv120.dp(a, 12), p20 = Nv120.dp(a, 20);
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
-                // edge-to-edge (Android 15) or not: keep title + buttons clear of the system bars
+
                 v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop() + p12, in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom() + p20);
                 return in;
             }
@@ -75,7 +75,7 @@ final class Nv147IcCrop {
         btns.setPadding(Nv120.dp(a, 20), Nv120.dp(a, 12), Nv120.dp(a, 20), 0);
         TextView cancel = Nv147Ic.button(a, th, t("ic147_cancel"), false);
         TextView use = Nv147Ic.button(a, th, t("ic147_use"), true);
-        // buttons sit on the page colour, not on a card
+
         cancel.setTextColor(Nv120.on(th.bg));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, Nv120.dp(a, 48), 1f);
         btns.addView(cancel, bl);
@@ -98,7 +98,7 @@ final class Nv147IcCrop {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             try { w.setStatusBarColor(th.bg); w.setNavigationBarColor(th.bg); } catch (Throwable ignored) {}
             w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            // draw behind the bars; the insets listener above pads the content (same result with or without enforced edge-to-edge)
+
             try { w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | (th.dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)); } catch (Throwable ignored) {}
         }
         d.show();
@@ -114,7 +114,7 @@ final class Nv147IcCrop {
         return l;
     }
 
-    /** Image under a fixed square frame; drag pans, pinch zooms; the frame is always fully covered. */
+
     static final class CropView extends View {
         final Bitmap bmp; final int acc;
         float scale = -1, tx, ty, frame, fx, fy;
@@ -135,7 +135,7 @@ final class Nv147IcCrop {
                 @Override public boolean onScale(ScaleGestureDetector g) {
                     float f = g.getScaleFactor();
                     float ns = scale * f;
-                    // zoom around the pinch focus
+
                     tx = g.getFocusX() - (g.getFocusX() - tx) * (ns / scale);
                     ty = g.getFocusY() - (g.getFocusY() - ty) * (ns / scale);
                     scale = ns;
@@ -150,7 +150,7 @@ final class Nv147IcCrop {
             float pad = Nv120.dp(getContext(), 24);
             frame = Math.max(1, Math.min(w, h) - 2 * pad);
             fx = (w - frame) / 2f; fy = (h - frame) / 2f;
-            if (scale < 0) {   // start: centred, covering the frame
+            if (scale < 0) {
                 scale = Nv147IcPure.minScale(bmp.getWidth(), bmp.getHeight(), frame);
                 tx = fx + (frame - bmp.getWidth() * scale) / 2f;
                 ty = fy + (frame - bmp.getHeight() * scale) / 2f;
@@ -209,9 +209,9 @@ final class Nv147IcCrop {
             hole.addRect(fx, fy, fx + frame, fy + frame, Path.Direction.CW);
             c.drawPath(hole, dim);
             c.drawRect(fx, fy, fx + frame, fy + frame, line);
-            // round-mask guide (what a round launcher shows)
+
             c.drawCircle(fx + frame / 2f, fy + frame / 2f, frame / 2f, guide);
-            // thirds
+
             for (int k = 1; k < 3; k++) {
                 c.drawLine(fx + frame * k / 3f, fy, fx + frame * k / 3f, fy + frame, guide);
                 c.drawLine(fx, fy + frame * k / 3f, fx + frame, fy + frame * k / 3f, guide);
@@ -219,7 +219,7 @@ final class Nv147IcCrop {
         }
     }
 
-    /** Live icon preview: round or rounded square (≈ launcher masks). */
+
     static final class Preview extends View {
         final boolean squircle;
         Bitmap bmp; Rect src;

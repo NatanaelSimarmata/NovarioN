@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """207 (Nova 2026-12-15 15:00, video): Terjemahan lirik AI toggle does
 nothing in Kartu/Piringan/Clasic, no .. menerjemahkan animation; toggle
 stays OFF in the video. Causes found in code:
@@ -130,7 +130,7 @@ edit('Nv145PlView.java', [
             if (key == null) key = now.id;
             boolean ch = fx.poll(getContext(), key, raw,
                     e == null || !now.id.equals(e.id) ? null : e, now.id);"""),
-# helper: translated sub-line + loading pill for Kartu/Clasic (207)
+
 ("""        // -------------------------------------------------------------- 203 Kartu (layout D, own code)""",
  """        /** 207: current translated line from fx rows, or null. */
         String transLine() {
@@ -164,7 +164,7 @@ edit('Nv145PlView.java', [
         // -------------------------------------------------------------- 203 Kartu (layout D, own code)"""),
 ])
 
-# insert drawTransState in drawGambar + drawKartu after lyric hitRect
+
 p = os.path.join(NV, 'Nv145PlView.java'); s = open(p).read()
 anchor = '            hitRect("lyrics", pad - dp(8), yLyric - dp(26), w - pad, yLyric + dp(10));\n'
 assert s.count(anchor) == 2, s.count(anchor)

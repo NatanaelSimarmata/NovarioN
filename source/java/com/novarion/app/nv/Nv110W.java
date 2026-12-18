@@ -18,11 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/**
- * NovarioN 1.10 item 1 (Nova 07:53): "Gaya NovarioN Waves" picker = dark cards like the mockup
- * (tasks/tugas109-7-waves-mockup.jpg): every style has a small animated preview (simulated music, ~30 fps,
- * only while the dialog is open), its name and a one-line description. Tap = choose, close, row subtitle updates.
- */
+
 public final class Nv110W {
     private Nv110W() {}
 
@@ -33,13 +29,13 @@ public final class Nv110W {
 
     static int accent() {
         try {
-            int pl = Nv160Set.effPal();   // r9-set: effective palette
+            int pl = Nv160Set.effPal();
             if (pl >= 2 && pl < Nv105Theme.PAL_SEED.length) return Nv105Theme.PAL_SEED[pl] | 0xFF000000;
         } catch (Throwable ignored) {}
         return 0xFF8A5CFF;
     }
 
-    /** Animated preview of one style: left + right edge strips side by side. */
+
     static final class Pv extends View {
         final int sty;
         final Nv109W.St l = new Nv109W.St(), r = new Nv109W.St();
@@ -60,7 +56,7 @@ public final class Nv110W {
             c.clipRect(0, 0, half, h);
             Nv109W.preview(c, r, sty, false, half, h, sec);
             c.restoreToCount(save);
-            if (live && isAttachedToWindow()) postInvalidateDelayed(Nv157Mode.frameDelay(33));   // r14-perf: Efisien half rate
+            if (live && isAttachedToWindow()) postInvalidateDelayed(Nv157Mode.frameDelay(33));
         }
         @Override protected void onDetachedFromWindow() { live = false; super.onDetachedFromWindow(); }
     }

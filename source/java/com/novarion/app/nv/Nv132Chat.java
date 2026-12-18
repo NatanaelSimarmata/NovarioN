@@ -24,15 +24,7 @@ import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.22 vc32 task 7: group chat inside Dengar Bersama (listen together room).
- * Firestore (free Spark plan, REST, polling — no listeners, no TTL, no Cloud Functions):
- *   ltchat/{room}                 host (NovarioN id), at (server time)          — made by the host
- *   ltchat/{room}/members/{uid}   u (NovarioN id), name, lt (LT username), at   — key = Firebase auth uid
- *   ltchat/{room}/msgs/{id}       from, name, text, song, at (server time)
- * Messages vanish when the room closes: the host's app deletes msgs → members → room doc. A crashed room is
- * cleaned on the host's next app open (prefs marker nv132_rooms). Guests remove their own member doc when they leave.
- */
+
 public final class Nv132Chat {
     private Nv132Chat() {}
 
@@ -77,7 +69,7 @@ public final class Nv132Chat {
         Nv105T.p("lc132_empty", "No messages yet. Say hi 👋", "Belum ada pesan. Sapa yang lain 👋", "Pas encore de message. Dites bonjour 👋", "Még nincs üzenet. Köszönj 👋", "まだメッセージはありません 👋", "還沒有訊息，打個招呼 👋");
     }
 
-    // ================================================================== room state (local, from ListenTogetherClient)
+
     static com.metrolist.music.listentogether.ListenTogetherClient client() {
         try {
             Object m = Nv113.ltManager();
@@ -86,7 +78,7 @@ public final class Nv132Chat {
         return com.metrolist.music.listentogether.ListenTogetherClient.instance;
     }
 
-    /** Room code while in a room (also during a short reconnect: stored code counts). */
+
     static String roomLoose() {
         try {
             String r = Nv113.roomCode();
@@ -116,7 +108,7 @@ public final class Nv132Chat {
 
     static int people() { com.metrolist.music.listentogether.proto.Listentogether.RoomState s = state(); return s == null ? 0 : s.getUsersCount(); }
 
-    /** Usernames (lowercase) the LT server says are in the room. Null when unknown. */
+
     static Set<String> ltNames() {
         com.metrolist.music.listentogether.proto.Listentogether.RoomState s = state();
         if (s == null || s.getUsersCount() == 0) return null;
@@ -134,7 +126,7 @@ public final class Nv132Chat {
 
     static String key(String room) { return Nv112Friends.key(room); }
 
-    // ================================================================== HTTP (own helper: NvFb.http drops JSON arrays)
+
     static final class Res { int code; String body = ""; JSONObject obj() { try { return new JSONObject(body); } catch (Throwable t) { return new JSONObject(); } } }
 
     static volatile int lastCode;
@@ -189,25 +181,25 @@ public final class Nv132Chat {
         return req("POST", FS() + ":commit", new JSONObject().put("writes", writes).toString());
     }
 
-    // ================================================================== join / room doc
+
     static final class JoinErr extends Exception { final int code; JoinErr(int c) { super("132 join " + c); code = c; } }
 
-    /** Host: make sure ltchat/{room} is ours. A stale doc (crash, > 12 h) is taken over and wiped first. */
+
     static void ensureRoom(String room) throws Exception {
         String rk = key(room), me = Nv112Friends.me();
         JSONObject f = new JSONObject().put("host", sv(me));
         Res r = commit(new JSONArray().put(upd(roomPath(rk), f, Boolean.FALSE, true)));
         if (r.code < 300) { mark(room, true); return; }
-        // Exists already: ours (session restored) or someone's old room.
+
         Res g = req("GET", FS() + roomPath(rk), null);
         if (g.code < 300 && me.equals(fs(g.obj(), "host"))) { mark(room, true); return; }
         Res tk = commit(new JSONArray().put(upd(roomPath(rk), f, Boolean.TRUE, true)));
         if (tk.code >= 300) throw new JoinErr(tk.code);
         mark(room, true);
-        wipe(rk, false);   // old leftovers, keep the room doc (now ours)
+        wipe(rk, false);
     }
 
-    static volatile String JOINED;     // room key whose member doc is mine
+    static volatile String JOINED;
 
     static void join(String room) throws Exception {
         if (NvFb.disabled()) throw new JoinErr(0);
@@ -225,7 +217,7 @@ public final class Nv132Chat {
         if (!host) NvCtx.prefs().edit().putString(K_JOINED, rk + "|" + uid).apply();
     }
 
-    // ================================================================== messages
+
     static final class Msg { String id, from, name, text, song, at; boolean mine; long ms; }
 
     static Msg parse(JSONObject d, String me) {
@@ -249,7 +241,7 @@ public final class Nv132Chat {
         } catch (Throwable t) { return System.currentTimeMillis(); }
     }
 
-    /** since == null: the last 100 (newest first, returned oldest first). Otherwise at >= since, oldest first, max 100. */
+
     static List<Msg> fetch(String rk, String since) throws Exception {
         JSONObject q = new JSONObject().put("from", new JSONArray().put(new JSONObject().put("collectionId", "msgs")));
         JSONObject at = new JSONObject().put("fieldPath", "at");
@@ -272,14 +264,14 @@ public final class Nv132Chat {
 
     static long lastSend; static final long[] SENT = new long[12]; static int sentI;
 
-    /** Returns null when ok, otherwise a text key. Background thread. */
+
     static String send(String room, String text, String song) {
-        // r33-D 7: Studio mute blocks room chat (like private/global chat and voice),
-        // but joining the room stays allowed: join()/ensureRoom() have no mute gate.
+
+
         String am189 = Nv157Am.block(); if (am189 != null) return am189;
         long now = System.currentTimeMillis();
         synchronized (SENT) {
-            if (now - lastSend < 1200 || now - SENT[sentI] < 60000L) return "lc132_slow";   // ≤ 12 per minute
+            if (now - lastSend < 1200 || now - SENT[sentI] < 60000L) return "lc132_slow";
             lastSend = now; SENT[sentI] = now; sentI = (sentI + 1) % SENT.length;
         }
         try {
@@ -303,7 +295,7 @@ public final class Nv132Chat {
         catch (Throwable t) { return false; }
     }
 
-    /** Song card JSON (short: ≤ 600 chars for the rules). */
+
     static String songJson(String id, String title, String artist, String thumb) {
         if (id == null || id.length() == 0) return null;
         if (title != null && title.length() > 120) title = title.substring(0, 120);
@@ -330,7 +322,7 @@ public final class Nv132Chat {
         } catch (Throwable t) { return null; }
     }
 
-    /** how: 0 play, 1 next, 2 queue. Main thread. */
+
     static void use(String song, int how) {
         try {
             if (how == 0) { Nv113Chat.play(song); return; }
@@ -342,7 +334,7 @@ public final class Nv132Chat {
         } catch (Throwable t) { Log.w(TAG, "132 use", t); }
     }
 
-    // ================================================================== cleanup (messages vanish with the room)
+
     static Set<String> marks() { return new HashSet<String>(NvCtx.prefs().getStringSet(K_ROOMS, new HashSet<String>())); }
 
     static synchronized void mark(String room, boolean on) {
@@ -350,7 +342,7 @@ public final class Nv132Chat {
         if (on ? s.add(room) : s.remove(room)) NvCtx.prefs().edit().putStringSet(K_ROOMS, s).apply();
     }
 
-    /** Delete all docs of a sub collection (host). Returns false on a server/permission error. */
+
     static boolean wipeSub(String rk, String sub) throws Exception {
         for (int loop = 0; loop < 30; loop++) {
             Res r = req("GET", FS() + roomPath(rk) + "/" + sub + "?pageSize=300&mask.fieldPaths=at", null);
@@ -368,7 +360,7 @@ public final class Nv132Chat {
         return true;
     }
 
-    /** Host: delete messages, then members, then (dropRoom) the room doc. True when everything is gone. */
+
     static boolean wipe(String rk, boolean dropRoom) {
         try {
             if (!wipeSub(rk, "msgs")) return false;
@@ -378,7 +370,7 @@ public final class Nv132Chat {
         } catch (Throwable t) { Log.w(TAG, "132 wipe", t); return false; }
     }
 
-    /** Host prunes member docs of people the LT server no longer lists (joined > 60 s ago). */
+
     static void prune(String room) {
         try {
             Set<String> names = ltNames();
@@ -407,22 +399,22 @@ public final class Nv132Chat {
         try {
             if (bar > 0) {
                 Res r = req("DELETE", FS() + roomPath(j.substring(0, bar)) + "/members/" + j.substring(bar + 1), null);
-                if (r.code >= 500 || r.code == 0) return;   // retry later
+                if (r.code >= 500 || r.code == 0) return;
             }
         } catch (Throwable t) { return; }
         NvCtx.prefs().edit().remove(K_JOINED).apply();
         if (JOINED != null && bar > 0 && JOINED.equals(j.substring(0, bar))) JOINED = null;
     }
 
-    // ================================================================== monitor (local only, every 5 s)
+
     static volatile boolean booted;
     static long bootAt, lastTry, nextCleanup;
     static String lastRoom; static int awayTicks;
     static final Set<String> MADE = new HashSet<String>();
-    static volatile long autoJoinAt;   // 1.02 vc39 social
+    static volatile long autoJoinAt;
     static boolean guest139() { try { return Nv137Guest.isGuest(); } catch (Throwable t) { return true; } }
 
-    /** Hook: Nv113.start (app open) and the room card. */
+
     public static void boot() {
         if (booted) return;
         booted = true;
@@ -432,9 +424,8 @@ public final class Nv132Chat {
 
     static final Runnable TICK = new Runnable() { public void run() {
         NvUtil.MAIN.removeCallbacks(this);
-        // r19-perf: 5 s screen-on (unchanged); 30 s heartbeat screen-off
-        // (was 5 s forever: roomLoose + prefs marks copy + joined read on
-        // the main thread, 12 wakeups/min with the display off).
+
+
         NvUtil.MAIN.postDelayed(this, Nv170PerfPure.roomTickMs(Nv166Perf.screenOn(null)));
         try { tick(); } catch (Throwable t) { Log.w(TAG, "132 tick", t); }
     }};
@@ -443,15 +434,15 @@ public final class Nv132Chat {
         final String room = roomLoose();
         final boolean host = room != null && isHost();
         long now = System.currentTimeMillis();
-        // Host of a fresh room: make the room doc so guests can join the chat.
+
         if (host && !MADE.contains(room) && now - lastTry > 30000L && !NvFb.disabled()) {
             lastTry = now;
             EX.execute(new Runnable() { public void run() {
-                try { ensureRoom(room); synchronized (MADE) { MADE.add(room); } } catch (Throwable t) { Log.w(TAG, "132 room " + t); lastTry = System.currentTimeMillis() + 270000L; }   // rules not published / offline: try again in ~5 min
+                try { ensureRoom(room); synchronized (MADE) { MADE.add(room); } } catch (Throwable t) { Log.w(TAG, "132 room " + t); lastTry = System.currentTimeMillis() + 270000L; }
             }});
         }
-        // 1.02 vc39 social: everyone in a room writes its member doc (LT name -> NovarioN id) once, so
-        // 'Pengguna tersambung' and the chat can show real profile photos without opening the chat first.
+
+
         if (room != null && !key(room).equals(JOINED) && now > autoJoinAt && !NvFb.disabled()
                 && (!host || MADE.contains(room)) && !guest139()) {
             autoJoinAt = now + 60000L;
@@ -460,7 +451,7 @@ public final class Nv132Chat {
                 catch (Throwable t) { Log.w(TAG, "139 autojoin " + t); autoJoinAt = System.currentTimeMillis() + 5 * 60000L; }
             }});
         }
-        // Closed rooms (or a crashed one): wait ≥ 30 s after app open and 3 ticks away, then wipe.
+
         if (room == null || !room.equals(lastRoom)) awayTicks++; else awayTicks = 0;
         if (room != null) lastRoom = room;
         if (now - bootAt < 30000L || now < nextCleanup) return;
@@ -482,10 +473,10 @@ public final class Nv132Chat {
         }});
     }
 
-    // ================================================================== room card hook (Nv114Lt)
+
     static int dp(Context c, float v) { return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f); }
 
-    /** Room card: the existing invite button row + a "Obrolan ruang" button below it. */
+
     public static View cardRow(Context c, View inviteRow) {
         try {
             boot();
@@ -507,7 +498,7 @@ public final class Nv132Chat {
             b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Nv132ChatUi.open(v.getContext()); } });
             box.addView(b, new LinearLayout.LayoutParams(-1, -2));
             col.addView(box, new LinearLayout.LayoutParams(-1, -2));
-            // inviteRow had bottom padding 14; tighten it so the two buttons sit together.
+
             inviteRow.setPadding(inviteRow.getPaddingLeft(), inviteRow.getPaddingTop(), inviteRow.getPaddingRight(), dp(c, 8));
             return col;
         } catch (Throwable t) { Log.w(TAG, "132 card", t); return inviteRow; }

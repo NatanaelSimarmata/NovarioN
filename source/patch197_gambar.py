@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """197 (Nova 2026-12-15 13:24): player Video replaced by Gambar mode (BitChord-like
 layout, own implementation). Pill Piringan | Gambar. Stale Video -> Gambar.
 Settings Video entries stay deleted (196). Run once after patch196."""
@@ -104,7 +104,7 @@ edit('Nv147Pt.java', [
      "return Nv147PtPure.dispSel(Nv147PtPure.codeKind(c), origIdx, view());   // 197"),
 ])
 
-# nativeTap / dispSel callers: check the native pill selected index source
+
 s = open(os.path.join(NV, 'Nv147Pt.java')).read()
 print('nativeSel present:', 'nativeSel' in s)
 
@@ -113,7 +113,7 @@ edit('Nv145Pl.java', [
      "        int layout = Nv147PtPure.layoutView(st, land, lo, Nv147Pt.view());   // 197: Gambar portrait"),
 ])
 
-# Cast: bottom-centre in Gambar, beside ⋮ in Piringan
+
 edit('Nv149CastUi.java', [
     ("        boolean video = false;   // 196: player Video deleted; Cast stays in Piringan (left of ⋮)",
      "        boolean gambar = overlay && v.layout == Nv145PlPure.LAYOUT_GAMBAR;   // 197: bottom-centre door"),

@@ -27,31 +27,12 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * Truth Final r7 #19 (worker qs): Quick Settings tile "Penelusuran Lagu".
- *
- * The tile service already existed (Metrolist's MusicRecognizerTileService, manifest-declared with
- * BIND_QUICK_SETTINGS_TILE + QS_TILE, @drawable/mic) but tapping it with the mic granted only started
- * the old RecognitionForegroundService (Shazam-only, notification result, app never opened, no
- * never-reject fallbacks). patch158_qs.py repoints its onClick/onStartListening here and renames the
- * label in res; no second tile is added (no duplicate) and no new permission is needed
- * (RECORD_AUDIO + FOREGROUND_SERVICE_MICROPHONE are already in the 19).
- *
- * Tap (any app, anytime) -> MainActivity with the existing RECOGNITION action + auto_start_recognition
- * (handleRecognitionIntent -> route recognition?autoStart=true) -> Nv146Rc Kenali lagu panel starts
- * "Dengar sekitar" immediately; match/fallbacks open NovarioN search results (play/save there), never
- * Google. Without the mic permission the same panel opens and its own permission flow asks.
- * Android 14+ requires startActivityAndCollapse(PendingIntent); older uses the Intent overload.
- * Locked phone: unlockAndRun first. Every path is try/catch — the tile must never crash SystemUI.
- *
- * Pengaturan row "Tampilkan Quick Settings pencarian lagu" (Perangkat, via Nv137Hub.filterPlayer):
- * Android 13+ StatusBarManager.requestAddTileService prompt; older shows manual edit-panel steps.
- */
+
 public final class Nv158Qs {
     private Nv158Qs() {}
 
     static final String TAG = "Nv158Qs";
-    // Renamed to the com.novarion.* form by the coordinator build, like every com.metrolist.* reference.
+
     static final String ACT_RECOGNITION = "com.metrolist.music.action.RECOGNITION";
 
     static volatile boolean listening;
@@ -91,7 +72,7 @@ public final class Nv158Qs {
                 "1. 画面を2回下にスワイプしてクイック設定を開きます。\n2. 鉛筆／編集（⋮ › ボタンを編集）をタップします。\n3. 「曲を検索」を見つけてパネルにドラッグします。\n4. 完了をタップ。以後どのアプリからでも使えます。",
                 "1. 向下滑動兩次開啟快速設定。\n2. 點選鉛筆／編輯（⋮ › 編輯按鈕）。\n3. 找到「搜尋歌曲」並拖到面板。\n4. 點選完成。之後可從任何應用程式使用。");
         Nv105T.p("qs158_ok", "Got it", "Mengerti", "Compris", "Értem", "了解", "知道了");
-        // r33-D 11f: settings row carries the tile's own name (qs158_tile) + logo; this is its description
+
         Nv105T.p("qs189_desc", "Add the Quick Settings tile: identify a song from any app",
                 "Tambahkan tile ke Quick Settings: kenali lagu dari aplikasi apa pun",
                 "Ajouter la tuile aux réglages rapides : identifier un titre depuis n'importe quelle app",
@@ -113,12 +94,7 @@ public final class Nv158Qs {
 
     static long resultAge() { return lastResultAt == 0 ? -1 : System.currentTimeMillis() - lastResultAt; }
 
-    /**
-     * r17-qs visual only: tile logo is now the letter N wearing a headset
-     * (@drawable/nv168_qs_n, written by patch168_qs.py; white vector so SystemUI tinting keeps
-     * it readable in active and inactive states). Falls back to the old mic drawable if the
-     * resource is somehow absent, so the tile never loses its icon.
-     */
+
     static int tileIconId(Context c) {
         try {
             int id = c.getResources().getIdentifier("nv168_qs_n", "drawable", c.getPackageName());
@@ -127,8 +103,7 @@ public final class Nv158Qs {
         } catch (Throwable e) { return 0; }
     }
 
-    // ------------------------------------------------------------------ tile callbacks (patch158_qs.py)
-    /** MusicRecognizerTileService.onStartListening body. Label/subtitle/state in the app language. */
+
     public static void onStartListening(TileService svc) {
         try {
             Tile tile = svc.getQsTile();
@@ -142,16 +117,16 @@ public final class Nv158Qs {
             if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(sub);
             tile.setState(Nv158QsPure.tileState(listening, resultAge()));
             try {
-                int id = tileIconId(svc); // r17-qs: N + headset logo
+                int id = tileIconId(svc);
                 if (id != 0) tile.setIcon(Icon.createWithResource(svc, id));
             } catch (Throwable ignored) {}
             tile.updateTile();
         } catch (Throwable e) { Log.w(TAG, "onStartListening", e); }
     }
 
-    /** MusicRecognizerTileService.onClick body. r8-qs: listen in the background (Nv159Qs), app stays closed. */
+
     public static void onClick(final TileService svc) {
-        try { Nv159Qs.tileClick(svc); } // r8-qs
+        try { Nv159Qs.tileClick(svc); }
         catch (Throwable e) { listening = false; Log.w(TAG, "onClick", e); }
     }
 
@@ -173,14 +148,13 @@ public final class Nv158Qs {
         }
     }
 
-    // ------------------------------------------------------------------ state feed from the Kenali lagu panel
-    /** Called by Nv146Rc.Panel when ambient listening really starts/stops. */
+
     public static void notifyListening(Context c, boolean on) {
         listening = on;
         requestRefresh(c);
     }
 
-    /** Called by Nv146Rc.Panel on a match: tile subtitle shows the found song for 90 s. */
+
     public static void notifyResult(Context c, String label) {
         listening = false;
         lastResult = label;
@@ -193,11 +167,11 @@ public final class Nv158Qs {
         try { TileService.requestListeningState(c, tileComponent(c)); } catch (Throwable ignored) {}
     }
 
-    // ------------------------------------------------------------------ Pengaturan row (Perangkat)
+
     private static List<Object> rows;
     private static Painter rowIcon;
 
-    /** r33-D 11f: the tile's own N + headset logo (@drawable/nv168_qs_n) as a row Painter. */
+
     static Painter rowIcon(Painter fallback) {
         if (rowIcon != null) return rowIcon;
         try {
@@ -220,7 +194,7 @@ public final class Nv158Qs {
         return new Function2() { public Object invoke(Object c, Object i) { com.novarion.app.nvc.NvC.text(t(key), (Composer) c); return Unit.INSTANCE; } };
     }
 
-    /** Hook in Nv137Hub.filterPlayer (Perangkat only): one row, never twice, empty list untouched. */
+
     public static List addRow(List out) {
         if (out == null || out.isEmpty()) return out;
         try {
@@ -231,7 +205,7 @@ public final class Nv158Qs {
             }
             if (rows == null) {
                 rows = new ArrayList<Object>();
-                // r33-D 11f: name + logo exactly like the actual QS tile (Penelusuran Lagu, N headset)
+
                 rows.add(new Material3SettingsItem(rowIcon(icon), text("qs158_tile"), text("qs189_desc"),
                         (ComposableLambdaImpl) null, false, false, true,
                         new Function0() { public Object invoke() {
@@ -246,13 +220,13 @@ public final class Nv158Qs {
         } catch (Throwable e) { Log.w(TAG, "row", e); return out; }
     }
 
-    /** Android 13+: system add-tile prompt. Older / any failure: manual edit-panel instructions. */
+
     static void requestAdd(final Activity a) {
         if (a == null) return;
         if (Nv158QsPure.addMode(Build.VERSION.SDK_INT) == Nv158QsPure.ADD_MANUAL) { manual(a); return; }
         try {
             StatusBarManager sbm = (StatusBarManager) a.getSystemService(Context.STATUS_BAR_SERVICE);
-            int id = tileIconId(a); // r17-qs: N + headset logo in the add-tile prompt too
+            int id = tileIconId(a);
             Icon icon = id != 0 ? Icon.createWithResource(a, id) : Icon.createWithResource(a, android.R.drawable.ic_btn_speak_now);
             sbm.requestAddTileService(tileComponent(a), t("qs158_tile"), icon, a.getMainExecutor(),
                     new Consumer<Integer>() {

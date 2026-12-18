@@ -29,16 +29,7 @@ import com.metrolist.music.models.MediaMetadata;
 import com.metrolist.music.playback.MusicService;
 import java.util.List;
 
-/**
- * NovarioN 1.12 vc49 task 14 (worker mix): A-B Loop.
- * Entry: player ⋯ sheet row "A-B Loop" (Nv119Menu.details, one coordinator line) and long-press on the player progress bar
- * (Nv145PlView arc / landscape bar, pfx lines: armLong / cancelLong / consumeLong). The loop region is drawn on that bar
- * (drawArcRegion / drawBarRegion). No settings row.
- * Sheet: Tandai A / Tandai B (now, or the long-pressed position), loop on/off, save the section with a name (per song, max 30,
- * prefs "ab149_" + mediaId), saved list (tap = load + play from A, ✕ = delete), loop by synced lyric line(s), Hapus loop.
- * Engine: main-thread check timed to B (≤15 ms near B) -> seekTo(A). Song change -> loop stops (saved sections stay).
- * While a loop is active the Crossfade / Smart AutoMix transition of that song is not scheduled (Nv149Mix.pos).
- */
+
 public final class Nv149Ab {
     private Nv149Ab() {}
 
@@ -72,8 +63,8 @@ public final class Nv149Ab {
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // =================================================================== engine
-    static volatile String id;           // song of the A/B marks
+
+    static volatile String id;
     static volatile long a = -1, b = -1;
     static volatile boolean looping;
 
@@ -87,9 +78,9 @@ public final class Nv149Ab {
         if (!looping) return;
         ExoPlayerImpl p = player();
         String cid = curId(p);
-        if (p == null || cid == null || !cid.equals(id)) { stop(); return; }   // song changed -> loop off (marks reset)
+        if (p == null || cid == null || !cid.equals(id)) { stop(); return; }
         long pos = p.getCurrentPosition();
-        if (pos > b + Nv149AbPure.PAST_B) { stop(); return; }                  // user seeked past B -> leaves the loop
+        if (pos > b + Nv149AbPure.PAST_B) { stop(); return; }
         if (Nv149AbPure.shouldJump(pos, a, b)) { p.seekTo(a); pos = a; }
         float sp = 1f;
         try { sp = p.getPlaybackParameters().speed; } catch (Throwable ignored) {}
@@ -115,7 +106,7 @@ public final class Nv149Ab {
 
     static void clear() { stop(); a = -1; b = -1; changed(); }
 
-    /** Nv149Mix.pos: true = do not schedule the Crossfade / AutoMix transition for the current song. */
+
     static boolean holdsCrossfade(MusicService s) {
         if (!looping || s == null) return false;
         String cid = curId(s.player);
@@ -127,16 +118,16 @@ public final class Nv149Ab {
         try { final MusicService s = Nv119Menu.service(); if (s != null) NvUtil.MAIN.post(new Runnable() { public void run() { try { s.scheduleCrossfade(); } catch (Throwable ignored) {} } }); } catch (Throwable ignored) {}
     }
 
-    // live refresh of the open sheet
+
     static volatile Runnable onChange;
     static void changed() { Runnable r = onChange; if (r != null) NvUtil.MAIN.post(r); }
 
-    // =================================================================== saved sections
+
     static SharedPreferences sp() { return NvCtx.prefs(); }
     static String key(String sid) { return "ab149_" + sid; }
     static List<Nv149AbPure.Loop> saved(String sid) { try { return Nv149AbPure.parse(sp().getString(key(sid), "")); } catch (Throwable t) { return new java.util.ArrayList<Nv149AbPure.Loop>(); } }
 
-    // =================================================================== player ⋯ sheet row (coordinator: one line in Nv119Menu.details)
+
     static void menuRow(final Activity act, final Dialog d, LinearLayout g, final MediaMetadata md) {
         String sub = looping && md != null && md.id != null && md.id.equals(id)
                 ? String.format(t("ab149_on"), Nv149AbPure.time(a), Nv149AbPure.time(b)) : t("ab149_hint");
@@ -146,11 +137,11 @@ public final class Nv149Ab {
         }});
     }
 
-    // =================================================================== long-press on the progress bar (pfx: Nv145PlView)
+
     static Runnable longR;
     static boolean longFired;
 
-    /** ACTION_DOWN on the progress bar (seek mode): arms a 500 ms long-press. */
+
     static void armLong(final View v, final float frac, final long durMs) {
         cancelLong();
         longFired = false;
@@ -164,10 +155,10 @@ public final class Nv149Ab {
         NvUtil.MAIN.postDelayed(longR, 500);
     }
 
-    /** ACTION_MOVE beyond touch slop. */
+
     static void cancelLong() { Runnable r = longR; longR = null; if (r != null) NvUtil.MAIN.removeCallbacks(r); }
 
-    /** ACTION_UP / CANCEL: true = the long-press fired (skip the seek). */
+
     static boolean consumeLong() {
         Runnable r = longR;
         longR = null;
@@ -177,7 +168,7 @@ public final class Nv149Ab {
         return f;
     }
 
-    // =================================================================== loop region on the bar (pfx: Nv145PlView)
+
     static boolean regionFor(String sid) { return sid != null && sid.equals(id) && a >= 0; }
 
     static void drawArcRegion(Canvas c, RectF oval, float[] arc, String sid, long dur, Paint p, float density) {
@@ -228,7 +219,7 @@ public final class Nv149Ab {
         } finally { p.setStyle(st); }
     }
 
-    // =================================================================== sheet
+
     static volatile Dialog dlg;
 
     static void show(final Activity act, final long suggest) {
@@ -239,7 +230,7 @@ public final class Nv149Ab {
             if (p == null || sid == null) return;
             if (!sid.equals(id)) { stop(); id = sid; a = -1; b = -1; }
             final long dur = Math.max(0, p.getDuration());
-            if (suggest >= 0) {   // long-press: mark the pressed position (A first, then B)
+            if (suggest >= 0) {
                 if (a < 0 || Nv149AbPure.valid(a, b)) { a = suggest; b = -1; stop(); toast(act, "A", suggest); }
                 else if (suggest > a) { b = suggest; toast(act, "B", suggest); start(); }
                 else { a = suggest; toast(act, "A", suggest); }
@@ -314,7 +305,7 @@ public final class Nv149Ab {
     static long now() { ExoPlayerImpl p = player(); return p == null ? -1 : p.getCurrentPosition(); }
 
     static void build(final Activity act, final Dialog d, LinearLayout body, final String sid, final long dur, final Runnable refill) {
-        // A / B marks
+
         LinearLayout g = Nv119Menu.card(act, body);
         LinearLayout marks = new LinearLayout(act);
         marks.setPadding(dp(act, 12), dp(act, 10), dp(act, 12), dp(act, 10));
@@ -342,7 +333,7 @@ public final class Nv149Ab {
         hint.setPadding(dp(act, 16), 0, dp(act, 16), dp(act, 8));
         g.addView(hint);
 
-        // loop switch + save + clear
+
         final android.widget.Switch sw = new android.widget.Switch(act);
         sw.setChecked(looping);
         try {
@@ -367,7 +358,7 @@ public final class Nv149Ab {
         }});
         Nv119Menu.rowV(act, g2, "close", t("ab149_clear"), null, null, new View.OnClickListener() { public void onClick(View v) { clear(); refill.run(); } });
 
-        // saved sections
+
         TextView hs = Nv119Menu.tv(act, t("ab149_saved"), 14, Nv119Menu.SUB, true);
         hs.setPadding(dp(act, 6), dp(act, 6), 0, dp(act, 6));
         body.addView(hs);
@@ -393,7 +384,7 @@ public final class Nv149Ab {
             }});
         }
 
-        // loop by lyric line
+
         TextView hl = Nv119Menu.tv(act, t("ab149_lyr"), 14, Nv119Menu.SUB, true);
         hl.setPadding(dp(act, 6), dp(act, 12), 0, dp(act, 2));
         body.addView(hl);
@@ -431,7 +422,7 @@ public final class Nv149Ab {
         ad.show();
     }
 
-    /** Synced lines of the current song: the player's own lyrics (same source as the vinyl player), parsed by Nv121Lrc. */
+
     static void lyrics(final Activity act, final LinearLayout g, final String sid, final long dur, final Runnable refill) {
         String raw = null;
         try {
@@ -465,7 +456,7 @@ public final class Nv149Ab {
             v.setOnClickListener(new View.OnClickListener() { public void onClick(View x) {
                 long[] r;
                 if (lyrPick >= 0 && lyrPickId != null && lyrPickId.equals(sid) && lyrPick != k && SystemClock.uptimeMillis() - lyrPickAt < 20000) {
-                    r = Nv149AbPure.lineRange(starts, lyrPick, k, dur);   // second tap: range
+                    r = Nv149AbPure.lineRange(starts, lyrPick, k, dur);
                     lyrPick = -1;
                 } else {
                     r = Nv149AbPure.lineRange(starts, k, k, dur);

@@ -39,13 +39,7 @@ import kotlin.jvm.functions.Function1;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.10 item 4 (Nova 08:19-08:42): Perpustakaan = personal collection dashboard (tasks/tugas110-perpustakaan-mockup.jpg),
- * following the app theme. Order: header + search, Smart Downloads card, quick access (6 tiles), Mix & Rekomendasi
- * (account mixes seen on Home), Playlist saya, Aktivitas Perpustakaan, Koleksi lainnya. The top chip row is gone; the list
- * screens (Playlist/Lagu/Album/Artis/Podcast) get a small "‹ Perpustakaan" header instead (sorting, grid, + stay there).
- * Data: read-only queries on song.db on a worker thread; no new permissions.
- */
+
 public final class Nv110Lib {
     private Nv110Lib() {}
 
@@ -69,7 +63,7 @@ public final class Nv110Lib {
         Nv105T.p("lb110_upd", "Recently updated playlists", "Playlist baru diperbarui", "Playlists récemment mises à jour", "Nemrég frissített listák", "最近更新したプレイリスト", "最近更新的播放清單");
         Nv105T.p("lb110_none", "Nothing yet", "Belum ada", "Rien pour l'instant", "Még semmi", "まだありません", "暫時沒有");
         Nv105T.p("lb110_more", "More collections", "Koleksi lainnya", "Autres collections", "További gyűjtemények", "その他のコレクション", "更多收藏");
-        Nv105T.p("lb110_top", "My top 70", "Teratas saya 70", "Mon top 70", "Saját top 70", "マイトップ 70", "我的前 70");   // 1.22 vc33 task 3; 1.06 vc43: 70 (Nova 15:35)
+        Nv105T.p("lb110_top", "My top 70", "Teratas saya 70", "Mon top 70", "Saját top 70", "マイトップ 70", "我的前 70");
         Nv105T.p("lb143_navfail", "Couldn't open the page, try again", "Gagal membuka halaman, coba lagi", "Impossible d'ouvrir la page, réessayez", "Nem sikerült megnyitni az oldalt, próbáld újra", "ページを開けませんでした。もう一度お試しください", "無法開啟頁面，請再試一次");
         Nv105T.p("lb110_device", "Local music", "Musik lokal", "Musique locale", "Helyi zene", "ローカル音楽", "本機音樂");
         Nv105T.p("lb110_hist", "History", "Riwayat", "Historique", "Előzmények", "履歴", "記錄");
@@ -78,14 +72,14 @@ public final class Nv110Lib {
         Nv105T.p("lb110_month", "Monthly top", "Terpopuler Bulanan", "Top du mois", "Havi top", "月間トップ", "每月熱門");
         Nv105T.p("lb110_week", "Weekly top", "Terpopuler Mingguan", "Top de la semaine", "Heti top", "週間トップ", "每週熱門");
         Nv105T.p("lb110_back", "Library", "Perpustakaan", "Bibliothèque", "Könyvtár", "ライブラリ", "音樂庫");
-        Nv105T.p("lb110_stats", "Stats", "Statistik", "Statistiques", "Statisztika", "統計", "統計");   // 1.02 vc39 home: Perpustakaan entry = just "Statistik" (Runtutan moved to Akun)
+        Nv105T.p("lb110_stats", "Stats", "Statistik", "Statistiques", "Statisztika", "統計", "統計");
         Nv105T.p("lb110_add", "Add", "Tambah", "Ajouter", "Hozzáadás", "追加", "新增");
         Nv105T.p("lb110_sd_d", "Download songs automatically to listen offline", "Unduh lagu otomatis untuk didengar offline", "Téléchargez automatiquement pour écouter hors ligne", "Dalok automatikus letöltése offline hallgatáshoz", "曲を自動でダウンロードしてオフライン再生", "自動下載歌曲以離線收聽");
     }
 
     static String t(String k) { return Nv105T.t(k); }
 
-    /** 1.06 vc43: length of "Teratas Saya" (was 100, Nova 2026-12-10 15:35). Smali side: patch133/134 "70". */
+
     static final int TOP_N = 70;
 
     static volatile WeakReference<NavHostController> NAV = new WeakReference<NavHostController>(null);
@@ -93,7 +87,7 @@ public final class Nv110Lib {
     static volatile boolean REDIR;
     static volatile WeakReference<Dash> CUR = new WeakReference<Dash>(null);
 
-    // ================================================================== compose hooks
+
     static final Function1 DASH_FACTORY = new Function1() { public Object invoke(Object o) { Dash d = new Dash((Context) o); CUR = new WeakReference<Dash>(d); return d; } };
     static final Function1 DASH_UPDATE = new Function1() { public Object invoke(Object o) { try { ((Dash) o).reload(); } catch (Throwable ignored) {} return Unit.INSTANCE; } };
     static final Function1 TABS_FACTORY = new Function1() { public Object invoke(Object o) { return new Back((Context) o); } };
@@ -106,7 +100,7 @@ public final class Nv110Lib {
         } catch (Throwable t) { Log.w(NvCtx.TAG, "110 lib tabs", t); }
     }
 
-    /** Replaces the body of LibraryMixScreen (the "Semua / Library" view). */
+
     public static void dash(NavHostController nav, Composer composer) {
         if (nav != null) {
             NAV = new WeakReference<NavHostController>(nav);
@@ -116,7 +110,7 @@ public final class Nv110Lib {
         AndroidView_androidKt.AndroidView(DASH_FACTORY, SizeKt.fillMaxSize(androidx.compose.ui.Modifier$Companion.$$INSTANCE, 1.0f), DASH_UPDATE, composer, 0, 0);
     }
 
-    /** Replaces the body of LibraryTabsFromScope (title + chip row in the list screens). */
+
     public static void tabs(Composer composer) {
         grabTabs(composer);
         try {
@@ -141,7 +135,7 @@ public final class Nv110Lib {
     }
 
     static void select(LibraryFilter f) {
-        if (f == LibraryFilter.PLAYLISTS) { Nv120Pl.openLibrary(NvCtx.activity()); return; } // 1.20 task 2: Spotify-style "Playlist Kamu"
+        if (f == LibraryFilter.PLAYLISTS) { Nv120Pl.openLibrary(NvCtx.activity()); return; }
         try {
             LibraryTabState s = TABS;
             if (s != null && s.onSelect != null) s.onSelect.invoke(f);
@@ -151,12 +145,7 @@ public final class Nv110Lib {
     static volatile String lastRoute;
     static volatile long lastGoAt;
 
-    /**
-     * 1.06 vc43 lib: navigation from our own Views. Runs on the main thread, uses the Perpustakaan NavHostController (fallback
-     * Nv120Pg.navc), ignores a double fire of the same route within 700 ms (own click + decor hotspot) and shows a short
-     * toast instead of failing silently (vc42: exceptions were only logged). A navigate() that did not change the
-     * current entry (dead controller) also gets the toast.
-     */
+
     static void go(final String route) {
         if (route == null) return;
         if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
@@ -191,9 +180,9 @@ public final class Nv110Lib {
         try { NvUtil.toast(t("lb143_navfail")); } catch (Throwable ignored) {}
     }
 
-    // ================================================================== colours / helpers
+
     static boolean dark(Context c) { try { return NvUtil.dark(c); } catch (Throwable t) { return true; } }
-    // 1.11 item 2: tiles/cards use the theme card colour (same as the Pengaturan cards); text contrasts with what it sits on
+
     static int pageC(Context c) { return Nv111.pageArgb(dark(c) ? 0xFF101018 : 0xFFF4F4F4); }
     static int fg(Context c) { return Nv111.on(pageC(c)); }
     static int fg2(Context c) { return Nv111.onV(pageC(c)); }
@@ -230,7 +219,7 @@ public final class Nv110Lib {
         return t;
     }
 
-    // ================================================================== data
+
     static final class Pl { String id, name, thumb; int count; long upd; }
     static final class Mix { String id, title, thumb, sub; }
     static final class Data {
@@ -246,13 +235,13 @@ public final class Nv110Lib {
         SQLiteDatabase db = null;
         try {
             File f = c.getDatabasePath("song.db");
-            try { Nv153FixDl.healOnce(); } catch (Throwable ignored) {}   // 1.23 r2 task 17 (off main: load runs on NET)
-            try { Nv153FixArt.kick(0); } catch (Throwable ignored) {}   // 1.23 r2 task 23 (gated: max every 6 h)
-            try { Nv114Artists.repair(); } catch (Throwable ignored) {}   // 237 artis disukai anti-hilang
+            try { Nv153FixDl.healOnce(); } catch (Throwable ignored) {}
+            try { Nv153FixArt.kick(0); } catch (Throwable ignored) {}
+            try { Nv114Artists.repair(); } catch (Throwable ignored) {}
             if (f.exists()) {
                 db = SQLiteDatabase.openDatabase(f.getPath(), null, SQLiteDatabase.OPEN_READONLY);
                 d.liked = count(db, "SELECT COUNT(*) FROM song WHERE liked = 1");
-                d.downloaded = count(db, "SELECT COUNT(*) FROM song WHERE " + Nv153FixDlPure.DL_WHERE);   // 1.23 r2 task 17: real downloads only (cached-by-playback rows excluded)
+                d.downloaded = count(db, "SELECT COUNT(*) FROM song WHERE " + Nv153FixDlPure.DL_WHERE);
                 d.uploaded = count(db, "SELECT COUNT(*) FROM song WHERE isUploaded = 1");
                 d.songs = countE(db, "SELECT COUNT(*) FROM song WHERE inLibrary IS NOT NULL");
                 d.albums = countE(db, "SELECT COUNT(*) FROM album WHERE bookmarkedAt IS NOT NULL");
@@ -289,7 +278,7 @@ public final class Nv110Lib {
         return d;
     }
 
-    /** 1.12: -1 on error (treated as \"not empty\" so no false (+) button). */
+
     static int countE(SQLiteDatabase db, String q) {
         Cursor k = null;
         try { k = db.rawQuery(q, null); return k.moveToFirst() ? k.getInt(0) : -1; }
@@ -304,10 +293,10 @@ public final class Nv110Lib {
         finally { if (k != null) k.close(); }
     }
 
-    // ---- account mixes: remembered from the Home feed (My Supermix, Discover Mix, New Release Mix, My Mix N)
+
     static final String MIX_PREF = "nv110_mixes";
 
-    /** Called from Nv105Home.process with the raw Home sections. Cheap: a few string checks. */
+
     public static void noteHome(List in) {
         try {
             if (in == null) return;
@@ -335,7 +324,7 @@ public final class Nv110Lib {
                 }
                 if (arr.length() >= 10) break;
             }
-            if (arr.length() == 0) return; // keep the last known list (Home pages without mixes)
+            if (arr.length() == 0) return;
             NvCtx.prefs().edit().putString(MIX_PREF, arr.toString()).apply();
         } catch (Throwable t) { Log.w(NvCtx.TAG, "110 note mixes", t); }
     }
@@ -356,7 +345,7 @@ public final class Nv110Lib {
         return out;
     }
 
-    // ================================================================== dashboard view
+
     static final class Dash extends FrameLayout {
         final ScrollView sv;
         final LinearLayout col;
@@ -419,7 +408,7 @@ public final class Nv110Lib {
             int scroll = sv.getScrollY();
             col.removeAllViews();
             int side = dp(c, 16); final float S = 16f;
-            // 1 header + search
+
             LinearLayout head = new LinearLayout(c);
             head.setGravity(Gravity.CENTER_VERTICAL);
             head.setPadding(side, 0, side, 0);
@@ -433,7 +422,7 @@ public final class Nv110Lib {
             head.addView(ht, hl);
             View hist = new Ico(c, "clock", fg(c));
             hist.setOnClickListener(new OnClickListener() { public void onClick(View v) { go("history"); } });
-            // 1.12 (1): the hidden Compose top bar covers this icon -> decor hotspot forwards the tap
+
             Nv112.hot(hist, new Runnable() { public void run() { go("history"); } });
             hist.setContentDescription(t("lb110_hist"));
             head.addView(hist, new LinearLayout.LayoutParams(dp(c, 40), dp(c, 40)));
@@ -451,7 +440,7 @@ public final class Nv110Lib {
             search.setOnClickListener(new OnClickListener() { public void onClick(View v) { try { Nv106Sp.openLibSearch(); } catch (Throwable t) { Log.w(NvCtx.TAG, "110 lib search", t); } } });
             col.addView(search, lp(c, -1, dp(c, 52), S, 14, S, 0));
 
-            // 2 Smart Downloads card
+
             boolean on = false;
             try { on = Nv105Dl.on(); } catch (Throwable ignored) {}
             LinearLayout sd = new LinearLayout(c);
@@ -489,15 +478,15 @@ public final class Nv110Lib {
             sd.setOnClickListener(new OnClickListener() { public void onClick(View v) { try { Nv105Dl.show(v.getContext()); } catch (Throwable t) { Log.w(NvCtx.TAG, "110 sd", t); } } });
             col.addView(sd, lp(c, -1, -2, S, 14, S, 0));
 
-            // 3 quick access
+
             col.addView(title(c, t("lb110_quick"), null, null), lp(c, -1, -2, S, 20, S, 8));
-            // 1.13 (5): row 1 WITH (+): Artis, Album, Lagu; row 2 WITHOUT (+): Di perangkat, Favorit, Unduhan
+
             LinearLayout q = new LinearLayout(c);
             q.setPadding(side - dp(c, 3), 0, side - dp(c, 3), 0);
-            // 1.14 (1): Artis (+) is always there and opens the in-app artist picker (never Jelajahi)
+
             q.addView(tile(c, "person", t("lb110_artists"), 0, d.artists <= 0, new Runnable() { public void run() { select(LibraryFilter.ARTISTS); } },
                     new Runnable() { public void run() { Nv114Artists.open(c); } }, true), new LinearLayout.LayoutParams(0, dp(c, 78), 1f));
-            // 205 (Nova 14:33): Album tile removed from Akses cepat, replaced by Playlist -> Playlist Kamu
+
             q.addView(tile(c, "addpl", Nv105T.t("pl120_title_short"), 0, false, new Runnable() { public void run() { select(LibraryFilter.PLAYLISTS); } },
                     new Runnable() { public void run() { select(LibraryFilter.PLAYLISTS); } }), new LinearLayout.LayoutParams(0, dp(c, 78), 1f));
             q.addView(tile(c, "note", t("lb110_songs"), 0, d.songs == 0, new Runnable() { public void run() { select(LibraryFilter.SONGS); } },
@@ -508,11 +497,11 @@ public final class Nv110Lib {
             q2.addView(tile(c, "phone", t("lb110_device"), 0, new Runnable() { public void run() { go("local_songs"); } }), new LinearLayout.LayoutParams(0, dp(c, 78), 1f));
             q2.addView(tile(c, "heart", t("lb110_fav"), d.liked, new Runnable() { public void run() { go("auto_playlist/liked"); } }), new LinearLayout.LayoutParams(0, dp(c, 78), 1f));
             View dlTile = tile(c, "download", t("lb110_dl"), d.downloaded, new Runnable() { public void run() { go("auto_playlist/downloaded"); } });
-            try { Nv144Of.markLib(dlTile); } catch (Throwable t144) {}   // 1.07 vc44 off: accent ring + "Offline" chip on this same tile while offline (no 2nd entry)
+            try { Nv144Of.markLib(dlTile); } catch (Throwable t144) {}
             q2.addView(dlTile, new LinearLayout.LayoutParams(0, dp(c, 78), 1f));
             col.addView(q2);
 
-            // 4 Mix & Rekomendasi (account mixes; hidden when none / logged out)
+
             if (!d.mixes.isEmpty()) {
                 col.addView(title(c, t("lb110_mix"), null, null), lp(c, -1, -2, S, 22, S, 8));
                 HorizontalScrollView hs = new HorizontalScrollView(c);
@@ -526,7 +515,7 @@ public final class Nv110Lib {
                 col.addView(hs);
             }
 
-            // 6 Aktivitas Perpustakaan
+
             col.addView(title(c, t("lb110_act"), null, null), lp(c, -1, -2, S, 22, S, 8));
             LinearLayout act = new LinearLayout(c);
             act.setOrientation(LinearLayout.VERTICAL);
@@ -536,7 +525,7 @@ public final class Nv110Lib {
             act.addView(actRow(c, "download", t("lb110_dlc"), Nv105T.f("lb110_songs_n", d.downloaded), null));
             col.addView(act, lp(c, -1, -2, S, 0, S, 0));
 
-            // 7 Koleksi lainnya (icons)
+
             col.addView(title(c, t("lb110_more"), null, null), lp(c, -1, -2, S, 22, S, 8));
             List<Object[]> more = new ArrayList<Object[]>();
             more.add(new Object[]{"trend", t("lb110_top"), "top_playlist/" + TOP_N});
@@ -557,9 +546,9 @@ public final class Nv110Lib {
                 } }), new LinearLayout.LayoutParams(0, dp(c, 84), 1f));
             }
             if (grid != null) for (int i = more.size() % 4; i > 0 && i < 4; i++) grid.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
-            // 1.22: "Buat Proyek ( + )" at the very bottom of Perpustakaan
+
             try { col.addView(Nv122.libCard(c, cardC(c), cfg(c), cfg2(c), lineC(c), acc()), lp(c, -1, -2, S, 22, S, 0)); } catch (Throwable t122) {}
-            // r25 task 5: social video downloader directly below "Buat Proyek"
+
             try { col.addView(Nv181Dl.libCard(c, cardC(c), cfg(c), cfg2(c), lineC(c), acc()), lp(c, -1, -2, S, 14, S, 24)); } catch (Throwable t181) {}
             final int sy = scroll;
             sv.post(new Runnable() { public void run() { sv.scrollTo(0, sy); } });
@@ -582,7 +571,7 @@ public final class Nv110Lib {
             return tile(c, icon, label, badge, empty, r, r);
         }
 
-        /** 1.12 (6): empty -> a (+) badge; tapping the tile opens the matching picker (add) instead. */
+
         View tile(Context c, String icon, String label, int badge, boolean empty, final Runnable r, final Runnable add) {
             return tile(c, icon, label, badge, empty, r, add, false);
         }
@@ -712,14 +701,14 @@ public final class Nv110Lib {
         } catch (Throwable t) { return dp(c, 24); }
     }
 
-    /** w/h in px (or -1/-2); margins in dp. */
+
     static LinearLayout.LayoutParams lp(Context c, int w, int h, float l, float t, float r, float b) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
         p.leftMargin = dp(c, l); p.topMargin = dp(c, t); p.rightMargin = dp(c, r); p.bottomMargin = dp(c, b);
         return p;
     }
 
-    // ================================================================== list-screen header ("‹ Perpustakaan · Playlist")
+
     static final class Back extends LinearLayout {
         final TextView title;
         Back(Context c) {
@@ -756,7 +745,7 @@ public final class Nv110Lib {
             title.setTextColor(fg(getContext()));
         }
 
-        /** Keep clear of the status bar when the list scrolls this header to the very top of the screen. */
+
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             post(new Runnable() { public void run() {
@@ -770,7 +759,7 @@ public final class Nv110Lib {
         }
     }
 
-    // ================================================================== simple line icons (no software layers)
+
     static final class Ico extends View {
         final String kind; final int col;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

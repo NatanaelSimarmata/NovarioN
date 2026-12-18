@@ -14,14 +14,7 @@ import com.metrolist.music.poster.ShadowTone;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * r6-ps item 1: Klasik card with its own body colour ("Warna kartu").
- * Root cause of r5 (no visible change): the painter only used the colour as tint (12 % glow; shadow tint only for SAMPUL tone) and as a
- * backdrop that r5 mixed 70 % toward near-black, under the painter's ~78-90 % opaque dark glass gradient (see Nv157PsPure).
- * Here: two painter renders per song/size (black + white backdrop, low glass opacity, no tint) -> exact per-pixel matte -> any colour is
- * composed without re-running the painter (custom-colour slider stays fast). Called only from Nv132Old.card (synchronized).
- * Default look (Bawaan, body 0) never comes here: Nv132Old keeps the r5 path unchanged.
- */
+
 final class Nv157PsK {
     private Nv157PsK() {}
     static final String TAG = "NvCardsK";
@@ -66,15 +59,15 @@ final class Nv157PsK {
             return c;
         } catch (Throwable e) {
             Log.w(TAG, "klasik colour", e);
-            return null;   // Nv132Old.draw falls back to the plain glass card (which also honours the colours)
+            return null;
         }
     }
 
-    /** Same painter call as Nv132Old.card (old default card settings) with a solid backdrop, given glass opacity and no tint. */
+
     static Bitmap paint(Nv131PosterR.PSong s, int backdrop, float opacity, int pw, int ph, int bucket) throws Exception {
         Context ctx = NvCtx.ctx();
         if (Nv132Old.rr == null) {
-            PosterAssets as = (PosterAssets) PosterAssets.class.getDeclaredConstructor().newInstance();   // ctor added by patch132
+            PosterAssets as = (PosterAssets) PosterAssets.class.getDeclaredConstructor().newInstance();
             Nv132Old.rr = new PosterRenderer(ctx.getApplicationContext(), as);
         }
         float CW = Nv132Old.CW, CH = Nv132Old.CH, PAD = Nv132Old.PAD;

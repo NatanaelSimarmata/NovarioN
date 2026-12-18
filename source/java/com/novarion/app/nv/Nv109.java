@@ -37,22 +37,14 @@ import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.09 (Nova 2026-12-05 20:17-22:29 WIB).
- *  - Long-press on Shuffle buttons: menu "Acak / Urutan menurun / Urutan naik".
- *    Ordered choices keep the playing song (no restart) and rebuild the rest of the queue from it.
- *  - Removed settings rows (banned title lambdas) + locked values (Nv107Lock -> lock109).
- *  - All lyrics settings shown together under Settings > "Lirik dan terjemahan" (LYRICS mode of the
- *    Tampilan / Bahasa dan konten / Pemutar screens) and hidden from their old places.
- *  - Song cache max 30 MB / image cache max 300 MB (also forced in smali).
- */
+
 public final class Nv109 {
     private Nv109() {}
 
     static final String TAG = "NovarioN";
     static final int SHUFFLE_ICON = 0x7f070239;
 
-    // =================================================================== texts (en, id, fr, hu, ja, zh)
+
     static {
         Nv105T.p("n109_order_title", "Play order", "Urutan putar", "Ordre de lecture", "Lejátszási sorrend", "再生順", "播放次序");
         Nv105T.p("n109_shuffle", "⤨ Shuffle", "⤨ Acak", "⤨ Aléatoire", "⤨ Keverés", "⤨ シャッフル", "⤨ 隨機播放");
@@ -78,12 +70,12 @@ public final class Nv109 {
         };
     }
 
-    // =================================================================== (2) long-press shuffle
+
     static final int ORDER_NONE = 0, ORDER_DOWN = 1, ORDER_UP = 2;
     static volatile int order = ORDER_NONE;
     private static volatile int lastIcon;
 
-    /** Called at the start of HeroIconButton (icon id). */
+
     public static void icon(int icon) { lastIcon = icon; }
 
     private static Method clickM, comboM;
@@ -104,7 +96,7 @@ public final class Nv109 {
         return comboM;
     }
 
-    /** Drop-in for ImageKt.clickable-oSLSa3U$default inside HeroIconButton: the shuffle icon also gets a long-press. */
+
     public static Modifier heroClick(Modifier m, boolean enabled, String desc, Role role, Function0 onClick, int mask) {
         int ic = lastIcon;
         lastIcon = 0;
@@ -122,17 +114,14 @@ public final class Nv109 {
         }
     }
 
-    /**
-     * Drop-in content for the small shuffle FAB (HideOnScrollFAB.NeutralFab): original icon + a transparent
-     * full-size layer on top that handles tap (= shuffle) and long-press (menu).
-     */
+
     private static volatile Function0 fabClick;
     private static volatile int fabIcon;
 
-    /** Start of NeutralFab(onClick, icon, ...). */
+
     public static void fab(Function0 onClick, int icon) { fabClick = onClick; fabIcon = icon; }
 
-    /** Just before the FAB call inside NeutralFab: content lambda replaced for the shuffle icon. */
+
     public static ComposableLambdaImpl fabContent(ComposableLambdaImpl orig, Composer composer) {
         Function0 f = fabClick; int ic = fabIcon;
         fabClick = null; fabIcon = 0;
@@ -210,12 +199,12 @@ public final class Nv109 {
         }
     }
 
-    /** Pending in-place rebuild prepared by orderedQueue(); consumed in MusicService.playQueue. */
+
     private static volatile ListQueue pending;
     private static volatile List<MediaItem> pendingRest;
     private static volatile long pendingAt;
 
-    /** From Nv108.inOrder when a long-press order was chosen. Returns the queue to play (never null for valid items). */
+
     static ListQueue orderedQueue(String title, List items) {
         int mode = order;
         order = ORDER_NONE;
@@ -256,10 +245,7 @@ public final class Nv109 {
         }
     }
 
-    /**
-     * First in MusicService.playQueue(queue, ...). true = handled here (the current song keeps playing;
-     * the songs after it are replaced by the chosen order), so the normal (restarting) path is skipped.
-     */
+
     public static boolean intercept(Object service, Object queue) {
         ListQueue q = pending;
         if (q == null || queue != q) return false;
@@ -295,51 +281,51 @@ public final class Nv109 {
         }
     }
 
-    // =================================================================== removed settings rows
+
     static final String PS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$PlayerSettingsKt";
     static final String AS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$AppearanceSettingsKt";
     static final String CS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$ContentSettingsKt";
     static final String SS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$StorageSettingsKt";
 
     static final String[][] BANNED109 = {
-            {PS, "lambda$-1309417473"}, // auto_load_more
-            {PS, "lambda$-91137856"},   // auto_radio_queue
-            {PS, "lambda$1127141761"},  // autoplay
-            {PS, "lambda$1705292933"},  // enable_similar_content
-            {PS, "lambda$-1371394746"}, // persistent_shuffle_title
-            {PS, "lambda$-153115129"},  // remember_shuffle_and_repeat
-            {AS, "lambda$924576875"},   // new_player_design
-            {AS, "lambda$-947206266"},  // player_buttons_style
-            {AS, "lambda$-462569435"},  // player_slider_style
-            {AS, "lambda$-938859368"},  // swipe_sensitivity
-            {AS, "lambda$2038296660"},  // default_open_tab
-            {AS, "lambda$1037240789"},  // default_lib_chips
-            {AS, "lambda$-1965926824"}, // force_bottom_navbar
-            {AS, "lambda$-202989642"},  // show_cached_playlist
-            {CS, "lambda$-1009891614"}, // hide_youtube_shorts
-            {CS, "lambda$-369763169"},  // 323 hide_video_songs: layer video sudah dihapus (Kartu|Piringan|Clasic)
-            {SS, "lambda$-764514047"},  // enable_song_cache
-            {SS, "lambda$1771093378"},  // max_song_cache_size
-            {SS, "lambda$11733507"},    // clear_song_cache
-            {SS, "lambda$-1157512992"}, // max_image_cache_size
-            {SS, "lambda$1378094433"},  // clear_image_cache
-            // 1.16 (12): Suara & Pemutaran rows removed, values locked in Nv116.lock
-            {PS, "lambda$641390813"},   // history_duration (3 s)
-            {PS, "lambda$699373086"},   // skip_silence (off)
-            {PS, "lambda$757355359"},   // skip_silence_instant (off)
-            {PS, "lambda$815337632"},   // audio_normalization (on)
-            {PS, "lambda$891666615"},   // loudness_level (Seimbang -14 dB)
-            {PS, "lambda$873319905"},   // audio_offload (off)
+            {PS, "lambda$-1309417473"},
+            {PS, "lambda$-91137856"},
+            {PS, "lambda$1127141761"},
+            {PS, "lambda$1705292933"},
+            {PS, "lambda$-1371394746"},
+            {PS, "lambda$-153115129"},
+            {AS, "lambda$924576875"},
+            {AS, "lambda$-947206266"},
+            {AS, "lambda$-462569435"},
+            {AS, "lambda$-938859368"},
+            {AS, "lambda$2038296660"},
+            {AS, "lambda$1037240789"},
+            {AS, "lambda$-1965926824"},
+            {AS, "lambda$-202989642"},
+            {CS, "lambda$-1009891614"},
+            {CS, "lambda$-369763169"},
+            {SS, "lambda$-764514047"},
+            {SS, "lambda$1771093378"},
+            {SS, "lambda$11733507"},
+            {SS, "lambda$-1157512992"},
+            {SS, "lambda$1378094433"},
+
+            {PS, "lambda$641390813"},
+            {PS, "lambda$699373086"},
+            {PS, "lambda$757355359"},
+            {PS, "lambda$815337632"},
+            {PS, "lambda$891666615"},
+            {PS, "lambda$873319905"},
     };
 
-    /** Appended to Nv102.banned(). */
+
     public static void moreBanned(Set set) {
         if (set == null) return;
         for (String[] b : BANNED109) {
             Object v = field(b[0], b[1]);
             if (v != null) set.add(v);
         }
-        try { Nv134.moreBanned(set); } catch (Throwable t) { Log.w(TAG, "134 banned", t); }   // 1.22 vc33 task 8
+        try { Nv134.moreBanned(set); } catch (Throwable t) { Log.w(TAG, "134 banned", t); }
     }
 
     static Object field(String cls, String name) {
@@ -351,20 +337,20 @@ public final class Nv109 {
         }
     }
 
-    // =================================================================== lyrics settings together
+
     static final int MODE_NORMAL = 0, MODE_LYRICS = 1;
-    // 1.00 vc37 task 1 (Pengaturan Opsi C): filtered views of the original screens (Nv137Hub)
+
     static final int MODE_SUARA = 2, MODE_ANTREAN = 3, MODE_TIMER = 4, MODE_PERANGKAT = 5, MODE_SAMPUL = 6, MODE_TAMPILAN = 7, MODE_BAHASA = 8;
     static boolean playerMode(int m) { return m >= MODE_SUARA && m <= MODE_SAMPUL; }
     static volatile int mode = MODE_NORMAL;
 
-    /** Title lambdas of lyrics rows. */
+
     static final String[][] LYRICS_ROWS = {
-            {AS, "lambda$-874016202"},  // lyrics_text_size (marks the Tampilan lyrics group)
+            {AS, "lambda$-874016202"},
             {AS, "lambda$1478842039"}, {AS, "lambda$-2082570982"}, {AS, "lambda$997309365"}, {AS, "lambda$172932827"},
             {AS, "lambda$-1866530660"}, {AS, "lambda$388973149"}, {AS, "lambda$-1650490338"},
             {CS, "lambda$-1089637887"}, {CS, "lambda$1445969538"}, {CS, "lambda$-313390333"},
-            {PS, "lambda$-2117956320"}, // player_mini_lyric
+            {PS, "lambda$-2117956320"},
     };
 
     private static Set<Object> lyr, screens;
@@ -390,12 +376,12 @@ public final class Nv109 {
         lyr = l;
     }
 
-    /** Replaces Material3SettingsGroup in Nv102.group (after the banned filter). Empty groups are not drawn. */
+
     public static void group(String title, List list, Modifier m, Composer c, int a, int b) {
         List out = list;
         try { out = filter(list); } catch (Throwable t) { Log.w(TAG, "109 filter", t); }
-        try { title = Nv137Hub.header(title, out); } catch (Throwable t) { Log.w(TAG, "137 header", t); }   // 1.00 vc37
-        try { if (Nv134.group(title, out, m, c, a, b)) return; } catch (Throwable t) { Log.w(TAG, "134 group", t); }   // 1.22 vc33 task 10
+        try { title = Nv137Hub.header(title, out); } catch (Throwable t) { Log.w(TAG, "137 header", t); }
+        try { if (Nv134.group(title, out, m, c, a, b)) return; } catch (Throwable t) { Log.w(TAG, "134 group", t); }
         if (out == null || out.isEmpty()) return;
         Material3SettingsGroupKt.Material3SettingsGroup(title, out, m, c, a, b);
     }
@@ -412,36 +398,36 @@ public final class Nv109 {
         }
         ArrayList<Object> out = new ArrayList<Object>(list.size() + 3);
         int md = mode;
-        if (playerMode(md)) {   // 1.00 vc37: Suara / Antrean / Timer & Alarm / Perangkat / Sampul & video
+        if (playerMode(md)) {
             List r = Nv137Hub.filterPlayer(list, md, lyr);
             if (r != null) return r;
         }
         if (mode == MODE_LYRICS) {
-            if (!ofScreen) return list; // other screens (e.g. AI translation) unchanged
+            if (!ofScreen) return list;
             if (lyricsGroup) {
                 out.addAll(list);
                 addLinks(out);
-                try { Nv165Lock.addRows(out); } catch (Throwable t) { Log.w(TAG, "165 lock rows", t); } // r14-locklyr
+                try { Nv165Lock.addRows(out); } catch (Throwable t) { Log.w(TAG, "165 lock rows", t); }
                 return out;
             }
             for (Object o : list) if (o instanceof Material3SettingsItem && lyr.contains(((Material3SettingsItem) o).title)) out.add(o);
             return out;
         }
-        if (lyricsGroup) return out; // whole Tampilan lyrics group lives in Lirik dan terjemahan now
+        if (lyricsGroup) return out;
         boolean changed = false;
         for (Object o : list) {
             if (o instanceof Material3SettingsItem && lyr.contains(((Material3SettingsItem) o).title)) { changed = true; continue; }
             out.add(o);
         }
         int before = out.size();
-        try { Nv109W.addPicker(out); } catch (Throwable t) { Log.w(TAG, "109 waves picker", t); } // item 19
-        try { Nv137Hub.addTampilan(out); } catch (Throwable t) { Log.w(TAG, "137 tampilan rows", t); } // 1.00 vc37: Dynamic Island + Sampul & video
-        try { Nv157Set.add(out); } catch (Throwable t) { Log.w(TAG, "157 set rows", t); } // r6-set: Ukuran tampilan + Mode (theme group)
-        try { Nv174Ui.add(out); } catch (Throwable t) { Log.w(TAG, "174 ui row", t); } // r21: Tampilan & antarmuka (theme group)
-        try { if (Nv158Set.lockRows(out)) changed = true; } catch (Throwable t) { Log.w(TAG, "158 lock rows", t); } // r7-set #8: Waves row locked in Efisien
-        try { Nv132Set.addStorage(out); } catch (Throwable t) { Log.w(TAG, "132 ai pack row", t); } // 1.22 vc32: Penyimpanan › Alat AI
-        try { Nv149Lm.addStorage(out); } catch (Throwable t) { Log.w(TAG, "149 lm row", t); } // 1.12 vc49 lm: Penyimpanan › Musik lokal
-        try { Nv189Set.addStorage(out); } catch (Throwable t) { Log.w(TAG, "189 cache rows", t); } // r33 C10: batas cache gambar + lagu/video
+        try { Nv109W.addPicker(out); } catch (Throwable t) { Log.w(TAG, "109 waves picker", t); }
+        try { Nv137Hub.addTampilan(out); } catch (Throwable t) { Log.w(TAG, "137 tampilan rows", t); }
+        try { Nv157Set.add(out); } catch (Throwable t) { Log.w(TAG, "157 set rows", t); }
+        try { Nv174Ui.add(out); } catch (Throwable t) { Log.w(TAG, "174 ui row", t); }
+        try { if (Nv158Set.lockRows(out)) changed = true; } catch (Throwable t) { Log.w(TAG, "158 lock rows", t); }
+        try { Nv132Set.addStorage(out); } catch (Throwable t) { Log.w(TAG, "132 ai pack row", t); }
+        try { Nv149Lm.addStorage(out); } catch (Throwable t) { Log.w(TAG, "149 lm row", t); }
+        try { Nv189Set.addStorage(out); } catch (Throwable t) { Log.w(TAG, "189 cache rows", t); }
         if (out.size() != before) changed = true;
         return changed ? out : list;
     }
@@ -481,13 +467,13 @@ public final class Nv109 {
         if ("nv:player_lyric".equals(route)) { mode = MODE_LYRICS; return "settings/player"; }
         if ("nv:ai".equals(route)) return "settings/ai";
         if ("settings/ai".equals(route)) { mode = MODE_LYRICS; return "settings/appearance"; }
-        // 1.00 vc37 task 1: the 8 tiles of Pengaturan (Opsi C)
+
         if ("nv:suara".equals(route)) { mode = MODE_SUARA; return "settings/player"; }
         if ("nv:antrean".equals(route)) { mode = MODE_ANTREAN; return "settings/player"; }
         if ("nv:timer".equals(route)) { mode = MODE_TIMER; return "settings/player"; }
         if ("nv:perangkat".equals(route)) { mode = MODE_PERANGKAT; return "settings/player"; }
         if ("nv:sampul".equals(route)) { mode = MODE_SAMPUL; return "settings/player"; }
-        if ("nv:di".equals(route)) { try { Nv137Di.openFromSettings(null, 450); } catch (Throwable ignored) {} mode = MODE_TAMPILAN; return "settings/appearance"; } // 1.01 vc38 (worker di): search result Dynamic Island
+        if ("nv:di".equals(route)) { try { Nv137Di.openFromSettings(null, 450); } catch (Throwable ignored) {} mode = MODE_TAMPILAN; return "settings/appearance"; }
         if ("nv:tampilan".equals(route) || "settings/appearance".equals(route)) { mode = MODE_TAMPILAN; return "settings/appearance"; }
         if ("nv:bahasa".equals(route) || "settings/content".equals(route)) { mode = MODE_BAHASA; return "settings/content"; }
         mode = MODE_NORMAL;
@@ -496,16 +482,15 @@ public final class Nv109 {
 
     private static Function1 origNav, wrappedNav;
 
-    /** SettingsHubBody: navigation callback (tiles + search results) passes through real(). */
+
     public static Function1 nav(final Function1 f) {
         if (f == null) return null;
         if (f == wrappedNav) return f;
         if (f == origNav && wrappedNav != null) return wrappedNav;
         Function1 w = new Function1() {
             public Object invoke(Object r) {
-                // 249 (1.32): Mode mobil lama (settings/android_auto) tidak boleh terbuka dari jalur mana pun
-                // (tile hub, hasil pencarian pengaturan, tautan lama). Semua diarahkan ke halaman baru Nv248Car
-                // sebagai dialog di atas layar sekarang; tidak ada navigasi ke route asli.
+
+
                 if ("settings/android_auto".equals(r) || "nv:car".equals(r)) {
                     try { Nv248Car.open(NvCtx.activity()); } catch (Throwable t) { Log.w(TAG, "249 car", t); }
                     return Unit.INSTANCE;
@@ -519,23 +504,23 @@ public final class Nv109 {
         return w;
     }
 
-    /** TopAppBar titles of the three screens: renamed while they show the lyrics settings. */
+
     public static Object titleA(Object orig) { return mode == MODE_LYRICS ? label("n109_lyrics") : Nv137Hub.title(mode, orig); }
     public static Object titleC(Object orig) { return mode == MODE_LYRICS ? label("n109_providers") : Nv137Hub.title(mode, orig); }
     public static Object titleP(Object orig) { return mode == MODE_LYRICS ? label("n109_mini") : Nv137Hub.title(mode, orig); }
 
-    // =================================================================== settings search
+
     static final Set<String> HIDDEN109 = new HashSet<String>(Arrays.asList(
             "auto_load_more", "auto_load_more_desc", "auto_radio_queue", "auto_radio_queue_desc", "autoplay", "autoplay_desc",
             "enable_similar_content", "enable_similar_content_desc", "persistent_shuffle_title", "persistent_shuffle_desc",
             "remember_shuffle_and_repeat", "remember_shuffle_and_repeat_desc", "enable_dynamic_theme", "new_player_design",
             "player_buttons_style", "player_slider_style", "swipe_sensitivity", "default_open_tab", "default_lib_chips",
             "force_bottom_navbar", "show_cached_playlist", "hide_youtube_shorts", "hide_youtube_shorts_desc",
-            "hide_video_songs", // 323: baris hantu dihapus, jangan muncul di pencarian pengaturan
+            "hide_video_songs",
             "enable_song_cache", "enable_song_cache_desc", "max_song_cache_size", "clear_song_cache",
             "max_image_cache_size", "clear_image_cache", "image_cache", "song_cache"));
 
-    /** Rewrites the route of lyrics entries to their new place; null = keep entry unchanged. */
+
     static Object searchEntry(Context c, SettingsSearchEntry e, String n) {
         if (n == null || e.route == null) return null;
         String r = e.route;
@@ -549,39 +534,36 @@ public final class Nv109 {
         return new SettingsSearchEntry(e.title, e.description, e.section, e.category, nr);
     }
 
-    // =================================================================== locks (from Nv107Lock.lockNow)
+
     static final String FLAG = "t109_lock_once";
 
     static void lock(Context ctx, Map<String, Object> m) {
-        // (5) auto-continue switches removed -> ON
-        // 274 P0-3: "autoplay" tidak lagi dikunci ON — sekarang ada toggle
-        // AutoPlay di header antrean (Nv274) yang menulis pref yang sama;
-        // mengunci di sini akan menimpa pilihan pengguna tiap start.
-        // Belum pernah ditulis = ON (Nv274Pure.autoplay), perilaku lama utuh.
+
+
         on(ctx, m, "autoLoadMore");
         on(ctx, m, "similarContent");
         on(ctx, m, "autoRadioQueue");
-        // (6) Acak persisten / Ingat status acak dan ulang removed -> OFF
+
         off(ctx, m, "persistentShuffleAcrossQueues");
         off(ctx, m, "rememberShuffleAndRepeat");
-        // (8) new player design is the only design
+
         on(ctx, m, "useNewPlayerDesign");
-        // (10)(11)(12)(14)
+
         str(ctx, m, "sliderStyle", "DEFAULT");
         str(ctx, m, "player_buttons_style", "DEFAULT");
         str(ctx, m, "defaultOpenTab", "HOME");
         str(ctx, m, "chipSortType", "LIBRARY");
-        // (4) Paksa bilah navigasi bawah removed -> app default (off)
+
         off(ctx, m, "forceBottomNavBar");
-        // (15) Tersimpan di cache playlist removed
+
         off(ctx, m, "show_cached_playlist");
-        // (16)(17) caches
+
         on(ctx, m, "enableSongCache");
-        integer(ctx, m, "maxSongCacheSize", Nv189Set.songMb());   // r33 C10: user choice, was forced 30
-        integer(ctx, m, "maxImageCacheSize", Nv189Set.imgMb());   // r33 C10: user choice, was forced 300
-        // (18) Sembunyikan YouTube Shorts removed -> ON
+        integer(ctx, m, "maxSongCacheSize", Nv189Set.songMb());
+        integer(ctx, m, "maxImageCacheSize", Nv189Set.imgMb());
+
         on(ctx, m, "hideYoutubeShorts");
-        // (13) swipe sensitivity 70 % (float; written once, row is gone so it cannot change)
+
         try {
             android.content.SharedPreferences p = NvCtx.prefs();
             if (!p.getBoolean(FLAG, false)) {

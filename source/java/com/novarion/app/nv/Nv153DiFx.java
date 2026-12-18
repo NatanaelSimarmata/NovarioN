@@ -24,35 +24,7 @@ import com.metrolist.music.playback.MusicService;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.23 r2 task 22 (Nova 2026-12-12 13:18 + 13:19, worker dic) — the moving waveform at the top right of the
- * Dynamic Island expanded card is a button; tapping it opens a panel with the player sheet's 3 tabs
- * Detail · Equalizer · Gaya suara, WITHOUT bringing the app forward.
- *
- * The panel is drawn INSIDE the island's own overlay window (added as a child of Nv137DiView via Nv153DiHook.root(),
- * under the card): the same window and permission the island already uses ("Tampil di atas aplikasi lain"), no new
- * window, no Dialog, no Activity, nothing brought to the front, no keyboard (the island window is not focusable).
- * ✕ / tapping the waveform again / collapsing the card closes it; while it is open the card does not auto-collapse.
- * If the island is not on screen or the add fails: only a short toast (dic153_fail), never the app.
- *
- * Same state as the player sheet (Nv119Menu) — nothing is stored twice:
- *  - Gaya suara: prefs fx119_tempo / fx119_semi / fx119_style + Nv119Fx.style, applied with Nv119Menu.applyParams().
- *  - Equalizer: NvSound state (eqOn, preset, bands, bass, virt) saved with NvSound.saveEq/saveCustom/setFx and pushed
- *    with NvSound.pushEq() — the same calls NvSound's own equalizer page makes. (The player's Equalizer tab only has a
- *    "Buka equalizer" button that opens an app screen; here the controls are inline, since the app must not open.)
- *  - Detail: song info, Volume (MusicService.playerVolume), Salin tautan, library toggle, download toggle — the same
- *    calls as Nv119Menu.details. Rows that need an app screen (Lihat detail lagu, Dengar Bersama, Mode ambient, A-B,
- *    Tambahkan ke playlist, Lihat album) are not in this panel.
- * While open, values are re-read every 500 ms, so a change in the player sheet / equalizer shows here and vice versa.
- *
- * 257: r28 made the expanded overlay window explicitly card-sized, which clipped this panel
- * (added below the card) outside the window — waveform tap looked dead. open() now grows the
- * window via Nv137Di.fitDiPanel (clamped/shifted to the screen), close() restores it (shape()).
- *
- * r3 (items 4 + 7, worker dif): Detail and Equalizer tabs are built by Nv154DiFx (player-sheet rows / "NovarioN Sound"
- * card); rows that open an app screen in the sheet open a sub-page here instead (push / pop, ← returns). The r2 inline
- * 5-slider equalizer is replaced by the full NovarioN equalizer page (Nv154DiFxEq). Gaya suara is unchanged.
- */
+
 public final class Nv153DiFx {
     private Nv153DiFx() {}
     static final String TAG = "Nv153DiFx";
@@ -71,29 +43,25 @@ public final class Nv153DiFx {
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    /** For the island tick (optional): the panel is open. */
+
     public static boolean showing() { return root != null; }
 
-    /** Waveform tap: open, or close when already open. Main thread. Never opens the app. */
+
     public static void toggle(Context any) {
         if (root != null) { close(); return; }
         open(any);
     }
 
-    // ---- hook of worker di (Nv153DiHook loads this class by name): waveform tap = this panel
+
     static {
         try {
             Nv153DiHook.wav = new Nv153DiHook.Wav() { public boolean tap(View w) { toggle(w == null ? null : w.getContext()); return true; } };
         } catch (Throwable t) { Log.w(TAG, "hook", t); }
     }
 
-    static volatile FrameLayout host;      // the island's root (Nv137DiView) the panel was added to
+    static volatile FrameLayout host;
 
-    /**
-     * Adds the panel INTO the island's own overlay window (Nv153DiHook.root(), the Nv137DiView FrameLayout): same
-     * window, same permission, no new window, no Activity. Placed under the card, card width (min 320 dp, max screen),
-     * the window (WRAP_CONTENT) grows to hold it. Island not on screen / add failed: toast only.
-     */
+
     public static void open(Context any) {
         try {
             if (root != null) return;
@@ -102,18 +70,17 @@ public final class Nv153DiFx {
             Context c = h.getContext();
             View v = build(c);
             int sw = c.getResources().getDisplayMetrics().widthPixels, sh = c.getResources().getDisplayMetrics().heightPixels;
-            // 257: since r28 the expanded overlay window is explicitly card-sized, so the
-            // panel below the card was clipped outside the window (tap looked dead).
-            // Grow the window to fit the panel first; close() restores it via shape().
+
+
             int pw = width(h, sw, c), pt = top(h, c);
             int ph = Nv137Di.fitDiPanel(pt, Nv153DiFxPure.panelH(sh, dp(c, 1)), pw);
             if (ph <= 0) { fail(); return; }
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(pw, ph, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
             lp.topMargin = pt;
-            v.setClickable(true);   // touches inside the panel never fall through to the card
+            v.setClickable(true);
             v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 public void onViewAttachedToWindow(View x) {}
-                public void onViewDetachedFromWindow(View x) { if (root == x) { root = null; host = null; stopSync(); clearStack(); } }   // island removed
+                public void onViewDetachedFromWindow(View x) { if (root == x) { root = null; host = null; stopSync(); clearStack(); } }
             });
             try { h.addView(v, lp); }
             catch (Throwable e) { Log.w(TAG, "add", e); Nv137Di.diPanelClosed(h); fail(); return; }
@@ -123,7 +90,7 @@ public final class Nv153DiFx {
         } catch (Throwable t) { Log.w(TAG, "open", t); root = null; host = null; fail(); }
     }
 
-    /** 257: visual card width (card is scaled in non-top modes), clamped to the screen. */
+
     static int width(FrameLayout h, int sw, Context c) {
         int cw = 0; float sc = 1f; boolean topMode = false;
         try {
@@ -134,7 +101,7 @@ public final class Nv153DiFx {
         return Nv257DiMenuPure.panelWidth(cw, sc, topMode, sw, dp(c, 1));
     }
 
-    /** 257: just under the VISUAL card bottom (scaled), in root coordinates. */
+
     static int top(FrameLayout h, Context c) {
         int b = 0; float sc = 1f; boolean topMode = false;
         try {
@@ -155,7 +122,7 @@ public final class Nv153DiFx {
         if (v == null) return;
         try { if (h != null) h.removeView(v); else if (v.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) v.getParent()).removeView(v); }
         catch (Throwable t) { Log.w(TAG, "close", t); }
-        Nv137Di.diPanelClosed(h);   // 257: shrink the overlay window back to the card (shape)
+        Nv137Di.diPanelClosed(h);
     }
 
     static void startSync() {
@@ -163,15 +130,15 @@ public final class Nv153DiFx {
         tick = new Runnable() { public void run() {
             if (root == null || tick != this) return;
             for (Runnable r : new ArrayList<Runnable>(STACK.isEmpty() ? SYNC : Nv154DiFx.SUBSYNC)) try { r.run(); } catch (Throwable ignored) {}
-            if (Nv119Ambient.now() == null) { close(); return; }   // playback ended / service gone
+            if (Nv119Ambient.now() == null) { close(); return; }
             try {
                 FrameLayout h = host; View v = root;
-                if (h instanceof Nv137DiView && !((Nv137DiView) h).expanded) { close(); return; }   // card collapsed by the user
-                Nv153DiHook.keepOpen();                                  // no "Ciutkan kartu 5 detik" while the panel is used
+                if (h instanceof Nv137DiView && !((Nv137DiView) h).expanded) { close(); return; }
+                Nv153DiHook.keepOpen();
                 if (h != null && v != null && v.getLayoutParams() instanceof FrameLayout.LayoutParams) {
                     FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
                     int t = top(h, v.getContext());
-                    if (Math.abs(lp.topMargin - t) > 1) {   // card grew (Keduanya): move + refit window (257)
+                    if (Math.abs(lp.topMargin - t) > 1) {
                         int fh = Nv137Di.fitDiPanel(t, lp.height, lp.width);
                         lp.topMargin = t;
                         if (fh > 0) lp.height = fh;
@@ -186,7 +153,7 @@ public final class Nv153DiFx {
 
     static void stopSync() { Runnable r = tick; tick = null; if (r != null) NvUtil.MAIN.removeCallbacks(r); }
 
-    // ================================================================== layout
+
     static GradientDrawable box(Context c, int col, float r, int stroke) {
         GradientDrawable g = new Nv225Gd();
         g.setColor(col); g.setCornerRadius(dp(c, r));
@@ -214,7 +181,7 @@ public final class Nv153DiFx {
         gl.gravity = Gravity.CENTER_HORIZONTAL;
         col.addView(grab, gl);
 
-        // header: cover, title, artist, close
+
         final MediaMetadata md = Nv119Ambient.now();
         LinearLayout head = new LinearLayout(c);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -245,7 +212,7 @@ public final class Nv153DiFx {
         head.addView(x, new LinearLayout.LayoutParams(dp(c, 40), dp(c, 40)));
         col.addView(head);
 
-        // tabs
+
         final LinearLayout tabs = new LinearLayout(c);
         tabs.setBackground(box(c, PILL, 22, 0));
         tabs.setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4));
@@ -298,17 +265,16 @@ public final class Nv153DiFx {
         } catch (Throwable ignored) {}
     }
 
-    // ================================================================== Detail
-    // ================================================================== Detail + Equalizer (r3 items 4 + 7: Nv154DiFx)
+
     static void details(final Context c, LinearLayout body, final MediaMetadata md) { Nv154DiFx.details(c, body, md, SYNC); }
 
     static void eq(final Context c, LinearLayout body) { Nv154DiFx.eq(c, body); }
 
-    // ================================================================== sub-panels (r3): pages stacked over the panel, ← pops
+
     static volatile FrameLayout outer;
     static final List<View> STACK = new ArrayList<View>();
 
-    /** Shows page over the panel (or over the previous sub-page). Own pages draw their background (Nv154DiFxEq) or get the panel's. */
+
     static void push(View page) {
         FrameLayout o = outer;
         if (o == null || page == null) return;
@@ -325,7 +291,7 @@ public final class Nv153DiFx {
             f.addView(page, new FrameLayout.LayoutParams(-1, -1));
             layer = f;
         }
-        layer.setClickable(true);   // nothing under a sub-page reacts to touches
+        layer.setClickable(true);
         View under = o.getChildAt(o.getChildCount() - 1);
         if (under != null) under.setVisibility(View.INVISIBLE);
         Nv154DiFx.SUBSYNC.clear();
@@ -333,7 +299,7 @@ public final class Nv153DiFx {
         STACK.add(layer);
     }
 
-    /** ← of a sub-page: back to the previous page (finally the tabs). */
+
     static void pop() {
         FrameLayout o = outer;
         Nv154DiFx.SUBSYNC.clear();
@@ -352,7 +318,7 @@ public final class Nv153DiFx {
         Nv154DiFx.releaseAb();
     }
 
-    // ================================================================== Gaya suara (same prefs / calls as Nv119Menu.style)
+
     static void style(final Context a, final LinearLayout body) {
         LinearLayout g = card(a, body);
         final TextView[] val = new TextView[2];

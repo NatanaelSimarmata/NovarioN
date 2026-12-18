@@ -28,12 +28,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.12 vc49 (worker lm) — Musik lokal library: MediaStore scan (chosen folders), extra folders picked with
- * the system picker (SAF: files MediaStore does not index, e.g. .dsf/.dff), tag overrides (Edit info), duplicates,
- * covers + tags (MediaMetadataRetriever, also over a WebDAV/SMB stream), ContentObserver auto-refresh (3 s debounce).
- * Everything heavy runs on Nv149LmLib.IO (own single thread, so the shared Nv120.IO is never blocked by a NAS).
- */
+
 final class Nv149LmLib {
     static final String TAG = "Nv149Lm";
     static final java.util.concurrent.ExecutorService IO = java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -49,7 +44,7 @@ final class Nv149LmLib {
         String albumLabel() { return album == null || album.length() == 0 || "<unknown>".equals(album) ? Nv105T.t("lm149_unknown") : album; }
     }
 
-    // =================================================================== snapshot (built on IO, read on main)
+
     static volatile List<Song> SONGS = new ArrayList<Song>();
     static volatile List<String> ALL_FOLDERS = new ArrayList<String>();
     static volatile boolean loaded, dirty = true;
@@ -62,7 +57,7 @@ final class Nv149LmLib {
 
     static String perm() { return Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_EXTERNAL_STORAGE"; }
 
-    /** Reload in the background; listeners run on the main thread afterwards. */
+
     static void reload(final Context c0) {
         final Context c = c0.getApplicationContext();
         IO.execute(new Runnable() { public void run() {
@@ -87,8 +82,8 @@ final class Nv149LmLib {
     static List<Song> scan(Context c, List<String> foldersOut) {
         List<Song> out = new ArrayList<Song>();
         JSONObject ovr = Nv149LmStore.overrides(c);
-        Set<String> hidden252 = Nv252Sel.hidden(c);   // 252: disembunyikan dari daftar saja (file tetap ada)
-        Set<String> chosen = new HashSet<String>(Nv149LmStore.list(c, "folders"));   // empty = every folder
+        Set<String> hidden252 = Nv252Sel.hidden(c);
+        Set<String> chosen = new HashSet<String>(Nv149LmStore.list(c, "folders"));
         TreeSet<String> all = new TreeSet<String>(Nv149LmPure.NATURAL);
         if (hasPerm(c)) {
             Cursor cu = null;
@@ -106,10 +101,10 @@ final class Nv149LmLib {
                     String name = cu.getString(6);
                     boolean ff = ffName(name);
                     long dur = cu.getLong(5);
-                    // 256: audio share tersimpan (Music/NovarioN) boleh <10 dtk (klip TikTok/IG)
+
                     boolean nv256 = false;
                     try { String rp = q ? cu.getString(9) : cu.getString(9); nv256 = rp != null && rp.replace('\\', '/').contains("NovarioN"); } catch (Throwable ignored) {}
-                    if (!ff && !nv256 && (cu.getInt(8) == 0 || dur < 10000)) continue;   // voice notes, ringtones, short clips
+                    if (!ff && !nv256 && (cu.getInt(8) == 0 || dur < 10000)) continue;
                     if (!ff && nv256 && dur <= 0) continue;
                     String folder;
                     if (q) folder = Nv149LmPure.folderOf(cu.getString(9));
@@ -119,11 +114,8 @@ final class Nv149LmLib {
                     Song s = new Song();
                     s.msId = cu.getLong(0);
                     s.name = name;
-                    // 257 fix macet-macetan: .m4a di folder NovarioN hasil
-                    // share/unduh kita AAC biasa (bukan ALAC) -> LOCAL_
-                    // (content:// + cache player), bukan nvl:m: jalur
-                    // FFmpeg/ALAC. Sniff ALAC dulu; ALAC asli tetap nvl:m:.
-                    // .m4a folder lain tidak berubah (bisa ALAC iTunes).
+
+
                     boolean alac = alacExt(name) && (!nv256 || isAlac(c, s.msId, name, cu.getLong(7)));
                     s.id = ff || alac ? Nv149LmPure.idMs(s.msId) : "LOCAL_" + s.msId;
                     s.title = cu.getString(1); s.artist = cu.getString(2); s.album = cu.getString(3); s.albumId = cu.getLong(4);
@@ -131,14 +123,14 @@ final class Nv149LmLib {
                     if (g) s.genre = cu.getString(10);
                     if (s.title == null || s.title.length() == 0) s.title = Nv149LmPure.titleFromFile(name);
                     apply(ovr, s);
-                    if (!hidden252.contains(s.id)) out.add(s);   // 252
+                    if (!hidden252.contains(s.id)) out.add(s);
                 }
             } catch (Throwable t) { Log.w(TAG, "mediastore", t); }
             finally { if (cu != null) cu.close(); }
         }
-        // extra folders (SAF)
+
         for (String tree : Nv149LmStore.list(c, "trees")) {
-            try { scanTree(c, Uri.parse(tree), out, ovr, all, hidden252); } catch (Throwable t) { Log.w(TAG, "tree", t); }   // 252
+            try { scanTree(c, Uri.parse(tree), out, ovr, all, hidden252); } catch (Throwable t) { Log.w(TAG, "tree", t); }
         }
         foldersOut.addAll(all);
         Collections.sort(out, BY_TITLE);
@@ -154,7 +146,7 @@ final class Nv149LmLib {
 
     static final java.util.Map<Long, Boolean> ALAC_CACHE = new HashMap<Long, Boolean>();
 
-    /** Sniff ALAC satu file MediaStore (scan thread IO saja); ragu/gagal -> true (jalur lama aman). */
+
     static boolean isAlac(Context c, long msId, String name, long size) {
         long key = msId * 1000003L + size;
         synchronized (ALAC_CACHE) {
@@ -193,8 +185,8 @@ final class Nv149LmLib {
         public int compare(Song a, Song b) { return Nv149LmPure.NATURAL.compare(a.title == null ? "" : a.title, b.title == null ? "" : b.title); }
     };
 
-    // ------------------------------------------------------------------- SAF folders (cached tags per document)
-    static void scanTree(Context c, Uri tree, List<Song> out, JSONObject ovr, Set<String> all, Set<String> hidden252) {   // 252
+
+    static void scanTree(Context c, Uri tree, List<Song> out, JSONObject ovr, Set<String> all, Set<String> hidden252) {
         JSONObject cache = tagCache(c);
         String rootDoc = DocumentsContract.getTreeDocumentId(tree);
         String rootLabel = "SAF:" + Nv149LmPure.fileName(rootDoc.replace(':', '/'));
@@ -231,7 +223,7 @@ final class Nv149LmLib {
                     }
                     fromTags(s, t);
                     apply(ovr, s);
-                    if (!hidden252.contains(s.id)) out.add(s);   // 252
+                    if (!hidden252.contains(s.id)) out.add(s);
                 }
             } catch (Throwable e) { Log.w(TAG, "saf list", e); }
             finally { if (cu != null) cu.close(); }
@@ -239,7 +231,7 @@ final class Nv149LmLib {
         if (changed) saveTagCache(c, cache);
     }
 
-    // =================================================================== tags + covers
+
     static JSONObject TAGS;
 
     static synchronized JSONObject tagCache(Context c) {
@@ -261,7 +253,7 @@ final class Nv149LmLib {
         } catch (Throwable t) { Log.w(TAG, "tags save", t); }
     }
 
-    /** Reads tags (+ embedded cover → cache file) from MMR into t: t a l g d c. */
+
     static void fill(MediaMetadataRetriever r, JSONObject t, String id, Context c) throws Exception {
         put(t, "t", r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE));
         String ar = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
@@ -306,7 +298,7 @@ final class Nv149LmLib {
         return new File(coverDir(c), Integer.toHexString(id.hashCode()) + "_" + Integer.toHexString(id.length()) + ".jpg");
     }
 
-    /** Cover url of a song (file://…) or null; device songs: MediaStore thumbnail / embedded art, cached. Off main thread. */
+
     static String cover(Context c, Song s) {
         if (s.cover != null) return s.cover.length() == 0 ? null : s.cover;
         File f = coverFile(c, s.id), none = new File(f.getPath() + ".none");
@@ -334,7 +326,7 @@ final class Nv149LmLib {
         return null;
     }
 
-    /** Tags of a server file, read from the stream (MediaDataSource over Nv149Ra), cached by id+size. NET thread. */
+
     static JSONObject netTags(Context c, String id, long size, Nv149LmNet.Client cl, String path) {
         JSONObject cache = tagCache(c);
         String key = id + "|" + size;
@@ -360,7 +352,7 @@ final class Nv149LmLib {
         return t;
     }
 
-    // =================================================================== groupings
+
     static Map<String, List<Song>> group(List<Song> l, int by) {
         Map<String, List<Song>> m = new LinkedHashMap<String, List<Song>>();
         for (Song s : l) {
@@ -379,7 +371,7 @@ final class Nv149LmLib {
 
     static boolean hasGenre(List<Song> l) { for (Song s : l) if (s.genre != null && s.genre.length() > 0) return true; return false; }
 
-    /** Duplicate groups (same title + artist, durations within 2 s), each sorted, biggest file first. */
+
     static List<List<Song>> duplicates(List<Song> l) {
         List<String> t = new ArrayList<String>(), a = new ArrayList<String>();
         List<Long> d = new ArrayList<Long>();
@@ -393,7 +385,7 @@ final class Nv149LmLib {
         return out;
     }
 
-    // =================================================================== playback
+
     static MediaMetadata md(Song s) {
         List<MediaMetadata.Artist> ar = new ArrayList<MediaMetadata.Artist>();
         if (s.artist != null && s.artist.length() > 0 && !"<unknown>".equals(s.artist)) ar.add(new MediaMetadata.Artist(null, s.artist));
@@ -402,7 +394,7 @@ final class Nv149LmLib {
                 (String) null, (String) null, false, (String) null, (String) null, (String) null, false, (String) null);
     }
 
-    /** Resolves covers (IO thread), then starts the real player queue on the main thread. */
+
     static void play(final String title, final List<Song> l, final int start, final boolean shuffle, final int mode) {
         final Context c = Nv120.ctx();
         if (c == null || l.isEmpty()) return;
@@ -410,7 +402,7 @@ final class Nv149LmLib {
             final List<MediaMetadata> mds = new ArrayList<MediaMetadata>();
             int i = 0;
             for (Song s : l) {
-                if (i++ < 300) try { cover(c, s); } catch (Throwable ignored) {}   // big folders: first 300 get art now
+                if (i++ < 300) try { cover(c, s); } catch (Throwable ignored) {}
                 mds.add(md(s));
             }
             NvUtil.MAIN.post(new Runnable() { public void run() {
@@ -421,7 +413,7 @@ final class Nv149LmLib {
         }});
     }
 
-    // =================================================================== auto refresh
+
     static ContentObserver OBS;
     static final Runnable DEBOUNCED = new Runnable() { public void run() { Context c = Nv120.ctx(); if (c != null) reload(c); } };
 
@@ -439,7 +431,7 @@ final class Nv149LmLib {
         } catch (Throwable t) { Log.w(TAG, "observe", t); OBS = null; }
     }
 
-    /** Pindai ulang: asks MediaStore to rescan the music folders, forgets cached SAF tags, reloads. */
+
     static void rescan(final Context c0) {
         final Context c = c0.getApplicationContext();
         IO.execute(new Runnable() { public void run() {
@@ -460,7 +452,7 @@ final class Nv149LmLib {
 
     static void collect(File d, List<String> out, int depth) {
         if (depth > 6 || out.size() > 4000) return;
-        File[] fs = d.listFiles();   // may be null on Android 11+ without all-files access: then MediaStore's own scan counts
+        File[] fs = d.listFiles();
         if (fs == null) return;
         for (File f : fs) {
             if (f.getName().startsWith(".")) continue;

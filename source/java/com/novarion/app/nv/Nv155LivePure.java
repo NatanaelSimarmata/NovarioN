@@ -5,23 +5,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 1.23 r4 (vc23, fix build 4) worker "live" — item 1: live DVR "video plays but NO AUDIO after seeking back".
- * Pure logic (no android.*), unit-tested in qa155/live/.
- *
- * REAL root cause (proven on the VM 2026-12-12, qa155/live/evidence.py + align.py, NOTES-155-live.md):
- * Nv140PlRes.resolve() tries ANDROID_VR 1.61.48 first (live -> LOGIN_REQUIRED), then VISIONOS, which returns the live
- * hlsManifestUrl -> the app plays the VISIONOS master. That master has VIDEO-ONLY variants (segments: H.264 only, no audio
- * stream) and the sound in separate #EXT-X-MEDIA TYPE=AUDIO renditions (packed ADTS AAC + ID3 timestamp; groups "233" HE-AAC,
- * "234" AAC-LC; same sq numbers and timestamps as the video). The live edge plays YouTube's own master -> the platform player
- * loads the audio rendition -> sound. The DVR proxy (r1-r3) rewrote the master WITHOUT the #EXT-X-MEDIA lines and without
- * AUDIO="…" (r2 fix for the undefined SUBTITLES group) -> only the video-only variants were left -> picture, no sound.
- * Same for a manually chosen live quality (the bare variant playlist = video only).
- *
- * Fix: the proxy keeps the AUDIO renditions (served as time-shifted playlists with exactly the same sq window as the video),
- * single-variant / chosen-quality playback goes through a one-variant master that still carries its audio rendition.
- * Muxed masters (ANDROID_VR 1.65, no audio renditions) produce exactly the r3 output.
- */
+
 public final class Nv155LivePure {
     private Nv155LivePure() {}
 
@@ -29,15 +13,12 @@ public final class Nv155LivePure {
     static final Pattern URI = Pattern.compile("URI=\"([^\"]*)\"");
     static final Pattern AUDIO_REF = Pattern.compile("(?:^|,)AUDIO=\"([^\"]*)\"");
 
-    /** One proxied audio rendition: group id + absolute source URL. */
+
     public static final class Audio { public String group, url; public boolean dflt; }
 
     static boolean isAudioMedia(String l) { return l.startsWith("#EXT-X-MEDIA:") && l.contains("TYPE=AUDIO"); }
 
-    /**
-     * Audio renditions of a master (one per GROUP-ID: DEFAULT=YES wins, else the first), in first-appearance order. Only renditions
-     * with a URI (a rendition without URI = audio muxed in the variant, nothing to proxy).
-     */
+
     public static List<Audio> audioGroups(String master, String baseUrl) {
         List<Audio> out = new ArrayList<Audio>();
         if (master == null) return out;
@@ -58,7 +39,7 @@ public final class Nv155LivePure {
     static Audio find(List<Audio> l, String g) { for (Audio a : l) if (a.group.equals(g)) return a; return null; }
     static int indexOf(List<Audio> l, String g) { for (int i = 0; i < l.size(); i++) if (l.get(i).group.equals(g)) return i; return -1; }
 
-    /** AUDIO group referenced by an #EXT-X-STREAM-INF line, or null. */
+
     public static String audioRef(String streamInf) {
         if (streamInf == null) return null;
         int c = streamInf.indexOf(':');
@@ -66,7 +47,7 @@ public final class Nv155LivePure {
         return m.find() ? m.group(1) : null;
     }
 
-    /** #EXT-X-STREAM-INF lines in order (index = variant index of Nv152YtPure.masterVariants). */
+
     public static List<String> streamInfs(String master) {
         List<String> out = new ArrayList<String>();
         if (master == null) return out;
@@ -80,7 +61,7 @@ public final class Nv155LivePure {
         return out;
     }
 
-    /** True when the variants of this master carry no sound themselves (they reference an AUDIO rendition with a URI). */
+
     public static boolean separateAudio(String master, String baseUrl) {
         List<Audio> a = audioGroups(master, baseUrl);
         if (a.isEmpty()) return false;
@@ -88,7 +69,7 @@ public final class Nv155LivePure {
         return false;
     }
 
-    /** STREAM-INF without VIDEO/SUBTITLES/CLOSED-CAPTIONS="…" groups; AUDIO="…" kept only when keepAudio (its group is served). */
+
     public static String cleanInf(String streamInf, boolean keepAudio) {
         int c = streamInf.indexOf(':');
         if (c < 0) return streamInf;
@@ -102,11 +83,7 @@ public final class Nv155LivePure {
         return b.toString();
     }
 
-    /**
-     * The proxy's master: variant i -> prefix + "v" + i + ".m3u8", audio rendition j -> prefix + "a" + j + ".m3u8" (j = index in
-     * audioGroups()). Subtitle/other renditions are dropped together with their references (r2 rule: Android's M3UParser rejects a
-     * variant that names an undefined group). only >= 0: just that variant (+ its audio rendition) = single-variant playback.
-     */
+
     public static String rewriteMaster(String master, String baseUrl, String prefix, int only) {
         List<Audio> aud = audioGroups(master, baseUrl);
         List<String> infs = streamInfs(master);
@@ -130,11 +107,11 @@ public final class Nv155LivePure {
                 if (!skip) b.append(prefix).append('v').append(i).append(".m3u8\n");
                 i++; want = false; skip = false;
             } else if (l.startsWith("#EXT-X-MEDIA")) {
-                if (!isAudioMedia(l) || !l.contains("URI=")) continue;   // subtitles / CC / URI-less renditions: references are stripped too
+                if (!isAudioMedia(l) || !l.contains("URI=")) continue;
                 Matcher g = GROUP_ID.matcher(l);
                 if (!g.find()) continue;
                 String grp = g.group(1);
-                if (!used.contains(grp) || written.contains(grp)) continue;   // one rendition per group (the one audioGroups picked)
+                if (!used.contains(grp) || written.contains(grp)) continue;
                 written.add(grp);
                 int j = indexOf(aud, grp);
                 b.append(URI.matcher(l).replaceFirst(Matcher.quoteReplacement("URI=\"" + prefix + "a" + j + ".m3u8\""))).append('\n');
@@ -143,11 +120,7 @@ public final class Nv155LivePure {
         return b.toString();
     }
 
-    /**
-     * Live edge with a manually chosen quality: one-variant master with absolute source URLs (variant + its audio rendition) —
-     * the bare variant playlist of a separate-audio master is VIDEO ONLY. null when the variant has no separate audio
-     * (then the variant URL itself is fine, as before).
-     */
+
     public static String singleMaster(String master, String baseUrl, String variantUrl) {
         if (master == null || variantUrl == null) return null;
         List<Audio> aud = audioGroups(master, baseUrl);
@@ -155,7 +128,7 @@ public final class Nv155LivePure {
         List<String> infs = streamInfs(master), urls = Nv152YtPure.masterVariants(master, baseUrl);
         int vi = urls.indexOf(variantUrl);
         if (vi < 0 || vi >= infs.size()) return null;
-        // same URL listed twice (YouTube: 240p with HE-AAC and with AAC-LC) -> prefer the AAC-LC/highest bandwidth one
+
         long bw = -1;
         for (int i = 0; i < urls.size(); i++) if (urls.get(i).equals(variantUrl)) { long b = bandwidth(infs.get(i)); if (b > bw) { bw = b; vi = i; } }
         String r = audioRef(infs.get(vi));
@@ -172,21 +145,14 @@ public final class Nv155LivePure {
         return m.find() ? Long.parseLong(m.group(1)) : 0;
     }
 
-    // ================================================================== audio watchdog (extends r3)
-    /**
-     * Combined "is sound playing" state. metrics: r3 MediaPlayer.getMetrics() reading (1 audio decoder, 0 video only, -1 unknown).
-     * expectAudioPl: the proxy serves an audio rendition for this session; audioReqs: how often the player fetched it.
-     * Separate audio expected but its playlist never requested = the player is not playing sound (works without metrics,
-     * e.g. on players that report none). Otherwise the metrics decide; an audio playlist that IS being fetched with unknown
-     * metrics counts as sound.
-     */
+
     public static int combined(int metrics, boolean expectAudioPl, int audioReqs) {
         if (expectAudioPl && audioReqs <= 0) return 0;
         if (metrics < 0 && expectAudioPl) return 1;
         return metrics;
     }
 
-    /** One short diagnostic line (logcat tag Nv155Live). */
+
     public static String diag(String client, boolean sepAudio, int variant, String audioGroup, int masterReqs, int videoReqs, int audioReqs, int metrics, int tracksAudio) {
         return "live155 client=" + client + " sepAudio=" + sepAudio + " var=" + variant + " aGroup=" + audioGroup
                 + " req m/v/a=" + masterReqs + "/" + videoReqs + "/" + audioReqs + " metrics=" + metrics + " trackAudio=" + tracksAudio;

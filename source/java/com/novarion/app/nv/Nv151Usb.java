@@ -35,27 +35,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * NovarioN 1.22 (vc22) task 3 — "Driver NovarioN": NovarioN's own USB Audio Class 1/2 driver (like BitChord's libbitchord_usb).
- *
- * Volume Suara & Equalizer › Kualitas audio › "Bit-perfect USB DAC" (one row, default OFF) gets a mode line:
- *   [Android 14] = 1.11 vc48 setPreferredMixerAttributes (Nv148Bp)   [Driver NovarioN] = this class.
- * Driver path: UsbManager permission dialog -> openDevice -> raw descriptors (Nv151UsbPure) -> claimInterface(force) on the
- * AudioControl + AudioStreaming interfaces (kernel driver detached = exclusive, Android mixer bypassed, no root, any Android
- * version the app supports) -> alt setting + sample rate (UAC1 endpoint SET_CUR / UAC2 clock source SET_CUR, clock selector)
- * -> libnvusb iso streaming (explicit feedback for async DACs) fed by Nv151UsbTap (last processor of the player chain), which
- * outputs silence to AudioTrack so the player clock / position keep working. DAC hardware volume via the Feature Unit follows
- * Android media volume; DACs without volume control get a software gain (bit-perfect only at full volume).
- * ANY failure (no DAC, permission denied, unsupported descriptors / rate, transfer error, stall) -> engaged=false, interfaces
- * released (Android's own USB audio comes back), the tap passes PCM through again = normal Android path, music keeps playing,
- * short toast. Unplugging the DAC pauses like unplugging any headphones (Android would send AUDIO_BECOMING_NOISY).
- * Native DSD/DoP: libnvusb has a DoP packer (nWriteDop) but the player only delivers PCM (FFmpeg converts DSD -> PCM 24/176.4),
- * so 1.22 plays DSD files as that PCM through the driver.
- */
+
 public final class Nv151Usb {
     private Nv151Usb() {}
     static final String TAG = "Nv151Usb";
-    static final String K_MODE = "usb151_mode";   // 0 = Android 14 bit-perfect, 1 = Driver NovarioN
+    static final String K_MODE = "usb151_mode";
     static final String ACT_PERM = "com.novarion.app.nv.USB151_PERMISSION";
     static final int RING_MS = 400, PRIME_MS = 150, WRITE_WAIT_MS = 20;
 
@@ -86,18 +70,18 @@ public final class Nv151Usb {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ------------------------------------------------------------------ state
+
     static volatile Context app;
-    /** true while the native stream runs for the current format: the tap sends PCM to the DAC (read on the audio thread). */
+
     public static volatile boolean engaged;
     static volatile int modeCache = -1;
     static volatile int lastReason = R_IDLE;
     static volatile String label = "";
     static volatile long zeroUntil, muteNoisyUntil;
-    static volatile boolean streaming;   // engaged + a song is flowing (for unplug -> pause)
+    static volatile boolean streaming;
 
-    static final Object LOCK = new Object();   // device / stream setup
-    static final Object IO = new Object();     // native handle lifetime vs. nWrite
+    static final Object LOCK = new Object();
+    static final Object IO = new Object();
     static UsbDevice dev;
     static UsbDeviceConnection conn;
     static Nv151UsbPure.Dev desc;
@@ -140,10 +124,10 @@ public final class Nv151Usb {
         else { Nv148Bp.apply(); worker().post(new Runnable() { public void run() { askIfNeeded(); } }); }
     }
 
-    /** Audio thread: the switch is on and the driver mode is chosen (cheap: volatile reads). */
+
     static boolean wanted() { return Nv148Bp.onCache && mode() == 1; }
 
-    // ------------------------------------------------------------------ device discovery / permission
+
     static boolean isDac(UsbDevice d) {
         try {
             for (int i = 0; i < d.getInterfaceCount(); i++) {
@@ -161,8 +145,8 @@ public final class Nv151Usb {
     static UsbDevice findDac() {
         try {
             UsbManager m = um(); if (m == null) return null;
-            // 1.20 task 242: honour the chosen DAC (vid:pid) when it is attached;
-            // if the chosen one is absent, fall back to the first DAC as before.
+
+
             String pref = "";
             try { pref = Nv242Audio.dacPref(); } catch (Throwable ignored) {}
             UsbDevice first = null;
@@ -176,24 +160,24 @@ public final class Nv151Usb {
         return null;
     }
 
-    /** Settings: a USB audio device is attached (the driver could be used). */
+
     static boolean dacPresent() { return findDac() != null; }
 
     static long lastAsk; static String lastAskDev;
     static void requestPermission(UsbDevice d) {
         try {
             long now = SystemClock.elapsedRealtime();
-            if (d.getDeviceName().equals(lastAskDev) && now - lastAsk < 15000) return;   // one dialog at a time
+            if (d.getDeviceName().equals(lastAskDev) && now - lastAsk < 15000) return;
             lastAsk = now; lastAskDev = d.getDeviceName();
             Context c = ctx();
             Intent i = new Intent(ACT_PERM).setPackage(c.getPackageName());
             PendingIntent pi = PendingIntent.getBroadcast(c, 151, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-            um().requestPermission(d, pi);   // result: we re-check hasPermission() in the receiver (no extras needed)
+            um().requestPermission(d, pi);
             lastReason = R_PERM;
         } catch (Throwable t) { Log.w(TAG, "perm " + t); lastReason = R_DENIED; }
     }
 
-    /** Worker: if the driver is wanted and a DAC without permission is attached, show the system dialog. */
+
     static void askIfNeeded() {
         if (!wanted()) return;
         UsbDevice d = findDac();
@@ -224,7 +208,7 @@ public final class Nv151Usb {
         }
     };
 
-    /** From Nv148Bp.init (Nv105.init): receivers. Never throws. */
+
     static void init(Context c) {
         if (app != null || c == null) return;
         app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
@@ -233,20 +217,20 @@ public final class Nv151Usb {
             f.addAction(ACT_PERM);
             f.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
             f.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
-            if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(RX, f, 4 /* Context.RECEIVER_NOT_EXPORTED */);
+            if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(RX, f, 4 );
             else app.registerReceiver(RX, f);
         } catch (Throwable t) { Log.w(TAG, "init " + t); }
     }
 
-    /** From Nv148Bp's AudioDeviceCallback: Android's own USB output is back after a fallback -> stop silencing AudioTrack. */
+
     static void onUsbAudioAdded() { zeroUntil = 0; }
 
-    /** AudioBecomingNoisyReceiver hook (patch151_usb.py): our own claim / release makes Android see the DAC vanish — not a real unplug. */
+
     public static boolean muteNoisy() {
         return engaged || SystemClock.elapsedRealtime() < muteNoisyUntil;
     }
 
-    // ------------------------------------------------------------------ open / configure (LOCK held)
+
     static UsbInterface intf(UsbDevice d, int id, int altSetting) {
         for (int i = 0; i < d.getInterfaceCount(); i++) {
             UsbInterface f = d.getInterface(i);
@@ -266,12 +250,12 @@ public final class Nv151Usb {
         }
         if (conn != null && dev != null && dev.getDeviceName().equals(d.getDeviceName())) return true;
         if (conn != null) release(false);
-        if (d.getDeviceName().equals(failDev) && failCount >= 3) return false;   // this DAC failed 3x: Android path until replug
+        if (d.getDeviceName().equals(failDev) && failCount >= 3) return false;
         if (!Nv151UsbN.available()) { lastReason = R_NOLIB; return false; }
         UsbDeviceConnection c = m.openDevice(d);
         if (c == null) { lastReason = R_FAIL; return false; }
         Nv151UsbPure.Dev ds = Nv151UsbPure.parse(c.getRawDescriptors());
-        if (ds.ok()) {   // keep only the first playback interface
+        if (ds.ok()) {
             int ifn = ds.alts.get(0).ifnum;
             for (Iterator<Nv151UsbPure.Alt> it = ds.alts.iterator(); it.hasNext(); ) if (it.next().ifnum != ifn) it.remove();
         }
@@ -336,7 +320,7 @@ public final class Nv151Usb {
             if (cur != rate) { Log.i(TAG, "clock reports " + cur + " for " + rate); return false; }
             return true;
         }
-        return w == 4;   // fixed clocks may refuse SET_CUR; then GET_CUR decided above
+        return w == 4;
     }
 
     static void setEpRate(Nv151UsbPure.Alt a, int rate) {
@@ -345,7 +329,7 @@ public final class Nv151Usb {
         if (r != 3 && (a.rates.length > 1 || a.rmin > 0)) Log.i(TAG, "uac1 SET_CUR rate " + r);
     }
 
-    // ------------------------------------------------------------------ volume
+
     static void initVolume() {
         hwVol = false; hwMute = false; volCh = new int[0]; lastVolIdx = -2;
         try {
@@ -369,7 +353,7 @@ public final class Nv151Usb {
         } catch (Throwable t) { hwVol = false; }
     }
 
-    /** LOCK held. Applies Android media volume (index/max) to the DAC (Feature Unit) or as software gain. */
+
     static void applyVolume(int index, int max) {
         if (index == lastVolIdx || conn == null) return;
         lastVolIdx = index;
@@ -393,11 +377,7 @@ public final class Nv151Usb {
         } catch (Throwable t) { return new int[]{1, 1}; }
     }
 
-    // ------------------------------------------------------------------ stream (called by Nv151UsbTap on the playback thread)
-    /**
-     * Tap.onFlush: the format of the audio that follows. Same format while running = seek -> drop queued audio. New format ->
-     * play out the previous song's tail, pick alt / rate, restart. Returns engaged. Never throws.
-     */
+
     static boolean prepare(int rate, int ch, int enc) {
         synchronized (LOCK) {
             try {
@@ -419,7 +399,7 @@ public final class Nv151Usb {
                 if (a == null) {
                     lastReason = Nv151UsbPure.rawDsd(desc) != null || !desc.alts.isEmpty() ? R_RATE : R_UNSUP;
                     if (toastedRates.add(rate)) toast(t("usb151_rate").replace("%s", Nv148BpPure.khz(rate)));
-                    release(false);   // give the DAC back to Android for this song
+                    release(false);
                     return false;
                 }
                 UsbInterface ai = intf(dev, a.ifnum, a.alt);
@@ -470,7 +450,7 @@ public final class Nv151Usb {
         return r;
     }
 
-    /** Tap.queueInput: bytes consumed (0 = ring full, try later) or -1 = the driver failed (tap passes PCM through). */
+
     static int write(ByteBuffer in, int len) {
         int r;
         synchronized (IO) {
@@ -489,17 +469,17 @@ public final class Nv151Usb {
             final int e = -r;
             engaged = false;
             worker().post(new Runnable() { public void run() {
-                synchronized (LOCK) { if (e == 19 /* ENODEV */) unplugged(); else fail(R_FAIL, "stream errno " + e); }
+                synchronized (LOCK) { if (e == 19 ) unplugged(); else fail(R_FAIL, "stream errno " + e); }
             } });
             return -1;
         }
         return r;
     }
 
-    /** Tap: after a failure keep AudioTrack silent until Android's USB output is back (max 2.5 s) — no speaker blast. */
+
     static boolean zeroing() { return zeroUntil != 0 && SystemClock.elapsedRealtime() < zeroUntil; }
 
-    /** Tap.onReset (player released / sink reset): stop streaming; give the DAC back if nothing restarts within 5 s. */
+
     static void streamReset() {
         worker().post(new Runnable() { public void run() {
             synchronized (LOCK) { if (engaged) { stopStream(); } }
@@ -509,7 +489,7 @@ public final class Nv151Usb {
         } }, 5000);
     }
 
-    /** LOCK held. Stops the native stream, keeps the claim. */
+
     static void stopStream() {
         engaged = false; streaming = false;
         synchronized (IO) { if (h != 0) Nv151UsbN.nStop(h); }
@@ -517,7 +497,7 @@ public final class Nv151Usb {
         curRate = 0;
     }
 
-    /** LOCK held (or worker). Releases everything; Android re-attaches its own USB audio driver on releaseInterface. */
+
     static void release(boolean gone) {
         engaged = false; streaming = false;
         stopWatch();
@@ -539,7 +519,7 @@ public final class Nv151Usb {
         NvUtil.MAIN.post(new Runnable() { public void run() { try { Nv119Menu.applyParams(); } catch (Throwable ignored) {} } });
     }
 
-    /** Any driver failure -> Android path, music continues. */
+
     static void fail(int reason, String why) {
         boolean was = engaged || conn != null;
         Log.w(TAG, "fail " + why);
@@ -552,7 +532,7 @@ public final class Nv151Usb {
         NvUtil.MAIN.postDelayed(new Runnable() { public void run() { try { Nv148Bp.apply(); } catch (Throwable ignored) {} } }, 1500);
     }
 
-    /** DAC unplugged while the driver had it: release, pause like any headphone unplug. */
+
     static void unplugged() {
         boolean was = streaming || engaged;
         zeroUntil = 0;
@@ -567,7 +547,7 @@ public final class Nv151Usb {
         }
     }
 
-    // ------------------------------------------------------------------ watcher (main thread): pause, volume, idle release, errors
+
     static final int[] stats = new int[6];
     static long pausedSince;
     static boolean lastPaused;
@@ -576,13 +556,13 @@ public final class Nv151Usb {
         try {
             ExoPlayerImpl p = Nv119Menu.player();
             int ps = p == null ? 1 : p.getPlaybackState();
-            boolean playing = p != null && ((p.getPlayWhenReady() && ps == 3) || ps == 4);   // ENDED: let the ring play out the last song's tail
+            boolean playing = p != null && ((p.getPlayWhenReady() && ps == 3) || ps == 4);
             if (playing != !lastPaused) {
                 lastPaused = !playing;
                 synchronized (IO) { if (h != 0) Nv151UsbN.nPause(h, !playing); }
                 pausedSince = playing ? 0 : SystemClock.elapsedRealtime();
             }
-            if (!playing && pausedSince > 0 && SystemClock.elapsedRealtime() - pausedSince > 120000) {   // give the DAC back after 2 min pause
+            if (!playing && pausedSince > 0 && SystemClock.elapsedRealtime() - pausedSince > 120000) {
                 worker().post(new Runnable() { public void run() { synchronized (LOCK) { if (engaged) release(false); } } });
                 return;
             }
@@ -609,8 +589,7 @@ public final class Nv151Usb {
         } });
     }
 
-    // ------------------------------------------------------------------ settings (Nv147Aq K_BP row)
-    /** Row subtitle while the switch is on and the driver mode is chosen. */
+
     static String state() {
         switch (lastReason) {
             case R_OK: {
@@ -628,13 +607,10 @@ public final class Nv151Usb {
         }
     }
 
-    /** Settings: the switch was turned on (or the mode changed) — ask for USB permission right away. */
+
     static void onEnabled() { worker().post(new Runnable() { public void run() { askIfNeeded(); } }); }
 
-    /**
-     * The mode line under "Bit-perfect USB DAC" (shown only while the switch is on): Mode  [Android 14] [Driver NovarioN] + note.
-     * One row, two choices — nothing duplicated. Android 14 chip disabled below Android 14 (reason toast).
-     */
+
     static View modeRow(final Activity a, final Runnable refresh) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -660,7 +636,7 @@ public final class Nv151Usb {
         note.setPadding(0, Nv147Aq.dp(a, 6), 0, 0);
         box.addView(note);
         final Runnable paint = new Runnable() { public void run() {
-            int m = Nv172BitPerfectPipeline.mode();   // 1.23 r20: Otomatis / Android 14 / Driver NovarioN
+            int m = Nv172BitPerfectPipeline.mode();
             style(a, cAuto, m == Nv172BitPerfectPure.MODE_AUTO, true);
             style(a, c0, m == Nv172BitPerfectPure.MODE_ANDROID14, Build.VERSION.SDK_INT >= 34);
             style(a, c1, m == Nv172BitPerfectPure.MODE_DRIVER, true);

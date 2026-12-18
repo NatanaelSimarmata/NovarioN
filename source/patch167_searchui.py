@@ -1,25 +1,5 @@
-# NovarioN 1.23 r16 worker C: sticky Search menu over Beranda after tab
-# navigation (unbind logic in Nv163Search.java/Nv163SearchPure.java).
-# exec'd from patch137.py after the patch166/167 entries (globals: smali, rd,
-# wr, LOG, W, B, os, re). Idempotent: second run is a logged no-op.
-#
-# Root cause: navigateToTab (popUpTo(start){saveState} + launchSingleTop +
-# restoreState) saves the bound Search-menu entry into a tab's back stack
-# instead of destroying it, and boundOwner was never cleared. Returning to
-# that tab restored the saved stack with the bound entry on top, so the
-# black Search menu (field/tabs/"Pencarian terbaru"/history) stuck over
-# Beranda; Pengaturan/Obrolan/Pustaka stacks never held it, so they were
-# clean, and Jelajahi was clean only when Back had popped the entry first
-# (r15 filter). Fix needs the tab-tap intent (which tab, before
-# navigateToTab runs) to unbind + pop a restored stale entry.
-#
-# Hook: MainActivity$$ExternalSyntheticLambda50.invoke(Screens, Boolean) is
-# onNavItemClick (default case) + onRailItemClick (pswitch_0); p1 = tapped
-# Screens, p2 = selected. Insert tabTap(route, selected) right after
-# move-result p2, before packed-switch, covering both cases. v8 is dead
-# there (first written by the isExpanded move-result in the default case).
-# No composition emission (plain click handler), no scope-block lambda
-# touched (qa162), entry point public (javap-checked in qa167).
+
+
 
 _N167 = 'Lcom/novarion/app/nv/Nv163Search;'
 _p = smali('com/metrolist/music/MainActivity$$ExternalSyntheticLambda50')

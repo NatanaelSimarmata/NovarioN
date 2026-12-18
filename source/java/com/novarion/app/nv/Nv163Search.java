@@ -64,30 +64,7 @@ import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
 import kotlin.jvm.functions.Function3;
 
-/**
- * NovarioN 1.23 r12 worker B: BitChord-style search shell (Nova spec).
- *
- * Existing surfaces are re-skinned/restructured, not rewritten:
- *  - Jelajahi tab (route search_input, explore mode): search field + source
- *    switch removed, discovery content kept exactly as before.
- *  - Separate Search menu: the same route pushed as its own entry by the
- *    floating search button (or forced on the same entry by QS/recognition),
- *    BLACK background + dark scheme regardless of app theme. Source tabs
- *    YouTube / Perpustakaan / Spotify drive the existing SearchSource state
- *    and Nv106Sp library mode, so YouTube suggestions/history, local search
- *    and the Spotify(Deezer) tab keep working unchanged underneath.
- *  - Result route search/{query}: always black; existing chips
- *    Semua/Lagu/Video/Album/Artis, Lagu list, lyric section (Nv105Lyrics)
- *    and the existing song menu (Bagikan, Putar berikutnya, Tambah ke
- *    antrean, Download, Buka album/artis, Info lagu, ...) are kept; the
- *    Hasil teratas song becomes a big card with Putar + Playlist buttons.
- *
- * Compose safety (qa162 rule): every hook either substitutes a lambda/object
- * (no emission) or emits only inside the execute branch of the original
- * restartable function/lambda, replacing one composable call with one
- * AndroidView/provider call. Nothing is emitted before a skip decision.
- * All smali-called members are public.
- */
+
 public final class Nv163Search {
     private Nv163Search() {}
 
@@ -114,13 +91,13 @@ public final class Nv163Search {
         Nv105T.p("s163_search", "Search", "Cari", "Rechercher", "Keresés", "検索", "搜尋");
         Nv105T.p("s163_explore", "Explore", "Jelajahi", "Explorer", "Felfedezés", "探索", "探索");
         Nv105T.p("s298_mic", "Identify a song", "Kenali lagu", "Identifier un titre",
-                "Dal felismerése", "曲を認識", "辨識歌曲"); // 298 mic FAB
+                "Dal felismerése", "曲を認識", "辨識歌曲");
     }
 
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return NvUtil.dp(c, v); }
 
-    // ================================================================== mode state
+
     private static MutableState VER;
     static MutableState ver() {
         if (VER == null) VER = Stack.mutableStateOf$default(Integer.valueOf(0));
@@ -140,33 +117,23 @@ public final class Nv163Search {
     static volatile int currentSource = Nv163SearchPure.SRC_YOUTUBE;
     static volatile WeakReference<Object> boundOwner = new WeakReference<Object>(null);
     static volatile WeakReference<Object> exploreOwner = new WeakReference<Object>(null);
-    /** r16: most recently unbound Search entry. Tab navigation saves (not
-     *  destroys) the bound entry and restoreState can put it back on top of
-     *  Beranda/Jelajahi; remembering it lets tabTap/poll recognise that
-     *  restored entry and render it as Jelajahi or pop it (see
-     *  Nv163SearchPure stale-binding section). */
+
+
     static volatile WeakReference<Object> staleOwner = new WeakReference<Object>(null);
-    /** r17: top entry being torn down synchronously on a tab tap. screen()/
-     *  result() render it empty, so the AnimatedContent exiting layer is
-     *  invisible from its first frame (zero ghost frames even if the tab
-     *  fade stalls under lag). Cleared on re-bind/openSearch; poll
-     *  self-heals if it somehow stays current+bound. */
+
+
     static volatile WeakReference<Object> closingOwner = new WeakReference<Object>(null);
     static volatile String queryText = "";
     static volatile Function1 onQueryChange;
-    /** r18: true only synchronously inside focusSearchGuarded(), while the
-     *  synthetic selected-Cari-tab click (field focus) runs through the
-     *  tabTap hook. tabTap must not tear down the just-opened Search menu
-     *  for that synthetic tap (NOTES-169: it popped Search ~500 ms after
-     *  every FAB tap, reading as a rejected tap). */
+
+
     static volatile boolean syntheticFocus;
-    /** r18: open generation; any real tab tap cancels verify-after-open. */
+
     static volatile int openGen;
     static volatile long lastPushAt;
     static volatile long closingCurrentSince;
 
-    /** Focus the search field via the synthetic selected-tab click,
-     *  flagged so tabTap ignores it. Public: Nv147Rc.searchPage too. */
+
     public static void focusSearchGuarded() {
         syntheticFocus = true;
         try { Nv147Rc.focusSearch(); }
@@ -174,9 +141,7 @@ public final class Nv163Search {
         finally { syntheticFocus = false; }
     }
 
-    /** Arm the Search menu for the next pushed search_input entry (FAB, library
-     *  row, quick tile) or, when forced, for the Jelajahi entry itself
-     *  (QS/recognition search page). source = Nv163SearchPure.SRC_*. */
+
     public static void arm(int source, boolean forced) {
         desiredSource = source;
         armedForced = forced;
@@ -184,7 +149,7 @@ public final class Nv163Search {
         bump();
     }
 
-    /** True while a Search-menu entry is bound (used by the Spotify tab colours). */
+
     public static boolean isSearchMode() { return boundOwner.get() != null; }
 
     static Object owner(Composer c) {
@@ -193,15 +158,14 @@ public final class Nv163Search {
 
     static volatile boolean lastSearchDecision;
 
-    /** Search-menu test for the entry being composed; binds a pending arm. */
+
     public static boolean isSearch(Composer c) {
         readVer();
         Object o = owner(c);
         if (o == null) return false;
         boolean fresh = Nv163SearchPure.pendingFresh(armedAt, System.currentTimeMillis());
-        // r18: only the current entry may capture a fresh arm or become
-        // exploreOwner; the exiting entry composing during the push
-        // transition must not steal the binding / corrupt the guards.
+
+
         Object cur = currentEntry();
         boolean currentOrUnknown = cur == null || cur == o;
         int d = Nv163SearchPure.modeDecision(o == boundOwner.get(), o == exploreOwner.get(),
@@ -215,10 +179,8 @@ public final class Nv163Search {
             return true;
         }
         if (d == Nv163SearchPure.MODE_SEARCH) { lastSearchDecision = true; return true; }
-        // r17: an unbound former-Search (stale) entry must never overwrite
-        // the real Jelajahi owner — that corrupted popStaleDecision's
-        // stale==explore guard and the arm guard (NOTES-168). r18: nor
-        // may a non-current exiting entry (see above).
+
+
         if (Nv163SearchPure.exploreOwnerUpdate(o == staleOwner.get(), currentOrUnknown)) {
             exploreOwner = new WeakReference<Object>(o);
         }
@@ -226,18 +188,7 @@ public final class Nv163Search {
         return false;
     }
 
-    /**
-     * r15 sticky-search fix, called from OnlineSearchScreen's LazyColumn
-     * content lambda (patch166_searchui.py): that lambda registers history
-     * items unconditionally + discovery when the query is blank, so explore
-     * mode showed recent searches bleeding over the Jelajahi content after
-     * using Search. Filter every search-only section (history, suggestions,
-     * song items, parsed-URL) to empty/false unless the current nav entry
-     * is the bound Search-menu entry. Nav-entry identity is authoritative
-     * for the settled screen; the last isSearch() decision is only the
-     * fallback when nav is unavailable. No composition emission here: these
-     * run inside the LazyListScope DSL, like topPage.
-     */
+
     static boolean currentEntryIsSearch() {
         try {
             NavHostController n = Nv146Rc.nav();
@@ -257,13 +208,7 @@ public final class Nv163Search {
         return Nv163SearchPure.searchOnlyFlag(value, currentEntryIsSearch());
     }
 
-    // ================================================================== stale binding (r16/r17)
-    /** Unbind the Search menu entry (identity-guarded: a newer binding made
-     *  in the meantime is never cleared). The entry is remembered as stale;
-     *  unbound, it renders as Jelajahi and searchList filters its
-     *  history/suggestions (r15). r17: bump() only when the entry is still
-     *  current (unbind-in-place morph) — bumping for a non-current entry
-     *  recomposed the exiting Search layer and kept the ghost alive. */
+
     static void clearBinding(Object captured) {
         if (captured == null || boundOwner.get() != captured) return;
         staleOwner = boundOwner;
@@ -290,40 +235,21 @@ public final class Nv163Search {
         return null;
     }
 
-    /** True while this entry is the top entry being torn down: screen()/
-     *  result() render it empty so the exiting layer never ghosts. */
+
     static boolean isClosing(Composer c) {
         readVer();
         Object closing = closingOwner.get();
         return closing != null && Nv163SearchPure.closingBlank(owner(c) == closing);
     }
 
-    /**
-     * r17 ghost-search fix (NOTES-168-searchui.md), called from the
-     * bottom-nav/rail tab click (patch167/168 hook in
-     * MainActivity$$ExternalSyntheticLambda50 invoke, BEFORE Lambda50 body
-     * / navigateToTab). Proven: restoreState creates a NEW entry object,
-     * so r16's delayed identity-checked pop could never fire for a
-     * restored entry, duplicates stacked on every FAB/Jelajahi cycle, and
-     * the +300 ms clear+bump morphed the exiting Search layer into the
-     * faint ghost over Beranda/Jelajahi. Now teardown is synchronous:
-     * pop through the bound/stale Search entry (result/detail above it
-     * too; Search session ends on tab tap) before navigateToTab can
-     * saveState it, marking the top entry closing-blank first. Jelajahi
-     * tap from the menu reveals the retained Jelajahi entry (no blank
-     * reload). Forced QS binding of Jelajahi itself / stack-bottom entry
-     * unbinds in place. Search menu/history while current, and Back from
-     * result/detail into it, are untouched.
-     */
+
     public static void tabTap(final String tappedRoute, boolean selected) {
         try {
-            // r18: the synthetic selected-Cari tap from focusSearchGuarded
-            // (field focus + keyboard, +500 ms after FAB open) is not a
-            // user tab tap; tearing down here popped the just-opened
-            // Search menu (NOTES-169). Real taps are unguarded.
+
+
             if (Nv163SearchPure.tabTapGuarded(syntheticFocus, tappedRoute, selected)) return;
             if (!Nv163SearchPure.isMainTabRoute(tappedRoute)) return;
-            openGen++; // real tab tap cancels any verify-after-open
+            openGen++;
             NavHostController n = Nv146Rc.nav();
             Object bound = boundOwner.get();
             Object target = bound != null ? bound : staleOwner.get();
@@ -341,8 +267,8 @@ public final class Nv163Search {
                 Object top = currentEntry();
                 if (top != null) closingOwner = new WeakReference<Object>(top);
                 if (bound != null) clearBinding(bound);
-                // Pop until the target itself is gone; identity-checked by
-                // queue membership each step, never below the target.
+
+
                 for (int guard = 0; guard < 16; guard++) {
                     boolean present = false;
                     for (Object o : n.impl.backQueue) if (o == target) present = true;
@@ -352,15 +278,14 @@ public final class Nv163Search {
                 if (staleOwner.get() == target) {
                     staleOwner = new WeakReference<Object>(null);
                 }
-                bump(); // closing blank for the exiting layer
+                bump();
             } else if (action == Nv163SearchPure.TEARDOWN_UNBIND_IN_PLACE) {
                 if (bound != null) clearBinding(bound);
                 else staleOwner = new WeakReference<Object>(null);
             } else if (action == Nv163SearchPure.TEARDOWN_CLEAR_ONLY) {
                 if (bound != null) clearBinding(bound);
-                // Legacy saved-state duplicate could still be restored by
-                // this navigation; check in the same looper turn (before
-                // the next draw), not after a 300 ms ghost window.
+
+
                 MAIN.post(new Runnable() { public void run() {
                     popStaleIfRestored(tappedRoute);
                 } });
@@ -368,9 +293,7 @@ public final class Nv163Search {
         } catch (Throwable t) { Log.w(TAG, "163 tabTap", t); }
     }
 
-    /** Pop a stale Search entry (and a result above it) that restoreState
-     *  left on top of the tapped tab. Identity-checked before every pop;
-     *  the Jelajahi entry itself (forced QS binding) is never popped. */
+
     static void popStaleIfRestored(String tappedRoute) {
         try {
             Object stale = staleOwner.get();
@@ -388,12 +311,12 @@ public final class Nv163Search {
                     Nv146Rc.curRoute(n), cur == stale, inQueue,
                     stale == exploreOwner.get(), below != null && below == exploreOwner.get());
             if (decision != Nv163SearchPure.POP_NONE && cur != null) {
-                // r17: blank the exiting layer before popping it.
+
                 closingOwner = new WeakReference<Object>(cur);
                 bump();
             }
             if (decision == Nv163SearchPure.POP_RESULT_AND_STALE) {
-                // result above the stale entry: pop it, then the entry
+
                 if (cur != stale && inQueue) n.popBackStack();
                 cur = currentEntry();
             }
@@ -404,23 +327,15 @@ public final class Nv163Search {
         } catch (Throwable t) { Log.w(TAG, "163 popStale", t); }
     }
 
-    // Poll-side unbind (Back from Search to Beranda, programmatic tab
-    // switches that bypass the tab click): only once the main-tab route is
-    // stable past the exit fade, so the exiting Search screen never morphs
-    // into Jelajahi mid-transition. Identity-tracked; reset on any change.
+
     static Object stableEntry;
     static long stableSince;
 
     static void maybeClearStaleBinding(String route, Object cur) {
         try {
             Object bound = boundOwner.get();
-            // r17 closing self-heal: a closing entry that stayed
-            // current+bound (pop failed / re-opened) must render again.
-            // r18 broadened (pure closingClearAction): closing still
-            // current+unbound on a main tab >=700 ms = failed pop, screen
-            // would stay blank forever -> clear+bump; closing no longer
-            // in the queue on a main tab = stale flag -> clear silently
-            // (no bump, a fading exiting layer is never un-blanked).
+
+
             Object closing = closingOwner.get();
             if (closing != null && Nv163SearchPure.closingSelfHeal(
                     cur == closing, bound != null && bound == closing)) {
@@ -433,7 +348,7 @@ public final class Nv163Search {
                 if (cn != null) {
                     for (Object o : cn.impl.backQueue) if (o == closing) inQueue = true;
                 } else {
-                    inQueue = true; // unknown: keep, never guess-clear
+                    inQueue = true;
                 }
                 long nowMs = System.currentTimeMillis();
                 if (cur == closing) {
@@ -455,10 +370,8 @@ public final class Nv163Search {
                     closingCurrentSince = 0;
                 }
             }
-            // r17-perf (gating only): no binding = nothing to clear; skip the
-            // route compares on every 450 ms poll. Same verdict as
-            // clearBindingOnRoute(..., boundExists=false). The duplicate
-            // backstop below is gated to search_input only.
+
+
             boolean clearWanted = bound != null
                     && Nv163SearchPure.clearBindingOnRoute(route,
                             cur != null && cur == bound, true);
@@ -477,9 +390,8 @@ public final class Nv163Search {
                 clearBinding(bound);
                 return;
             }
-            // Legacy duplicate backstop (NOTES-168): settled unbound
-            // search_input above another search_input (or stale above a
-            // tab) -> closing-blank + pop, revealing the retained entry.
+
+
             NavHostController n = Nv146Rc.nav();
             if (n == null) return;
             Object below = null;
@@ -500,8 +412,7 @@ public final class Nv163Search {
         } catch (Throwable ignored) {}
     }
 
-    // ================================================================== black scheme wrap
-    // Same provider pattern as Nv138Queue, with a pure-black BitChord scheme.
+
     static final int BG = 0xFF000000, ON = 0xFFFFFFFF, ON2 = 0xFFB3B3B3;
 
     interface Block { void run(Composer c); }
@@ -515,11 +426,8 @@ public final class Nv163Search {
                     MaterialThemeKt._localMaterialTheme.defaultProvidedValue$runtime(values(v))
             };
         } catch (Throwable t) { Log.w(TAG, "163 dark values", t); }
-        // r14: distinct replace group per branch. Provider vs plain fallback
-        // emit different group structures at this slot; without isolating
-        // groups a flip between recompositions desyncs the slot table
-        // (same hazard class as the r13 scope-block crash). groupWrap is
-        // declared below; Java does not care about order.
+
+
         if (pv == null) {
             groupWrap(c, 0x4e631610, block);
             return;
@@ -535,9 +443,7 @@ public final class Nv163Search {
         } });
     }
 
-    /** Distinct replace group per branch, so flipping explore<->search or
-     *  Spotify<->Perpustakaan inside one entry replaces the group cleanly
-     *  instead of changing the structure of an existing group. */
+
     static void groupWrap(Composer c, int key, Block block) {
         GapComposer g = (GapComposer) c;
         g.startReplaceGroup(key);
@@ -610,12 +516,10 @@ public final class Nv163Search {
         return o;
     }
 
-    // ================================================================== destination hooks
-    /** Replaces SearchScreen(...) at the nav destination: Search menu = black,
-     *  Jelajahi = original themed discovery screen. */
+
     public static void screen(final boolean z, final SavedStateHandle h, Composer c, final int flags) {
         if (isClosing(c)) {
-            // r17: exiting layer of a torn-down Search entry renders empty.
+
             groupWrap(c, 0x4e631612, new Block() { public void run(Composer cc) {} });
             return;
         }
@@ -628,21 +532,11 @@ public final class Nv163Search {
         } });
     }
 
-    /** Replaces OnlineSearchResult(...) at the nav destination ONLY: results
-     *  are always part of the Search menu, hence always black.
-     *  r14: OnlineSearchResult's own RecomposeScopeImpl.block lambdas must
-     *  keep calling OnlineSearchResult directly (patch163_searchui.py no
-     *  longer swaps them): a scope recompose re-enters the recorded restart
-     *  group, and wrapping it again in darkWrap changed the group structure
-     *  at that slot -> "Missed recording an endGroup" crash on submit.
-     *  No readVer(): the result is unconditionally black, so subscribing to
-     *  VER only added spurious invalidations of the destination scope. */
+
     public static void result(final OnlineSearchViewModel vm, final SavedStateHandle h, Composer c, final int flags) {
         if (isClosing(c)) {
-            // r17: exiting result layer of a torn-down Search session.
-            // isClosing readVer()s so the closing flip invalidates this
-            // destination scope; a spurious VER recompose replays the
-            // recorded group structure (r14-safe), it does not re-wrap.
+
+
             groupWrap(c, 0x4e631613, new Block() { public void run(Composer cc) {} });
             return;
         }
@@ -651,18 +545,18 @@ public final class Nv163Search {
         } });
     }
 
-    /** SearchScreen scaffold container colour: black in the Search menu. */
+
     public static long bg(long orig, Composer c) {
         return isSearch(c) ? NvTheme.c(BG) : orig;
     }
 
-    /** Result root background: occludingPageBackground(true) is pure black. */
+
     public static Modifier resultBg(Modifier mod, boolean z, Composer c) {
-        // always black; no VER subscription (see result())
+
         return CoverShadeKt.occludingPageBackground(mod, true, c);
     }
 
-    // ================================================================== search field / Jelajahi title
+
     static final Function1 TITLE_FACTORY = new Function1() { public Object invoke(Object o) { return titleView((Context) o); } };
     static final Function1 TITLE_UPDATE = new Function1() { public Object invoke(Object o) { return Unit.INSTANCE; } };
 
@@ -681,11 +575,7 @@ public final class Nv163Search {
         return tv;
     }
 
-    /**
-     * Replaces SearchField(...) in the top bar. Jelajahi: title only, no search
-     * entry, and any leftover query is cleared (posted, never a state write
-     * during composition). Search menu: original field, BitChord placeholder.
-     */
+
     public static void field(TextFieldValue value, Function1 onChange, String placeholder,
                              Function0 onSearch, Modifier mod, Function0 f0, Function0 f1,
                              Function0 f2, Composer c, int flags) {
@@ -713,18 +603,15 @@ public final class Nv163Search {
         } });
     }
 
-    // ================================================================== source tabs + recent header
+
     static final class TabsState {
         int idx; Function1 onSel; Object owner;
     }
     static final TabsState TABS = new TabsState();
 
     static final Function1 TABS_FACTORY = new Function1() { public Object invoke(Object o) { return tabsView((Context) o); } };
-    // r19: NO static TABS_UPDATE. AndroidView is skippable on
-    // factory/modifier/update identity (smali-proven, NOTES-170): a static
-    // update constant meant bindTabs never re-ran after first composition
-    // and the glass pill stayed on YouTube while Spotify content showed.
-    // sourceSwitch passes a fresh update lambda per recomposition.
+
+
     static volatile WeakReference<View> liveTabs = new WeakReference<View>(null);
     static ValueAnimator pillAnim;
     static float pillAnimTarget = -1f;
@@ -734,12 +621,7 @@ public final class Nv163Search {
         if (v != null) bindTabs(v);
     }
 
-    /**
-     * Replaces Nv106Sp.sourceSwitch(...) in the content column. Jelajahi: emits
-     * nothing (no source tabs, no search). Search menu: BitChord segmented
-     * YouTube / Perpustakaan / Spotify + "Pencarian terbaru + Hapus" header
-     * above the existing history rows while the query is empty.
-     */
+
     public static void sourceSwitch(List list, int idx, Function1 onSel, Modifier mod, Composer c, int flags) {
         if (!isSearch(c)) {
             groupWrap(c, 0x4e631605, new Block() { public void run(Composer cc) {} });
@@ -756,16 +638,13 @@ public final class Nv163Search {
         } else if (desiredSource == cur) {
             desiredSource = -1;
         } else if (Nv163SearchPure.sourceRefreshNeeded(prev, cur)) {
-            // r19: source changed underneath us (restored state, QS-forced
-            // arm already applied, Library<->Spotify with switch index
-            // unchanged): refresh pill + field placeholder after this
-            // composition settles. Posted, never a state write in compose.
+
+
             MAIN.post(new Runnable() { public void run() { bindLiveTabs(); bump(); } });
         }
         groupWrap(c, 0x4e631606, new Block() { public void run(Composer cc) {
-            // r19: fresh update lambda every recomposition (see above) so
-            // AndroidView executes and bindTabs re-runs on source/query
-            // changes: pill, label colours, recent header all follow.
+
+
             AndroidView_androidKt.AndroidView(TABS_FACTORY,
                     SizeKt.fillMaxWidth(androidx.compose.ui.Modifier$Companion.$$INSTANCE, 1.0f),
                     new Function1() { public Object invoke(Object o) { bindTabs((View) o); return Unit.INSTANCE; } },
@@ -773,13 +652,13 @@ public final class Nv163Search {
         } });
     }
 
-    /** Content branch: explore always discovery; search keeps existing logic. */
+
     public static int mode(Enum e, Composer c) {
         if (!isSearch(c)) return Nv163SearchPure.contentMode(false, 0);
         return Nv106Sp.mode(e, c);
     }
 
-    /** Spotify / local content: unchanged delegate (colours follow isSearchMode). */
+
     public static void content(final String q, final Function0 back, final boolean z,
                                final Object vm, Composer c, final int flags) {
         final boolean lib = Nv106Sp.isLib(c);
@@ -791,8 +670,8 @@ public final class Nv163Search {
     static void selectSource(int source) {
         currentSource = Nv163SearchPure.clampSource(source);
         source = currentSource;
-        // r19: slide the glass pill immediately on tap (main thread here:
-        // tab click or MAIN.post), not only when recomposition happens.
+
+
         bindLiveTabs();
         try {
             if (source == Nv163SearchPure.SRC_LIBRARY) {
@@ -821,9 +700,8 @@ public final class Nv163Search {
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setTag("nv163tabs");
-        // r19: segmented control = FrameLayout with ONE sliding glass pill
-        // under the three labels (existing colours/radius kept). The pill
-        // follows currentSource in bindTabs/placePill, animated on tap.
+
+
         final FrameLayout seg = new FrameLayout(c);
         seg.setBackground(pill(c, 0xFF1C1C1E, 22));
         seg.setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4));
@@ -831,7 +709,7 @@ public final class Nv163Search {
         GradientDrawable gd = pill(c, 0xFF3A3A3C, 18);
         gd.setStroke(Math.max(1, dp(c, 1)), 0x2EFFFFFF);
         glass.setBackground(gd);
-        glass.setTag(Integer.valueOf(-1)); // placed source, -1 = unplaced
+        glass.setTag(Integer.valueOf(-1));
         seg.addView(glass, new FrameLayout.LayoutParams(0, -1));
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -853,13 +731,13 @@ public final class Nv163Search {
         seg.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             public void onLayoutChange(View v, int l, int t, int r, int b,
                                        int ol, int ot, int orr, int ob) {
-                // first layout / resize / display-size change: snap the
-                // pill under the selected label at the new width
+
+
                 if (r - l != orr - ol) placePill(seg, false);
             }
         });
         root.addView(seg, new LinearLayout.LayoutParams(-1, -2));
-        // recent header
+
         LinearLayout head = new LinearLayout(c);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -908,9 +786,7 @@ public final class Nv163Search {
         } catch (Throwable ignored) {}
     }
 
-    /** Move the glass pill under the selected source label. Animated slide
-     *  when it was placed at another source; snap on first layout/resize;
-     *  same-source re-binds (typing) never restart the slide. */
+
     static void placePill(final FrameLayout seg, boolean animate) {
         try {
             if (seg.getChildCount() < 2) return;
@@ -950,9 +826,8 @@ public final class Nv163Search {
                 });
                 pillAnim.start();
             } else if (!sliding && glass.getTranslationX() != target) {
-                // snap: first placement, resize/display-size change, or a
-                // re-bind after the slide finished. A slide already running
-                // to this target (typing re-binds) is left alone.
+
+
                 if (pillAnim != null) pillAnim.cancel();
                 glass.setTranslationX(target);
             }
@@ -987,14 +862,12 @@ public final class Nv163Search {
         } });
     }
 
-    // ================================================================== top result big card
+
     static volatile SongItem topSong;
 
     static final Function1 TOP_FACTORY = new Function1() { public Object invoke(Object o) { return topView((Context) o); } };
-    // r19: fresh update lambda per invoke (static TOP_UPDATE was skipped
-    // forever by AndroidView, same defect as the tabs pill, NOTES-170);
-    // the Lazy item key is also per-song (topPage) so a new top result
-    // never shows the previous song's card while Play plays the new one.
+
+
     public static final ComposableLambdaImpl TOP = new ComposableLambdaImpl(true, 0x4e631630, new Function3() {
         public Object invoke(Object scope, Object composer, Object flags) {
             AndroidView_androidKt.AndroidView(TOP_FACTORY,
@@ -1005,12 +878,7 @@ public final class Nv163Search {
         }
     });
 
-    /**
-     * Called in the summary LazyListScope before the sections loop (after the
-     * recognition chips item, before the lyric section). Adds the big Hasil
-     * teratas card item and returns a page copy without that song row, so the
-     * song is never shown twice; the artist row and every other section stay.
-     */
+
     public static SearchSummaryPage topPage(SearchSummaryPage page, LazyListIntervalContent scope) {
         try {
             if (page == null || page.summaries == null || scope == null) return page;
@@ -1179,18 +1047,17 @@ public final class Nv163Search {
         } catch (Throwable t) { Log.w(TAG, "163 playlistTop", t); }
     }
 
-    // ================================================================== floating search button
+
     static volatile WeakReference<Activity> fabAct = new WeakReference<Activity>(null);
     static volatile View fabView;
-    static volatile View micView; // 298 mic button above the search FAB
+    static volatile View micView;
     static volatile boolean polling;
-    // perf (worker K): poll fast only while the FAB activity is resumed;
-    // in background it drops to a slow heartbeat that does no nav/sheet/
-    // inset work, instead of waking every 450 ms forever.
+
+
     static volatile boolean fabResumed;
     static volatile boolean lifecycleRegistered;
 
-    /** MainActivity.onCreate prepend: install the floating search button. */
+
     public static void install(final Activity a) {
         if (a == null) return;
         fabAct = new WeakReference<Activity>(a);
@@ -1215,9 +1082,9 @@ public final class Nv163Search {
                 public void onActivityResumed(Activity act) {
                     if (act == fabAct.get()) {
                         fabResumed = true;
-                        insetCacheValid = false;  // gesture/nav mode may have changed
-                        // wake the poll now instead of waiting out the
-                        // slow heartbeat
+                        insetCacheValid = false;
+
+
                         MAIN.removeCallbacks(POLL);
                         MAIN.post(POLL);
                     }
@@ -1247,8 +1114,8 @@ public final class Nv163Search {
     static final Runnable POLL = new Runnable() {
         public void run() {
             boolean resumed = fabResumed;
-            // window-focus check only when not resumed (self-heal a missed
-            // lifecycle callback); background ticks do no other work
+
+
             boolean focused = !resumed && fabWindowFocused();
             if (Nv163SearchPure.fabPollActive(resumed, focused)) {
                 try { updateFab(); } catch (Throwable ignored) {}
@@ -1263,8 +1130,8 @@ public final class Nv163Search {
             ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
             if (fabView != null && fabView.getParent() == decor) { attachMic(a, decor); return; }
             if (fabView != null && fabView.getParent() instanceof ViewGroup) {
-                // stale button on a previous activity's decor: never leave a
-                // second (possibly visible) copy behind
+
+
                 ((ViewGroup) fabView.getParent()).removeView(fabView);
                 fabView = null;
             }
@@ -1274,16 +1141,15 @@ public final class Nv163Search {
                 micView = null;
             }
             FabView fab = new FabView(a);
-            // r15: never visible/interactable before the first poll proves a
-            // main-tab route (at startup the welcome/login screen owns the
-            // window and the nav route is still null).
+
+
             fab.setVisibility(View.GONE);
             fab.setClickable(false);
             fab.setContentDescription(t("s163_search"));
             fab.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
-                    // 274 P0-1: ketuk ikon cari = Quick Search overlay;
-                    // gagal membuka overlay = pencarian penuh seperti lama.
+
+
                     if (!Nv274.quick(a)) openSearch();
                 }
             });
@@ -1291,24 +1157,18 @@ public final class Nv163Search {
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(sz, sz,
                     Gravity.BOTTOM | Gravity.END);
             lp.rightMargin = dp(a, 16);
-            // r13: + navigation-bar/gesture inset, else the edge-to-edge decor
-            // margin puts the button over the miniplayer/nav area (covered).
+
+
             lp.bottomMargin = Nv163SearchPure.fabBottomPx(
                     dp(a, Nv163SearchPure.FAB_BOTTOM_DP), bottomInsetPx(a));
             decor.addView(fab, lp);
             fabView = fab;
-            attachMic(a, decor); // 298 directly above the search button
+            attachMic(a, decor);
             updateFab();
         } catch (Throwable t) { Log.w(TAG, "163 attachFab", t); }
     }
 
-    /**
-     * 298: mic button directly above the floating search button, same
-     * Kenali lagu function as the QS tile / recognition entry (auto-start
-     * ambient listen; found song auto-opens Search results). No other mic
-     * entry exists on the main-tab screens, so this is not a duplicate.
-     * Visibility/clickability mirror the search FAB in updateFab().
-     */
+
     static void attachMic(final Activity a, ViewGroup decor) {
         try {
             if (micView != null && micView.getParent() == decor) return;
@@ -1326,7 +1186,7 @@ public final class Nv163Search {
             int sz = dp(a, 48);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(sz, sz,
                     Gravity.BOTTOM | Gravity.END);
-            lp.rightMargin = dp(a, 20); // centred over the 56dp search FAB (16dp margin)
+            lp.rightMargin = dp(a, 20);
             lp.bottomMargin = micBottomPx(a);
             decor.addView(mic, lp);
             micView = mic;
@@ -1338,14 +1198,14 @@ public final class Nv163Search {
                 + dp(a, Nv163SearchPure.FAB_SIZE_DP + 12);
     }
 
-    /** 298 public: mic FAB tap -> Kenali lagu, listening starts at once. */
+
     public static void openRecognition() {
         try {
             Activity a = fabAct.get();
             if (a == null) return;
             NavHostController n = Nv146Rc.nav();
             String route = n == null ? null : Nv146Rc.curRoute(n);
-            // same defence as openSearch: never from login/full player
+
             if (Nv163SearchPure.openGate(route, false, fabSheetBlocks(), fabAuthBlocked(a))
                     == Nv163SearchPure.OPEN_GATE_BLOCKED) return;
             if (n != null) NavHostController.navigate$default(n, "recognition?autoStart=true", null, 6);
@@ -1353,12 +1213,7 @@ public final class Nv163Search {
         } catch (Throwable t) { Log.w(TAG, "298 openRecognition", t); }
     }
 
-    /** Bottom system inset (px) between the decor bottom edge and the app
-     *  content bottom (gesture/nav bar in the edge-to-edge window); 0 when the
-     *  window already ends above the nav bar. Falls back to the platform
-     *  navigation_bar_height dimen before insets are available (Nv144Of pattern). */
-    // perf: inset cached per decor + size; recomputed only on new decor,
-    // rotation/resize (size change), or resume (gesture/nav mode change).
+
     static volatile boolean insetCacheValid;
     static WeakReference<View> insetDecor = new WeakReference<View>(null);
     static int insetCachePx, insetCacheW = -1, insetCacheH = -1;
@@ -1373,8 +1228,8 @@ public final class Nv163Search {
             return insetCachePx;
         }
         int px = computeBottomInsetPx(a, decor);
-        // only cache a real insets reading (decor laid out); the dimen
-        // fallback before insets exist must not stick
+
+
         if (decor != null && decor.getWidth() > 0 && decor.getRootWindowInsets() != null) {
             insetDecor = new WeakReference<View>(decor);
             insetCacheW = decor.getWidth();
@@ -1402,20 +1257,11 @@ public final class Nv163Search {
         return 0;
     }
 
-    /** r14: hide the FAB only for a genuinely expanded sheet (full player /
-     *  menu sheet), NOT for the collapsed miniplayer. Nv112.sheetOpen()
-     *  (progress > 0.02 once seen closed) reports the collapsed miniplayer
-     *  as open -- its progress rests well above 0.02 -- which kept the FAB
-     *  GONE on Beranda/Jelajahi/Perpustakaan whenever a song was present; it
-     *  only appeared when the miniplayer was dismissed/scroll-hidden
-     *  (r13 video 00:31). Own threshold check over the same sheet registry
-     *  (Nv112.SHEETS, same package); decision in Nv163SearchPure. */
-    // perf: scratch buffers reused across polls (main thread only), grown
-    // on demand; no ArrayList/array allocation per tick.
+
     static float[] sheetPr = new float[8];
     static boolean[] sheetAlive = new boolean[8], sheetNested = new boolean[8];
 
-    /** 298 public: expanded-sheet check reused by the YouTube tile. */
+
     public static boolean fabSheetBlocks() {
         try {
             int n = 0;
@@ -1439,15 +1285,7 @@ public final class Nv163Search {
         return false;
     }
 
-    /**
-     * r15: login surfaces own the screen independently of the nav route --
-     * welcome/onboarding composes instead of the NavHost (route null), the
-     * Google-login gate (Nv116.gateDlg) and name entry (NvName) are Dialogs
-     * over MainActivity (route still "home"), and the maintenance gate is a
-     * Dialog too. Route-only gating therefore left the decor FAB visible
-     * and tappable over login (Nova r14). Same signals Nv116.gate() /
-     * Nv158Ai.welcomeTick() already use; decision in Nv163SearchPure.
-     */
+
     static boolean fabAuthBlocked(Activity a) {
         boolean welcome = false, gate = false, name = false, maint = false;
         boolean onboardingDone = true, accountChosen = true;
@@ -1463,8 +1301,8 @@ public final class Nv163Search {
         try { accountChosen = Nv116.loggedIn() || Nv137Guest.chosen(); }
         catch (Throwable ignored) {}
         try {
-            // r17-perf (gating only): resolve the reflective field once, not
-            // on every 450 ms poll. A failed resolve retries next poll, as before.
+
+
             java.lang.reflect.Field f = gateMaintField;
             if (f == null) {
                 f = Class.forName("com.novarion.app.nv.NvGate").getDeclaredField("maint");
@@ -1478,7 +1316,7 @@ public final class Nv163Search {
                 onboardingDone, accountChosen, maint);
     }
 
-    static volatile java.lang.reflect.Field gateMaintField;   // r17-perf cache, see fabAuthBlocked
+    static volatile java.lang.reflect.Field gateMaintField;
     static WeakReference<Object> routeEntry = new WeakReference<Object>(null);
     static volatile String routeCache;
     static WeakReference<View> contentChild = new WeakReference<View>(null);
@@ -1502,16 +1340,15 @@ public final class Nv163Search {
                 Object cur = n.impl.getCurrentBackStackEntry$navigation_runtime_release();
                 curEntry = cur;
                 boundCurrent = cur != null && cur == boundOwner.get();
-                // perf: route is immutable per back-stack entry; cache by
-                // entry identity instead of re-parsing destination
-                // toString (allocations) every poll tick
+
+
                 if (cur != null && cur == routeEntry.get()
                         && Nv163SearchPure.routeCacheUsable(routeCache)) {
                     route = routeCache;
                 } else {
                     route = Nv146Rc.curRoute(n);
-                    // r18: never cache a transient null route by entry
-                    // identity; it kept the FAB hidden on that tab entry.
+
+
                     if (Nv163SearchPure.routeCacheUsable(route)) {
                         routeEntry = new WeakReference<Object>(cur);
                         routeCache = route;
@@ -1519,19 +1356,15 @@ public final class Nv163Search {
                 }
             }
         } catch (Throwable ignored) {}
-        // r16: settled on a main tab with the bound Search entry no longer
-        // current (Back to Beranda / tabbed away) -> unbind it, so a later
-        // restoreState cannot stick the Search menu over Beranda/Jelajahi.
+
+
         maybeClearStaleBinding(route, curEntry);
-        // r15: a null route means nav is not ready or the welcome/login
-        // screen replaced the NavHost -- hide, never keep a stale visible
-        // FAB over login. Mid-transition the current entry still exists,
-        // so this does not flicker on normal navigation; the 450 ms poll
-        // re-shows it as soon as a main-tab route is current again.
+
+
         boolean vis = !a.isFinishing()
                 && Nv163SearchPure.fabVisible(route, boundCurrent,
                         fabSheetBlocks(), fabAuthBlocked(a));
-        // 298: mic mirrors the search FAB exactly (same screens, above it)
+
         try {
             View mic = micView;
             if (mic != null && mic.getParent() == fab.getParent()) {
@@ -1559,19 +1392,15 @@ public final class Nv163Search {
         fab.setClickable(vis);
         if (!vis) return;
         {
-            // Stay above the miniplayer/nav content and re-place if the
-            // bottom inset changed (gesture bar / rotation). Cheap checks
-            // only; no relayout churn. Z-order is judged against the app
-            // content child of the decor, not against other nv overlays
-            // (hotspots/pill may legitimately sit above the FAB; fighting
-            // them with bringToFront every poll only churns layout).
+
+
             try {
                 ViewGroup parent = (ViewGroup) fab.getParent();
                 if (parent != null) {
                     int fabIdx = parent.indexOfChild(fab);
                     int contentIdx = -1;
-                    // perf: cache the decor child that hosts app content;
-                    // findViewById tree walk only when the cache is stale
+
+
                     View cached = contentChild.get();
                     if (cached != null && cached.getParent() == parent) {
                         contentIdx = parent.indexOfChild(cached);
@@ -1605,21 +1434,15 @@ public final class Nv163Search {
         }
     }
 
-    /** Floating button tap: open the Search menu (pushed entry, black).
-     *  r18 self-healing (NOTES-169): gate via pure openGate (main tab
-     *  opens, already-bound menu focuses, login/Google/name/onboarding/
-     *  maintenance/full player stay inert), stuck closing cleared,
-     *  double-tap never pushes a duplicate, verify-after-open rebinds
-     *  in place if the arm was captured elsewhere, and field focus goes
-     *  through focusSearchGuarded so tabTap cannot pop the menu. */
+
     public static void openSearch() {
         try {
             NavHostController n = Nv146Rc.nav();
             String route = n == null ? null : Nv146Rc.curRoute(n);
             Object cur = n == null ? null
                     : n.impl.getCurrentBackStackEntry$navigation_runtime_release();
-            // r15 defence in depth: a tap racing the poll must not open
-            // Search from a login/name surface or any non-main-tab route.
+
+
             Activity a = fabAct.get();
             if (a == null) return;
             int gate = Nv163SearchPure.openGate(route,
@@ -1630,8 +1453,8 @@ public final class Nv163Search {
                 focusSearchGuarded();
                 return;
             }
-            // Accepted tap on a main tab: no stuck closing state may
-            // blank the menu we are about to open.
+
+
             closingOwner = new WeakReference<Object>(null);
             closingCurrentSince = 0;
             final int gen = ++openGen;
@@ -1640,8 +1463,8 @@ public final class Nv163Search {
                     cur != null && cur == boundOwner.get(),
                     cur != null && cur == staleOwner.get());
             if (openAction == Nv163SearchPure.OPEN_REBIND_STALE) {
-                // r17: reuse the stale duplicate in place; pushing another
-                // search_input entry stacked duplicates every cycle.
+
+
                 boundOwner = new WeakReference<Object>(cur);
                 staleOwner = new WeakReference<Object>(null);
                 desiredSource = Nv163SearchPure.SRC_YOUTUBE;
@@ -1651,8 +1474,8 @@ public final class Nv163Search {
                 return;
             }
             if (Nv163SearchPure.doubleTapNoPush(openedAt - lastPushAt, route)) {
-                // Second tap while the first push is settling: verify +
-                // focus the entry already opening, never push a duplicate.
+
+
                 scheduleVerifyAndFocus(gen, openedAt);
                 return;
             }
@@ -1664,8 +1487,7 @@ public final class Nv163Search {
         } catch (Throwable t) { Log.w(TAG, "163 openSearch", t); }
     }
 
-    /** r18: +350 ms verify the pushed entry actually bound (rebind in
-     *  place if not, pure verifyRebind), +500 ms guarded field focus. */
+
     static void scheduleVerifyAndFocus(final int gen, final long openedAt) {
         MAIN.postDelayed(new Runnable() { public void run() {
             try {
@@ -1698,7 +1520,7 @@ public final class Nv163Search {
     static final class FabView extends View {
         final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint fg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final boolean mic; // 298: mic glyph instead of magnifier
+        final boolean mic;
         FabView(Context c) { this(c, false); }
         FabView(Context c, boolean mic) {
             super(c);
@@ -1713,9 +1535,9 @@ public final class Nv163Search {
         }
         protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2f;
-            // 237 Nova 20:13: logo cari gelembung kaca pada Jumlah kaca Tinggi
+
             boolean bubble = false;
-            try { bubble = Nv174Ui.glassAmtMode() != 2; } catch (Throwable ignored) {}   // 239 Nova 21:13 tombol cari gelembung kaca (Rendah tetap polos)
+            try { bubble = Nv174Ui.glassAmtMode() != 2; } catch (Throwable ignored) {}
             if (bubble) {
                 Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
                 bp.setShader(new android.graphics.RadialGradient(w * 0.35f, h * 0.28f, r * 1.25f,
@@ -1733,7 +1555,7 @@ public final class Nv163Search {
                 fg.clearShadowLayer();
                 cv.drawCircle(w / 2f, h / 2f, r, bg);
             }
-            if (mic) { // 298 mic glyph, same bubble-glass shell
+            if (mic) {
                 float cx = w / 2f, cy = h / 2f;
                 fg.setStrokeWidth(r * 0.11f);
                 fg.setStyle(Paint.Style.FILL);

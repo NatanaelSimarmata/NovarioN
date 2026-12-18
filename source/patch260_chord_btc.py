@@ -1,11 +1,6 @@
-# 260 chord BTC (Nova 1.36 item 2: chord tidak akurat, sarankan BTC ONNX MIT).
-# Read-only/idempotent guard: asserts the BTC model-pack wiring (separate
-# hash-pinned download like 259 Beat This!, :nvai inference, audio via
-# Nv121Audio.fetch, honest BTC source label, AI/web fallback intact, licence
-# credit) and that no rejected chord source (madmom NC weights, Essentia
-# AGPL, chord sites) is wired in. No smali, no new permissions, no version
-# change here. While MODEL_PINNED is false nothing is offered for download
-# and the panel honestly falls back (see NOTES-260-chord-btc.md).
+
+
+
 _nv260 = 'java/com/novarion/app/nv/'
 _pu260 = open(os.path.join(B, _nv260 + 'Nv260BtcPure.java'), encoding='utf-8').read()
 _cl260 = open(os.path.join(B, _nv260 + 'Nv260Btc.java'), encoding='utf-8').read()

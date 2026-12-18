@@ -1,17 +1,6 @@
-# NovarioN 1.20 crash fix: patch190 swapped YouLayout slots, but slot p1 is a
-# Function2 lambda (streak banner) and slot p2 is Function3 (Akun/Spotify
-# YtmAccountSection) -> ClassCastException Lambda2 cannot cast to Function2.
-# Fix at source: keep original argument order; move the p2 invoke inside
-# YouLayout to BEFORE the Dengar/Volume group (v10 list), remove the later
-# invoke. Order: Akun, Spotify, Dengar/Volume, Ubah/Tentang.
-# 192 (crash 2026-12-15 10:04, same ClassCast at YouLayout:329 recompose):
-# v14 is NOT free here — it holds p1 for the restart-lambda capture at the
-# end of YouLayout (move-object v2, v14 -> Lambda5 f$1 = slot p1; v10 -> f$2
-# = slot p2). The first 191 insert clobbered v14 with p2, so on recompose
-# YouLayout(p0, p2, p2) ran and the 2-arg p1 invoke cast Lambda2
-# (Function3) to Function2. Fix: restore v14 = p1 right after the p2 invoke
-# so the restart capture keeps the original slots. Audit 189a-e/190/191:
-# no other slot swap / ComposableLambdaImpl invoke / move-object insert.
+
+
+
 _p191 = smali('com/metrolist/music/ui/screens/YouScreenKt')
 _s191 = rd(_p191)
 assert 'invoke-static {v1, v0, v2, p1, v3}, Lcom/metrolist/music/ui/screens/YouScreenKt;->YouLayout' in _s191, '191 original slot order'
@@ -37,7 +26,7 @@ assert _s191.count('ComposableLambdaImpl;->invoke(Ljava/lang/Object;Ljava/lang/O
 assert _s191.count('ComposableLambdaImpl;->invoke(Ljava/lang/Object;Ljava/lang/Object;)') == 1, '192 p1 2-arg invoke once'
 assert 'move-object/from16 v14, p2\n    invoke-virtual {v14, v4, v5, v2}' in _s191, '192 p2 invoke'
 assert 'move-object/from16 v14, p1\n    invoke-static {v12, v0}' in _s191, '192 v14 restored to p1 for restart capture'
-# restart capture must still read v14 (p1) and v10 (p2), in that order
+
 assert _s191.rindex('move-object v3, v10') < _s191.rindex('move-object v2, v14'), '192 restart capture order'
 wr(_p191, _s191)
 LOG.append('OK 191+192 crash fix: YouLayout p2 Akun/Spotify above Dengar/Volume, no slot swap, v14=p1 restored for restart capture')

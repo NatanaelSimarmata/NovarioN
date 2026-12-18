@@ -3,61 +3,16 @@ package com.novarion.app.nv;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 260: BTC chord recognition (Park et al., ISMIR 2019,
- * jayg996/BTC-ISMIR19) — pure maths, no Android (host-tested in qa260).
- *
- * The upstream repo is MIT and the pretrained checkpoints are committed in
- * that same MIT repo (test/btc_model_large_voca.pt, 12,229,576 B, 170-chord
- * vocabulary; test/btc_model.pt, 12,154,754 B, 25-chord). Honest caveat,
- * same class as Beat This! (NOTES-250/259): the training annotations
- * (Isophonics / Robbie Williams / UsPop2002) are CC BY-NC-SA research
- * corpora; the authors ship the weights under the repo MIT licence with no
- * separate weights terms. We follow the stated licence, keep the MIT text
- * with the download, credit in Lisensi, and record the residual risk in
- * NOTES-260-chord-btc.md instead of hiding it.
- *
- * Front-end reproduced from the upstream recipe (utils/mir_eval_modules.py,
- * read as text): mono 22050 Hz, librosa CQT n_bins=144, bins_per_octave=24,
- * hop_length=2048, fmin=C1, feature = log(|CQT| + 1e-6), windows of
- * timestep=108 frames, checkpoint mean/std normalisation. The mean/std are
- * baked into our ONNX export wrapper, so the engine here feeds raw log-CQT.
- * Upstream chunks the audio into 10 s pieces before the CQT; we run the CQT
- * over the whole song instead (same feature distribution, fewer boundary
- * artefacts, exact frame times = frame * 2048 / 22050 s).
- *
- * The Java CQT below is a direct constant-Q filterbank following librosa's
- * published construction (alpha/Q filter lengths, Hann-windowed complex
- * phasors, L1-normalised kernels, sqrt(length) response scaling), computed
- * per octave on progressively downsampled audio so every kernel stays
- * 365..730 taps. It is NOT bit-identical to librosa (different resampler,
- * no FFT-basis sparsification); qa260 measures the feature agreement
- * against librosa on synthetic audio and NOTES-260 records the numbers.
- */
+
 final class Nv260BtcPure {
     private Nv260BtcPure() {}
 
     static final int RATE = 22050, HOP = 2048, NBINS = 144, BPO = 24;
     static final int TIMESTEP = 108, NCHORD = 170;
-    static final double FMIN = 32.70319566257483;          // C1
-    static final double FRAME_MS = HOP * 1000.0 / RATE;    // 92.88 ms
+    static final double FMIN = 32.70319566257483;
+    static final double FRAME_MS = HOP * 1000.0 / RATE;
 
-    // ---- model pack spec (separate download, hash-pinned like Nv259Beat) ----
-    // 280: the chord-btc-1 GitHub release was never published (live 404), so
-    // the model no longer depends on it. Primary source is now the OFFICIAL
-    // upstream checkpoint itself (jayg996/BTC-ISMIR19, MIT, pinned commit):
-    // test/btc_model_large_voca.pt, hash-pinned below. On the phone its
-    // tensor bytes are spliced into the weightless ONNX skeleton shipped as
-    // an APK asset (assets/nv280/btc-skeleton.onnx.gz, 109,180 B: our export
-    // graph + masks/timing/mean/std with the 213 weight initializers
-    // zeroed). 139 tensors copy verbatim, 74 Linear weights transpose
-    // (float32 units, no arithmetic), and the result must hash to exactly
-    // MODEL_SHA -- the same proven export -- or it is discarded. This is
-    // the Amura-270 pattern (official source + deterministic transform +
-    // hash pins at both ends); no pickle is ever executed or parsed, only
-    // fixed offsets into a hash-verified file are read. The unpublished
-    // release URL stays as a fallback if Nova publishes it one day and
-    // upstream is unreachable. Licence text also comes from upstream.
+
     static final boolean MODEL_PINNED = true;
     static final String MODEL_NAME = "BTC large-voca";
     static final String MODEL_FILE = "nvai-btc-large.onnx";
@@ -78,19 +33,14 @@ final class Nv260BtcPure {
     static final String SKELETON_SHA =
             "569d83b329d698cec5733973f8c384e38542585a5f23c9eb28e7bfca43b479cc";
     static final String LICENSE_FILE = "LICENSE-btc.txt";
-    static final long LICENSE_SIZE = 1070L;   // upstream LICENSE, commit 2682317
+    static final long LICENSE_SIZE = 1070L;
     static final String LICENSE_SHA = "7439cc22ff2efee600131dc5d800ab1204d8076a1a815d842a0319782520fc85";
     static final String LICENSE_URL = "https://raw.githubusercontent.com/jayg996/BTC-ISMIR19/"
             + UPSTREAM_COMMIT + "/LICENSE";
     static final String LICENSE_URL_FALLBACK =
             "https://github.com/NatanaelSimarmata/NovarioN/releases/download/chord-btc-1/" + LICENSE_FILE;
 
-    // Splice table, 5 ints per initializer: checkpoint offset, skeleton
-    // offset, byte length, rows, cols. rows=0: copy verbatim. Otherwise the
-    // checkpoint tensor is [rows][cols] float32 and the ONNX initializer is
-    // its transpose [cols][rows]. Derived host-side by matching every
-    // initializer of the proven export against the checkpoint tensors
-    // (qa280 re-derives the byte-exact result from the real files).
+
     static final int[] SPLICE = {
             3075304,882560,196608,0,0, 2811584,1079277,512,0,0, 3666208,1079907,196608,0,0, 2614432,1276624,512,0,0,
             1552912,1277222,512,0,0, 1882176,1277819,512,0,0, 3862824,1278417,512,0,0, 3863344,1279014,512,0,0,
@@ -148,7 +98,7 @@ final class Nv260BtcPure {
             606384,12562045,87040,170,128,
     };
 
-    /** SHA-256 hex of a byte array ("" on failure). */
+
     static String sha256(byte[] b) {
         try {
             byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(b);
@@ -158,13 +108,7 @@ final class Nv260BtcPure {
         } catch (Throwable t) { return ""; }
     }
 
-    /**
-     * Splice checkpoint tensor bytes into the weightless skeleton.
-     * Both inputs must already be hash-verified by the caller; returns the
-     * finished ONNX bytes, or null on any inconsistency (wrong sizes,
-     * out-of-range table entry, non-zero skeleton slot, or the result not
-     * hashing to MODEL_SHA). Never returns a partially-filled model.
-     */
+
     static byte[] splice(byte[] skeleton, byte[] ckpt) {
         if (skeleton == null || ckpt == null) return null;
         if (skeleton.length != MODEL_SIZE || ckpt.length != CKPT_SIZE) return null;
@@ -190,16 +134,14 @@ final class Nv260BtcPure {
         return MODEL_SHA.equals(sha256(out)) ? out : null;
     }
 
-    // =================================================================== vocabulary
-    // Upstream root_list / quality_list: idx = root * 14 + quality, 168 = X
-    // (unknown), 169 = N (no chord). Roots are sharp-spelled upstream.
+
     static final String[] ROOT = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     static final String[] ROOT_FLAT = {"C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"};
     static final String[] QUALITY = {"min", "maj", "dim", "aug", "min6", "maj6", "min7",
             "minmaj7", "maj7", "7", "dim7", "hdim7", "sus2", "sus4"};
     static final String[] QUALITY_DISP = {"m", "", "dim", "aug", "m6", "6", "m7",
             "mmaj7", "maj7", "7", "dim7", "m7b5", "sus2", "sus4"};
-    // Pitch classes of each quality relative to the root (for key estimation).
+
     static final int[][] QUALITY_PCS = {
             {0, 3, 7}, {0, 4, 7}, {0, 3, 6}, {0, 4, 8}, {0, 3, 7, 9}, {0, 4, 7, 9},
             {0, 3, 7, 10}, {0, 3, 7, 11}, {0, 4, 7, 11}, {0, 4, 7, 10}, {0, 3, 6, 9},
@@ -209,41 +151,25 @@ final class Nv260BtcPure {
     static int rootOf(int idx) { return idx / 14; }
     static int qualityOf(int idx) { return idx % 14; }
 
-    /** Display name, e.g. 10*14+0 -> "A#m" (sharp) or "Bbm" (flat spelling). */
+
     static String display(int idx, boolean flats) {
         if (!isChord(idx)) return "N";
         return (flats ? ROOT_FLAT : ROOT)[rootOf(idx)] + QUALITY_DISP[qualityOf(idx)];
     }
 
-    // =================================================================== CQT front-end
-    /**
-     * Log-CQT features of mono 22050 Hz audio (full scale +-1):
-     * flat [frames * 144], frames = 1 + len / 2048, frame t centred at
-     * sample t * 2048. Mirrors librosa.cqt defaults used upstream
-     * (fmin C1, 144 bins, 24/octave, hop 2048, Hann, norm=1, scale=True)
-     * then log(|CQT| + 1e-6).
-     */
+
     interface CqtProg { void at(int doneBins, int totalBins); }
 
     static float[] logCqt(float[] x) { return logCqt(x, null, 1); }
 
-    /**
-     * 295: bins are independent, so they run on up to `threads` workers
-     * (disjoint output columns: the result is identical for any thread
-     * count) and progress is reported per finished bin. Before this the
-     * whole CQT was one silent single-thread double-precision block:
-     * 13.4 s for a 329 s song on the host bench (qa295), several times
-     * that on a phone, with the model progress frozen the entire time --
-     * indistinguishable from a hung :nvai process.
-     */
+
     static float[] logCqt(final float[] x, final CqtProg prog, int threads) {
         final int frames = 1 + x.length / HOP;
         final float[] out = new float[frames * NBINS];
         double alpha = (Math.pow(2, 2.0 / BPO) - 1) / (Math.pow(2, 2.0 / BPO) + 1);
-        final double q = 1.0 / alpha;                      // filter_scale = 1
-        // Per-octave signals: octave 5 (top) at full rate, each lower octave
-        // on audio downsampled by another factor of two. Kernel lengths then
-        // stay in the same 365..730 tap range at every octave.
+        final double q = 1.0 / alpha;
+
+
         final float[][] levels = new float[6][];
         levels[5] = x;
         for (int o = 4; o >= 0; o--) levels[o] = downsample2(levels[o + 1]);
@@ -259,26 +185,25 @@ final class Nv260BtcPure {
                 int bin;
                 while ((bin = nextBin.getAndIncrement()) < NBINS) {
                     int oct = bin / BPO;
-                    int lvl = 5 - oct;                     // downsample exponent
+                    int lvl = 5 - oct;
                     float[] sig = levels[oct];
                     double sr = RATE / (double) (1 << lvl);
                     double freq = FMIN * Math.pow(2, bin / (double) BPO);
                     double ilen = q * sr / freq;
-                    int len = 2 * (int) (ilen / 2);        // upstream: arange(-ilen//2, ilen//2)
+                    int len = 2 * (int) (ilen / 2);
                     if (len < 4) len = 4;
                     float[] kre = new float[len], kim = new float[len];
                     double norm = 0;
                     for (int i = 0; i < len; i++) {
                         int n = i - len / 2;
-                        double win = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / len);   // Hann (periodic)
+                        double win = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / len);
                         double ph = 2 * Math.PI * freq * n / sr;
                         kre[i] = (float) (win * Math.cos(ph));
                         kim[i] = (float) (win * Math.sin(ph));
                         norm += Math.hypot(kre[i], kim[i]);
                     }
-                    // L1 norm + sqrt(length); the 2^(lvl/2) factor compensates the
-                    // per-octave downsampling (measured against librosa in qa260:
-                    // without it each lower octave reads ln(sqrt(2)) too low).
+
+
                     float scale = (float) (Math.sqrt(ilen) * Math.pow(2, lvl / 2.0)
                             / Math.max(1e-12, norm));
                     int hop = HOP >> lvl;
@@ -310,7 +235,7 @@ final class Nv260BtcPure {
         return out;
     }
 
-    /** Halve the sample rate with a windowed-sinc lowpass (cutoff 0.45 * new sr). */
+
     static float[] downsample2(final float[] x) {
         int taps = 127, half = taps / 2;
         final float[] h = new float[taps];
@@ -327,9 +252,8 @@ final class Nv260BtcPure {
         final int nOut = (x.length + 1) / 2;
         final float[] out = new float[nOut];
         final int fHalf = half, fTaps = taps;
-        // 295: float kernel/accumulation (was double) and output-range
-        // parallelism for song-length inputs; each output is independent,
-        // so the result is identical for any worker count.
+
+
         int workers = nOut > 200000
                 ? Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors())) : 1;
         Thread[] pool = new Thread[workers];
@@ -356,30 +280,17 @@ final class Nv260BtcPure {
         return out;
     }
 
-    /**
-     * 295: streaming polyphase windowed-sinc resampler to RATE (22050).
-     * The old whole-song resampleToRate recomputed sin+cos in double for
-     * every one of 65 taps of every output sample: 71.7 s for a 329 s
-     * 48 kHz song on the host bench (qa295) -- on a phone that alone
-     * could eat the entire analysis budget, silently, after decode had
-     * already reported 100%. Here the kernel is a 512-phase table built
-     * once (same cutoff 0.92*ratio, same Hann window, same +-32 input
-     * sample span, per-phase normalised), each output is 64 float
-     * multiply-adds, and input is consumed in decode-sized chunks so the
-     * full-rate song is never materialised (the old path held the song
-     * as float blocks + a float copy + the resampled float + s16).
-     * Chunked and whole input give identical output (qa295).
-     */
+
     static final class Resampler {
         private static final int PHASES = 512, HALF = 32, TAPS = 2 * HALF;
         private final boolean passthrough;
-        private final double step;                 // input samples per output
-        private final float[] table;               // [PHASES][TAPS], rows sum to 1
-        private float[] pend = new float[8192];    // input not yet consumed
+        private final double step;
+        private final float[] table;
+        private float[] pend = new float[8192];
         private int pHead = 0, pTail = 0;
-        private long base = 0;                     // input index of pend[pHead]
+        private long base = 0;
         private long inCount = 0;
-        private double nextPos = 0;                // input index of next output centre
+        private double nextPos = 0;
         private float[] out = new float[1 << 15];
         private int outLen = 0;
         private float[] monoTmp = new float[4096];
@@ -395,7 +306,7 @@ final class Nv260BtcPure {
                 double frac = phase / (double) PHASES;
                 double sum = 0;
                 for (int k = 0; k < TAPS; k++) {
-                    double d = (k - (HALF - 1)) - frac;   // sample offset from centre
+                    double d = (k - (HALF - 1)) - frac;
                     double sinc = Math.abs(d) < 1e-9 ? cutoff
                             : Math.sin(Math.PI * cutoff * d) / (Math.PI * d);
                     double w = 0.5 - 0.5 * Math.cos(Math.PI * (d / HALF + 1));
@@ -411,7 +322,7 @@ final class Nv260BtcPure {
         long inCount() { return inCount; }
         int outCount() { return outLen; }
 
-        /** Push mono float samples in [-1, 1]. */
+
         void push(float[] mono, int n) {
             if (n <= 0) return;
             inCount += n;
@@ -432,7 +343,7 @@ final class Nv260BtcPure {
             emit(false);
         }
 
-        /** Push interleaved s16, mixed to mono. n = total samples (frames * ch). */
+
         void pushShorts(short[] s, int n, int ch) {
             int frames = n / Math.max(1, ch);
             if (monoTmp.length < frames) monoTmp = new float[frames];
@@ -468,7 +379,7 @@ final class Nv260BtcPure {
             while (true) {
                 long ci = (long) Math.floor(nextPos);
                 if (flush) { if (nextPos >= inCount) break; }
-                else if (ci + HALF > inCount - 1) break;   // window not fully here yet
+                else if (ci + HALF > inCount - 1) break;
                 double frac = nextPos - ci;
                 int phase = (int) Math.round(frac * PHASES);
                 if (phase == PHASES) { phase = 0; ci++; }
@@ -479,8 +390,8 @@ final class Nv260BtcPure {
                 if (startIdx >= 0 && ci + HALF < inCount) {
                     for (int k = 0; k < TAPS; k++) s += pend[off + k] * table[tOff + k];
                 } else {
-                    // song edges: renormalise over the taps that exist,
-                    // exactly like the old whole-song resampler did
+
+
                     float wsum = 0;
                     for (int k = 0; k < TAPS; k++) {
                         long idx = startIdx + k;
@@ -494,7 +405,7 @@ final class Nv260BtcPure {
                 appendOut(s);
                 nextPos += step;
             }
-            // drop input no future window can touch
+
             long keepFrom = (long) Math.floor(nextPos) - HALF + 1;
             if (keepFrom > base) {
                 int drop = (int) Math.min(pTail - pHead, keepFrom - base);
@@ -504,7 +415,7 @@ final class Nv260BtcPure {
             }
         }
 
-        /** Flush the tail and return mono 22050 Hz s16. */
+
         short[] finish() {
             if (!passthrough) emit(true);
             short[] pcm = new short[outLen];
@@ -522,7 +433,7 @@ final class Nv260BtcPure {
         }
     }
 
-    /** Windowed-sinc resample mono audio to RATE (22050) from any input rate. */
+
     static float[] resampleToRate(float[] x, int fromRate) {
         if (fromRate == RATE) return x;
         Resampler r = new Resampler(fromRate);
@@ -530,16 +441,7 @@ final class Nv260BtcPure {
         return r.finishFloat();
     }
 
-    /**
-     * 295: analysis time budgets in ms, scaled by song length and split
-     * into an absolute cap plus a no-progress (stall) limit per stage:
-     * {total, fetchAbs, fetchStall, decodeAbs, decodeStall, modelStall}.
-     * Nova picked BTC explicitly, so a stage that is visibly progressing
-     * is never cut by a small fixed budget (the 290 fixed 30 s decode cap
-     * killed Teardrop at 32% on his phone, then fell back to AI); only a
-     * stage that stops progressing, or exceeds a generous duration-scaled
-     * cap, is a genuine failure. durSec <= 0 (unknown) uses 240 s.
-     */
+
     static long[] budgetsMs(int durSec) {
         int dur = durSec > 0 ? durSec : 240;
         if (dur < 30) dur = 30;
@@ -551,20 +453,14 @@ final class Nv260BtcPure {
                 60000L + dur * 500L, 30000L, 90000L };
     }
 
-    // =================================================================== decoding segments
+
     static final class Seg {
         long startMs, endMs;
-        int idx;          // 0..169
-        float conf;       // mean softmax probability of idx over the segment
+        int idx;
+        float conf;
     }
 
-    /**
-     * Frame logits [frames * 170] -> chord segments. Logits are smoothed
-     * with a centred 9-frame moving average (~0.84 s, the same order of
-     * post-smoothing other BTC ports use; upstream test.py argmaxes raw and
-     * flickers), argmaxed, merged, and segments shorter than 350 ms are
-     * absorbed into their longer neighbour. X (unknown) is treated as N.
-     */
+
     static List<Seg> segments(float[] logits, int frames) {
         List<Seg> out = new ArrayList<Seg>();
         if (logits == null || frames <= 0) return out;
@@ -584,8 +480,8 @@ final class Nv260BtcPure {
             label[t] = best == 168 ? 169 : best;
             prob[t] = (float) (1.0 / den);
         }
-        // merge equal neighbours
-        List<int[]> runs = new ArrayList<int[]>();   // {startFrame, endFrameExcl, idx}
+
+        List<int[]> runs = new ArrayList<int[]>();
         List<Float> confs = new ArrayList<Float>();
         for (int t = 0; t < frames; t++) {
             if (!runs.isEmpty() && runs.get(runs.size() - 1)[2] == label[t]) {
@@ -596,7 +492,7 @@ final class Nv260BtcPure {
                 confs.add(prob[t]);
             }
         }
-        // absorb flicker runs (< 4 frames ~ 370 ms) into the longer neighbour
+
         boolean changed = true;
         while (changed && runs.size() > 1) {
             changed = false;
@@ -615,7 +511,7 @@ final class Nv260BtcPure {
                 break;
             }
         }
-        // re-merge after absorption
+
         for (int i = 0; i < runs.size(); i++) {
             int[] r = runs.get(i);
             if (!out.isEmpty() && out.get(out.size() - 1).idx == r[2]) {
@@ -635,18 +531,14 @@ final class Nv260BtcPure {
         return out;
     }
 
-    /** Segment sounding at ms, or null. */
+
     static Seg at(List<Seg> segs, long ms) {
         if (segs == null) return null;
         for (Seg s : segs) if (ms >= s.startMs && ms < s.endMs) return s;
         return segs.isEmpty() ? null : ms < segs.get(0).startMs ? segs.get(0) : segs.get(segs.size() - 1);
     }
 
-    /**
-     * Estimated key from duration-weighted chord tones (Krumhansl-Schmuckler
-     * via Nv259BeatPure). Returns {rootPc, minor?1:0, conf*1000} or null when
-     * there is too little chord material to claim a key.
-     */
+
     static int[] estimateKey(List<Seg> segs) {
         double[] chroma = new double[12];
         long total = 0;
@@ -663,7 +555,7 @@ final class Nv260BtcPure {
         return new int[]{k.root, k.minor ? 1 : 0, Math.round(k.conf * 1000)};
     }
 
-    /** Flat spelling when the key signature is flat-side (Bbm not A#m). */
+
     static boolean preferFlats(int[] key) {
         if (key == null) return false;
         Nv259BeatPure.Key k = new Nv259BeatPure.Key();
@@ -677,19 +569,7 @@ final class Nv260BtcPure {
         return (flats ? ROOT_FLAT : ROOT)[key[0]] + (key[1] == 1 ? "m" : "");
     }
 
-    // =================================================================== sheet building
-    /**
-     * Build a chord Sheet from BTC segments + synced lyric line times.
-     * lineStarts/lineEnds are ms per lyric line (same order as texts);
-     * wordCounts = words per line. The chord sounding at a line start is
-     * placed on word 0; chord changes inside a line are placed on the word
-     * proportional to their time inside the line. N/X spans place nothing
-     * (fill() later carries the previous chord, paler). Intro = distinct
-     * consecutive chords before the first lyric line. prog = the most
-     * common consecutive 4-chord cycle by total duration (display only).
-     * Returns null when fewer than half the lines got a real chord — the
-     * caller then honestly falls back to the web/AI path.
-     */
+
     static Nv160ChordPure.Sheet sheet(List<Seg> segs, long[] lineStarts, long[] lineEnds,
                                       int[] wordCounts) {
         if (segs == null || segs.isEmpty() || lineStarts == null || lineStarts.length == 0)
@@ -734,7 +614,7 @@ final class Nv260BtcPure {
             if (!places.isEmpty()) { sh.lines.put(i, places); placed++; }
         }
         if (placed * 2 < lineStarts.length) return null;
-        // main progression: longest-duration run of 4 distinct consecutive chords
+
         List<String> seq = new ArrayList<String>();
         List<Long> dur = new ArrayList<Long>();
         for (Seg s : segs) {
@@ -755,7 +635,7 @@ final class Nv260BtcPure {
         return sh;
     }
 
-    /** Mean confidence over chord segments, 0..1 (UI honesty label). */
+
     static float meanConf(List<Seg> segs) {
         double w = 0, s = 0;
         if (segs != null) for (Seg g : segs) {

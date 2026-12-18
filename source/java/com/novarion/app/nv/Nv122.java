@@ -30,14 +30,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 1.22 (vc27): "Buat Proyek ( + )" at the bottom of Perpustakaan.
- *  - Video lirik (Nv122Lv): photo/video layers, positionable lyrics + title, several song moments stitched (297: project <= 10 min, per song <= 5 min).
- *  - 1.01 vc38: both merged into one "Video" type (Nv122Lv, look 0/1); Nv122Pv = the playlist look's helper.
- *  - Video gaya daftar putar (Nv122Pv): Spotify-style list, active song glowing, synced lyrics, <= 5 songs (Profil 10), 5 s - 5 min each, <= 10 min (297).
- *  Effects are all optional and off by default (Nv122Fx). Everything is rendered and encoded on the phone.
- *  Songs are picked inside the project (Favorit / Lagu / Unduhan / Riwayat / Playlist / Perangkat + search).
- */
+
 public final class Nv122 {
     static final String TAG = "Nv122";
     private Nv122() {}
@@ -48,20 +41,20 @@ public final class Nv122 {
     static {
         Nv105T.p("pj122_card", "Create project", "Buat Proyek", "Créer un projet", "Projekt létrehozása", "プロジェクトを作成", "建立專案");
         Nv105T.p("pj122_card_s", "Poster · Video · Template Gallery", "Poster · Video · Galeri Template", "Affiche · Vidéo · Galerie de templates",
-                "Poszter · Videó · Sablongaléria", "ポスター・動画・テンプレートギャラリー", "海報 · 影片 · 範本庫");   // 1.01 vc38 task 3 (was vc35 task 4)
+                "Poszter · Videó · Sablongaléria", "ポスター・動画・テンプレートギャラリー", "海報 · 影片 · 範本庫");
         Nv105T.p("vd138_title", "Video", "Video", "Vidéo", "Videó", "動画", "影片");
-        // 1.23 C7 (vt): the Lyrics style is deleted — Video = playlist video + built-in templates
+
         Nv105T.p("vd138_s", "Playlist video with synced lyrics and built-in templates (Yin-Yang Split, Profile, Character Lyrics, Cinematic Rain, Code) · up to 10 minutes, max 5 minutes per song",
                 "Video daftar putar dengan lirik sinkron dan template bawaan (Yin-Yang Split, Profil, Lirik Karakter, Hujan Sinematik, Kode) · maks 10 menit, per lagu maks 5 menit",
                 "Vidéo playlist avec paroles synchronisées et templates intégrés (Yin-Yang Split, Profil, Paroles personnage, Pluie cinématique, Code) · 10 min max, 5 min max par titre",
                 "Lejátszási lista videó szinkron dalszöveggel és beépített sablonokkal (Yin-Yang Split, Profil, Karakteres dalszöveg, Filmes eső, Kód) · max. 10 perc, dalonként max. 5 perc",
                 "同期歌詞付きプレイリスト動画と内蔵テンプレート（Yin-Yang Split、プロフィール、キャラクター歌詞、シネマティック・レイン、コード）・最大10分、1曲最大5分",
-                "附同步歌詞的播放清單影片與內建範本（Yin-Yang Split、個人檔案、角色歌詞、電影感雨景、程式碼）· 最長 10 分鐘，每首歌最長 5 分鐘");   // 297 (Nova): batas 10/5 menit
+                "附同步歌詞的播放清單影片與內建範本（Yin-Yang Split、個人檔案、角色歌詞、電影感雨景、程式碼）· 最長 10 分鐘，每首歌最長 5 分鐘");
         Nv105T.p("pj122_choose", "What do you want to make?", "Mau buat apa?", "Que voulez-vous créer ?", "Mit szeretnél készíteni?", "何を作りますか？", "想製作什麼？");
         Nv105T.p("pj122_lv", "Lyric video", "Video lirik", "Vidéo paroles", "Dalszöveges videó", "歌詞動画", "歌詞影片");
         Nv105T.p("pj122_lv_s", "Photos/videos + synced lyrics, several song moments, up to 10 minutes (max 5 minutes per song)",
                 "Foto/video + lirik sinkron, beberapa momen lagu, maks 10 menit (per lagu maks 5 menit)", "Photos/vidéos + paroles synchronisées, plusieurs moments, 10 min max (5 min max par titre)",
-                "Fotók/videók + szinkron dalszöveg, több dalrészlet, max. 10 perc (dalonként max. 5 perc)", "写真/動画＋同期歌詞、複数の場面、最大 10 分（1曲最大5分）", "相片/影片＋同步歌詞，多個片段，最長 10 分鐘（每首歌最長 5 分鐘）");   // 297
+                "Fotók/videók + szinkron dalszöveg, több dalrészlet, max. 10 perc (dalonként max. 5 perc)", "写真/動画＋同期歌詞、複数の場面、最大 10 分（1曲最大5分）", "相片/影片＋同步歌詞，多個片段，最長 10 分鐘（每首歌最長 5 分鐘）");
         Nv105T.p("pj122_seg_hint", "Drag the two handles to choose the start and end (%1$d–%2$d s). Drag the middle to move it.",
                 "Geser dua pegangan untuk memilih awal dan akhir (%1$d–%2$d dtk). Geser bagian tengah untuk memindahkan.",
                 "Faites glisser les deux poignées pour choisir le début et la fin (%1$d–%2$d s). Glissez le milieu pour déplacer.",
@@ -71,11 +64,11 @@ public final class Nv122 {
         Nv105T.p("an122_big", "Big", "Besar", "Grand", "Nagy", "ビッグ", "大字");
         Nv105T.p("an122_scroll", "3 lines", "3 baris", "3 lignes", "3 sor", "3 行", "3 行");
         Nv105T.p("an122_box", "Box", "Kotak", "Encadré", "Keret", "ボックス", "方框");
-        Nv105T.p("pj122_pv", "Template", "Template", "Template", "Template", "Template", "Template");   // vc35 task 4 (Nova: rename to Template)
+        Nv105T.p("pj122_pv", "Template", "Template", "Template", "Template", "Template", "Template");
         Nv105T.p("pj122_pv_s", "Glowing playlist with synced lyrics, up to 5 songs, 10 minutes (max 5 minutes per song)",
                 "Daftar putar menyala dengan lirik sinkron, maks 5 lagu, 10 menit (per lagu maks 5 menit)", "Playlist lumineuse avec paroles, 5 titres, 10 min max (5 min max par titre)",
-                "Világító lista szinkron dalszöveggel, max. 5 dal, 10 perc (dalonként max. 5 perc)", "光るプレイリスト＋同期歌詞、最大 5 曲・10 分（1曲最大5分）", "發光播放清單＋同步歌詞，最多 5 首、10 分鐘（每首歌最長 5 分鐘）");   // 297
-        // picker
+                "Világító lista szinkron dalszöveggel, max. 5 dal, 10 perc (dalonként max. 5 perc)", "光るプレイリスト＋同期歌詞、最大 5 曲・10 分（1曲最大5分）", "發光播放清單＋同步歌詞，最多 5 首、10 分鐘（每首歌最長 5 分鐘）");
+
         Nv105T.p("pj122_pick", "Choose a song", "Pilih lagu", "Choisir un titre", "Dal kiválasztása", "曲を選択", "選擇歌曲");
         Nv105T.p("pj122_search", "Search songs…", "Cari lagu…", "Rechercher…", "Dal keresése…", "曲を検索…", "搜尋歌曲…");
         Nv105T.p("pj122_src_fav", "Favourites", "Favorit", "Favoris", "Kedvencek", "お気に入り", "最愛");
@@ -86,7 +79,7 @@ public final class Nv122 {
         Nv105T.p("pj122_src_here", "In this project", "Di proyek ini", "Dans ce projet", "Ebben a projektben", "このプロジェクト内", "此專案中");
         Nv105T.p("pj122_empty", "No songs here", "Tidak ada lagu di sini", "Aucun titre ici", "Itt nincs dal", "曲がありません", "這裡沒有歌曲");
         Nv105T.p("pj122_loading", "Loading…", "Memuat…", "Chargement…", "Betöltés…", "読み込み中…", "載入中…");
-        // shared editor
+
         Nv105T.p("pj122_moments", "Song moments", "Momen lagu", "Moments du titre", "Dalrészletek", "曲の場面", "歌曲片段");
         Nv105T.p("pj122_songs", "Songs", "Lagu", "Titres", "Dalok", "曲", "歌曲");
         Nv105T.p("pj122_add_moment", "+ Add moment", "+ Tambah momen", "+ Ajouter un moment", "+ Részlet hozzáadása", "＋ 場面を追加", "＋ 新增片段");
@@ -101,13 +94,13 @@ public final class Nv122 {
                 "已自動縮短以免超過 %1$s");
         Nv105T.p("pj297_song_max", "Song part shortened to 5 minutes (max per song)", "Bagian lagu dipotong jadi 5 menit (maks per lagu)",
                 "Partie raccourcie à 5 minutes (max par titre)", "A dalrészlet 5 percre rövidítve (dalonkénti max.)",
-                "曲の部分を5分に短縮しました（1曲の最大）", "歌曲片段已縮短為 5 分鐘（每首歌上限）");   // 297 (Nova)
+                "曲の部分を5分に短縮しました（1曲の最大）", "歌曲片段已縮短為 5 分鐘（每首歌上限）");
         Nv105T.p("pj300_oom", "Not enough memory on this phone to prepare this project's audio. Your project is untouched — close other apps and try again.",
                 "Memori HP tidak cukup untuk menyiapkan audio proyek ini. Proyekmu tetap utuh — tutup aplikasi lain lalu coba lagi.",
                 "Mémoire insuffisante sur ce téléphone pour préparer l'audio de ce projet. Votre projet est intact — fermez d'autres applis et réessayez.",
                 "Nincs elég memória ezen a telefonon a projekt hangjának előkészítéséhez. A projekted érintetlen — zárj be más alkalmazásokat, és próbáld újra.",
                 "このスマホのメモリ不足でプロジェクトの音声を準備できません。プロジェクトはそのままです。他のアプリを閉じて再試行してください。",
-                "此手機記憶體不足，無法準備此專案的音訊。你的專案完好無損 — 請關閉其他應用程式後重試。");   // 300: OOM jujur, bukan crash
+                "此手機記憶體不足，無法準備此專案的音訊。你的專案完好無損 — 請關閉其他應用程式後重試。");
         Nv105T.p("pj122_max_songs", "Up to %1$d songs", "Maksimal %1$d lagu", "%1$d titres maximum", "Legfeljebb %1$d dal", "最大 %1$d 曲", "最多 %1$d 首");
         Nv105T.p("pj122_listen", "▶ Listen", "▶ Dengar", "▶ Écouter", "▶ Meghallgatás", "▶ 試聴", "▶ 試聽");
         Nv105T.p("pj122_remove", "Remove", "Hapus", "Retirer", "Eltávolítás", "削除", "移除");
@@ -120,14 +113,14 @@ public final class Nv122 {
                 "無法取得此歌曲音訊 — 請移除或重試");
         Nv105T.p("pj122_retry", "Try again", "Coba lagi", "Réessayer", "Újra", "再試行", "重試");
         Nv105T.p("pj122_len_s", "Length of this part", "Panjang bagian ini", "Durée de ce moment", "A részlet hossza", "この部分の長さ", "此段長度");
-        // shared bg / ratio
+
         Nv105T.p("pj122_bg_dark", "Dark", "Gelap", "Sombre", "Sötét", "ダーク", "深色");
         Nv105T.p("pj122_bg_black", "Black", "Hitam", "Noir", "Fekete", "黒", "黑色");
         Nv105T.p("pj122_bg_color", "Colour", "Warna", "Couleur", "Szín", "色", "顏色");
-        Nv153Loc.init();   // 1.23 r2 task 10: "Perangkat" chip strings (loc153_*)
+        Nv153Loc.init();
     }
 
-    // =================================================================== Perpustakaan card (called from Nv110Lib.build, very bottom)
+
     static View libCard(final Context c, int card, int fg, int fg2, int line, int acc) {
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -156,7 +149,7 @@ public final class Nv122 {
     static void chooser() {
         final Activity a = Nv120.act();
         if (a == null) return;
-        if (Nv139Guest.blockProject(a)) return;   // 1.02 vc39 guest: Buat Proyek needs Google
+        if (Nv139Guest.blockProject(a)) return;
         final Nv120.Th th = Nv120.th(a);
         LinearLayout col = Nv120Pl.col(a);
         col.setPadding(0, Nv120.dp(a, 18), 0, Nv120.dp(a, 18));
@@ -164,23 +157,23 @@ public final class Nv122 {
         h.setPadding(Nv120.dp(a, 20), 0, Nv120.dp(a, 20), Nv120.dp(a, 8));
         col.addView(h);
         final Dialog[] d = new Dialog[1];
-        // 1.22 vc31 task 8+9: Poster is the first choice (1 Poster, 2 Video lirik, 3 Video gaya daftar putar)
-        Nv131Poster.init();   // registers the po131 strings
+
+        Nv131Poster.init();
         col.addView(Nv120Pl.row(a, th, "image", t("po131_title"), t("po131_s"), new View.OnClickListener() { public void onClick(View v) {
             d[0].dismiss();
             try { new Nv131Poster(a).show(); Nv132Pack.offerOnce(a); } catch (Throwable e) { Log.w(TAG, "poster", e); NvUtil.toast(t("lv121_fail")); }
         }}, true));
-        // 1.01 vc38 task 3: one "Video" type; 1.23 C7: opens the editor directly (no style sheet)
+
         col.addView(Nv120Pl.row(a, th, "play", t("vd138_title"), t("vd138_s"), new View.OnClickListener() { public void onClick(View v) {
             d[0].dismiss();
             videoStart(a, th);
         }}, true));
-        // 1.01 vc38 task 3: Galeri Template (server)
+
         col.addView(Nv120Pl.row(a, th, "queue", t("gal138_title"), t("gal138_s"), new View.OnClickListener() { public void onClick(View v) {
             d[0].dismiss();
             Nv138Gal.browse(a);
         }}, true));
-        // 1.22 vc32 (task 9): saved projects
+
         Nv132Proj.init();
         Nv132Proj.addSaved(a, th, col, d);
         Nv132Proj.checkOld(a);
@@ -188,20 +181,19 @@ public final class Nv122 {
         d[0].show();
     }
 
-    /** 1.23 C7 (vt): "Video" opens the playlist-video editor directly (the "Start with which style?" sheet and the
-     *  Lyrics style were deleted by Nova). */
+
     static void videoStart(final Activity a, Nv120.Th th) {
-        Nv122Lv.init();   // registers the vd138 strings
+        Nv122Lv.init();
         try { new Nv122Lv(a).show(); Nv132Pack.offerOnce(a); } catch (Throwable e) { Log.w(TAG, "video", e); NvUtil.toast(t("lv121_fail")); }
     }
 
-    // =================================================================== model
+
     static final class Song {
         final String id, title, artist, cover; final int dur;
         Song(String id, String title, String artist, String cover, int dur) { this.id = id; this.title = title; this.artist = artist; this.cover = cover; this.dur = dur; }
     }
 
-    /** One song moment on the timeline. */
+
     static final class Clip {
         final Song s;
         long start, len;
@@ -209,23 +201,23 @@ public final class Nv122 {
         volatile boolean ready, failed, lyrDone;
         volatile int dlPct = -1;
         boolean userStart;
-        final Nv122Snd.Snd snd = new Nv122Snd.Snd();   // 1.22c task 7
-        final Nv122Snd.Bed bed = new Nv122Snd.Bed();   // 1.22c task 8+9
-        // 1.23 C24 (vt): Profil per-part account name / caption / avatar (photo or clip; null = song cover)
+        final Nv122Snd.Snd snd = new Nv122Snd.Snd();
+        final Nv122Snd.Bed bed = new Nv122Snd.Bed();
+
         String tpName = "", tpCap = ""; Nv152VtMed tpAv;
-        /** 1.23 C27 (vt): Kode per-line code edits, key = lyric line start (song ms); tpCodeV changes on every edit. */
+
         final java.util.Map<Long, String> tpCode = new java.util.HashMap<Long, String>(); int tpCodeV;
         Clip(Song s, long len) { this.s = s; this.len = len; }
-        /** Length of this part in the video (tempo changes it). */
+
         long out() { return Math.max(1, Math.round(len / snd.speed())); }
-        /** Song position heard at dt ms after this part starts in the video (lyrics follow the tempo). */
+
         long songT(long dt) { return start + Math.min(len, Math.round(dt * snd.speed())); }
         int durMs() { float[] w = wave; int d = s.dur > 0 ? s.dur * 1000 : 0; if (d <= 0 && w != null) d = w.length * 100; return d; }
         void clamp() {
             int d = durMs();
             if (d > 0) { if (len > d) len = d; start = Math.max(0, Math.min(start, d - len)); } else start = Math.max(0, start);
         }
-        /** Start on the densest lyric window (or at 30 %). */
+
         void defaultStart() {
             if (userStart) return;
             Nv121Lrc.Lyrics l = L;
@@ -243,7 +235,7 @@ public final class Nv122 {
         }
     }
 
-    static final long XF = 800;   // crossfade between moments (ms)
+    static final long XF = 800;
 
     static long total(List<Clip> l) {
         long t = 0;
@@ -255,13 +247,13 @@ public final class Nv122 {
         for (int i = 0; i < k; i++) t += l.get(i).out() - XF;
         return Math.max(0, t);
     }
-    /** Clip shown at timeline time T (switches half way through a crossfade). */
+
     static int clipAt(List<Clip> l, long T) {
         int k = 0;
         for (int i = 1; i < l.size(); i++) if (T >= offset(l, i) + XF / 2) k = i;
         return l.isEmpty() ? -1 : k;
     }
-    /** 1.22c: video length incl. an instrumental outro running past the last sung part. */
+
     static long span(List<Clip> l) {
         long t = total(l);
         for (int i = 0; i < l.size(); i++) if (l.get(i).bed.on) t = Math.max(t, Nv122Snd.bedEnd(l, i));
@@ -269,7 +261,7 @@ public final class Nv122 {
     }
     static boolean allReady(List<Clip> l) { if (l.isEmpty()) return false; for (Clip c : l) if (!c.ready) return false; return true; }
 
-    // =================================================================== loading (one worker, songs in order)
+
     static final ExecutorService LOADER = Executors.newSingleThreadExecutor();
 
     interface Changed { void on(); }
@@ -280,7 +272,7 @@ public final class Nv122 {
             final Bitmap cb = Nv122Ui.loadCover(c.s.cover);
             c.cover = cb; post(cancel, ch);
             Nv121Lrc.Lyrics ly = null;
-            try { ly = Nv157Lyr.chosen(c); /* r6-lyr: saved Lyrics source */ if (ly == null) ly = Nv121Lrc.load(c.s.id, c.s.title, c.s.artist, c.s.dur); } catch (Throwable e) { Log.w(TAG, "lrc", e); }
+            try { ly = Nv157Lyr.chosen(c);  if (ly == null) ly = Nv121Lrc.load(c.s.id, c.s.title, c.s.artist, c.s.dur); } catch (Throwable e) { Log.w(TAG, "lrc", e); }
             if (ly != null) shiftByOffset(ly, c.s.id);
             c.L = ly == null ? new Nv121Lrc.Lyrics() : ly; c.lyrDone = true;
             if (c.wave != null) c.defaultStart();
@@ -290,7 +282,7 @@ public final class Nv122 {
             if (cancel.get()) return;
             try {
                 Nv121Audio.Prog pg = new Nv121Audio.Prog() { public void on(int p) { c.dlPct = p; post(cancel, ch); } };
-                // 1.23 r2 task 10 (loc): phone songs (Perangkat / converted videos) are read from the device, never downloaded
+
                 File f = Nv153Loc.isDevice(c.s.id) ? Nv153Loc.projectFile(ac, c.s.id, pg, cancel) : Nv121Audio.fetch(ac, c.s.id, pg, cancel);
                 float[] w = Nv121Audio.wave(f, c.s.dur, cancel);
                 c.audio = f; c.wave = w; c.ready = true;
@@ -308,25 +300,18 @@ public final class Nv122 {
         NvUtil.MAIN.post(new Runnable() { public void run() { if (!cancel.get()) try { ch.on(); } catch (Throwable e) { Log.w(TAG, "changed", e); } } });
     }
 
-    // =================================================================== audio mix (44.1 kHz stereo, crossfades)
+
     static final int RATE = 44100;
 
     static short[] seg(File f, long fromMs, long toMs, AtomicBoolean cancel) throws Exception {
         return seg(f, fromMs, toMs, cancel, 0);
     }
 
-    /**
-     * 300: decode [fromMs, toMs) streaming ke SATU buffer stereo 44.1 kHz
-     * (padFrames hening di depan untuk bed). Cara lama mengumpulkan semua
-     * blok + salinan src + salinan out (3x ~53 MB untuk lagu 5 menit) di
-     * atas akumulator mix — sumber OOM/crash sesudah batas 10/5 menit.
-     * Hasil sama: panjang tepat pad+want, ekor tak terdecode tetap 0,
-     * resample linear yang sama (Nv300MixPure.StreamPcm).
-     */
+
     static short[] seg(File f, long fromMs, long toMs, AtomicBoolean cancel, int padFrames) throws Exception {
         int want = Nv300MixPure.framesForMs(toMs - fromMs, RATE);
         int pad = Math.max(0, padFrames);
-        if (f.getName().endsWith(Nv131Ai.EXT)) {   // 1.22 vc31 task 1: AI instrumental (raw 44.1 kHz stereo s16)
+        if (f.getName().endsWith(Nv131Ai.EXT)) {
             short[] raw = Nv131Ai.readRaw(f, Math.max(0, fromMs), Math.max(0, toMs));
             if (pad == 0 && raw.length == want * 2) return raw;
             short[] o = new short[(pad + want) * 2];
@@ -345,8 +330,8 @@ public final class Nv122 {
     static Nv121Audio.Pcm mix(List<Clip> clips, long capMs, AtomicBoolean cancel) throws Exception {
         long totalMs = Math.min(capMs, span(clips));
         int frames = Nv300MixPure.framesForMs(totalMs, RATE);
-        // 300: akumulator langsung di hasil short (saturasi), tanpa float
-        // penuh 10 menit (~212 MB) yang dulu hidup bersama hasil ~106 MB.
+
+
         Nv121Audio.Pcm p = new Nv121Audio.Pcm();
         p.rate = RATE; p.ch = 2;
         p.data = new short[frames * 2];
@@ -356,7 +341,7 @@ public final class Nv122 {
             if (cancel.get()) throw new InterruptedException("cancel");
             Clip c = clips.get(i);
             short[] s = seg(c.audio, c.start, c.start + c.len, cancel);
-            s = Nv122Snd.process(s, c.snd, true, c.out() * RATE / 1000L);   // 1.22c task 7: Gaya suara
+            s = Nv122Snd.process(s, c.snd, true, c.out() * RATE / 1000L);
             int n = s.length / 2;
             int off = (int) (offset(clips, i) * RATE / 1000L);
             int fin = i == 0 ? edge : xf, fout = i == clips.size() - 1 && !c.bed.on ? edge : xf;
@@ -371,15 +356,11 @@ public final class Nv122 {
                 Nv300MixPure.addSat(acc, 2 * dst + 1, s[2 * k + 1], g);
             }
         }
-        Nv122Snd.addBeds(acc, frames, clips, cancel);   // 1.22c task 8+9
+        Nv122Snd.addBeds(acc, frames, clips, cancel);
         return p;
     }
 
-    // =================================================================== preview playback of the mix
-    /**
-     * 1.22b task 1: the song's own lyric offset (set in the app's lyric screen, ms; lyrics are shown at position + offset)
-     * applies to the project too, so lines and words move by -offset.
-     */
+
     static void shiftByOffset(Nv121Lrc.Lyrics L, String id) {
         if (L == null || L.lines == null || id == null) return;
         long off = 0;
@@ -427,7 +408,7 @@ public final class Nv122 {
             AudioTrack t = at;
             if (t == null) return -1;
             try {
-                // 1.22b: the frame being heard right now (output latency compensated) when the device reports it
+
                 int rate = t.getSampleRate();
                 synchronized (ts) {
                     if (t.getTimestamp(ts) && ts.framePosition > 0) {
@@ -447,7 +428,7 @@ public final class Nv122 {
         }
     }
 
-    // =================================================================== song picker (inside the project)
+
     static void pickSong(final Activity a, final List<Song> here, final Nv120List.Cb<Song> cb) {
         final Nv120.Th th = Nv120.th(a);
         final Dialog d = new Dialog(a, th.dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
@@ -480,7 +461,7 @@ public final class Nv122 {
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         final int[] src = {here != null && !here.isEmpty() ? -1 : 0};
-        // 1.23 r2 task 10 (loc): chip 5 "Perangkat" = files on the phone (Lagu | Video, Nv153Loc)
+
         final String[] names = {t("pj122_src_fav"), t("pj122_src_lib"), t("pj122_src_dl"), t("pj122_src_hist"), t("pj122_src_pl"), t("loc153_device")};
         final Runnable[] reload = new Runnable[1];
         final int[] gen = {0};
@@ -493,7 +474,7 @@ public final class Nv122 {
                 final int k = i;
                 ui.chip(chips, names[i], src[0] == i, new View.OnClickListener() { public void onClick(View v) { src[0] = k; q.setText(""); reload[0].run(); } });
             }
-            if (src[0] == 5) {   // 1.23 r2 task 10 (loc): Perangkat — the search box filters the phone's files
+            if (src[0] == 5) {
                 Nv153Loc.pickerFill(a, th, ui, list, q.getText().toString().trim(), pickCb, d, reload[0], gen);
                 return;
             }
@@ -523,7 +504,7 @@ public final class Nv122 {
                     if (my != gen[0] || !d.isShowing()) return;
                     list.removeAllViews();
                     if (!pls.isEmpty()) {
-                        for (final Nv120.Pl p : pls) list.addView(Nv120Pl.libRow(a, th, p.thumb, p.name, Nv105T.f("pl120_n", p.count), false, p.cover != null, new View.OnClickListener() { public void onClick(View v) {   // r7-pl #6
+                        for (final Nv120.Pl p : pls) list.addView(Nv120Pl.libRow(a, th, p.thumb, p.name, Nv105T.f("pl120_n", p.count), false, p.cover != null, new View.OnClickListener() { public void onClick(View v) {
                             playlistSongs(a, th, ui, list, p, pickCb, gen, d);
                         }}));
                         return;
@@ -542,7 +523,7 @@ public final class Nv122 {
         });
         d.setContentView(root);
         ui.fullWindow(d);
-        // 1.23 r2 task 10 (loc): Perangkat refreshes when Musik lokal / the video list finish loading or a permission is granted
+
         final Runnable devChanged = new Runnable() { public void run() { if (src[0] == 5 && d.isShowing()) reload[0].run(); } };
         synchronized (Nv149LmLib.LISTENERS) { Nv149LmLib.LISTENERS.add(devChanged); }
         Nv153Loc.vListen(devChanged, true);

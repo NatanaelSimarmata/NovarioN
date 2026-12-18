@@ -13,16 +13,7 @@ import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.12 item 12: friends on Firebase project novarion31 (Firestore REST, same anonymous auth as NvFb).
- * Data (minimal, no YouTube data):
- *   names/{key}                 {uid}                          unique username -> user id
- *   profiles/{u}                {name, avatar, joined, streak, updatedAt}   public profile (avatar = small JPEG base64)
- *   profiles/{u}/inbox/{f}      {name, at}                     friend request from f to u
- *   profiles/{u}/friends/{f}    {name, at}                     friendship (both sides written in one commit on accept)
- * Rules: firebase/firestore.rules in the build folder (Nova publishes them in the console).
- * Every call is blocking -> background thread only. NotReady = rules not published yet / no network.
- */
+
 final class Nv112Friends {
     private Nv112Friends() {}
 
@@ -46,7 +37,7 @@ final class Nv112Friends {
 
     static SharedPreferences p() { return NvCtx.prefs(); }
 
-    /** 1.13 (4): NvFb.auth() returns the uid; the Firestore bearer is NvFb.token() (1.12 sent the uid -> every call 401). */
+
     static String token() throws NotReady {
         if (NvFb.disabled()) { Nv114.why("ks"); throw new NotReady(0); }
         String uid = null;
@@ -58,7 +49,7 @@ final class Nv112Friends {
         return t;
     }
 
-    /** The NovarioN user id (merged users/{id}); falls back to the anonymous uid. 1.13: read fresh every time (no cache). */
+
     static String me() throws NotReady {
         token();
         String uid = null;
@@ -112,7 +103,7 @@ final class Nv112Friends {
 
     static String lastSeg(String path) { return path == null ? null : path.substring(path.lastIndexOf('/') + 1); }
 
-    // ------------------------------------------------------------------ profile
+
     static String thumb(Context c) {
         try {
             Bitmap b = Nv112.avatar(c);
@@ -124,14 +115,14 @@ final class Nv112Friends {
         } catch (Throwable t) { return ""; }
     }
 
-    /** Claims the username and writes the public profile. Returns false if the name belongs to someone else. */
+
     static boolean publish(Context c) throws Exception {
-        if (Nv115.renamePending()) return false; // 1.15: Studio reset the username -> wait for the new one
+        if (Nv115.renamePending()) return false;
         String me = me();
         String name = Nv112.name();
-        // 1.22 vc30: no usernames (names/{key}) any more - the NovarioN ID (ids/{id}) is claimed instead
-        if (!Nv137Guest.isGuest()) Nv122Id.ensure(me);   // 1.00 vc37 guest: ID only after Google is linked
-        // 1.16 (5): join date comes from the server and is locked (jl) - read it first, never overwrite it
+
+        if (!Nv137Guest.isGuest()) Nv122Id.ensure(me);
+
         long joined = Nv116.serverJoined(me);
         JSONObject f = new JSONObject();
         f.put("name", sv(name));
@@ -142,13 +133,13 @@ final class Nv112Friends {
         try { Nv113Social.extraFields(f); } catch (Throwable t) { log("extra", t); }
         f.put("jl", new JSONObject().put("booleanValue", true));
         try { Nv122Id.profileFields(f); } catch (Throwable t) { log("id", t); }
-        try { Nv139Peer.awardField(f); } catch (Throwable t) { log("award", t); }   // 1.02 vc39 social: White Holes / letter for others
+        try { Nv139Peer.awardField(f); } catch (Throwable t) { log("award", t); }
         try {
             JSONObject pr = call("PATCH", FS() + "/profiles/" + me, new JSONObject().put("fields", f));
             return code(pr) < 300;
         } catch (NotReady e0) {
             if (e0.code != 403) throw e0;
-            // 1.02 vc39 social: rules 1.23 not published yet -> profile without award (rules 1.22 key list)
+
             if (f.has("award")) {
                 f.remove("award");
                 try {
@@ -156,7 +147,7 @@ final class Nv112Friends {
                     if (code(pr) < 300) { Nv139Peer.awardDeniedAt = System.currentTimeMillis(); return true; }
                 } catch (NotReady e) { if (e.code != 403) throw e; }
             }
-            // 1.22 vc31: rules 1.20 not published yet -> Nova's profile keeps its old random ID (rules 1.19 never change nid)
+
             String pn = Nv122Id.prevNid;
             if (f.has("nid") && pn != null && Nv122Id.INF.equals(fs(new JSONObject().put("fields", f), "nid"))) {
                 try {
@@ -165,7 +156,7 @@ final class Nv112Friends {
                     if (code(pr) < 300) return true;
                 } catch (NotReady e) { if (e.code != 403) throw e; }
             }
-            // rules 1.19 not published yet: profile without nid / nl / nla (rules 1.17 key list)
+
             boolean had = false;
             for (String x : Nv122Id.NEW_FIELDS) if (f.has(x)) { f.remove(x); had = true; }
             if (had) {
@@ -174,7 +165,7 @@ final class Nv112Friends {
                     return code(pr) < 300;
                 } catch (NotReady e) { if (e.code != 403) throw e; }
             }
-            // rules 1.17 not published yet: profile without the lock flag (rules 1.16 key list)
+
             f.remove("jl");
             JSONObject pr = call("PATCH", FS() + "/profiles/" + me, new JSONObject().put("fields", f));
             return code(pr) < 300;
@@ -190,13 +181,12 @@ final class Nv112Friends {
         return p;
     }
 
-    static Person findByName(String q) throws Exception {   // 1.22 vc30: by NovarioN ID
+    static Person findByName(String q) throws Exception {
         String id = Nv122Id.find(q);
         return id == null ? null : profile(id);
     }
 
-    // ------------------------------------------------------------------ requests / friends
-    /** 0 = sent, 1 = already friends, 2 = yourself, -1 = failed. */
+
     static int request(String to) throws Exception {
         String me = me();
         if (to.equals(me)) return 2;
@@ -242,7 +232,7 @@ final class Nv112Friends {
         w.put(new JSONObject().put("delete", rt + "/profiles/" + me + "/inbox/" + from.id));
         JSONObject r = call("POST", FS() + ":commit", new JSONObject().put("writes", w));
         if (code(r) < 300) return true;
-        // 1.13 (4): double accept (request already gone, friendship already there) counts as success
+
         JSONObject fr = call("GET", FS() + "/profiles/" + me + "/friends/" + from.id, null);
         return code(fr) < 300;
     }

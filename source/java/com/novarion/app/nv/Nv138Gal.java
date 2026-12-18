@@ -21,13 +21,7 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.01 vc38 task 3: Galeri Template (Firestore, free Spark plan).
- *  templates/{id}  {by, an, name, nameLc, kind:'video', parts, dur, data (structure JSON <= 7000 chars), at}
- *  tplcount/{uid}  {n (0..10), last}   — every create / delete moves the counter by one in the same commit (rules check it)
- * Browse newest / search by name prefix / mine: everyone (also guests). Upload: Google-linked users only. Delete: owner.
- * Rules not published yet -> 403: friendly message, no crash.
- */
+
 final class Nv138Gal {
     static final String TAG = "Nv138Gal";
     static final int MAX_MINE = 10;
@@ -73,7 +67,7 @@ final class Nv138Gal {
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... x) { return Nv105T.f(k, x); }
 
-    // ================================================================== data
+
     static final class Tpl { String id, by, an, name; int parts; long dur, at; JSONObject data; }
 
     static String uid() { try { return NvFb.p().getString("uid", null); } catch (Throwable e) { return null; } }
@@ -100,7 +94,7 @@ final class Nv138Gal {
         return x;
     }
 
-    /** Thrown on 401/403 (rules not published / not allowed) and network errors; code 0 = network. */
+
     static final class Err extends Exception { final int code; Err(int c) { super("gal " + c); code = c; } }
 
     static List<Tpl> query(JSONObject structured) throws Exception {
@@ -124,7 +118,7 @@ final class Nv138Gal {
         return query(q);
     }
 
-    /** Prefix search on nameLc (single-field range = automatic index, no composite index needed). */
+
     static List<Tpl> search(String s) throws Exception {
         String lo = s.trim().toLowerCase(java.util.Locale.ROOT);
         JSONObject a = new JSONObject().put("fieldFilter", new JSONObject().put("field", fp("nameLc")).put("op", "GREATER_THAN_OR_EQUAL").put("value", sv(lo)));
@@ -145,7 +139,7 @@ final class Nv138Gal {
         return l;
     }
 
-    /** Counter of my templates (0 when the doc is not there). */
+
     static long count(String me) throws Exception {
         Nv132Chat.Res r;
         try { r = Nv132Chat.req("GET", Nv132Chat.FS() + "/tplcount/" + me, null); }
@@ -200,7 +194,7 @@ final class Nv138Gal {
         if (e instanceof Err) {
             int c = ((Err) e).code;
             if (c == -10) return f("gal138_full", MAX_MINE);
-            if (c == 401 || c == 403) return t("gal138_off");   // rules 1.22 not published yet / not allowed
+            if (c == 401 || c == 403) return t("gal138_off");
             if (c == 0) return t("gal138_net");
             return t("gal138_net") + " (" + c + ")";
         }
@@ -219,7 +213,7 @@ final class Nv138Gal {
         }}, "nv138-gal").start();
     }
 
-    // ================================================================== editor entry (Template panel)
+
     static void entry(final Nv122Ed e, LinearLayout panel) {
         final Nv122Ui ui = e.ui;
         panel.addView(ui.head(t("gal138_title")));
@@ -227,11 +221,11 @@ final class Nv138Gal {
         LinearLayout r = ui.row(panel);
         ui.chip(r, t("gal138_up"), false, new View.OnClickListener() { public void onClick(View v) { askUpload(e); } });
         ui.chip(r, t("gal138_open"), false, new View.OnClickListener() { public void onClick(View v) { browse(e.a); } });
-        // r32: template Import removed (Nova cancelled) — gallery own/other stays, no import entry
+
     }
 
     static void askUpload(final Nv122Ed e) {
-        if (Nv137Guest.block(e.a, t("gal138_up"))) return;   // guest = anonymous auth -> "Tautkan dengan Google"
+        if (Nv137Guest.block(e.a, t("gal138_up"))) return;
         if (e.clips.isEmpty()) { NvUtil.toast(t("gal138_need")); return; }
         final JSONObject data;
         try { data = Nv138EdTpl.export(e); } catch (Throwable x) { Log.w(TAG, "export", x); NvUtil.toast(t("lv121_fail")); return; }
@@ -269,11 +263,11 @@ final class Nv138Gal {
         d.show();
     }
 
-    // ================================================================== gallery sheet (everyone, also guests)
+
     static void browse(final Activity a) {
-        if (Nv139Guest.blockProject(a)) return;   // 1.02 vc39 guest: Galeri Template is part of Buat Proyek
+        if (Nv139Guest.blockProject(a)) return;
         if (a == null) return;
-        Nv122Lv.init();   // vd138 strings (look names)
+        Nv122Lv.init();
         final Nv120.Th th = Nv120.th(a);
         final LinearLayout col = Nv120Pl.col(a);
         final int p = Nv120.dp(a, 16);
@@ -289,14 +283,14 @@ final class Nv138Gal {
         q.setPadding(Nv120.dp(a, 12), Nv120.dp(a, 10), Nv120.dp(a, 12), Nv120.dp(a, 10));
         LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-1, -2); ql.topMargin = Nv120.dp(a, 12);
         col.addView(q, ql);
-        // r32: no Import button here either (Nova cancelled template Import)
+
         final LinearLayout tabs = new LinearLayout(a);
         LinearLayout.LayoutParams tbl = new LinearLayout.LayoutParams(-1, -2); tbl.topMargin = Nv120.dp(a, 10);
         col.addView(tabs, tbl);
         final LinearLayout list = Nv120Pl.col(a);
         col.addView(list, new LinearLayout.LayoutParams(-1, -2));
         final Dialog[] d = new Dialog[1];
-        final int[] mode = {0};   // 0 newest, 1 mine, 2 search
+        final int[] mode = {0};
         final int[] gen = {0};
         final Runnable[] load = new Runnable[1];
         final Runnable tabsR = new Runnable() { public void run() {
@@ -323,7 +317,7 @@ final class Nv138Gal {
             bg(new Job<List<Tpl>>() { public List<Tpl> run() throws Exception {
                 if (m == 2) return search(s);
                 if (m == 0) return newest();
-                // r24 task 8: Punyaku = local imported/saved first + server mine
+
                 List<Tpl> out = new ArrayList<Tpl>(Nv180Gal.local());
                 try { out.addAll(mine()); } catch (Exception e) { if (out.isEmpty()) throw e; }
                 return out;
@@ -365,7 +359,7 @@ final class Nv138Gal {
         load[0].run();
     }
 
-    /** Preview card: name, author, look, parts as bars, style chips + Pakai / Hapus. */
+
     static View card(Activity a, Nv120.Th th, Tpl x, JSONObject data, View.OnClickListener use, View.OnClickListener del) {
         LinearLayout c = Nv120Pl.col(a);
         int p = Nv120.dp(a, 14);
@@ -379,7 +373,7 @@ final class Nv138Gal {
         int n = parts == null ? 0 : parts.length();
         int look = data.optInt("look", 0);
         String tid152 = ""; try { JSONObject st152 = data.optJSONObject("st"); JSONObject tp152 = st152 == null ? null : st152.optJSONObject("tp"); tid152 = tp152 == null ? "" : tp152.optString("id", ""); } catch (Throwable ignored) {}
-        String lbl152 = Nv152VtPure.isNew(tid152) ? Nv152VtUi.name(tid152) : t("vd138_look_pv");   // 1.23 C7: no "Lyrics" label
+        String lbl152 = Nv152VtPure.isNew(tid152) ? Nv152VtUi.name(tid152) : t("vd138_look_pv");
         c.addView(Nv120.one(a, lbl152 + "  \u00B7  " + f("gal138_parts", n, Nv138EdTl.mmss(data.optLong("dur"))), 13, th.fg2, false));
         final int acc = th.acc | 0xFF000000, line = th.line;
         View bars = new View(a) {

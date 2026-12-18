@@ -10,20 +10,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * vc8 (TUGAS 5): Indonesian text classifier for ORIGINAL (untranslated) song / album / video titles and artist names.
- * Word data (assets/nv105/id_dist.txt, id_all.txt) built from the OpenSubtitles 2018 frequency lists:
- *   dist = Indonesian top-30k words that are NOT in the top-25k of en/fr/es/pt/de/it/nl, plus Javanese/regional/dangdut words;
- *   all  = Indonesian top-30k words (+ dist).
- * Pure Java so it can be unit-tested on the JVM.
- */
+
 public final class Nv105IdText {
     private Nv105IdText() {}
 
     static volatile Set<String> DIST, ALL, CORE;
     static final int CORE_N = 6000;
 
-    /** Indonesian personal-name tokens / name suffixes (artist names). */
+
     static final String[] NAME_TOKENS = {"putri", "putra", "dewi", "sri", "ayu", "nugraha", "pratama", "saputra", "saputri", "wijaya", "kusuma",
             "siti", "nur", "rizky", "rizki", "dimas", "bayu", "agus", "budi", "eko", "wahyu", "rahmat", "indah", "sinta", "shinta", "ratna",
             "anisa", "annisa", "nabila", "fitri", "febri", "febria", "adista", "kumalasari", "salindry", "sugiarto", "rosmala", "hermansyah",
@@ -42,7 +36,7 @@ public final class Nv105IdText {
             "panggabean", "hasibuan", "rambe", "sagala", "marbun", "sihotang", "simanungkalit", "sitepu", "sembiring", "perangin",
             "destya", "ipank", "waton", "caknan", "ndarboy", "kangen", "hipdut", "dangdut",
             "koplo", "sholawat", "nasida"};
-    /** names that are common internationally: only count together with another Indonesian signal */
+
     static final Set<String> WEAK_NAMES = new HashSet<String>(java.util.Arrays.asList("andi", "cut", "made", "hadi", "nur", "eko", "sri", "ayu",
             "indah", "putri", "dewi", "budi", "bayu", "agus", "dimas", "gede", "ketut", "wayan", "rahmat", "permata", "indira", "irwan", "fira", "ria"));
     static final String[] NAME_SUFFIX = {"arto", "wati", "yanti", "ningsih", "ningrum", "wardani", "wardana", "hadi", "santi", "astuti",
@@ -76,7 +70,7 @@ public final class Nv105IdText {
         return n.toLowerCase(Locale.ROOT);
     }
 
-    /** words of a title, ignoring bracketed credits like "(feat. X)", "[Official Video]", "- Remix" tags */
+
     static List<String> tokens(String title) {
         String t = norm(title);
         t = t.replaceAll("\\((feat|ft|prod|with|official|lyric|lirik|audio|video|live|remix|version|versi|cover|acoustic|akustik)[^)]*\\)", " ");
@@ -93,7 +87,7 @@ public final class Nv105IdText {
         return out;
     }
 
-    /** original song / album / video / playlist title is Indonesian (or Javanese / regional Indonesian) */
+
     public static boolean title(String title) {
         if (!ready() || title == null) return false;
         List<String> ws = tokens(title);
@@ -106,19 +100,19 @@ public final class Nv105IdText {
             if (isD || ALL.contains(w)) a++;
             else if (w.length() >= 4) unknownLong++;
         }
-        if (d >= 2 && a * 10 >= n * 6) return true;                  // "Genggam Erat Tanganku", "Terbelah Jadi Dua"
+        if (d >= 2 && a * 10 >= n * 6) return true;
         int core = 0;
         for (String w : ws) if (CORE.contains(w)) core++;
-        if (d >= 1 && a == n && n <= 5) {                              // "Dua Kursi", "Teh Hijau"
-            if (n == 1) return (core == 1 && ws.get(0).length() >= 4) || affixed(ws.get(0));   // "Rindu", "Kehadiranmu"
+        if (d >= 1 && a == n && n <= 5) {
+            if (n == 1) return (core == 1 && ws.get(0).length() >= 4) || affixed(ws.get(0));
             return core >= 1;
         }
-        if (core >= 1 && n == 2 && unknownLong == 1) return true;     // "Negoro Angin", "Pundhutna Rembulan"
+        if (core >= 1 && n == 2 && unknownLong == 1) return true;
         if (d >= 3) return true;
         return false;
     }
 
-    /** long Indonesian word with typical Indonesian affixes ("Kehadiranmu", "Secukupnya", "Penyangkalan") */
+
     static boolean affixed(String w) {
         if (w.length() < 7) return false;
         return w.endsWith("mu") || w.endsWith("ku") || w.endsWith("nya") || (w.startsWith("ke") && w.endsWith("an"))
@@ -126,7 +120,7 @@ public final class Nv105IdText {
                 || w.startsWith("se") || w.startsWith("ter") || w.startsWith("di") || w.startsWith("musi") || w.startsWith("gemi");
     }
 
-    /** artist / channel name looks Indonesian */
+
     public static boolean artist(String name) {
         if (name == null) return false;
         String n = norm(name);

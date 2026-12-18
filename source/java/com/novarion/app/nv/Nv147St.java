@@ -19,15 +19,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 import java.util.TreeSet;
 
-/**
- * NovarioN 1.10 vc47 "st" (task 9, Nova 2026-12-11 07:35 + 07:38).
- *  (a) White Holes "Klaim" button for the White Holes tile (all users; decision in Nv147StPure, grant in Nv134.grantWH).
- *  (b) "Atur runtutan (uji)": ONLY the ∞ account (Nv122Id.isAdmin, never guests). Sets the app's own streak to N with
- *      today = day N by writing synthetic listening days into the existing "extra listening days" store
- *      (prefs nv139sync/days — the same store the streak hook Nv139Sync.days and the Google sync upload read), so
- *      the normal sync uploads it later. Nothing is written to Firebase from here. "Kembalikan" removes exactly the
- *      days this tool added. Recoveries/flames are NOT hand-set: Nv134.left recomputes them from the new run.
- */
+
 final class Nv147St {
     private Nv147St() {}
 
@@ -77,14 +69,14 @@ final class Nv147St {
     static SharedPreferences prefs() { return NvCtx.prefs(); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    /** ∞ account only; never guests. */
+
     static boolean visible() {
         try { return !Nv137Guest.isGuest() && Nv122Id.isAdmin(); } catch (Throwable t) { return false; }
     }
 
     static long today() { long n = System.currentTimeMillis(); return Math.floorDiv(n + TimeZone.getDefault().getOffset(n), 86400000L); }
 
-    /** DataStore change -> ListeningStreakManager combine re-emits -> streak + Nv134.left recomputed (same trick as Nv139Sync). */
+
     static void kick() {
         NvUtil.NET.execute(new Runnable() { public void run() {
             try { NvDs.put(NvCtx.ctx(), "st147At", String.valueOf(System.currentTimeMillis())); } catch (Throwable t) { Log.w(TAG, "147 kick", t); }
@@ -93,7 +85,7 @@ final class Nv147St {
 
     static void toast(String s) { try { Toast.makeText(NvCtx.ctx(), s, Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {} }
 
-    // ================================================================== (a) Klaim
+
     static String windowText() {
         String z = "";
         try {
@@ -110,7 +102,7 @@ final class Nv147St {
         else if (code == Nv147StPure.NOT_ELIGIBLE) toast(t("st147_e_no"));
     }
 
-    /** Inside the White Holes tile: active "Klaim" (state OK) or disabled "Klaim" + window text. */
+
     static View claimButton(final Context c, int state, final Nv134.Gallery g) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -144,7 +136,7 @@ final class Nv147St {
         return box;
     }
 
-    // ================================================================== (b) Atur runtutan (uji)
+
     static boolean hasBackup() { String s = prefs().getString(K_SYN, ""); return s != null && s.length() > 0; }
 
     static View panel(final Context c, final Nv134.Gallery g) {
@@ -155,7 +147,7 @@ final class Nv147St {
         v.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
         GradientDrawable bg = new Nv225Gd();
         bg.setColor(card); bg.setCornerRadius(dp(c, 18));
-        bg.setStroke(dp(c, 1.5f), acc, dp(c, 6), dp(c, 4));   // dashed = clearly a test tool
+        bg.setStroke(dp(c, 1.5f), acc, dp(c, 6), dp(c, 4));
         v.setBackground(bg);
 
         LinearLayout head = new LinearLayout(c);
@@ -249,7 +241,7 @@ final class Nv147St {
     }
 
     static void apply(final int n, final Nv134.Gallery g) {
-        if (!visible()) return;   // re-check at the moment of writing
+        if (!visible()) return;
         NvUtil.NET.execute(new Runnable() { public void run() {
             try {
                 int exp;
@@ -259,7 +251,7 @@ final class Nv147St {
                     Nv147StPure.Applied a = Nv147StPure.apply(Nv139Sync.rangesToDays(sp.getString("days", "")),
                             Nv139Sync.rangesToDays(prefs().getString(K_SYN, "")), td, n);
                     long from = Nv139Guest.startDay();
-                    if (from > td - n + 1) {   // ex-guest start day would cut the run: keep the old value for Kembalikan
+                    if (from > td - n + 1) {
                         if (!prefs().contains(K_FROM_BK)) prefs().edit().putLong(K_FROM_BK, from).commit();
                         Nv139Guest.clearStart();
                     }

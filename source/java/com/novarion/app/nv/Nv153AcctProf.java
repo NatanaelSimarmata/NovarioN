@@ -23,15 +23,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-/**
- * NovarioN 1.23 r2 (worker acct), task 14: Instagram-style profile page of another user (replaces the small dialog).
- * Full-screen themed Dialog (no new Activity / manifest change); profiles opened from inside stack, Back closes the top one.
- *  Header: photo (Ultimate Supporter frame / White Holes animated photo via Nv139Peer.Face), name, ID, bio (never translated).
- *  Visible when public, own profile or MUTUAL follow: Bergabung, Pengikut / Mengikuti counts (tappable lists -> further profiles),
- *  Runtutan flame + days, online / playing, 'Artis yang diikuti' (all, paged by 50, tap -> artist page).
- *  Private + not mutual: photo, name, ID, bio + "Akun ini privat". Guests (no NovarioN ID): photo + name + "no public profile".
- *  Buttons: Ikuti / Ikuti balik / Mengikuti (tap = unfollow), Kirim pesan + Undang Dengar Bersama (mutual only), ⋯ menu.
- */
+
 public final class Nv153AcctProf {
     static final String TAG = "Nv153Prof";
 
@@ -56,17 +48,17 @@ public final class Nv153AcctProf {
     LinearLayout col, body;
     TextView titleV;
     String nameHint;
-    // loaded state
+
     Nv113Social.Prof prof;
-    Nv113Social.Graph graph;          // viewer's graph
-    List<Nv113Social.Edge> followers, following;   // target's (null = not readable)
-    List<Nv153Acct.Art> arts;         // null = not readable
+    Nv113Social.Graph graph;
+    List<Nv113Social.Edge> followers, following;
+    List<Nv153Acct.Art> arts;
     boolean loaded, requested, closed;
     int artShown;
 
     static final List<Nv153AcctProf> STACK = new ArrayList<Nv153AcctProf>();
 
-    /** Main thread. c: any context inside an Activity. */
+
     public static void open(Context c, String id, String nameHint) {
         try {
             Activity a = Nv112.act(c);
@@ -104,7 +96,7 @@ public final class Nv153AcctProf {
     static String me() { return Nv153Acct.meLocal(); }
     boolean self() { String m = me(); return m != null && m.equals(id); }
 
-    // ------------------------------------------------------------------ layout
+
     TextView tv(String s, float sp, int color, boolean bold) {
         TextView v = new TextView(a);
         v.setText(s); v.setTextSize(sp); v.setTextColor(color);
@@ -143,7 +135,7 @@ public final class Nv153AcctProf {
         col.setPadding(dp(18), dp(4), dp(18), dp(28));
         sv.addView(col);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
-        // header now (photo + name hint), details after loading
+
         body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         col.addView(body);
@@ -151,7 +143,7 @@ public final class Nv153AcctProf {
         return root;
     }
 
-    // ------------------------------------------------------------------ loading
+
     void load() {
         Nv114.SOC.execute(new Runnable() { public void run() {
             Nv113Social.Prof p = null;
@@ -183,21 +175,21 @@ public final class Nv153AcctProf {
         }});
     }
 
-    // ------------------------------------------------------------------ render
+
     void render() {
         body.removeAllViews();
         final Nv113Social.Prof p = prof;
         final String name = p != null && p.name != null && p.name.length() > 0 ? p.name : (nameHint != null ? nameHint : "?");
         titleV.setText(Nv153AcctPure.cut(name, Nv153AcctPure.NAME_MAX));
         boolean gold = p != null && "gold".equals(p.frame);
-        // photo
+
         Nv139Peer.Face f = new Nv139Peer.Face(a);
         f.id = id; f.label = name; f.circleDp = 110f;
         if (self()) f.self = true;
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(gold ? dp(200) : dp(116), gold ? dp(146) : dp(116));
         fl.gravity = Gravity.CENTER_HORIZONTAL; fl.topMargin = dp(6);
         body.addView(f, fl);
-        // name (exactly as typed) + ID
+
         TextView n = tv(name, 22f, fg, true);
         n.setGravity(Gravity.CENTER); n.setPadding(0, dp(10), 0, 0);
         body.addView(n);
@@ -214,7 +206,7 @@ public final class Nv153AcctProf {
             body.addView(idv);
         }
         if (p.bio != null && p.bio.trim().length() > 0 && !guest) {
-            TextView b = tv(p.bio, 15f, fg, false);   // never translated
+            TextView b = tv(p.bio, 15f, fg, false);
             b.setGravity(Gravity.CENTER); b.setPadding(dp(8), dp(10), dp(8), 0); b.setMaxLines(4);
             body.addView(b);
         }
@@ -228,7 +220,7 @@ public final class Nv153AcctProf {
         boolean mutual = g != null && g.isMutual(id);
         boolean see = self() || mutual || !p.priv;
         if (see) {
-            // stats: Pengikut | Mengikuti | Runtutan
+
             LinearLayout st = new LinearLayout(a);
             st.setPadding(0, dp(16), 0, 0);
             st.addView(stat(followers == null ? "\u2013" : String.valueOf(followers.size()), t("ak113_followers"), new Runnable() { public void run() { list(t("ak113_followers"), followers); } }),
@@ -238,7 +230,7 @@ public final class Nv153AcctProf {
             LinearLayout sk = new LinearLayout(a);
             sk.setOrientation(LinearLayout.VERTICAL); sk.setGravity(Gravity.CENTER_HORIZONTAL);
             int days = self() ? Nv112.streakDays() : p.streak;
-            boolean inf269 = self() ? Nv112.streakInf() : Nv112.streakInfProfile(id, p.nid);   // 269 Nova \u221E permanen
+            boolean inf269 = self() ? Nv112.streakInf() : Nv112.streakInfProfile(id, p.nid);
             LinearLayout fr = new LinearLayout(a); fr.setGravity(Gravity.CENTER);
             if (days > 0 || inf269) fr.addView(new Nv112Akun.FlameV(a, Nv112.tier(inf269 ? Math.max(days, 300) : days)), new LinearLayout.LayoutParams(dp(22), dp(26)));
             fr.addView(tv(inf269 ? "\u221E" : String.valueOf(days), 18f, fg, true));
@@ -256,7 +248,7 @@ public final class Nv153AcctProf {
             }
             if (sb.length() > 0) { TextView jv = tv(sb.toString(), 13.5f, fg2, false); jv.setGravity(Gravity.CENTER); jv.setPadding(0, dp(10), 0, 0); body.addView(jv); }
         }
-        // buttons
+
         if (!self()) {
             LinearLayout bt = new LinearLayout(a);
             bt.setPadding(0, dp(16), 0, 0);
@@ -280,7 +272,7 @@ public final class Nv153AcctProf {
             body.addView(pv);
             return;
         }
-        // followed artists
+
         if (arts != null) {
             TextView h = tv(t("acct153_arts") + (arts.isEmpty() ? "" : "  \u00B7  " + arts.size()), 17f, fg, true);
             h.setPadding(0, dp(24), 0, dp(8));
@@ -330,7 +322,7 @@ public final class Nv153AcctProf {
         return r;
     }
 
-    /** Artist page lives in the main NavHost: close all profiles (and a separate Akun/Chat activity) first. */
+
     void openArtist(final String artistId) {
         closeAll();
         try { if (!(a instanceof com.metrolist.music.MainActivity)) a.finish(); } catch (Throwable ignored) {}
@@ -357,7 +349,7 @@ public final class Nv153AcctProf {
         return b;
     }
 
-    // ------------------------------------------------------------------ lists
+
     void list(String title, List<Nv113Social.Edge> es) {
         if (es == null) { Toast.makeText(a, t("acct153_lists_na"), Toast.LENGTH_SHORT).show(); return; }
         final Dialog ld = new Dialog(a, android.R.style.Theme_Material_NoActionBar);
@@ -398,7 +390,7 @@ public final class Nv153AcctProf {
         ld.show();
     }
 
-    // ------------------------------------------------------------------ actions
+
     interface Job { boolean run() throws Exception; }
 
     void act(final Job j) {
@@ -430,7 +422,7 @@ public final class Nv153AcctProf {
         }});
     }
 
-    /** The Akun page behind the profile shows the new follow state. */
+
     void akun() { try { if (a instanceof Nv112Akun && !a.isFinishing()) ((Nv112Akun) a).refresh(); } catch (Throwable ignored) {} }
 
     void askUnfollow() {
@@ -455,7 +447,7 @@ public final class Nv153AcctProf {
         }});
     }
 
-    /** ⋯ : unfollow / remove follower / block (same actions as the Akun page menu; nothing that is already a button). */
+
     void menu() {
         final Nv113Social.Graph g = graph;
         final String nm = prof != null && prof.name != null ? prof.name : (nameHint == null ? "" : nameHint);

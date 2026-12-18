@@ -8,8 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** 1.03 vc40 — stream resolution for DOWNLOAD (owner: worker "dl"). Player worker does its own playback resolution (share findings in NOTES-140-*.md).
- *  Resolution = Nv140DlNet (VISIONOS direct URLs, no ads, no poToken), merge = Nv140DlMux. See NOTES-140-dl.md. */
+
 public final class Nv140YtStream {
     private Nv140YtStream() {}
 
@@ -17,7 +16,7 @@ public final class Nv140YtStream {
 
     static void locale() {
         try { String h = NvCtx.hl(); if (h != null && h.length() > 0) Nv140DlNet.hl = h; } catch (Throwable ignored) {}
-        try { String g = Nv157Yt.gl(); if (g != null && g.length() > 0) Nv140DlNet.gl = g; } catch (Throwable ignored) {}   // r6-yt Negara konten
+        try { String g = Nv157Yt.gl(); if (g != null && g.length() > 0) Nv140DlNet.gl = g; } catch (Throwable ignored) {}
     }
 
     static <T> Res<T> err(Throwable t) {
@@ -28,7 +27,7 @@ public final class Nv140YtStream {
         return Res.err("parse", Nv105T.t("tx152_yt_qload"));
     }
 
-    /** Available qualities for download, up to 1440p, best first. */
+
     public static Res<List<StreamOpt>> downloadOptions(Context c, String videoId) {
         try {
             if (videoId == null || videoId.length() == 0) return Res.err("parse", Nv105T.t("tx152_yt_invalid"));
@@ -45,12 +44,12 @@ public final class Nv140YtStream {
         } catch (Throwable t) { return err(t); }
     }
 
-    /** Extension the chosen option will be saved with ("mp4" / "webm"). */
-    public static String ext(StreamOpt opt) { // added by dl
+
+    public static String ext(StreamOpt opt) {
         try { return ((Nv140DlNet.Pick) opt.handle).ext(); } catch (Throwable t) { return "mp4"; }
     }
 
-    public static String mime(StreamOpt opt) { // added by dl
+    public static String mime(StreamOpt opt) {
         return "webm".equals(ext(opt)) ? "video/webm" : "video/mp4";
     }
 
@@ -60,8 +59,7 @@ public final class Nv140YtStream {
         return new File(f.getParentFile(), base + "." + ext);
     }
 
-    /** Write the chosen option to dst (mp4; merge video+audio when needed, MediaMuxer). progress(0..1000) callback may be null. Blocking. cancel flag checked.
-     *  Returns the real file: the extension of dst is corrected to .webm for 2K (VP9+Opus). */
+
     public static Res<File> download(Context c, final String videoId, StreamOpt opt, File dst, final Progress p, final AtomicBoolean cancel) {
         File vPart = null, aPart = null, out = null;
         try {
@@ -106,12 +104,10 @@ public final class Nv140YtStream {
                     p.on(950 + (int) (49 * Math.min(1.0, doneUs / (double) Math.max(1, totalUs))), sm);
                 }
             });
-            if (!hasAudio248(out)) throw new Nv140DlNet.DlEx("mux", Nv105T.t("tx152_yt_muxfail")); // 248
+            if (!hasAudio248(out)) throw new Nv140DlNet.DlEx("mux", Nv105T.t("tx152_yt_muxfail"));
             } catch (Nv140DlNet.DlEx muxErr) {
-                // 248/250: mux gagal / tanpa suara -> format progressive (video+audio
-                // menyatu) WAJIB dicoba dulu sebelum menampilkan gagal, termasuk dari
-                // client lain: Info yang sama bisa tidak punya progressive sama sekali
-                // (VISIONOS formats=[]) padahal ANDROID_VR/ANDROID punya itag 18.
+
+
                 if ("cancel".equals(muxErr.code)) throw muxErr;
                 File fb = progressiveFallback(videoId, in, pk.height, dst, cancel, p, sm);
                 if (fb == null) {
@@ -119,8 +115,8 @@ public final class Nv140YtStream {
                     throw muxErr;
                 }
                 out = fb;
-                // 250: kualitas tercatat = kualitas file sebenarnya (mis. 360p),
-                // bukan label pilihan awal yang gagal di-mux.
+
+
                 if (fbHeight > 0 && fbHeight != opt.height) { opt.height = fbHeight; opt.label = fbHeight + "p"; }
             }
             if (p != null) p.on(1000, Nv140YtDl.S("dl140_st_done"));
@@ -135,15 +131,9 @@ public final class Nv140YtStream {
     }
 
 
-    static int fbHeight; // 250: tinggi format progressive yang berhasil (0 = tidak ada)
+    static int fbHeight;
 
-    /**
-     * Coba unduh format progressive: pertama dari Info yang sama, lalu client
-     * lain satu per satu (resolveProgressive). Setiap kandidat diunduh dan
-     * diverifikasi punya trek video+audio; gagal satu kandidat lanjut berikutnya.
-     * Return file hasil, atau null bila semua kandidat gagal (pemanggil lalu
-     * menampilkan error mux asli, jujur).
-     */
+
     static File progressiveFallback(String videoId, Nv140DlNet.Info in, int maxH, File dst,
                                     AtomicBoolean cancel, Progress p, String stage) {
         fbHeight = 0;
@@ -177,8 +167,7 @@ public final class Nv140YtStream {
 
     static void deleteQuiet250(File f) { try { if (f != null) f.delete(); } catch (Throwable ignored) {} }
 
-    // 248/249: file hasil benar punya trek video DAN audio, masing-masing ada sampel?
-    // (tanpa suara atau tanpa gambar = bukan sukses; pemanggil fallback progressive / gagal jujur)
+
     static boolean hasAudio248(File f) {
         android.media.MediaExtractor ex = null;
         try {
@@ -201,27 +190,17 @@ public final class Nv140YtStream {
 
     public interface Progress { void on(int permille, String stage); }
 
-    // ------------------------------------------------------------------ 249 putar
-    /**
-     * Resolve stream PUTAR yang URL-nya terbukti bisa diambil. Jalur lama (Nv140PlRes) selalu
-     * mengembalikan client pertama yang memberi format (ANDROID_VR 1.61.48) tanpa membuktikan
-     * URL-nya tidak ditolak googlevideo (403/PO token); retry pun mengulang client yang sama,
-     * jadi putar gagal "Coba lagi" terus walau client lain bisa. Di sini: probe URL video+audio
-     * pilihan teratas di offset >1MB; bila ditolak (atau resolve lama gagal), bangun Streams dari
-     * client unduhan (Nv140DlNet, sudah probe + rotasi, termasuk client ANDROID) melewati client
-     * yang ditolak. Live/HLS tidak di-probe. Gagal semua = kembalikan hasil lama (error jujur).
-     * Blocking, panggil di background. Metode PUBLIC (dipanggil lintas kelas).
-     */
+
     public static Nv140PlRes.Streams resolvePlayable(Context c, String videoId, boolean fresh) {
         Nv140PlRes.Streams s = Nv140PlRes.resolve(c, videoId, fresh);
         try {
-            if (s != null && s.ok() && (s.live || s.qualities.isEmpty())) return s; // HLS/live: jangan ganggu
+            if (s != null && s.ok() && (s.live || s.qualities.isEmpty())) return s;
             boolean rejected = false;
             if (s != null && s.ok() && !s.qualities.isEmpty()) {
                 Nv140PlRes.Quality q = s.qualities.get(0);
                 int pv = Nv140DlNet.probeUrl(q.video.url, s.ua, q.video.len);
                 int pa = q.audio == null ? 1 : Nv140DlNet.probeUrl(q.audio.url, s.ua, q.audio.len);
-                if (pv >= 0 && pa >= 0) return s; // terbukti bisa / tidak tahu (jaringan) -> jalur lama
+                if (pv >= 0 && pa >= 0) return s;
                 rejected = true;
                 android.util.Log.w("NovarioN", "249 putar client " + s.client + " URL ditolak, ganti client");
             }
@@ -232,7 +211,7 @@ public final class Nv140YtStream {
             Nv140PlRes.Streams r = toStreams(videoId, in);
             if (r == null || !r.ok()) return s;
             if (s != null && s.captions != null && !s.captions.isEmpty()) r.captions = s.captions;
-            Nv140PlRes.CACHE.put(videoId, r); // buka lagi tanpa fresh tidak kembali ke client ditolak
+            Nv140PlRes.CACHE.put(videoId, r);
             return r;
         } catch (Throwable t) {
             android.util.Log.w("NovarioN", "249 resolvePlayable", t);
@@ -259,7 +238,7 @@ public final class Nv140YtStream {
             r.qualities.add(q);
             if (r.bestAudio == null) r.bestAudio = q.audio;
         }
-        if (r.qualities.isEmpty()) { // fallback progressive (video+audio menyatu)
+        if (r.qualities.isEmpty()) {
             Nv140DlNet.Fmt prog = Nv140DlNet.bestProgressive(in, 1080);
             if (prog != null && Nv140DlNet.probeUrl(prog.url, in.client.ua, prog.len) >= 0) {
                 Nv140PlRes.Quality q = new Nv140PlRes.Quality();

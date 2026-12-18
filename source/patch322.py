@@ -1,16 +1,6 @@
-#!/usr/bin/env python3
-# 322 (1.30 vc30): Nova 2026-12-17 23:06 pilih "Dukung addon BitChord lokal".
-# Protokol addon HTTP BitChord: manifest.json + GET /search?q=&quality= + GET /stream/{id}?quality=
-# (Nv322BcPure parsing/matching). Field addon Sumber yang sudah ada (248) kini menerima
-# root addon ATAU URL manifest.json, boleh beberapa addon dipisah koma/baris (dicoba urut).
-# NovarioN tidak membundel addon/pool apa pun; pengguna menempel URL pilihannya sendiri.
-# Addon "bitchordAuth": true boleh menolak klien non-BitChord (401 atestasi perangkat keras
-# terikat kunci tanda tangan BitChord) -> dihormati jujur, tidak dipalsukan/dibypass;
-# cooldown 10 menit supaya tidak menambah latensi tiap lagu. Label kualitas tetap dari
-# header file terbukti (Nv152Aq validate), bukan klaim metadata addon. HLS/DASH/encrypted
-# ditolak jujur (tidak bisa dibuktikan header-nya). Format addon lama NovarioN
-# (/search?title=&artist=&dur= -> {url,format,duration}) tetap jalan sebagai fallback.
-# Build lokal saja, JANGAN upload (tunggu aba-aba Nova).
+
+
+
 import io
 
 def edit(path, pairs):
@@ -24,7 +14,7 @@ def edit(path, pairs):
 
 J = 'java/com/novarion/app/nv/'
 
-# --- Nv248Src: teks + lookup manifest + UI tes/kualitas ---
+
 edit(J + 'Nv248Src.java', [
     ('''        Nv105T.p("src248_addon_d", "Point NovarioN at an addon server you host or were given a link to",
                 "Arahkan NovarioN ke server addon milikmu atau tautan yang diberikan",
@@ -184,7 +174,7 @@ s = s[:start] + new_body + s[end:]
 io.open(p, 'w', encoding='utf-8').write(s)
 print('ok addonLookup manifest')
 
-# UI: hint manifest, tes = baca manifest (nama/versi/auth), baris kualitas addon bisa diketuk ganti
+
 edit(J + 'Nv248Src.java', [
     ('''        addonIn.setHint("https://addon.example.com");''',
      '''        addonIn.setHint("https://addon.example.com/manifest.json");'''),
@@ -217,7 +207,7 @@ edit(J + 'Nv248Src.java', [
                 } }).start();'''),
 ])
 
-# baris kualitas addon: sisipkan sesudah addonBox masuk card + helper refresh
+
 s = io.open(p, encoding='utf-8').read()
 old = '''        addonBox.addView(btns);
         addonBox.addView(testRes);
@@ -271,8 +261,7 @@ s = s.replace(old2, new2)
 io.open(p, 'w', encoding='utf-8').write(s)
 print('ok UI kualitas addon')
 
-# --- Nv152Aq: addon dicoba sebelum GD di Ultra (addon pilihan pengguna = sumber utama,
-#     seperti BitChord mencoba addon dulu); Extreme/Impossible tetap paralel. ---
+
 edit(J + 'Nv152Aq.java', [
     ('''        } else {
             if (ultra) r = gd(m, tier, gdErr, deadline);        // 189-a commercial FLAC first

@@ -15,12 +15,12 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.List;
 
-/** 1.03 vc40 worker "player": bottom sheets (quality picker, Simpan, comments host) as Dialogs over the watch layer. */
+
 final class Nv140PlSheet {
     private Nv140PlSheet() {}
     interface Pick { void on(String s); }
 
-    /** ScrollView that wraps its content up to maxPx. */
+
     static final class MaxScroll extends ScrollView {
         final int max;
         MaxScroll(android.content.Context c, int maxPx) { super(c); max = maxPx; }
@@ -29,7 +29,7 @@ final class Nv140PlSheet {
         }
     }
 
-    /** Bottom sheet dialog with rounded top; heightFrac 0 = wrap content. */
+
     static Dialog sheet(Activity a, View content, float heightFrac) {
         final Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);

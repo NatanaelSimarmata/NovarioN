@@ -1,5 +1,5 @@
-# NovarioN 1.23 (vc23) C15 — "Dol by Amura" › Audio 3D processor. exec'd from patch137.py (globals: smali, rd, wr, rep, W, LOG, os, re).
-# MusicService audio chain: array 8 -> 9, Nv152A3dTap inserted at index 7 (after NvVis$Proc), Nv151UsbTap moves to index 8 (stays last).
+
+
 _p = smali('com/metrolist/music/playback/MusicService$createRenderersFactory$1')
 _s = rd(_p)
 assert 'Nv152A3dTap' not in _s, 'a3d152 already patched'

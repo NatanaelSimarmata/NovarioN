@@ -4,13 +4,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 256: share masuk TikTok / Instagram / YouTube -> audio lokal + A-B loop.
- * Logika murni (host-testable): ambil URL dari teks share, kenali platform dari
- * host persis (bukan substring bebas: "nottiktok.com" / "tiktok.com.evil" ditolak),
- * petakan kegagalan unduh ke alasan jujur, nama file & kunci dedupe.
- * Public: aturan cross-package.
- */
+
 public final class Nv256SharePure {
     private Nv256SharePure() {}
 
@@ -18,7 +12,7 @@ public final class Nv256SharePure {
 
     private static final Pattern URL = Pattern.compile("https?://[^\\s\"'<>]+");
 
-    /** URL http(s) pertama di teks share (caption + link), "" bila tidak ada. */
+
     public static String urlOf(String text) {
         if (text == null) return "";
         Matcher m = URL.matcher(text);
@@ -29,7 +23,7 @@ public final class Nv256SharePure {
         return u;
     }
 
-    /** Host tanpa www./port, huruf kecil; "" bila bukan URL. */
+
     public static String hostOf(String url) {
         String u = urlOf(url);
         if (u.length() == 0) u = url == null ? "" : url.trim();
@@ -51,7 +45,7 @@ public final class Nv256SharePure {
         return host.equals(domain) || host.endsWith("." + domain);
     }
 
-    /** "tiktok" / "instagram" / "youtube" / "" (bukan tiga platform itu). */
+
     public static String siteOf(String textOrUrl) {
         String h = hostOf(textOrUrl);
         if (h.length() == 0) return "";
@@ -71,11 +65,7 @@ public final class Nv256SharePure {
         return "Link";
     }
 
-    /**
-     * Alasan gagal yang jujur dari kode HTTP / pesan error pengunduh existing.
-     * Balikan kunci teks: http403 / login / private / gone / network / none.
-     * Tidak pernah mengarang: kode tak dikenal -> "none" (tidak ditemukan).
-     */
+
     public static String failKind(int httpCode, String message) {
         String m = message == null ? "" : message.toLowerCase(Locale.ROOT);
         if (httpCode == 401 || m.contains("http 401") || m.contains("login") || m.contains("sign in"))
@@ -93,12 +83,12 @@ public final class Nv256SharePure {
         return "none";
     }
 
-    /** Judul tampil: judul hasil resolve, cadangan subjek share, terakhir label platform. */
+
     public static String titleOf(String resolved, String subject, String site) {
         String t = clean(resolved);
         if (t.length() > 0 && !t.equals(siteLabel(site))) return t;
         String s = clean(subject);
-        // subjek share TikTok/IG sering caption panjang / nama app: pakai bila wajar
+
         if (s.length() > 0 && s.length() <= 90 && !s.toLowerCase(Locale.ROOT).contains("http"))
             return s;
         return t.length() > 0 ? t : siteLabel(site);
@@ -107,12 +97,12 @@ public final class Nv256SharePure {
     static String clean(String s) {
         if (s == null) return "";
         String t = s.replaceAll("\\s+", " ").trim();
-        // buang URL yang menempel di judul/subjek
+
         t = URL.matcher(t).replaceAll("").replaceAll("\\s+", " ").trim();
         return t;
     }
 
-    /** Nama file aman "Judul (TikTok).m4a" — tanpa karakter path, maks ~70 char. */
+
     public static String fileName(String title, String site, String ext) {
         String t = clean(title).replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ")
                 .replaceAll("\\s+", " ").trim();
@@ -123,7 +113,7 @@ public final class Nv256SharePure {
         return t + " (" + siteLabel(site) + ")." + e;
     }
 
-    /** Kunci dedupe stabil dari URL kanonis (tanpa query pelacak utm_*, si, feature). */
+
     public static String keyOf(String url) {
         String u = urlOf(url);
         if (u.length() == 0) u = url == null ? "" : url.trim();
@@ -144,31 +134,24 @@ public final class Nv256SharePure {
         return "nv256_" + Integer.toHexString(h) + "_" + canon.length();
     }
 
-    /**
-     * Id putar lokal (257, fix macet-macetan): SELALU LOCAL_ (content:// normal
-     * Metrolist + cache/buffer player). Dulu m4a diputar lewat "nvl:m:" — jalur
-     * FFmpeg/ALAC (Nv149LmDs/FdRa, probe DSD/DST/ALAC tiap buka, tanpa cache
-     * player) — padahal audio share hasil normalisasi kita AAC biasa, bukan
-     * ALAC. Jalur nvl itu untuk format yang Android tak bisa decode sendiri.
-     */
+
     public static String playId(long msId, String ext) {
         return "LOCAL_" + msId;
     }
 
-    // ============================================================ 257: timestamp bersih
-    /** Perkiraan durasi satu frame audio (us) dari codec + sample rate; 0 bila tak dikenal. */
+
     public static long frameDurUs(String mime, int sampleRate) {
         String m = mime == null ? "" : mime.toLowerCase(Locale.ROOT);
         int sr = sampleRate > 0 ? sampleRate : 44100;
         if (m.contains("mp4a") || m.contains("aac")) return 1024L * 1000000L / sr;
         if (m.contains("mpeg") || m.contains("mp3")) return 1152L * 1000000L / sr;
-        if (m.contains("opus")) return 20000L;                    // 960 @ 48 kHz
+        if (m.contains("opus")) return 20000L;
         if (m.contains("amr")) return 20000L;
         if (m.contains("vorbis")) return 23220L;
         return 23220L;
     }
 
-    /** Codec yang MediaMuxer MPEG-4 (.m4a) terima tanpa re-encode. */
+
     public static boolean muxableMime(String mime, int sdk) {
         String m = mime == null ? "" : mime.toLowerCase(Locale.ROOT);
         if (m.equals("audio/mp4a-latm") || m.equals("audio/3gpp") || m.equals("audio/amr-wb"))
@@ -176,15 +159,7 @@ public final class Nv256SharePure {
         return m.equals("audio/opus") && sdk >= 29;
     }
 
-    /**
-     * 257: perbaiki timeline sample saat remux (akar macet-macetan yang paling
-     * masuk akal di kode lama: PTS mentah dari video/HLS/DASH langsung ditulis
-     * ke .m4a — mulai tidak dari 0, lompatan antar-segmen TS/fMP4, PTS dobel/
-     * mundur dari edit-list). Player menafsirkan lompatan itu sebagai celah
-     * hening/stall berulang. Aturan: sample pertama -> 0; PTS dobel/mundur
-     * atau celah > max(4 frame, 250 ms) -> rapatkan jadi frame berikutnya
-     * (timeline kontinu, isi audio tidak diubah); celah kecil wajar dibiarkan.
-     */
+
     public static final class PtsFix {
         long shift, prevOut = -1, frameUs;
         boolean started;
@@ -195,9 +170,9 @@ public final class Nv256SharePure {
             long gap = out - prevOut;
             if (gap <= 0 || gap > Math.max(4L * frameUs, 250000L)) {
                 out = prevOut + frameUs;
-                shift = ptsUs - out;          // jangkar ulang: sample berikut ikut rapat
+                shift = ptsUs - out;
             } else if (gap >= 5000L && gap < frameUs) {
-                frameUs = gap;                // frame variabel (Opus/Vorbis): pakai yang terkecil wajar
+                frameUs = gap;
             }
             prevOut = out;
             return out;

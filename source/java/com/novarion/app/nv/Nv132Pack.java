@@ -21,20 +21,14 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.util.zip.GZIPInputStream;
 
-/**
- * NovarioN 1.22 vc32 task 1: the AI vocal-removal tools are a separate, optional download ("AI pack"), so the APK stays small.
- * Hosted as the GitHub PRE-RELEASE "nvai-pack-1" of NatanaelSimarmata/NovarioN (the updater only reads /releases/latest, which
- * never returns pre-releases, and the changelog list skips tags starting with "nvai-").
- * Files go to app-private storage (files/nvai-pack-1). Every file is checked with SHA-256; downloads resume (HTTP Range) and retry.
- * Without the pack the editor uses the old instrumental search + on-device centre removal.
- */
+
 public final class Nv132Pack {
     static final String TAG = "Nv132Pack", TAGV = "nvai-pack-1";
     static final String BASE = "https://github.com/NatanaelSimarmata/NovarioN/releases/download/" + TAGV + "/";
     static final String MODEL = "nvai-scnet.int8.onnx", ENGINE = "nvai-engine.jar";
     static final String PREF = "nv132_pack", K_ASKED = "asked";
 
-    /** name in the release, local name, size in the release, sha256 of the release file, gzip */
+
     static final Object[][] FILES = {
         {MODEL, MODEL, 12900277L, "98228931494151762a1c4ab1ec7899a894b1f81fd4a509921a9d2f9bacc50845", false},
         {"libonnxruntime.so.gz", "libonnxruntime.so", 13720337L, "391fca40aa93b6c9fffe339b37e022795be26d62d5664accdc5ca003a2f88f96", true},
@@ -96,7 +90,7 @@ public final class Nv132Pack {
         return false;
     }
 
-    /** 1.01 vc38: MB still needed for the default model (engine + model), from the manifest. */
+
     static int sizeMb() {
         try { Context c = Nv120.ctx(); if (c != null) return Nv138Ai.defaultNeedMb(c); } catch (Throwable ignored) {}
         long s = 0; for (Object[] r : FILES) s += (Long) r[2]; return (int) Math.round(s / 1048576.0);
@@ -104,10 +98,10 @@ public final class Nv132Pack {
 
     static int installedMb(Context c) { long s = 0; File[] l = dir(c).listFiles(); if (l != null) for (File x : l) s += x.length(); return (int) Math.round(s / 1048576.0); }
 
-    /** 1.01 vc38: true when any AI model from the registry (Nv138Ai) is usable (was: pack-1 complete). */
+
     static boolean ready(Context c) { try { return Nv138Ai.anyReady(c); } catch (Throwable t) { return ready1(c); } }
 
-    /** The old vc32 check: pack-1 complete (used for old intents without a plan). */
+
     static boolean ready1(Context c) {
         if (c == null || !supported()) return false;
         File d = new File(c.getFilesDir(), TAGV);
@@ -125,15 +119,13 @@ public final class Nv132Pack {
 
     public interface Cb { void done(boolean ok); }
 
-    // 262: no one-button download here any more — models download only on the
-    // Penyimpanan > Alat AI page (Nv262AiTools), never duplicated elsewhere.
 
     static void fetch(String url, File part, long size, long done0, long total) throws Exception {
         long have = part.exists() ? part.length() : 0;
         if (have > size) { part.delete(); have = 0; }
         if (have == size) return;
         HttpURLConnection h = null;
-        for (int hop = 0; hop < 6; hop++) {   // follow GitHub's redirect to its asset host (https only)
+        for (int hop = 0; hop < 6; hop++) {
             h = (HttpURLConnection) new URL(url).openConnection();
             h.setInstanceFollowRedirects(false);
             h.setConnectTimeout(20000); h.setReadTimeout(30000);
@@ -145,7 +137,7 @@ public final class Nv132Pack {
                 if (loc == null || !loc.startsWith("https://")) throw new Exception("bad redirect");
                 url = loc; continue;
             }
-            if (code == 200) { have = 0; break; }          // no resume support: start over
+            if (code == 200) { have = 0; break; }
             if (code == 206) break;
             if (code == 416) { h.disconnect(); part.delete(); throw new Exception("range"); }
             h.disconnect(); throw new Exception("http " + code);
@@ -179,10 +171,10 @@ public final class Nv132Pack {
         try { byte[] b = new byte[1 << 16]; int n; while ((n = is.read(b)) > 0) os.write(b, 0, n); } finally { os.close(); is.close(); }
     }
 
-    // =================================================================== UI
+
     static SharedPreferences sp(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE); }
 
-    /** First time any Buat Proyek project is opened: ask once (Unduh / Nanti). */
+
     static void offerOnce(final Activity a) {
         try {
             if (a == null || !supported() || ready(a) || busy) return;
@@ -192,7 +184,7 @@ public final class Nv132Pack {
         } catch (Throwable e) { Log.w(TAG, "offer", e); }
     }
 
-    /** The Buka Alat AI / Nanti sheet (262: downloading itself only happens on the Alat AI page). */
+
     static void ask(final Activity a, final Cb cb) {
         if (a == null || a.isFinishing()) return;
         if (!supported()) { NvUtil.toast(t("ai132_na")); return; }
@@ -223,13 +215,13 @@ public final class Nv132Pack {
         d[0].show();
     }
 
-    /** Settings row text (262: ALL downloadable AI models, not just the instrumental pack). */
+
     static String rowSub(Context c) { return Nv262AiTools.summary(c); }
 
-    /** Settings row tap (262): the one Alat AI page managing every downloadable AI model. */
+
     static void rowTap(final Activity a, final Runnable refresh) {
         if (a == null) return;
-        // 264: non-arm64 devices still manage the Amura engine download here
+
         if (!supported() && !Nv264Amura.supported()) { NvUtil.toast(t("ai132_na")); return; }
         Nv262AiTools.open(a, refresh);
     }

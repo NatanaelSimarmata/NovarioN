@@ -33,11 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 1.22 vc31 task 9: Poster in Buat Proyek (replaces the "Buat poster" menu rows).
- * Templat (Cosmos / Kristal / Void Yin-Yang / Kutipan lirik / Statistik), 8 sizes, tabs Lapisan / Lirik / Lagu / Efek / Teks / QR.
- * Effects all off by default. "Poster hidup" off = still PNG / JPG; on = looping MP4 (default) or GIF.
- */
+
 final class Nv131Poster {
     static final String TAG = NvCtx.TAG;
     static final int MAX_SONGS = 5, MAX_LAYERS = 6, MAX_TEXTS = 5, MAX_QUOTE_LINES = 4;
@@ -144,7 +140,7 @@ final class Nv131Poster {
         Nv105T.p("po138_add_layer", "+ Photo / sticker", "+ Foto / stiker", "+ Photo / sticker", "+ Fotó / matrica", "＋ 写真／ステッカー", "＋ 相片／貼圖");
     }
 
-    static void init() { Nv131Sticker.init(); Nv132Cards.init(); Nv156Ps.init(); Nv157Ps.init(); }   // r5-ps: + Nv156Ps; r6-ps: + Nv157Ps
+    static void init() { Nv131Sticker.init(); Nv132Cards.init(); Nv156Ps.init(); Nv157Ps.init(); }
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... x) { return Nv105T.f(k, x); }
 
@@ -164,17 +160,17 @@ final class Nv131Poster {
 
     int dp(float v) { return ui.dp(v); }
 
-    // =================================================================== 1.22 vc32 (task 9): saved projects
+
     String projId;
     static final java.util.Set<String> SKIP = new java.util.HashSet<String>(java.util.Arrays.asList("songs", "bgPhoto", "bmp", "orig", "mask", "cover", "L", "cloud"));
 
     boolean empty() { return projId == null && st.songs.isEmpty() && st.layers.isEmpty() && st.texts.isEmpty(); }
 
-    /** r5-ed: state differs from the state at open (unknown = changed). */
-    boolean edChanged() { try { return Nv156EdBack.changed(this, snap()); } catch (Throwable e) { return true; } }   // r5-ed
+
+    boolean edChanged() { try { return Nv156EdBack.changed(this, snap()); } catch (Throwable e) { return true; } }
 
     void askExit() {
-        if (empty() || !edChanged()) { d.dismiss(); return; }   // r5-ed: nothing changed since open -> just leave
+        if (empty() || !edChanged()) { d.dismiss(); return; }
         Nv132Proj.exitAsk(a, new Runnable() { public void run() { saveProj(); } }, new Runnable() { public void run() { d.dismiss(); } });
     }
 
@@ -191,7 +187,7 @@ final class Nv131Poster {
                     sg.put(o);
                 }
                 j.put("songs", sg);
-                // person cut-outs are results of the app's own processing (not user media): kept as small PNGs
+
                 org.json.JSONArray cuts = new org.json.JSONArray();
                 for (Nv122LvR.Layer l : s.layers) {
                     String b64 = "";
@@ -217,7 +213,7 @@ final class Nv131Poster {
     }
 
     static void openSaved(Activity a, String id, org.json.JSONObject j) throws Exception {
-        if (Nv139Guest.blockProject(a)) return;   // 1.02 vc39 guest
+        if (Nv139Guest.blockProject(a)) return;
         Nv131Poster.init();
         Nv131Poster p = new Nv131Poster(a);
         p.projId = id;
@@ -227,7 +223,7 @@ final class Nv131Poster {
 
     void restore(final org.json.JSONObject j) throws Exception {
         Nv132Json.from(j, st, SKIP);
-        Nv157Ps.restored(st, j);   // r6-ps: old saves -> format chip, motion always on
+        Nv157Ps.restored(st, j);
         org.json.JSONArray sg = j.optJSONArray("songs");
         if (sg != null) for (int i = 0; i < sg.length() && st.songs.size() < MAX_SONGS; i++) {
             org.json.JSONObject o = sg.getJSONObject(i);
@@ -265,7 +261,7 @@ final class Nv131Poster {
         }}, "nv132-restore").start();
     }
 
-    /** Grey tile with a broken-image mark for media that are no longer on the phone. */
+
     static Bitmap placeholder() {
         Bitmap b = Bitmap.createBitmap(480, 480, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
@@ -278,13 +274,11 @@ final class Nv131Poster {
         return b;
     }
 
-    // =================================================================== screen
-    // 1.01 vc38 task 3: CapCut-mini layout (Nv138Ed shell). Old tabs + template / size rows became tool panels;
-    // the tracks area is a layer list (tap = open its panel). Every old control is still built by the old tab code.
+
     static final int TAB_TPL = 6, TAB_BG = 7;
     Nv138Ed sh;
     Nv138Ed.Tool[] tools;
-    /** tool index -> old tab number (0 Lapisan, 1 Lirik, 2 Lagu/Kartu lagu, 3 Efek, 4 Teks, 5 QR, 6 Template, 7 Latar) */
+
     static final int[] TOOL_TAB = {TAB_TPL, 2, 1, 4, 0, 3, TAB_BG, 5};
     FrameLayout wrap;
     LinearLayout trackList;
@@ -340,9 +334,9 @@ final class Nv131Poster {
         sh.addTopIcon(Nv138Ed.I_SHARE, t("lv121_share"), new Runnable() { public void run() { export(true); } });
         d.setContentView(root);
         ui.fullWindow(d);
-        // 1.22 vc32 (task 9): back asks Simpan / Batalkan proyek / Lanjut edit (1.01: fullscreen / panel close first)
-        // r5-ed: key listener (Android <= 12) + OnBackInvokedCallback (Android 13+, gesture Back) -> same order + question as X
-        Nv156EdBack.install(d, new Runnable() { public void run() { if (!sh.back()) askExit(); } });   // r5-ed
+
+
+        Nv156EdBack.install(d, new Runnable() { public void run() { if (!sh.back()) askExit(); } });
         d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface x) { closed = true; NvUtil.MAIN.postDelayed(new Runnable() { public void run() { pr.release(); } }, 300); } });
         rebuildTop();
         rebuildPanel();
@@ -353,10 +347,10 @@ final class Nv131Poster {
         if (st.songs.isEmpty()) addSong();
     }
 
-    /** Opens the tool that shows old tab k. */
+
     void openTab(int k) { for (int i = 0; i < TOOL_TAB.length; i++) if (TOOL_TAB[i] == k) { sh.open(tools[i]); return; } }
 
-    // ------------------------------------------------------------------ 1.01 vc38: layer list (instead of a time ruler)
+
     void rebuildTracks() {
         if (trackList == null) return;
         trackList.removeAllViews();
@@ -396,7 +390,7 @@ final class Nv131Poster {
         trackList.addView(r, rl);
     }
 
-    // ------------------------------------------------------------------ 1.01 vc38: undo / redo (Ps JSON snapshot, cap 50)
+
     final Nv138Ed.Undo undo = new Nv138Ed.Undo(50);
     boolean applying, pendingCk;
     final java.util.Map<Integer, Nv122LvR.Layer> layerPool = new java.util.HashMap<Integer, Nv122LvR.Layer>();
@@ -422,7 +416,7 @@ final class Nv131Poster {
         return j.toString();
     }
 
-    void baseline() { try { String s = snap(); undo.baseline(s); Nv156EdBack.baseline(this, s, undo.canU()); /* r5-ed */ } catch (Throwable e) { Log.w(TAG, "undo base", e); } refreshUndo(); }
+    void baseline() { try { String s = snap(); undo.baseline(s); Nv156EdBack.baseline(this, s, undo.canU());  } catch (Throwable e) { Log.w(TAG, "undo base", e); } refreshUndo(); }
     void checkpoint() {
         pendingCk = false;
         if (applying || closed) return;
@@ -433,7 +427,7 @@ final class Nv131Poster {
     void doUndo() { NvUtil.MAIN.removeCallbacks(ck); checkpoint(); String s = undo.undo(); if (s == null) { NvUtil.toast(t("ed138_nothing_undo")); return; } applySnap(s); }
     void doRedo() { NvUtil.MAIN.removeCallbacks(ck); checkpoint(); String s = undo.redo(); if (s == null) { NvUtil.toast(t("ed138_nothing_redo")); return; } applySnap(s); }
 
-    /** Puts a snapshot back: layer bitmaps (photos, cut-outs, stickers) and loaded songs are reused by seed / id. */
+
     void applySnap(String s) {
         applying = true;
         try {
@@ -498,12 +492,12 @@ final class Nv131Poster {
 
     void redraw() {
         if (pv != null) pv.invalidate();
-        dirty();   // 1.01 vc38: every change ends in redraw() -> undo checkpoint (debounced)
+        dirty();
         NvUtil.MAIN.removeCallbacks(trk); NvUtil.MAIN.postDelayed(trk, 200);
     }
 
     void layoutFrame() {
-        // 1.01 vc38: the preview fills the free space of the editor shell
+
         int h = (wrap != null && wrap.getHeight() > 0 ? wrap.getHeight() : Math.round(ui.previewH() * 1.15f)) - dp(12);
         int maxW = (wrap != null && wrap.getWidth() > 0 ? wrap.getWidth() : a.getResources().getDisplayMetrics().widthPixels) - dp(24);
         float ar = st.W() / (float) st.H();
@@ -513,10 +507,10 @@ final class Nv131Poster {
         redraw();
     }
 
-    // =================================================================== templates
+
     void applyTpl(int k) {
         st.tpl = k;
-        st.lay = -1; st.lx = 0; st.ly = 0;   // 1.22 vc32: template / size / reset -> normal column
+        st.lay = -1; st.lx = 0; st.ly = 0;
         boolean wide = st.W() > st.H();
         st.cs = 1f; st.qs = 1f;
         switch (k) {
@@ -543,7 +537,7 @@ final class Nv131Poster {
 
     void place(float x, float y, float s, float rot) {
         List<Nv122LvR.Layer> ph = new ArrayList<Nv122LvR.Layer>();
-        for (Nv122LvR.Layer l : st.layers) if (l.kind == 0) ph.add(l);   // stickers / cut-outs keep where the user put them
+        for (Nv122LvR.Layer l : st.layers) if (l.kind == 0) ph.add(l);
         int n = ph.size();
         for (int i = 0; i < n; i++) {
             Nv122LvR.Layer l = ph.get(i);
@@ -553,24 +547,24 @@ final class Nv131Poster {
     }
 
     void rebuildTop() {
-        if (tplRow == null) return;   // 1.01 vc38: rows live in the Template panel
+        if (tplRow == null) return;
         tplRow.removeAllViews();
         for (int i = 0; i < Nv131PosterR.N_TPL; i++) {
             final int k = i;
-            ui.chip(tplRow, t(Nv131PosterR.TPL_KEY[i]), st.tpl == i, new View.OnClickListener() { public void onClick(View v) { Nv156Ps.switchTpl(Nv131Poster.this, k, st.ratio); rebuildTop(); rebuildPanel(); redraw(); } });   // r5-ps: keep choices
+            ui.chip(tplRow, t(Nv131PosterR.TPL_KEY[i]), st.tpl == i, new View.OnClickListener() { public void onClick(View v) { Nv156Ps.switchTpl(Nv131Poster.this, k, st.ratio); rebuildTop(); rebuildPanel(); redraw(); } });
         }
         sizeRow.removeAllViews();
         for (final int r : Nv131PosterR.RATIOS) {
-            ui.chip(sizeRow, Nv122LvR.St.RN[r], st.ratio == r, new View.OnClickListener() { public void onClick(View v) { Nv156Ps.switchTpl(Nv131Poster.this, st.tpl, r); rebuildTop(); layoutFrame(); } });   // r5-ps: keep choices
+            ui.chip(sizeRow, Nv122LvR.St.RN[r], st.ratio == r, new View.OnClickListener() { public void onClick(View v) { Nv156Ps.switchTpl(Nv131Poster.this, st.tpl, r); rebuildTop(); layoutFrame(); } });
         }
-        // 1.01 vc38: the old tab chips are the shell's bottom toolbar now
+
     }
 
     void rebuildPanel() {
         if (panel == null) return;
         panel.removeAllViews();
         switch (tab) {
-            case TAB_TPL:   // 1.01 vc38: Template + Ukuran (were the rows above the tabs)
+            case TAB_TPL:
                 panel.addView(ui.note(t("po131_tpl")));
                 tplRow = ui.row(panel);
                 panel.addView(ui.note(t("po131_size")));
@@ -587,9 +581,9 @@ final class Nv131Poster {
         }
     }
 
-    // =================================================================== Lapisan
+
     void layersTab() {
-        if (tab == TAB_BG) {   // 1.01 vc38: Latar = the background part of the old Lapisan tab
+        if (tab == TAB_BG) {
         panel.addView(ui.note(t("po131_bg")));
         LinearLayout br = ui.row(panel);
         String[] bn = {t("po131_bg_tpl"), t("po131_bg_color"), t("po131_bg_photo"), t("po131_bg_cover")};
@@ -663,7 +657,7 @@ final class Nv131Poster {
         }
     }
 
-    /** Grid of the NovarioN stickers; swap == null adds a new sticker layer, else changes that sticker. */
+
     void stickerGrid(final Nv122LvR.Layer swap) {
         panel.addView(ui.note(t("po131_stk_s")));
         int style = swap != null ? swap.stkStyle : Nv131Sticker.ST_NEON;
@@ -700,7 +694,7 @@ final class Nv131Poster {
         sel = l; showStk = false; rebuildPanel(); redraw();
     }
 
-    /** "Potong orang": on-device cut-out (existing app engine), the photo layer becomes the person only. */
+
     void cutOut(final Nv122LvR.Layer l) {
         if (cutting != null) return;
         cutting = l; cutPct = 0; rebuildPanel();
@@ -718,7 +712,7 @@ final class Nv131Poster {
                 if (r.code == Nv131Cut.NO_SUBJECT) NvUtil.toast(t("po131_cut_none"));
                 else if (r.code != Nv131Cut.OK || r.bmp == null || !st.layers.contains(l)) NvUtil.toast(t("po131_cut_fail"));
                 else {
-                    // keep the person where it was on the poster: shrink to the crop and move the centre to the crop's centre
+
                     float w0 = l.w(W, H), h0 = l.h(W, H);
                     float ox = (r.cropL + r.cropW / 2f - 0.5f) * w0, oy = (r.cropT + r.cropH / 2f - 0.5f) * h0;
                     double rr = Math.toRadians(l.rot);
@@ -772,7 +766,7 @@ final class Nv131Poster {
         l.cx = Nv131PosterR.clamp(q[0] + (i % 3) * 0.08f); l.cy = Nv131PosterR.clamp(q[1] + (i % 3) * 0.05f); l.s = q[2]; l.rot = q[3];
     }
 
-    // =================================================================== Lirik
+
     void lyricTab() {
         LinearLayout tr = ui.row(panel);
         ui.chip(tr, (st.quote ? "\u2713 " : "") + t("po131_quote_on"), st.quote, new View.OnClickListener() { public void onClick(View v) { st.quote = !st.quote; rebuildPanel(); redraw(); } });
@@ -829,7 +823,7 @@ final class Nv131Poster {
         });
         LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-1, -2); ql.topMargin = dp(10);
         panel.addView(q, ql);
-        // font (7 bundled OFL fonts), colour, alignment, size, width
+
         panel.addView(ui.note(t("pj122_font")));
         LinearLayout fr = ui.row(panel);
         for (int i = 0; i < Nv122Font.N; i++) {
@@ -869,7 +863,7 @@ final class Nv131Poster {
 
     static String ellip(String s) { if (s == null) return ""; return s.length() > 22 ? s.substring(0, 21) + "\u2026" : s; }
 
-    // =================================================================== Lagu
+
     void songsTab() {
         panel.addView(ui.note(f("po131_max_songs", MAX_SONGS)));
         for (int i = 0; i < st.songs.size(); i++) {
@@ -895,7 +889,7 @@ final class Nv131Poster {
         add.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { addSong(); } });
         panel.addView(ui.head(t("po131_cards")));
         LinearLayout cr = ui.row(panel);
-        int[] ck = Nv132Cards.ORDER;   // 1.22 vc32: 6 NovarioN styles + Klasik (old card) + Sembunyikan
+        int[] ck = Nv132Cards.ORDER;
         String[] cn = new String[ck.length];
         for (int i = 0; i < ck.length; i++) cn[i] = t(Nv132Cards.KEYS[i]);
         for (int i = 0; i < cn.length; i++) {
@@ -906,15 +900,15 @@ final class Nv131Poster {
             panel.addView(ui.note(t("po131_tilt")));
             panel.addView(ui.seek(Math.round(st.tilt * 100), new Nv120List.Cb<Integer>() { public void on(Integer v) { st.tilt = v / 100f; redraw(); } }), new LinearLayout.LayoutParams(-1, dp(36)));
         }
-        Nv156Ps.modeUi(this, panel);   // r5-ps: Atur bersama / Atur sendiri-sendiri
-        if (st.card != Nv131PosterR.CARD_NONE && st.tpl != Nv131PosterR.T_STATS) {   // 1.22 vc32 (task 4): Acak posisi kartu lagu
+        Nv156Ps.modeUi(this, panel);
+        if (st.card != Nv131PosterR.CARD_NONE && st.tpl != Nv131PosterR.T_STATS) {
             LinearLayout sr = ui.row(panel);
             ui.chip(sr, "\u21C4  " + t("po132_shuffle") + (st.lay >= 0 ? "  (" + (st.lay + 1) + "/5)" : ""), st.lay >= 0, new View.OnClickListener() { public void onClick(View v) {
-                st.lay = (st.lay + 1) % 5; st.lx = 0; st.ly = 0; Nv156Ps.onShuffle(st); rebuildPanel(); redraw(); NvUtil.toast(f("po132_lay", st.lay + 1)); } });   // r5-ps: onShuffle
-            if (st.lay >= 0) ui.chip(sr, t("po132_lay_off"), false, new View.OnClickListener() { public void onClick(View v) { st.lay = -1; st.lx = 0; st.ly = 0; Nv156Ps.onShuffle(st); rebuildPanel(); redraw(); } });   // r5-ps: onShuffle
+                st.lay = (st.lay + 1) % 5; st.lx = 0; st.ly = 0; Nv156Ps.onShuffle(st); rebuildPanel(); redraw(); NvUtil.toast(f("po132_lay", st.lay + 1)); } });
+            if (st.lay >= 0) ui.chip(sr, t("po132_lay_off"), false, new View.OnClickListener() { public void onClick(View v) { st.lay = -1; st.lx = 0; st.ly = 0; Nv156Ps.onShuffle(st); rebuildPanel(); redraw(); } });
         }
-        Nv156Ps.sizeUi(this, panel);     // r5-ps: Card size (selected card in Atur sendiri-sendiri, else all as before)
-        Nv156Ps.colourUi(this, panel);   // r5-ps: Warna kartu / Warna pinggiran
+        Nv156Ps.sizeUi(this, panel);
+        Nv156Ps.colourUi(this, panel);
     }
 
     void addSong() {
@@ -960,14 +954,14 @@ final class Nv131Poster {
         }}, "nv131-stats").start();
     }
 
-    // =================================================================== Efek
+
     void fxTab() {
         panel.addView(ui.note(t("fx122_sub")));
         Nv122Fx.rows(ui, panel, st.fx, new int[]{Nv122Fx.WATER, Nv122Fx.STARS, Nv122Fx.CLOUDS, Nv122Fx.SUN, Nv122Fx.GLOW}, new Runnable() { public void run() { redraw(); } });
-        Nv157Ps.fmtUi(this, panel);   // r6-ps: "Poster hidup" toggle removed (motion always on); Live Photo / MP4 / GIF / Gambar diam
+        Nv157Ps.fmtUi(this, panel);
     }
 
-    // =================================================================== Teks
+
     void textTab() {
         LinearLayout ar = ui.row(panel);
         ui.chip(ar, t("po131_add_text"), false, new View.OnClickListener() { public void onClick(View v) {
@@ -1014,7 +1008,7 @@ final class Nv131Poster {
         }
     }
 
-    // =================================================================== QR
+
     void qrTab() {
         LinearLayout r = ui.row(panel);
         String[] qn = {t("po131_qr_none"), t("po131_qr_listen"), t("po131_qr_list")};
@@ -1038,9 +1032,9 @@ final class Nv131Poster {
         }
     }
 
-    static final String INVITE_PREFIX = "https://natanaelsimarmata.github.io/NovarioN/listen?code=";   // same as Nv103.INVITE_PREFIX
+    static final String INVITE_PREFIX = "https://natanaelsimarmata.github.io/NovarioN/listen?code=";
 
-    /** false = this QR can't be made right now (toast shown). */
+
     boolean refreshQr() {
         if (st.qr == Nv131PosterR.QR_LISTEN) {
             String room = Nv113.roomCode();
@@ -1055,7 +1049,7 @@ final class Nv131Poster {
         return true;
     }
 
-    // =================================================================== touch: tap to pick, drag, pinch (+ rotate photos)
+
     Object tgt; float lx, ly, d0, a0, s0, r0; boolean two;
 
     Object hit(float x, float y) {
@@ -1066,7 +1060,7 @@ final class Nv131Poster {
         RectF q = new RectF(pr.quoteBox); q.inset(-dp(10), -dp(10));
         if (st.quote && q.width() > dp(20) && q.contains(x, y)) return pr.quoteBox;
         RectF c = new RectF(pr.cardsBox); c.inset(-dp(8), -dp(8));
-        if (st.cmode == 1) { Object pc = Nv156Ps.hit(this, x, y); if (pc != null) return pc; }   // r5-ps: one card
+        if (st.cmode == 1) { Object pc = Nv156Ps.hit(this, x, y); if (pc != null) return pc; }
         else if (c.width() > dp(20) && c.contains(x, y)) return pr.cardsBox;
         int W = pv.getWidth(), H = pv.getHeight();
         for (int i = st.layers.size() - 1; i >= 0; i--) {
@@ -1085,10 +1079,10 @@ final class Nv131Poster {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
                 Object h = hit(e.getX(), e.getY());
-                // a photo picked in Lapisan stays the target wherever the finger lands (like Video lirik)
-                if (sel instanceof Nv122LvR.Layer && st.layers.contains(sel) && !(h instanceof Nv131PosterR.Txt) && h != pr.quoteBox && h != pr.cardsBox && !(h instanceof Nv156PsCard)) h = sel;   // r5-ps
+
+                if (sel instanceof Nv122LvR.Layer && st.layers.contains(sel) && !(h instanceof Nv131PosterR.Txt) && h != pr.quoteBox && h != pr.cardsBox && !(h instanceof Nv156PsCard)) h = sel;
                 tgt = h;
-                if (h != sel) { boolean pcs = h instanceof Nv156PsCard || sel instanceof Nv156PsCard; sel = h; if (tab == 0 || tab == 4 || (tab == 2 && pcs)) rebuildPanel(); }   // r5-ps: card picked -> Kartu lagu panel follows
+                if (h != sel) { boolean pcs = h instanceof Nv156PsCard || sel instanceof Nv156PsCard; sel = h; if (tab == 0 || tab == 4 || (tab == 2 && pcs)) rebuildPanel(); }
                 lx = e.getX(); ly = e.getY(); two = false;
                 v.getParent().requestDisallowInterceptTouchEvent(true);
                 redraw();
@@ -1099,7 +1093,7 @@ final class Nv131Poster {
                     two = true; d0 = Nv122Lv.dist(e); a0 = Nv122Lv.angle(e);
                     if (tgt instanceof Nv122LvR.Layer) { s0 = ((Nv122LvR.Layer) tgt).s; r0 = ((Nv122LvR.Layer) tgt).rot; }
                     else if (tgt instanceof Nv131PosterR.Txt) s0 = ((Nv131PosterR.Txt) tgt).size;
-                    else if (tgt instanceof Nv156PsCard) { s0 = ((Nv156PsCard) tgt).ks; r0 = ((Nv156PsCard) tgt).rot; }   // r5-ps
+                    else if (tgt instanceof Nv156PsCard) { s0 = ((Nv156PsCard) tgt).ks; r0 = ((Nv156PsCard) tgt).rot; }
                     else if (tgt == pr.quoteBox) s0 = st.qs; else s0 = st.cs;
                 }
                 return true;
@@ -1109,16 +1103,16 @@ final class Nv131Poster {
                     float k = Nv122Lv.dist(e) / d0;
                     if (tgt instanceof Nv122LvR.Layer) { Nv122LvR.Layer l = (Nv122LvR.Layer) tgt; l.s = Math.max(0.08f, Math.min(2.2f, s0 * k)); l.rot = r0 + (Nv122Lv.angle(e) - a0); }
                     else if (tgt instanceof Nv131PosterR.Txt) ((Nv131PosterR.Txt) tgt).size = Math.max(0.5f, Math.min(3f, s0 * k));
-                    else if (tgt instanceof Nv156PsCard) Nv156Ps.pinch((Nv156PsCard) tgt, s0 * k, r0 + (Nv122Lv.angle(e) - a0));   // r5-ps
+                    else if (tgt instanceof Nv156PsCard) Nv156Ps.pinch((Nv156PsCard) tgt, s0 * k, r0 + (Nv122Lv.angle(e) - a0));
                     else if (tgt == pr.quoteBox) st.qs = Math.max(0.5f, Math.min(2.2f, s0 * k));
                     else st.cs = Math.max(0.5f, Math.min(1.6f, s0 * k));
                 } else if (!two) {
                     float dx = (e.getX() - lx) / W, dy = (e.getY() - ly) / H;
                     if (tgt instanceof Nv122LvR.Layer) { Nv122LvR.Layer l = (Nv122LvR.Layer) tgt; l.cx = Math.max(-0.2f, Math.min(1.2f, l.cx + dx)); l.cy = Math.max(-0.2f, Math.min(1.2f, l.cy + dy)); }
                     else if (tgt instanceof Nv131PosterR.Txt) { Nv131PosterR.Txt x = (Nv131PosterR.Txt) tgt; x.x = Math.max(0.05f, Math.min(0.95f, x.x + dx)); x.y = Math.max(0.02f, Math.min(0.98f, x.y + dy)); }
-                    else if (tgt instanceof Nv156PsCard) Nv156Ps.drag((Nv156PsCard) tgt, dx, dy);   // r5-ps
+                    else if (tgt instanceof Nv156PsCard) Nv156Ps.drag((Nv156PsCard) tgt, dx, dy);
                     else if (tgt == pr.quoteBox) { st.qx = Math.max(0.05f, Math.min(0.95f, st.qx + dx)); st.qy = Math.max(0f, Math.min(0.95f, st.qy + dy)); }
-                    else if (st.lay >= 0) { st.lx = Math.max(-0.5f, Math.min(0.5f, st.lx + dx)); st.ly = Math.max(-0.5f, Math.min(0.5f, st.ly + dy)); }   // shuffled layout: move it as a whole
+                    else if (st.lay >= 0) { st.lx = Math.max(-0.5f, Math.min(0.5f, st.lx + dx)); st.ly = Math.max(-0.5f, Math.min(0.5f, st.ly + dy)); }
                     else { st.cx = Math.max(0.1f, Math.min(0.9f, st.cx + dx)); st.cy = Math.max(0f, Math.min(0.95f, st.cy + dy)); }
                     lx = e.getX(); ly = e.getY();
                 }
@@ -1137,7 +1131,7 @@ final class Nv131Poster {
         float U = Math.min(W, H);
         p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(U * 0.005f); p.setColor(0xE6FFFFFF);
         p.setPathEffect(new android.graphics.DashPathEffect(new float[]{U * 0.02f, U * 0.012f}, 0));
-        if (Nv156Ps.drawSel(this, c, p, sel)) return;   // r5-ps
+        if (Nv156Ps.drawSel(this, c, p, sel)) return;
         if (sel instanceof Nv122LvR.Layer && st.layers.contains(sel)) {
             float[] q = ((Nv122LvR.Layer) sel).corners(W, H);
             android.graphics.Path pa = new android.graphics.Path(); pa.moveTo(q[0], q[1]); pa.lineTo(q[2], q[3]); pa.lineTo(q[6], q[7]); pa.lineTo(q[4], q[5]); pa.close();
@@ -1149,26 +1143,26 @@ final class Nv131Poster {
         else if (sel == pr.cardsBox) c.drawRect(pr.cardsBox, p);
     }
 
-    // =================================================================== export: still PNG / JPG, MP4 loop, GIF loop
+
     void export(final boolean share) {
         if (exporting) return;
         if (st.songs.isEmpty()) { NvUtil.toast(t("po131_need_song")); return; }
-        final int ofmt = Nv157PsPure.norm(st.ofmt);   // r6-ps
-        final Nv156Ex.Pick exP = ofmt == Nv157PsPure.F_MP4 ? Nv156Ex.gate(a, st.liveSec * 1000L, st.W(), st.H(), true, new Runnable() { public void run() { export(share); } }) : Nv156Ex.NONE; if (exP == null) return;   // r5-ex: MP4 export settings (r6-ps: MP4 only, now with audio)
+        final int ofmt = Nv157PsPure.norm(st.ofmt);
+        final Nv156Ex.Pick exP = ofmt == Nv157PsPure.F_MP4 ? Nv156Ex.gate(a, st.liveSec * 1000L, st.W(), st.H(), true, new Runnable() { public void run() { export(share); } }) : Nv156Ex.NONE; if (exP == null) return;
         final Nv131PosterR.Ps s = st.copy();
         final Context ac = a.getApplicationContext();
         final String name = "NovarioN Poster - " + (s.songs.get(0).s.title == null ? "" : s.songs.get(0).s.title);
-        ui.doneMime = ofmt == Nv157PsPure.F_STILL ? (s.stillFmt == 1 ? "image/jpeg" : "image/png") : ofmt == Nv157PsPure.F_GIF ? "image/gif" : ofmt == Nv157PsPure.F_LIVE ? "image/jpeg" : "video/mp4";   // r6-ps
+        ui.doneMime = ofmt == Nv157PsPure.F_STILL ? (s.stillFmt == 1 ? "image/jpeg" : "image/png") : ofmt == Nv157PsPure.F_GIF ? "image/gif" : ofmt == Nv157PsPure.F_LIVE ? "image/jpeg" : "video/mp4";
         ui.shareNow = share;
         exporting = true;
         ui.export(new Nv122Ui.Job() { public Uri run(AtomicBoolean cx, Nv121Export.Prog prog) throws Exception {
             final Nv131PosterR r = new Nv131PosterR();
             final int W = s.W(), H = s.H();
             try {
-                if (ofmt == Nv157PsPure.F_STILL) {   // r6-ps
-                    s.live = false;   // r6-ps: Gambar diam keeps the r5 still look (resting pose)
+                if (ofmt == Nv157PsPure.F_STILL) {
+                    s.live = false;
                     Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
-                    r.still = true;   // 1.22 vc32 (8): Void Yin-Yang uses its representative frame
+                    r.still = true;
                     r.draw(new Canvas(b), W, H, s, 1200);
                     prog.on(60);
                     File out = new File(Nv121Audio.dir(ac), "nv131-" + System.currentTimeMillis() + (s.stillFmt == 1 ? ".jpg" : ".png"));
@@ -1178,19 +1172,19 @@ final class Nv131Poster {
                     try { return saveImage(ac, out, name, s.stillFmt == 1 ? "image/jpeg" : "image/png", s.stillFmt == 1 ? ".jpg" : ".png"); }
                     finally { out.delete(); }
                 }
-                if (ofmt == Nv157PsPure.F_MP4 || ofmt == Nv157PsPure.F_LIVE) {   // r6-ps: + Live Photo, + song audio
+                if (ofmt == Nv157PsPure.F_MP4 || ofmt == Nv157PsPure.F_LIVE) {
                     File out = new File(Nv121Audio.dir(ac), "nv131-" + System.currentTimeMillis() + ".mp4");
                     try {
-                        final boolean lp = ofmt == Nv157PsPure.F_LIVE;   // r6-ps
-                        Nv121Audio.Pcm pcm = Nv157Ps.audio(ac, s, s.liveSec * 1000L, cx, prog);   // r6-ps: null = silent
+                        final boolean lp = ofmt == Nv157PsPure.F_LIVE;
+                        Nv121Audio.Pcm pcm = Nv157Ps.audio(ac, s, s.liveSec * 1000L, cx, prog);
                         if (cx.get()) return null;
-                        if (pcm == null) NvUtil.MAIN.post(new Runnable() { public void run() { NvUtil.toast(Nv157Ps.t("ps157_noaudio")); } });   // r6-ps
-                        final int[] lw = Nv157PsPure.liveSize(W, H);   // r6-ps: Live Photo long side <= 1080
-                        final int eW = lp ? lw[0] : exP.w, eH = lp ? lw[1] : exP.h; if (!lp) Nv156Ex.use(exP);   // r5-ex: chosen resolution / fps / bitrate
+                        if (pcm == null) NvUtil.MAIN.post(new Runnable() { public void run() { NvUtil.toast(Nv157Ps.t("ps157_noaudio")); } });
+                        final int[] lw = Nv157PsPure.liveSize(W, H);
+                        final int eW = lp ? lw[0] : exP.w, eH = lp ? lw[1] : exP.h; if (!lp) Nv156Ex.use(exP);
                         Nv121Export.run(ac, out, eW, eH, s.liveSec * 1000L, pcm, null, null, null,
                                 new Nv121Export.Frame() { public void draw(Canvas c, Bitmap b, long rel, boolean bg) { r.draw(c, eW, eH, s, rel); } }, cx, prog);
                         if (cx.get()) return null;
-                        if (lp) {   // r6-ps: Motion Photo = still (middle of the loop, same size as the video) + this MP4
+                        if (lp) {
                             long sm = Nv157PsPure.stillMs(s.liveSec);
                             Bitmap still = Bitmap.createBitmap(eW, eH, Bitmap.Config.ARGB_8888);
                             Uri mu;
@@ -1203,7 +1197,7 @@ final class Nv131Poster {
                         return Nv121Export.save(ac, out, name);
                     } finally { out.delete(); }
                 }
-                // GIF: max 540 px on the long side... kept small so it shares easily
+
                 float k = Math.min(1f, 540f / Math.max(W, H));
                 int gw = Math.max(16, Math.round(W * k)) & ~1, gh = Math.max(16, Math.round(H * k)) & ~1;
                 int fps = 12, n = s.liveSec * fps;
@@ -1249,7 +1243,7 @@ final class Nv131Poster {
                 return u;
             } catch (Exception e) { try { cr.delete(u, null, null); } catch (Throwable ignored) {} throw e; }
         }
-        // Android 8-9: public Pictures/NovarioN when storage access was granted, else the app's own Pictures folder
+
         File dir;
         if (c.checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE") == android.content.pm.PackageManager.PERMISSION_GRANTED)
             dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "NovarioN");

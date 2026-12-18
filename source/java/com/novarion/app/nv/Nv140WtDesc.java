@@ -12,11 +12,7 @@ import android.widget.TextView;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 1.04 vc41 worker "watch": the "Deskripsi" bottom sheet (ref screenshot image/85/8531ccb8…): header Deskripsi + ✕,
- * bold title, three tiles (Suka / Penayangan / date), description box with links, channel row.
- * Same sheet for the online watch page (Details) and the offline page (saved Nv140Yt.DlMeta).
- */
+
 final class Nv140WtDesc {
     private Nv140WtDesc() {}
 
@@ -53,7 +49,7 @@ final class Nv140WtDesc {
         int d16 = Nv140PlKit.dp(a, 16), d12 = Nv140PlKit.dp(a, 12);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        // grab handle
+
         View grab = new View(a);
         grab.setBackground(Nv140PlKit.round(p.line, 999));
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(Nv140PlKit.dp(a, 36), Nv140PlKit.dp(a, 4));
@@ -76,7 +72,7 @@ final class Nv140WtDesc {
         title.setLineSpacing(0, 1.1f);
         body.addView(title);
 
-        // tiles: Suka / Penayangan / date
+
         LinearLayout tiles = new LinearLayout(a);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
         tlp.topMargin = d16;
@@ -86,7 +82,7 @@ final class Nv140WtDesc {
         tiles.addView(tile(a, p, dp[0], dp[1]), tileLp(a, false));
         body.addView(tiles, tlp);
 
-        // description / note
+
         String txt = x.note != null ? x.note : x.description;
         if (has(txt)) {
             TextView dt = Nv140PlKit.tv(a, txt, 15, x.note != null ? p.text2 : p.text, false);
@@ -100,7 +96,7 @@ final class Nv140WtDesc {
             body.addView(dt, dlp);
         }
 
-        // channel row
+
         if (has(x.channel)) {
             LinearLayout cr = new LinearLayout(a);
             cr.setGravity(Gravity.CENTER_VERTICAL);
@@ -159,7 +155,7 @@ final class Nv140WtDesc {
 
     static boolean has(String s) { return s != null && s.trim().length() > 0; }
 
-    /** "3.872.661 x ditonton" -> "3.872.661"; null -> "–". */
+
     static String number(String views) {
         if (!has(views)) return "–";
         Matcher m = Pattern.compile("\\d[\\d.,]*(\\s?(rb|jt|M|K|mlyr))?").matcher(views);
@@ -169,7 +165,7 @@ final class Nv140WtDesc {
     static final String[] MON = {"jan", "feb", "mar", "apr", "mei", "jun", "jul", "agu", "sep", "okt", "nov", "des"};
     static final String[] MON_UP = {"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"};
 
-    /** "6 Mei 2026" / "Telah tayang perdana pada 7 Sep 2026" -> {"Mei 06","2026"}; relative / unknown -> {text, ""}. */
+
     static String[] dateParts(String s) {
         if (!has(s)) return new String[]{"–", ""};
         Matcher m = Pattern.compile("(\\d{1,2})\\s+(\\p{L}+)\\.?\\s+(\\d{4})").matcher(s);

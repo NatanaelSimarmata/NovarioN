@@ -21,18 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import kotlin.jvm.functions.Function2;
 
-/**
- * 1.10 vc47 rc (task 4): "Kenali lagu › Nyanyikan" result straight into NovarioN's own search.
- *  (a) share(): patched as the first statement of MainActivity.handleDeepLinkIntent (patch147_rc.py). MainActivity is
- *      already the "NovarioN" entry of the system share sheet (ACTION_SEND text/plain intent-filter from Metrolist), so
- *      no second share entry and no manifest change. Text shared from Google's song result (title / artist /
- *      g.co, share.google or google.com/search?q= link), Spotify / Apple / Deezer share texts and plain
- *      "Judul – Artis" open NovarioN search results. YouTube / YouTube Music / NovarioN links keep the old behaviour
- *      (Metrolist plays them / Nv116 imports), only cleaned to the bare link.
- *  (b) returnFromHandoff(): Nv146Rc's panel calls markHandoff() after launching Google / YouTube and checkReturn() on
- *      window focus. Once per hand-off: a clip copied after the hand-off -> search results with it; otherwise the Cari
- *      page with the search field focused + keyboard (same path as re-tapping the Cari tab).
- */
+
 public final class Nv147Rc {
     static final String TAG = "Nv147Rc";
 
@@ -66,7 +55,7 @@ public final class Nv147Rc {
                 "共有テキストに曲名がありません — 検索に入力してください", "分享的文字中沒有歌名 — 請在搜尋中輸入");
     }
 
-    // 1.11 vc48 (B+C): in-app mic on return
+
     static {
         Nv105T.p("rc148_say", "Say the song title", "Sebut judulnya", "Dites le titre", "Mondd ki a dal címét", "曲名を言ってください", "請說出歌名");
         Nv105T.p("rc148_say_ex", "e.g. “Faded Alan Walker” — or tap Cancel to type it", "Contoh: “Faded Alan Walker” — atau ketuk Batal untuk mengetik",
@@ -86,11 +75,7 @@ public final class Nv147Rc {
         return n;
     }
 
-    // ================================================================== (a) share target
-    /**
-     * First statement of MainActivity.handleDeepLinkIntent(Intent, NavHostController). true = handled (the old method
-     * returns), false = old code continues (with the intent possibly cleaned to the bare link). Never throws.
-     */
+
     public static boolean share(Activity a, Intent i, NavHostController nav) {
         try {
             if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return false;
@@ -99,9 +84,8 @@ public final class Nv147Rc {
             if (text == null) { try { CharSequence cs = i.getCharSequenceExtra(Intent.EXTRA_TEXT); if (cs != null) text = cs.toString(); } catch (Throwable ignored) {} }
             try { subject = i.getStringExtra(Intent.EXTRA_SUBJECT); } catch (Throwable ignored) {}
             if (text == null && subject == null) return false;
-            // 256: TikTok/Instagram/YouTube dibagikan ke NovarioN = simpan audio
-            // ke HP + putar + A-B loop (bukan cari/putar streaming). Platform lain
-            // (Google/Spotify/plain text) tetap alur Kenali lagu di bawah.
+
+
             if (Nv256SharePure.supported(text)) {
                 consume(i);
                 HANDOFF_AT = 0;
@@ -109,14 +93,14 @@ public final class Nv147Rc {
                 return true;
             }
             if (nav != null) NAV = new WeakReference<NavHostController>(nav);
-            // a share is the user's answer to the hand-off: never also run the "came back" auto search
+
             HANDOFF_AT = 0;
             final Nv147RcPure.Res r = Nv147RcPure.parse(text, subject);
             switch (r.kind) {
                 case Nv147RcPure.PASS:
                     if (r.url != null && !r.url.equals(text)) {
                         i.putExtra(Intent.EXTRA_TEXT, r.url);
-                        // Spotify / Deezer / Apple links: Nv116.deepLink only looks at getData()
+
                         try { String h = Nv147RcPure.host(r.url); if (Nv147RcPure.isMusicSvc(h)) i.setData(Uri.parse(r.url)); } catch (Throwable ignored) {}
                     } else if (r.url != null) {
                         try { if (Nv147RcPure.isMusicSvc(Nv147RcPure.host(r.url)) && i.getData() == null) i.setData(Uri.parse(r.url)); } catch (Throwable ignored) {}
@@ -139,7 +123,7 @@ public final class Nv147Rc {
                     }});
                     return true;
                 default:
-                    // plain text that is not a song (empty after cleaning): search page + hint instead of nothing
+
                     if (text != null && Nv147RcPure.urls(text).isEmpty() && !text.trim().isEmpty()) {
                         consume(i);
                         searchPage(t("rc147_none"));
@@ -157,7 +141,7 @@ public final class Nv147Rc {
         try { i.removeExtra(Intent.EXTRA_TEXT); i.removeExtra(Intent.EXTRA_SUBJECT); i.setData(null); i.setAction(Intent.ACTION_MAIN); } catch (Throwable ignored) {}
     }
 
-    /** g.co/kgs/… or share.google/… -> google.com/search?…&q=… (max 4 redirect hops, no body read). */
+
     static String expand(String url) {
         String u = url;
         for (int hop = 0; hop < 4 && u != null; hop++) {
@@ -184,7 +168,7 @@ public final class Nv147Rc {
         return null;
     }
 
-    // ================================================================== navigation
+
     static String route() {
         NavHostController n = nav();
         return n == null ? null : Nv146Rc.curRoute(n);
@@ -192,10 +176,9 @@ public final class Nv147Rc {
 
     static boolean onRecognizer(String r) { return r != null && r.startsWith("recognition") && !r.startsWith("recognition_history"); }
 
-    /** Main thread: NovarioN search results for q (+ "Pilihan pencarian suara" chips). The Kenali lagu panel is popped
-     *  when it is on top; any other page stays in the back stack (Back returns to it). */
+
     static void results(final String q, final String label, final List<Nv146RcPure.Chip> chips) {
-        Nv163Search.arm(Nv163SearchPure.SRC_YOUTUBE, false);   // r12: QS/recognition result = Search menu, not Jelajahi
+        Nv163Search.arm(Nv163SearchPure.SRC_YOUTUBE, false);
         if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
             NvUtil.MAIN.post(new Runnable() { public void run() { results(q, label, chips); } });
             return;
@@ -222,9 +205,9 @@ public final class Nv147Rc {
         }
     }
 
-    /** Main thread: the Cari page with the search field focused + keyboard (optional toast). */
+
     static void searchPage(String hint) {
-        Nv163Search.arm(Nv163SearchPure.SRC_YOUTUBE, true);   // r12: open the Search menu (may bind the Jelajahi entry)
+        Nv163Search.arm(Nv163SearchPure.SRC_YOUTUBE, true);
         if (hint != null) { try { NvUtil.toast(hint); } catch (Throwable ignored) {} }
         final NavHostController n = nav();
         try {
@@ -234,12 +217,12 @@ public final class Nv147Rc {
         if (!onSearch) {
             try { if (!Nv113.goTab("search_input")) Nv110Lib.go("search_input"); } catch (Throwable e) { Log.w(TAG, "tab", e); }
         }
-        // r18: guarded — the synthetic selected-tab focus click must not
-        // trigger Nv163Search.tabTap teardown of the Search menu.
+
+
         NvUtil.MAIN.postDelayed(new Runnable() { public void run() { Nv163Search.focusSearchGuarded(); } }, onSearch ? 120 : 450);
     }
 
-    /** Same as re-tapping the selected Cari tab: SearchScreen bumps "scrollToTopCount" -> requestFocus + keyboard.show. */
+
     static void focusSearch() {
         try {
             NavHostController n = nav();
@@ -255,17 +238,17 @@ public final class Nv147Rc {
         } catch (Throwable e) { Log.w(TAG, "focus", e); }
     }
 
-    // ================================================================== (b) back from Google / YouTube
+
     static volatile long HANDOFF_AT;
     static volatile boolean LOST;
     static volatile String CLIP_AT_HANDOFF;
 
-    /** Nv146Rc panel, right after Google / YouTube was launched (NovarioN still has focus here). */
+
     static void markHandoff(Context c) {
         HANDOFF_AT = System.currentTimeMillis();
         LOST = false;
         CLIP_AT_HANDOFF = null;
-        // API < 26 has no clip timestamp: remember the current text (no "pasted" toast before Android 12 anyway)
+
         if (Build.VERSION.SDK_INT < 26) {
             try {
                 ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -275,8 +258,7 @@ public final class Nv147Rc {
         }
     }
 
-    /** Nv146Rc panel onWindowFocusChanged. Lost focus after the hand-off -> remember; regained -> once, after a short
-     *  delay (a Share → NovarioN that arrived meanwhile clears HANDOFF_AT and wins). */
+
     static void focus(final android.view.View panel, boolean has) {
         if (HANDOFF_AT == 0) return;
         if (!has) { LOST = true; return; }
@@ -303,7 +285,7 @@ public final class Nv147Rc {
                 long ts = 0;
                 if (Build.VERSION.SDK_INT >= 26 && d != null) ts = d.getTimestamp();
                 boolean text = d != null && (d.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) || d.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML));
-                // only read the clip itself when it is new text (avoids Android 12+'s "pasted" toast for old clips)
+
                 boolean fresh = Build.VERSION.SDK_INT >= 26 ? ts >= at : true;
                 if (text && fresh) {
                     ClipData cd = cm.getPrimaryClip();
@@ -320,12 +302,12 @@ public final class Nv147Rc {
             return;
         }
         if (r != null && r.kind == Nv147RcPure.PASS && r.url != null) {
-            // copied YouTube / Spotify / NovarioN link -> same handling as sharing it
+
             try {
                 Activity a = NvCtx.activity();
                 if (a != null) {
                     Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(r.url));
-                    i.setClassName(a, "com.metrolist.music.MainActivity"); // explicit: singleTask -> onNewIntent -> handleDeepLinkIntent
+                    i.setClassName(a, "com.metrolist.music.MainActivity");
                     a.startActivity(i);
                     return;
                 }
@@ -341,7 +323,7 @@ public final class Nv147Rc {
             }});
             return;
         }
-        // 1.11 (C): nothing fresh copied -> the in-app mic "Sebut judulnya" (panel has focus, so the mic is allowed)
+
         boolean alive = panel instanceof Nv146Rc.Panel && panel.isAttachedToWindow();
         if (Nv147RcPure.backAction(Nv147RcPure.NONE, alive) == Nv147RcPure.BACK_SAY) {
             try { ((Nv146Rc.Panel) panel).sayTitle(); return; } catch (Throwable e) { Log.w(TAG, "say", e); }

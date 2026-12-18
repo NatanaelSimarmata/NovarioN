@@ -10,24 +10,7 @@ import java.io.File;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN Truth Final r7 item 17 (worker aud) — video editor Audio panel:
- *  (a) "Smart Auto Mix" card directly under Crossfade: automatic level/tempo-aware transitions between song
- *      segments. Tempo/BPM analysis reuses the player's Smart AutoMix maths (Nv149MixPure Feat/Track/analyse,
- *      similarTempo, gains curves); the plan maths is Nv158AudPure. On/off + strength, default OFF.
- *  (b) "Nyanyian dulu, musik menyusul" (vocals first, music joins later) under the instrumental options of each
- *      part: singing alone, then the music fades in at the user-chosen second (default 15 s, proportionally
- *      clamped on short segments). Uses a stem separated from the same recording (AI pack instrumental, vocal =
- *      original - instrumental; labelled centre fallback like Trimmer 2). An external official/synced
- *      instrumental is never subtracted (that would fake it). 189-a (r33, Nova F: vocals+music
- *      together): the centre fallback now takes vocals DIRECTLY from the centre channel
- *      (Nv189APure.centreVocals) — original-minus-centre-instrumental inverted the stereo sides
- *      back in as audible music. When no stem can be made, preview/export wait/stop honestly
- *      (card says so + Coba lagi); the original is never substituted silently.
- * Preview, template prefetch and export all render through mix() below, so they match. With both features off
- * mix() delegates to Nv138Xfade.mix unchanged. Saved state: Smart in St.aud, vocals-first in Snd.vf/vfSec —
- * both reflection-JSON (Nv132Json), missing in old projects = defaults (off / 15 s).
- */
+
 final class Nv158Aud {
     private Nv158Aud() {}
     static final String TAG = "Nv158Aud";
@@ -85,8 +68,7 @@ final class Nv158Aud {
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... x) { return Nv105T.f(k, x); }
 
-    // =================================================================== state
-    /** Smart Auto Mix setting (St.aud, saved with the project; old projects = off). */
+
     static final class Smart {
         boolean on;
         int strength = Nv158AudPure.DEF_STRENGTH;
@@ -103,10 +85,8 @@ final class Nv158Aud {
         if (clips != null) for (Nv122.Clip c : clips) if (vfStemReady(c)) return true;
         return false;
     }
-    /** Preview/export gate (189-a): false while a vocals-first stem is pending OR unavailable.
-     *  Unavailable used to count as ready and the original played silently (Nova F); now the
-     *  card shows the honest state with Coba lagi, and nothing renders until a stem exists
-     *  or the user turns vocals-first off. */
+
+
     static boolean ready(List<Nv122.Clip> clips) {
         if (clips == null) return true;
         for (Nv122.Clip c : clips) {
@@ -115,17 +95,17 @@ final class Nv158Aud {
         }
         return true;
     }
-    /** Extra preview-cache key material (Smart setting + stem identity; vf on/second ride in Snd.key). */
+
     static String key(Nv122LvR.St st, List<Nv122.Clip> clips) {
         StringBuilder b = new StringBuilder();
         if (st != null && st.aud != null && st.aud.on) b.append("sm").append(Nv158AudPure.clampStrength(st.aud.strength));
         if (clips != null) for (Nv122.Clip c : clips) if (c.snd.vf)
-            b.append("|vf190").append(c.snd.vfSrc).append(':').append(c.snd.vfInst == null ? "-" : c.snd.vfInst.getName());   // 189-a: blend changed, old cached previews must not replay
+            b.append("|vf190").append(c.snd.vfSrc).append(':').append(c.snd.vfInst == null ? "-" : c.snd.vfInst.getName());
         return b.toString();
     }
     static void ensure(Nv122Ed ed, Nv122.Clip c) { if (c != null && c.snd.vf) loadVf(ed, c); }
 
-    // =================================================================== (a) Smart Auto Mix card (under Crossfade)
+
     static View buildSmart(final Nv122Ui ui, final Nv122LvR.St st, final Runnable onChange) {
         final LinearLayout col = new LinearLayout(ui.a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -154,7 +134,7 @@ final class Nv158Aud {
         return col;
     }
 
-    // =================================================================== (b) vocals-first card (under instrumental options)
+
     static void vfCard(final Nv122Ed ed, LinearLayout box, final Nv122.Clip c) {
         final Nv122Ui ui = ed.ui;
         final int fg = Nv120.on(ed.th.card), fg2 = Nv120.on2(ed.th.card);
@@ -164,7 +144,7 @@ final class Nv158Aud {
             s.vf = !s.vf;
             if (s.vf) {
                 s.vfSec = Nv158AudPure.clampEntrySec(s.vfSec);
-                if (s.vfSrc == Nv158AudPure.SRC_UNAVAIL) s.vfSrc = Nv158AudPure.SRC_NONE;   // retry on re-enable
+                if (s.vfSrc == Nv158AudPure.SRC_UNAVAIL) s.vfSrc = Nv158AudPure.SRC_NONE;
                 loadVf(ed, c);
             }
             ed.timelineChanged(); ed.rebuildClips();
@@ -197,13 +177,13 @@ final class Nv158Aud {
             LinearLayout ar = ui.row(box);
             ui.chip(ar, t("bd131_ai_stop"), false, new View.OnClickListener() { public void onClick(View v) { s.vfStop.set(true); } });
         }
-        if (!s.vfBusy && s.vfSrc == Nv158AudPure.SRC_UNAVAIL) {   // 189-a: honest retry, no silent original
+        if (!s.vfBusy && s.vfSrc == Nv158AudPure.SRC_UNAVAIL) {
             LinearLayout ar = ui.row(box);
             ui.chip(ar, t("pj122_retry"), false, new View.OnClickListener() { public void onClick(View v) {
                 s.vfInst = null; s.vfSrc = Nv158AudPure.SRC_NONE; loadVf(ed, c); ed.rebuildClips();
             }});
         }
-        // 262: status only here — downloading lives in Penyimpanan > Alat AI (chip opens that page)
+
         if (!s.vfBusy && s.vfSrc != Nv158AudPure.SRC_AI && Nv132Pack.supported() && !Nv132Pack.ready(ed.a)) {
             LinearLayout ar = ui.row(box);
             ui.chip(ar, Nv132Pack.busy ? f("ai132_p", Math.max(0, Nv132Pack.pct))
@@ -222,8 +202,7 @@ final class Nv158Aud {
         return entry == Nv158AudPure.clampEntrySec(c.snd.vfSec) * 1000L ? "" : f("aud158_vf_clamped", Nv122Ui.mmss(entry));
     }
 
-    /** Make the stems for one part: reuse Trimmer 2's AI instrumental when it is already there, else run the AI
-     *  separation (cached per song by Nv131Ai), else the labelled centre-removal fallback, else unavailable. */
+
     static void loadVf(final Nv122Ed ed, final Nv122.Clip c) {
         final Nv122Snd.Snd s = c.snd;
         if (!s.vf || s.vfBusy) return;
@@ -253,7 +232,7 @@ final class Nv158Aud {
                 if (s.vfGen != g) return;
                 s.vfBusy = false; s.vfAiPct = -1;
                 if (fai != null) { s.vfInst = fai; s.vfSrc = Nv158AudPure.SRC_AI; }
-                else if (s.vfStop.get()) { s.vfInst = null; s.vfSrc = Nv158AudPure.SRC_UNAVAIL; }   // 189-a: user stopped = honest stop, not a silent centre stem
+                else if (s.vfStop.get()) { s.vfInst = null; s.vfSrc = Nv158AudPure.SRC_UNAVAIL; }
                 else if (c.audio != null) { s.vfInst = c.audio; s.vfSrc = Nv158AudPure.SRC_CENTRE; }
                 else { s.vfInst = null; s.vfSrc = Nv158AudPure.SRC_UNAVAIL; }
                 if (!ed.closed) { ed.timelineChanged(); ed.rebuildClips(); }
@@ -261,18 +240,11 @@ final class Nv158Aud {
         }}, "nv158-vf").start();
     }
 
-    // =================================================================== mix (preview = prefetch = export)
-    /**
-     * Drop-in for Nv138Xfade.mix(clips, cap, cancel, st.xf). Both new features off -> that exact code.
-     * Otherwise one renderer generalising it: per-boundary transition windows centred on the switch point
-     * (Smart plan or the plain Crossfade/800 ms window), vocals-first stem blend in the source domain before
-     * Gaya suara processing (so tempo/pitch/style/EQ/volume apply to the blended song and g=1 is the original),
-     * instrumental beds unchanged (Nv122Snd.addBeds).
-     */
+
     static Nv121Audio.Pcm mix(List<Nv122.Clip> clips, long capMs, AtomicBoolean cancel, Nv122LvR.St st) throws Exception {
         boolean sm = smartOn(st, clips);
-        // 189-a: vocals-first on but a stem is pending/unavailable -> stop honestly.
-        // Delegating here played vocals+music together with no sign anything was wrong.
+
+
         if (clips != null) for (Nv122.Clip c : clips)
             if (c.snd.vf && !vfStemReady(c)) throw new IllegalStateException("vocals-first stem not ready");
         if (!sm && !vfAny(clips)) return Nv138Xfade.mix(clips, capMs, cancel, st.xf);
@@ -280,13 +252,8 @@ final class Nv158Aud {
         int n = clips.size();
         long maxDur = sm ? Nv158AudPure.MAX_DUR : st.xf != null && st.xf.on ? st.xf.ms() : Nv122.XF;
         long ext = Math.max(0, maxDur / 2 - Nv122.XF / 2);
-        // 300: dulu semua bagian terproses ditahan sekaligus (short[][] seg,
-        // total proyek 10 menit ~106 MB) di atas akumulator float ~212 MB +
-        // hasil ~106 MB — OOM/crash. Sekarang: Smart = dua lintasan
-        // (lintasan 1 analisis head/tail/BPM lalu buang, lintasan 2 decode+
-        // proses ulang per bagian langsung ke akumulator short hasil);
-        // vocals-first saja = satu lintasan. Decode/proses deterministik,
-        // jadi hasil sama; tukarannya CPU decode Smart 2x demi memori.
+
+
         long[] preOut = new long[n];
         float[] headDb = new float[n], tailDb = new float[n], bpm = new float[n], conf = new float[n];
         if (sm) {
@@ -302,7 +269,7 @@ final class Nv158Aud {
                 bpm[i] = bc[0]; conf[i] = bc[1];
             }
         }
-        // boundary plans (index i = transition into part i)
+
         Nv158AudPure.Plan[] plans = new Nv158AudPure.Plan[n];
         for (int i = 1; i < n; i++) {
             if (sm) plans[i] = Nv158AudPure.plan(st.aud.strength, st.xf != null && st.xf.on, st.xf == null ? 1500 : st.xf.ms(),
@@ -334,7 +301,7 @@ final class Nv158Aud {
                 int dst = off + k;
                 if (dst < 0) continue;
                 if (dst >= frames) break;
-                long tTl = offMs - preOut[i] + (long) k * 1000L / RATE;   // timeline ms of this frame
+                long tTl = offMs - preOut[i] + (long) k * 1000L / RATE;
                 float g = 1f;
                 if (first) { if (k < edge) g = k / (float) edge; }
                 else {
@@ -357,14 +324,13 @@ final class Nv158Aud {
             }
         }
         Nv122Snd.addBeds(acc, frames, clips, cancel);
-        // Smart dulu soft-clip dari akumulator float; sekarang saturasi saat
-        // menambah lalu soft-clip sekali di akhir (sama seperti withVideos).
+
+
         if (sm) Nv122Snd.softPass(acc, cancel);
         return p;
     }
 
-    /** 300: decode + (vocals-first blend) + Gaya suara satu bagian, dengan
-     *  pre/post roll untuk jendela transisi. preOut[i] diisi di sini. */
+
     static short[] decodePart(List<Nv122.Clip> clips, int i, long ext, AtomicBoolean cancel, long[] preOut) throws Exception {
         final int RATE = Nv122.RATE;
         int n = clips.size();
@@ -382,15 +348,7 @@ final class Nv158Aud {
         return Nv122Snd.process(raw, c.snd, true, (preOut[i] + c.out() + postOut) * RATE / 1000L);
     }
 
-    /**
-     * Vocals-first in the source domain (189-a):
-     *  AI stem:      out = original - (1-g) * instrumental  (= vocal + g*instrumental, g=1 is the original)
-     *  Centre stem:  out = (1-g) * centreVocals + g * original — vocals taken directly, so no
-     *                inverted stereo-side music leaks into the vocals-only part (Nova F).
-     * g rises at the user-chosen second (entryMs/fadeMs). A stem that cannot be read or does
-     * not cover the entry region marks the part unavailable and aborts the render honestly;
-     * the original is never substituted silently.
-     */
+
     static short[] vfBlend(Nv122.Clip c, short[] raw, long preSrc, AtomicBoolean cancel) throws Exception {
         long out = c.out();
         long entry = Nv158AudPure.entryMs(c.snd.vfSec, out), fade = Nv158AudPure.fadeMs(entry, out);
@@ -410,8 +368,8 @@ final class Nv158Aud {
             short[] inst = Nv122.seg(c.snd.vfInst, c.start - preSrc,
                     c.start - preSrc + raw.length / 2 * 1000L / Nv122.RATE, cancel);
             int frames = Math.min(raw.length, inst.length) / 2;
-            // the stem must cover at least until the music has fully entered; a shorter stem
-            // would leave original music in the vocals-only part
+
+
             long coverMs = Math.round((-preSrc + (long) frames * 1000L / Nv122.RATE) / sp);
             if (coverMs < entry + fade) throw new IllegalStateException("vocals-first stem too short");
             for (int k = 0; k < frames; k++) {
@@ -432,7 +390,7 @@ final class Nv158Aud {
         }
     }
 
-    /** BPM/confidence of a processed segment core via the player's Smart AutoMix analysis (Nv149MixPure). */
+
     static float[] bpmOf(short[] s, int fromFrame, int coreFrames) {
         try {
             long coreMs = (long) coreFrames * 1000L / Nv122.RATE;

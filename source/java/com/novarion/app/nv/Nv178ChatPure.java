@@ -3,21 +3,13 @@ package com.novarion.app.nv;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.23 r22 task 13: pure protocol for the IG-style DM redesign.
- * Transport stays the existing Firestore mailbox (profiles/{u}/mail, rules 1.27):
- * fields from/name/text/song/type/ref/at, type in [msg,del], text<=2000, song<=2000.
- * Media therefore travels as base64 chunks: one mail doc per chunk, the chunk data in
- * text (<=1800 chars) and a small JSON envelope in song. Reactions and locations are a
- * single mail doc with an envelope in song and ref = target message id (reactions).
- * No new permission, no new Firestore path, delivery semantics unchanged.
- */
+
 public final class Nv178ChatPure {
     private Nv178ChatPure() {}
 
-    public static final int CHUNK_B64 = 1800;          // chars of base64 per mail doc (text limit 2000)
-    public static final int MAX_CHUNKS = 48;           // hard cap: <=48 mail docs per media message
-    public static final int MAX_MEDIA_BYTES = 64800;   // 48 chunks x 1800 b64 chars = 86400 chars -> 64800 bytes max
+    public static final int CHUNK_B64 = 1800;
+    public static final int MAX_CHUNKS = 48;
+    public static final int MAX_MEDIA_BYTES = 64800;
     public static final int MAX_CAPTION = 200;
     public static final int MAX_VOICE_SEC = 45;
     public static final String[] REACTIONS = {"\u2764\uFE0F", "\uD83D\uDE02", "\uD83D\uDE2E", "\uD83D\uDE22", "\uD83D\uDE21", "\uD83D\uDC4D"};
@@ -30,7 +22,7 @@ public final class Nv178ChatPure {
         "\uD83D\uDC31", "\uD83D\uDC36", "\uD83E\uDD8A", "\uD83D\uDC3C", "\uD83C\uDF82", "\uD83C\uDF89"
     };
 
-    /** Media kinds that travel chunked. vidprev = video thumbnail preview (video too large for the mailbox). */
+
     public static boolean isMediaKind(String k) {
         return "img".equals(k) || "vid".equals(k) || "vidprev".equals(k) || "voice".equals(k);
     }
@@ -55,7 +47,7 @@ public final class Nv178ChatPure {
         return "bin";
     }
 
-    /** Message ids we generate/accept: short, filename-safe (used as local media filename). */
+
     public static boolean idOk(String id) {
         if (id == null || id.length() < 6 || id.length() > 40) return false;
         for (int i = 0; i < id.length(); i++) {
@@ -74,7 +66,7 @@ public final class Nv178ChatPure {
         return true;
     }
 
-    /** Chunks needed for a base64 string, or -1 when it exceeds the cap. */
+
     public static int chunkCount(int b64Len) {
         if (b64Len <= 0) return -1;
         int n = (b64Len + CHUNK_B64 - 1) / CHUNK_B64;
@@ -88,14 +80,14 @@ public final class Nv178ChatPure {
         return out;
     }
 
-    /** Validate one incoming chunk envelope before storing anything. */
+
     public static boolean chunkOk(String mid, String kind, String mime, int idx, int n, String data, String cap) {
         return idOk(mid) && isMediaKind(kind) && mimeOk(kind, mime)
                 && n >= 1 && n <= MAX_CHUNKS && idx >= 0 && idx < n
                 && b64Ok(data) && (cap == null || cap.length() <= MAX_CAPTION);
     }
 
-    /** Decoded size estimate of assembled base64; -1 when over the media cap. */
+
     public static int decodedSizeOk(int b64Len) {
         if (b64Len <= 0 || b64Len > MAX_CHUNKS * CHUNK_B64) return -1;
         int bytes = b64Len / 4 * 3;
@@ -108,7 +100,7 @@ public final class Nv178ChatPure {
         return false;
     }
 
-    /** A message that is only emoji (1-3 pictographs) renders as a big sticker, IG-style. */
+
     public static boolean isStickerText(String s) {
         if (s == null) return false;
         String t = s.trim();
@@ -124,7 +116,7 @@ public final class Nv178ChatPure {
         return pict >= 1 && pict <= 3;
     }
 
-    /** Parse "lat,lng" typed by the user; returns {lat,lng} or null. Range-checked. */
+
     public static double[] parseLatLng(String s) {
         if (s == null) return null;
         String[] p = s.trim().split("[,\\s]+");
@@ -147,7 +139,7 @@ public final class Nv178ChatPure {
         return (sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
     }
 
-    /** Envelope kind from a song-field JSON string without a JSON parser: "" for a plain song card. */
+
     public static String envKind(String song) {
         if (song == null || song.length() == 0) return "";
         int i = song.indexOf("\"k\"");
@@ -158,7 +150,7 @@ public final class Nv178ChatPure {
         return b < 0 ? "" : song.substring(a + 1, b);
     }
 
-    /** Chat-list preview glyph for an envelope kind (caption appended by caller). */
+
     public static String previewGlyph(String kind) {
         if ("img".equals(kind)) return "\uD83D\uDDBC\uFE0F ";
         if ("vid".equals(kind) || "vidprev".equals(kind)) return "\uD83C\uDFAC ";

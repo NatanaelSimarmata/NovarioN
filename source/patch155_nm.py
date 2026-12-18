@@ -1,9 +1,5 @@
-# NovarioN 1.23 r4 (vc23 fix build 4) — worker "nm" (exec'd from patch137.py; helpers rd/wr/smali/LOG from patch105.py)
-# Item 4: strict profanity filter for names. The old base NvName name dialog (NvName.askNow, reached from NvGate) enables its
-# confirm button with NvName.valid (1..30 chars) in lambda$askNow$4. Now: Nv155Name.mark(EditText) shows/clears the red
-# error and Nv155Name.dialogOk(String) = old rule AND no forbidden word. (Saving still goes through Nv116.saveName ->
-# Nv122Id.check, which also refuses forbidden words.) NvName.valid itself is NOT changed: Nv116.restoreFromServer uses it,
-# and existing names must never be dropped/changed.
+
+
 
 def _nm155_fail(msg):
     raise Exception('patch155_nm: ' + msg)

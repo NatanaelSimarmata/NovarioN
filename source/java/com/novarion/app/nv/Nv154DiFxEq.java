@@ -13,24 +13,12 @@ import android.widget.TextView;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * NovarioN 1.23 r3 item 7 (worker dif) — the FULL NovarioN equalizer page (the one "Buka equalizer" opens in the app,
- * NvSound.show: "← NovarioN Sound" header, tabs Equalizer | Volume suara) rebuilt view-for-view INSIDE the Dynamic
- * Island panel, because NvSound.show/eqPage/volPage need an Activity + Dialog (app window).
- *
- * Same views (NvSound$Band / $Knob / $Led / $Slider), same sizes / colours / texts and the SAME callbacks and state as
- * NvSound's own page (smali eqPage + lambda$eqPage$10..17, volPage + lambda$volPage$6..9): no own storage, changes are
- * applied with NvSound.saveCustom / saveEq / pushEq / setFx / set exactly like the app, so they are audible live and the
- * app page shows the same values. Two overlay-only differences (the island window has no Activity, so no AlertDialog):
- *  - the preset picker opens as an inline list under the preset button instead of a dialog;
- *  - the first "Max" tap shows the warning as an inline card (same texts set152_warn_*) instead of a dialog.
- * The Volume tab's "Kualitas audio" section (Nv147Aq.vol, app-only dialogs) is not part of the overlay page.
- */
+
 final class Nv154DiFxEq {
     private Nv154DiFxEq() {}
     static final String TAG = "Nv154DiFxEq";
 
-    // NvSound palette (smali constants)
+
     static final int BG = 0xFF0A1F4D, TXT = 0xFFEAF6FF, ICE = 0xFF7FE3FF, MUTED = 0xFF9DC2E8, DARK = 0xFF06224D,
             LINE = 0xFF3D7FD0, GLOW = 0x995FD4FF, GLOW2 = 0x885FD4FF;
     static final int[][] VOL_PRESETS = {{0, 0}, {30, 0}, {60, 0}, {100, 0}, {100, 25}, {100, 50}, {100, 75}, {100, 100}};
@@ -38,7 +26,7 @@ final class Nv154DiFxEq {
 
     static int dp(Context c, float v) { return (int) NvSound.dp(c, v); }
 
-    /** The page; back = ← tap. Values are re-read by the returned page's sync runnables (added to sync). */
+
     static View page(final Context c, final Runnable back, final List<Runnable> sync) {
         try { NvSound.load(); } catch (Throwable ignored) {}
         LinearLayout root = new LinearLayout(c);
@@ -77,7 +65,7 @@ final class Nv154DiFxEq {
         sel[1] = new Runnable() { public void run() { NvSound.select(tEq, false); NvSound.select(tVol, true); eq.setVisibility(View.GONE); vol.setVisibility(View.VISIBLE); } };
         tEq.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sel[0].run(); } });
         tVol.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sel[1].run(); } });
-        sel[0].run();   // NvSound.show starts on the Equalizer tab
+        sel[0].run();
         return root;
     }
 
@@ -89,7 +77,7 @@ final class Nv154DiFxEq {
         return t;
     }
 
-    // ================================================================== Equalizer tab (= NvSound.eqPage)
+
     static View eqPage(final Context c, List<Runnable> sync) {
         ScrollView sv = new ScrollView(c);
         sv.setVerticalScrollBarEnabled(false);
@@ -97,7 +85,7 @@ final class Nv154DiFxEq {
         col.setOrientation(LinearLayout.VERTICAL);
         sv.addView(col);
 
-        // row 1: EQ on/off pill + preset button
+
         LinearLayout r1 = new LinearLayout(c);
         r1.setGravity(Gravity.CENTER_VERTICAL);
         final TextView onb = NvSound.text(c, "EQ", 14f, DARK, true);
@@ -116,7 +104,7 @@ final class Nv154DiFxEq {
         r1.addView(pre, pl);
         col.addView(r1, NvSound.lp(c, 8));
 
-        // inline preset list (the app's single-choice dialog; no dialog in the overlay window)
+
         final LinearLayout list = new LinearLayout(c);
         list.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable lg = new Nv225Gd(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF16336A, 0xFF0C2250});
@@ -128,7 +116,7 @@ final class Nv154DiFxEq {
         col.addView(list, NvSound.lp(c, 8));
         final TextView[] items = new TextView[NvSound.PRESET_KEYS.length];
 
-        // row 2: LED | 5 bands | LED
+
         LinearLayout r2 = new LinearLayout(c);
         r2.setGravity(Gravity.CENTER);
         NvSound.Led l1 = new NvSound.Led(c, true), l2 = new NvSound.Led(c, true);
@@ -151,7 +139,7 @@ final class Nv154DiFxEq {
         r2.addView(l2, new LinearLayout.LayoutParams(dp(c, 22), h));
         col.addView(r2, NvSound.lp(c, 16));
 
-        // row 3: Bass Boost + Virtualizer knobs
+
         LinearLayout r3 = new LinearLayout(c);
         r3.setGravity(Gravity.CENTER);
         final NvSound.Knob kb = new NvSound.Knob(c, 210f, 300f, true), kv = new NvSound.Knob(c, 210f, 300f, true);
@@ -173,7 +161,7 @@ final class Nv154DiFxEq {
         note.setPadding(dp(c, 4), dp(c, 10), dp(c, 4), dp(c, 20));
         col.addView(note);
 
-        // = lambda$eqPage$10 (refresh)
+
         final Runnable refresh = new Runnable() { public void run() {
             boolean on = NvSound.eqOn;
             GradientDrawable g = new Nv225Gd(GradientDrawable.Orientation.LEFT_RIGHT, on ? new int[]{0xFF3FA9FF, 0xFF7FE0FF} : new int[]{0xFF1A3566, 0xFF1A3566});
@@ -191,7 +179,7 @@ final class Nv154DiFxEq {
             lv.setText("VIRTUALIZER  " + NvSound.virt + "%");
             for (int i = 0; i < items.length; i++) if (items[i] != null) mark(c, items[i], NvSound.PRESET_KEYS[i].equals(NvSound.preset));
         }};
-        // = lambda$eqPage$11 (apply)
+
         final Runnable apply = new Runnable() { public void run() {
             try { NvSound.saveEq(); status.setText(NvSound.pushEq() ? "" : NvText.t("eq_wait")); } catch (Throwable t) { Log.w(TAG, "apply", t); }
         }};
@@ -204,7 +192,7 @@ final class Nv154DiFxEq {
             it.setPadding(dp(c, 12), 0, dp(c, 12), 0);
             items[i] = it;
             list.addView(it, new LinearLayout.LayoutParams(-1, dp(c, 40)));
-            // = lambda$eqPage$13
+
             it.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 try { NvSound.applyPreset(key); } catch (Throwable t) { Log.w(TAG, "preset", t); }
                 NvSound.eqOn = true;
@@ -214,7 +202,7 @@ final class Nv154DiFxEq {
         }
         for (int i = 0; i < 5; i++) {
             final int k = i;
-            // = lambda$eqPage$15 + onRelease = apply
+
             bands[i].onChange = new Runnable() { public void run() {
                 NvSound.bands[k] = bands[k].db;
                 if (!"custom".equals(NvSound.preset)) NvSound.preset = "custom";
@@ -228,7 +216,7 @@ final class Nv154DiFxEq {
         kv.onChange = new Runnable() { public void run() { try { NvSound.setFx(NvSound.bass, Math.round(kv.value * 100f)); } catch (Throwable ignored) {} refresh.run(); } };
         refresh.run();
         try { NvSound.animateMeters(sv, l1, l2); } catch (Throwable t) { Log.w(TAG, "meters", t); }
-        // two-way sync with the app page / player sheet (same refresh the app runs after every change)
+
         final View svF = sv;
         sync.add(new Runnable() { public void run() { if (svF.isShown()) refresh.run(); } });
         return sv;
@@ -243,7 +231,7 @@ final class Nv154DiFxEq {
         } else t.setBackground(null);
     }
 
-    // ================================================================== Volume tab (= NvSound.volPage + Nv152Set.addMax)
+
     static View volPage(final Context c, List<Runnable> sync) {
         ScrollView sv = new ScrollView(c);
         sv.setVerticalScrollBarEnabled(false);
@@ -290,12 +278,12 @@ final class Nv154DiFxEq {
                 int m = dp(c, 4);
                 lp.setMargins(m, m, m, m);
                 row.addView(ch, lp);
-                // = lambda$volPage$9
+
                 ch.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { NvSound.set(VOL_PRESETS[i][0], VOL_PRESETS[i][1]); refresh[0].run(); } });
             }
             grid.addView(row);
         }
-        // Max (Nv152Set.addMax look), warning inline instead of a dialog
+
         LinearLayout mrow = new LinearLayout(c);
         mrow.setGravity(Gravity.CENTER_HORIZONTAL);
         mrow.setWeightSum(4f);
@@ -315,7 +303,7 @@ final class Nv154DiFxEq {
         note.setPadding(dp(c, 4), dp(c, 10), dp(c, 4), dp(c, 20));
         col.addView(note);
 
-        // = lambda$volPage$6 (+ Nv152Set.knob / chips)
+
         refresh[0] = new Runnable() { public void run() {
             knob.value = NvSound.boost / 100f; knob.invalidate();
             slider.value = NvSound.vol / 100f; slider.invalidate();
@@ -326,8 +314,8 @@ final class Nv154DiFxEq {
             for (int i = 0; i < 8; i++) NvSound.chip(chips[i], !mx && VOL_PRESETS[i][0] == NvSound.vol && VOL_PRESETS[i][1] == NvSound.boost);
             NvSound.chip(maxB, mx);
         }};
-        knob.onChange = new Runnable() { public void run() { NvSound.set(NvSound.vol, Math.round(knob.value * 100f)); refresh[0].run(); } };      // lambda$volPage$7
-        slider.onChange = new Runnable() { public void run() { NvSound.set(Math.round(slider.value * 100f), NvSound.boost); refresh[0].run(); } };  // lambda$volPage$8
+        knob.onChange = new Runnable() { public void run() { NvSound.set(NvSound.vol, Math.round(knob.value * 100f)); refresh[0].run(); } };
+        slider.onChange = new Runnable() { public void run() { NvSound.set(Math.round(slider.value * 100f), NvSound.boost); refresh[0].run(); } };
         maxB.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             SharedPreferences p = Nv152Set.sp();
             if (p != null && p.getBoolean(Nv152Set.K_WARNED, false)) { Nv152Set.setMax(); refresh[0].run(); }

@@ -9,57 +9,30 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * NovarioN 259 (worker chord, Nova 1.35 Treat You Better) — pure half of the
- * web-reference lookup that runs BEFORE the AI chord generation.
- *
- * Nova's verdict: the app said Treat You Better is in Am (the popular capo
- * shape) while the recording is Bbm / Db major, and the section progressions
- * came out transposed with it. His order: search the official web first,
- * slower is fine, accuracy is what matters.
- *
- * Sources actually used (see NOTES-259-chord.md for the full licence audit):
- *  - Wikipedia (en, then id) via the official MediaWiki Action API. Article
- *    text is CC BY-SA 4.0; we extract only the factual key / progression /
- *    tempo statements (never republish prose) and credit Wikipedia in the UI.
- *  - MusicBrainz recording search (core data CC0) -> MBID, then AcousticBrainz
- *    low-level tonal key (all data CC0, frozen 2022, read-only API). That key
- *    is an Essentia ESTIMATE: grounding only, never trusted for auto-correction.
- * Rejected: Hooktheory (ToS anti-scraping; API exposes only chord-trend
- * probabilities, no per-song chords), Tunebat/Musicstax (no free public API /
- * paid partnership), GetSongBPM/GetSongKEY (free but needs a registered API
- * key + mandatory backlink — Nova may register later), Spotify audio-features
- * (closed to new apps since Nov 2024), chord sites (copyrighted, never scraped).
- *
- * This class is pure (no Android, no network, no URLs): text parsing, candidate
- * scoring, reference merging and the prompt grounding block. VM-tested in
- * qa259/chord. Network lives in Nv259ChordRef; sheet validation/correction in
- * Nv163ChordPure.
- */
+
 public final class Nv259ChordRefPure {
     private Nv259ChordRefPure() {}
 
-    /** One song's web reference. key is a sheet key name ("Bbm", "Db", "A"). */
+
     public static final class Ref {
-        public String key;                 // null when no source gave a key
-        public String mode;                // major / minor / dorian / mixolydian ...
-        public String altKey;              // modulation target when stated
+        public String key;
+        public String mode;
+        public String altKey;
         public final List<String> prog = new ArrayList<String>();
         public final Map<String, List<String>> sections =
                 new LinkedHashMap<String, List<String>>();
-        public int tempo;                  // bpm, 0 unknown
-        public String source;              // "wikipedia" / "acousticbrainz" / "wikipedia+acousticbrainz"
-        public String wikiTitle;           // article title (attribution)
-        public String abKey;               // AcousticBrainz estimate, when fetched
-        public double abStrength;          // Essentia key_strength 0..1
-        /** Wikipedia (human/sheet-music sourced) may auto-correct a transposed
-         *  AI sheet; an AcousticBrainz estimate alone may not. */
+        public int tempo;
+        public String source;
+        public String wikiTitle;
+        public String abKey;
+        public double abStrength;
+
+
         public boolean trusted;
         public boolean hasKey() { return key != null && key.length() > 0; }
     }
 
-    // ================================================================== title/artist cleaning
-    /** "Treat You Better (feat. X) - Remastered 2011" -> "Treat You Better". */
+
     public static String cleanTitle(String title) {
         if (title == null) return "";
         String s = title.replaceAll("\\[[^\\]]*\\]", " ");
@@ -69,7 +42,7 @@ public final class Nv259ChordRefPure {
         return s.length() == 0 ? title.trim() : s;
     }
 
-    /** First credited artist only: "Shawn Mendes, X & Y" -> "Shawn Mendes". */
+
     public static String cleanArtist(String artist) {
         if (artist == null) return "";
         String s = artist.split("(?i)\\s+(feat\\.|ft\\.|featuring|with)\\s+")[0];
@@ -77,7 +50,7 @@ public final class Nv259ChordRefPure {
         return s;
     }
 
-    /** Lowercase, diacritics stripped, punctuation -> space. For matching only. */
+
     public static String norm(String s) {
         if (s == null) return "";
         String n = Normalizer.normalize(s, Normalizer.Form.NFD)
@@ -89,13 +62,7 @@ public final class Nv259ChordRefPure {
         return needleNorm.length() > 0 && (" " + hayNorm + " ").contains(" " + needleNorm + " ");
     }
 
-    // ================================================================== Wikipedia candidate gate
-    /**
-     * Accept an article only when it is plausibly THIS song: the article title
-     * (minus its parenthetical disambiguator) matches the song title, and the
-     * extract mentions the artist or calls itself a song/single by them.
-     * Disambiguation/list pages never pass.
-     */
+
     public static boolean wikiAccept(String articleTitle, String extract,
                                      String title, String artist) {
         if (articleTitle == null || extract == null || extract.length() < 80) return false;
@@ -107,7 +74,7 @@ public final class Nv259ChordRefPure {
         String head = norm(extract.substring(0, Math.min(900, extract.length())));
         String ar = norm(cleanArtist(artist));
         if (ar.length() > 0 && containsWords(head, ar)) return true;
-        // artist surname alone (e.g. "Mendes") in the lead is enough with a title match
+
         if (ar.contains(" ")) {
             String last = ar.substring(ar.lastIndexOf(' ') + 1);
             if (last.length() >= 4 && containsWords(head, last)) return true;
@@ -115,7 +82,7 @@ public final class Nv259ChordRefPure {
         return head.contains(" song ") || head.contains(" single ");
     }
 
-    // ================================================================== Wikipedia text parsing
+
     static final String NOTE =
             "([A-G])(?:\\s*(♯|#|sharp|♭|b|flat))?";
     static final Pattern KEY_EN = Pattern.compile(
@@ -153,7 +120,7 @@ public final class Nv259ChordRefPure {
         return m;
     }
 
-    /** Sentences of the extract (rough split; enough for key/progression hunting). */
+
     static List<String> sentences(String text) {
         List<String> out = new ArrayList<String>();
         for (String s : text.replace("\n", " ").split("(?<=[.!?])\\s+")) {
@@ -163,11 +130,7 @@ public final class Nv259ChordRefPure {
         return out;
     }
 
-    /**
-     * Extract key (+modulation), chord progression(s) and tempo from a Wikipedia
-     * plain-text extract. Only factual statements are taken; no prose is kept.
-     * Returns a Ref with source=wikipedia, trusted when a key was stated.
-     */
+
     public static Ref parseWiki(String articleTitle, String extract) {
         Ref r = new Ref();
         r.source = "wikipedia";
@@ -178,7 +141,7 @@ public final class Nv259ChordRefPure {
         int bestScore = -1;
         for (String sent : sentences(extract)) {
             String low = sent.toLowerCase(Locale.US);
-            // a cover/live version's key is not the recording's key
+
             boolean otherVersion = low.contains("cover version") || low.contains("live version")
                     || low.contains("acoustic version") || low.contains("remix");
             for (Pattern p : new Pattern[]{KEY_EN, KEY_EN2, KEY_ID}) {
@@ -206,7 +169,7 @@ public final class Nv259ChordRefPure {
     static final String[] SECTION_WORDS =
             {"pre-chorus", "prechorus", "chorus", "verse", "bridge", "intro", "outro", "refrain", "hook"};
 
-    /** "follows a chord progression of Bbm–Ab–Gb–Db" / "I–V–vi–IV progression" / section rows. */
+
     static void parseProgressionSentence(Ref r, String sent) {
         String low = sent.toLowerCase(Locale.US);
         if (!low.contains("progression")) return;
@@ -219,10 +182,10 @@ public final class Nv259ChordRefPure {
         else if (r.prog.isEmpty()) r.prog.addAll(seq);
     }
 
-    /** Chord tokens joined by dashes/commas/slashes in one sentence, in order. */
+
     static List<String> chordSequence(String sent) {
         List<String> best = new ArrayList<String>();
-        // candidate runs: Chord (–|-|,|/) Chord ...
+
         Pattern run = Pattern.compile(
                 "\\b[A-G](?:#|b|♯|♭)?(?:maj7|m7b5|m7|m|dim7|dim|aug|sus4|sus2|add9|7|6|9)?(?:/[A-G](?:#|b)?)?"
                 + "(?:\\s*(?:–|—|-|,|/)\\s*[A-G](?:#|b|♯|♭)?(?:maj7|m7b5|m7|m|dim7|dim|aug|sus4|sus2|add9|7|6|9)?(?:/[A-G](?:#|b)?)?)+");
@@ -238,7 +201,7 @@ public final class Nv259ChordRefPure {
         return best;
     }
 
-    /** Roman-numeral progression (I–V–vi–IV, i–VII–VI–III) resolved in the stated key. */
+
     static List<String> romanSequence(String sent, String key) {
         Nv160ChordPure.Chord k = Nv160ChordPure.parse(key);
         if (k == null) return new ArrayList<String>();
@@ -280,8 +243,7 @@ public final class Nv259ChordRefPure {
         return Nv160ChordPure.noteName(pc, flat) + q;
     }
 
-    // ================================================================== AcousticBrainz
-    /** Essentia key_key ("Bb","C#") + key_scale ("major"/"minor") -> sheet key ("Bbm"). */
+
     public static String abKeyName(String keyKey, String keyScale) {
         if (keyKey == null || keyScale == null) return null;
         String root = keyKey.trim().replace("♯", "#").replace("♭", "b");
@@ -290,7 +252,7 @@ public final class Nv259ChordRefPure {
         return root + (keyScale.trim().equalsIgnoreCase("minor") ? "m" : "");
     }
 
-    // ================================================================== MusicBrainz candidate choice
+
     public static final class Cand {
         public String mbid, title, artist;
         public long lengthMs; public int score;
@@ -300,12 +262,7 @@ public final class Nv259ChordRefPure {
         }
     }
 
-    /**
-     * Pick the recording that is this song: exact-ish title + artist, duration
-     * close when known; live/remix/karaoke/instrumental variants rejected
-     * unless the song title itself says so. Null when nothing is convincing —
-     * a wrong MBID would ground the AI in another recording's key.
-     */
+
     public static Cand chooseRecording(List<Cand> cands, String title, String artist, int durationSec) {
         if (cands == null) return null;
         String tt = norm(cleanTitle(title)), ar = norm(cleanArtist(artist));
@@ -334,8 +291,7 @@ public final class Nv259ChordRefPure {
         return bestScore >= 100 ? best : null;
     }
 
-    // ================================================================== merge + grounding
-    /** Wikipedia wins; AcousticBrainz fills a missing key or confirms it. */
+
     public static Ref merge(Ref wiki, String abKey, double abStrength, int abTempo) {
         Ref r = wiki != null ? wiki : new Ref();
         if (abKey != null) {
@@ -344,11 +300,11 @@ public final class Nv259ChordRefPure {
                 r.key = abKey;
                 r.mode = abKey.endsWith("m") ? "minor" : "major";
                 r.source = "acousticbrainz";
-                r.trusted = false;               // estimate: grounding only
+                r.trusted = false;
             } else {
                 r.source = "wikipedia+acousticbrainz";
-                // agreement (same or relative key) keeps wiki trust; a flat
-                // disagreement does not demote the human-sourced statement
+
+
             }
         }
         if (r.tempo <= 0 && abTempo > 0) r.tempo = abTempo;
@@ -356,18 +312,13 @@ public final class Nv259ChordRefPure {
         return r;
     }
 
-    /** Language-neutral cache/UI code: "wiki:Bbm" / "ab:A" / "none". */
+
     public static String noteCode(Ref r) {
         if (r == null || !r.hasKey()) return "none";
         return (r.source != null && r.source.startsWith("wikipedia") ? "wiki:" : "ab:") + r.key;
     }
 
-    /**
-     * The reference block injected into the AI prompt. States the sourced key
-     * as authoritative (or, for AcousticBrainz, as an estimate to verify),
-     * any sourced progression, and the capo-trap warning. No URLs, no prose
-     * copied from the article — facts only.
-     */
+
     public static String grounding(Ref r) {
         if (r == null || !r.hasKey()) return null;
         StringBuilder b = new StringBuilder();

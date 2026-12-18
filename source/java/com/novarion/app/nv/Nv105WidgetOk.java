@@ -7,13 +7,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 
-/**
- * 1.05 build 2 (TUGAS 1/3 fix): invisible stand-in for the removed widget settings screen.
- * Some launchers keep the old provider info (with the 1.04 configure activity) cached; when the user drops the widget
- * they launch that activity, and if it is missing (or returns CANCELED) the launcher deletes the widget at once.
- * This activity (reached through an activity-alias with the old class name) shows NOTHING: it accepts the widget
- * with RESULT_OK, asks for an immediate render and finishes in the same frame.
- */
+
 public final class Nv105WidgetOk extends Activity {
     @Override
     protected void onCreate(Bundle b) {

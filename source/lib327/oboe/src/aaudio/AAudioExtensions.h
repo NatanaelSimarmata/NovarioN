@@ -1,18 +1,5 @@
-/*
- * Copyright 2019 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #ifndef OBOE_AAUDIO_EXTENSIONS_H
 #define OBOE_AAUDIO_EXTENSIONS_H
@@ -39,7 +26,7 @@ namespace oboe {
 
 typedef struct AAudioStreamStruct         AAudioStream;
 
-// The output device type collection must be updated if there is any new added output device type
+
 const static std::set<DeviceType> ALL_OUTPUT_DEVICE_TYPES = {
         DeviceType::BuiltinEarpiece,
         DeviceType::BuiltinSpeaker,
@@ -70,7 +57,7 @@ const static std::set<DeviceType> ALL_OUTPUT_DEVICE_TYPES = {
         DeviceType::BleBroadcast,
 };
 
-// The input device type collection must be updated if there is any new added input device type
+
 const static std::set<DeviceType> ALL_INPUT_DEVICE_TYPES = {
         DeviceType::BuiltinMic,
         DeviceType::BluetoothSco,
@@ -95,11 +82,9 @@ const static std::set<DeviceType> ALL_INPUT_DEVICE_TYPES = {
         DeviceType::HdmiEarc,
 };
 
-/**
- * Call some AAudio test routines that are not part of the normal API.
- */
+
 class AAudioExtensions {
-private: // Because it is a singleton. Call getInstance() instead.
+private:
     AAudioExtensions() {
         mLibLoader = AAudioLoader::getInstance();
         if (!initMMapPolicy()) {
@@ -136,21 +121,14 @@ public:
         return mAAudioStream_isMMap(aaudioStream);
     }
 
-    /**
-     * Controls whether the MMAP data path can be selected when opening a stream.
-     * It has no effect after the stream has been opened.
-     * It only affects the application that calls it. Other apps are not affected.
-     *
-     * @param enabled
-     * @return 0 or a negative error code
-     */
+
     int32_t setMMapEnabled(bool enabled) {
-        // The API for setting mmap policy is public after API level 36.
+
         if (mLibLoader != nullptr && mLibLoader->aaudio_setMMapPolicy != nullptr) {
             return mLibLoader->aaudio_setMMapPolicy(
                     static_cast<aaudio_policy_t>(enabled ? MMapPolicy::Auto : MMapPolicy::Never));
         }
-        // When there is no public API, fallback to loading the symbol from hidden API.
+
         if (loadSymbols()) return AAUDIO_ERROR_UNAVAILABLE;
         if (mAAudio_setMMapPolicy == nullptr) return false;
         return mAAudio_setMMapPolicy(
@@ -158,14 +136,14 @@ public:
     }
 
     bool isMMapEnabled() {
-        // The API for getting mmap policy is public after API level 36.
-        // Use it when it is available.
+
+
         if (mLibLoader != nullptr && mLibLoader->aaudio_getMMapPolicy != nullptr) {
             MMapPolicy policy = static_cast<MMapPolicy>(mLibLoader->aaudio_getMMapPolicy());
             return policy == MMapPolicy::Unspecified
                     ? mMMapSupported : isPolicyEnabled(static_cast<int32_t>(policy));
         }
-        // When there is no public API, fallback to loading the symbol from hidden API.
+
         if (loadSymbols()) return false;
         if (mAAudio_getMMapPolicy == nullptr) return false;
         int32_t policy = mAAudio_getMMapPolicy();
@@ -247,13 +225,7 @@ private:
         return result;
     }
 
-    /**
-     * Load the function pointers.
-     * This can be called multiple times.
-     * It should only be called from one thread.
-     *
-     * @return 0 if successful or negative error.
-     */
+
     aaudio_result_t loadSymbols() {
         if (mAAudio_getMMapPolicy != nullptr) {
             return 0;
@@ -304,6 +276,6 @@ private:
     AAudioLoader *mLibLoader;
 };
 
-} // namespace oboe
+}
 
-#endif //OBOE_AAUDIO_EXTENSIONS_H
+#endif

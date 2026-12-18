@@ -1,21 +1,5 @@
-# 1.23 r10 worker "pip" (fix-only: r9 PiP did not appear AT ALL on Home/app-switch).
-# exec'd from patch137.py (globals: smali, rd, wr, LOG, W, os). Already hooked in the 161 loop.
-#
-# Root cause is in Java, not the manifest (full write-up NOTES-161-pip.md / Nv161PipPure):
-# r9 suppressed the synchronous manual enterPictureInPictureMode inside onUserLeaveHint while
-# auto-enter was "armed", betting on system auto-enter + a 700 ms-late fallback enter. On Nova's
-# TECNO HiOS auto-enter never produced a window (and sync() cached its signature + autoArmed
-# BEFORE setPictureInPictureParams ran, so one throw there disabled PiP silently with no retry);
-# by +700 ms the task is backgrounded and PiP entry is refused. r7/r8 entered synchronously in
-# onUserLeaveHint and PiP appeared (giant) — that path is restored in Nv158Pip (auto-enter now
-# always off, full -> minimal -> plain params fallback in Nv161Pip).
-#
-# This patch only guarantees the r9 size levers survive into r10, since they were never actually
-# exercised (no window was created to size): MainActivity <layout> default 192x108dip (mini size)
-# + min 108x108dip, and supportsPictureInPicture="true". Idempotent: the normal chain
-# (patch159 + patch160 already ran) finds the r9 string and changes nothing; the older states
-# are repaired defensively so this file also works standalone on an r7/r8 manifest.
-# No new permission (19 total, unchanged). resizeableActivity/configChanges untouched.
+
+
 
 _mf161 = os.path.join(W, 'AndroidManifest.xml')
 _s161 = rd(_mf161)
@@ -25,10 +9,10 @@ assert _s161.count('android:supportsPictureInPicture="true"') == 1, \
 _new161 = ('<layout android:defaultHeight="108.0dip" android:defaultWidth="192.0dip" '
            'android:minHeight="108.0dip" android:minWidth="108.0dip"/>')
 _olds161 = [
-    # r8 state (patch159 ran, patch160 did not): default still 420x700
+
     ('<layout android:defaultHeight="700.0dip" android:defaultWidth="420.0dip" '
      'android:minHeight="108.0dip" android:minWidth="108.0dip"/>'),
-    # r7/original state: default 420x700, min 280x320
+
     ('<layout android:defaultHeight="700.0dip" android:defaultWidth="420.0dip" '
      'android:minHeight="320.0dip" android:minWidth="280.0dip"/>'),
 ]

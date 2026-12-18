@@ -8,9 +8,7 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** 1.03 vc40 — InnerTube WEB client (owner: worker "core"). Signatures fixed by coordinator; bodies = core worker.
- *  All blocking, never throw. Uses the YouTube sign-in cookie (Nv140YtAuth). No ad endpoints/renderers ever used.
- *  Transport: Nv140CoreHttp (WEB client, hl=id gl=ID, cookie + SAPISIDHASH). Parsing: Nv140CoreParse. */
+
 public final class Nv140YtApi {
     private Nv140YtApi() {}
 
@@ -34,11 +32,11 @@ public final class Nv140YtApi {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ------------------------------------------------------------------ plumbing
+
     static SharedPreferences prefs() { return NvCtx.prefs(); }
 
     static Nv140CoreHttp.Session session(Context c, boolean needAuth) {
-        Nv157Yt.apply();   // r6-yt hl/gl/timezone from Pengaturan › Negara konten (+ app language)
+        Nv157Yt.apply();
         String ck = null;
         try { ck = Nv140YtAuth.cookie(c); } catch (Throwable ignored) {}
         if (needAuth && ck == null) return null;
@@ -49,7 +47,7 @@ public final class Nv140YtApi {
         return s;
     }
 
-    /** Client version: saved one, refreshed from youtube.com at most every 3 days (old versions keep working for months). */
+
     static void ensureVersion(Nv140CoreHttp.Session s) {
         if (cvChecked) return;
         cvChecked = true;
@@ -73,7 +71,7 @@ public final class Nv140YtApi {
         } catch (Throwable ignored) {}
     }
 
-    /** Raw call result: either json or an error. */
+
     static final class Call { JSONObject j; String code, err; }
 
     static Call call(Context c, String ep, JSONObject body, boolean needAuth) {
@@ -114,21 +112,19 @@ public final class Nv140YtApi {
             if (k.j == null) return fail(k);
             Page<Video> p = Nv140CoreParse.videos(cont == null ? Nv140CoreParse.selectedTab(k.j) : Nv140CoreParse.contentsOf(k.j));
             if (p.cont == null) p.cont = Nv140CoreParse.pageCont(k.j);
-            if (!"FEhistory".equals(browseId)) for (Video v : p.items) v.feedbackToken = null;   // only history tokens mean "remove"
+            if (!"FEhistory".equals(browseId)) for (Video v : p.items) v.feedbackToken = null;
             return Res.ok(p);
         } catch (Throwable t) { Log.w(TAG, "browse " + browseId, t); return Res.err("parse", t("yc140_parse")); }
     }
 
-    // ------------------------------------------------------------------ feeds
-    /** Beranda (FEwhat_to_watch). cont may also be a chip continuation from Page.chipConts. Without a YouTube login
-     *  (or with watch history off) YouTube returns an empty home; Page.note then carries YouTube's own message. */
+
     public static Res<Page<Video>> home(Context c, String cont) {
-        if (Nv157Yt.mine(cont)) return Nv157Yt.more(c, cont);   // r6-yt filler continuation
+        if (Nv157Yt.mine(cont)) return Nv157Yt.more(c, cont);
         try {
             Call k = call(c, "browse", browseBody("FEwhat_to_watch", null, cont), false);
             if (k.j == null) return fail(k);
             Page<Video> p = Nv140CoreParse.home(k.j);
-            if (cont == null) { Nv157Yt.loaded(); if (p.items.isEmpty()) p = Nv157Yt.fill(c, p); }   // r6-yt empty Beranda filler
+            if (cont == null) { Nv157Yt.loaded(); if (p.items.isEmpty()) p = Nv157Yt.fill(c, p); }
             return Res.ok(p);
         } catch (Throwable t) { Log.w(TAG, "home", t); return Res.err("parse", t("yc140_parse")); }
     }
@@ -149,7 +145,7 @@ public final class Nv140YtApi {
     }
 
     public static Res<Page<Video>> history(Context c, String cont) { return browseVideos(c, "FEhistory", null, cont, true); }
-    /** Removes one item from the YouTube watch history (Video.feedbackToken from history()). added by core */
+
     public static Res<Boolean> removeHistory(Context c, Video v) {
         try {
             if (v == null || v.feedbackToken == null) return Res.err("rules", t("yc140_nohist"));
@@ -168,7 +164,7 @@ public final class Nv140YtApi {
 
     public static Res<Page<Video>> search(Context c, String query, String cont) { return search(c, query, null, cont); }
 
-    /** Search with raw InnerTube filter params (e.g. "EgJAAQ==" = live now; null = none). added by core */
+
     public static Res<Page<Video>> search(Context c, String query, String params, String cont) {
         try {
             JSONObject b = new JSONObject();
@@ -189,7 +185,7 @@ public final class Nv140YtApi {
     public static Res<List<String>> suggest(Context c, String prefix) {
         try {
             if (prefix == null || prefix.trim().isEmpty()) return Res.ok((List<String>) new java.util.ArrayList<String>());
-            String url = "https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&ds=yt&hl=" + Nv157Yt.hl() + "&gl=" + Nv157Yt.gl().toLowerCase(java.util.Locale.ROOT) + "&q="   // r6-yt
+            String url = "https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&ds=yt&hl=" + Nv157Yt.hl() + "&gl=" + Nv157Yt.gl().toLowerCase(java.util.Locale.ROOT) + "&q="
                     + java.net.URLEncoder.encode(prefix, "UTF-8");
             String body = Nv140CoreHttp.get(url, null);
             if (body == null) return Res.err("net", t("yc140_net"));
@@ -197,7 +193,7 @@ public final class Nv140YtApi {
         } catch (Throwable t) { return Res.err("parse", t("yc140_parse")); }
     }
 
-    // ------------------------------------------------------------------ channel
+
     static final java.util.Map<String, String> VIDEO_TAB = new java.util.concurrent.ConcurrentHashMap<String, String>();
     static final java.util.Map<String, String[]> CH_NAME = new java.util.concurrent.ConcurrentHashMap<String, String[]>();
     static final String VIDEOS_PARAMS = "EgZ2aWRlb3PyBgQKAjoA";
@@ -217,7 +213,7 @@ public final class Nv140YtApi {
     public static Res<Page<Video>> channelVideos(Context c, String channelId, String cont) {
         String p = VIDEO_TAB.get(channelId);
         Res<Page<Video>> r = browseVideos(c, channelId, p == null ? VIDEOS_PARAMS : p, cont, false);
-        if (r.ok) {   // the channel's own tab has no byline: fill it from the header
+        if (r.ok) {
             String[] n = CH_NAME.get(channelId);
             for (Video v : r.v.items) {
                 if (v.channelId == null) v.channelId = channelId;
@@ -227,7 +223,7 @@ public final class Nv140YtApi {
         return r;
     }
 
-    // ------------------------------------------------------------------ watch
+
     public static Res<Details> details(Context c, String videoId) {
         try {
             if (videoId == null) return Res.err("parse", t("yc140_parse"));
@@ -249,10 +245,7 @@ public final class Nv140YtApi {
         } catch (Throwable t) { return Res.err("parse", t("yc140_parse")); }
     }
 
-    /** Shorts: items after the first usually come WITHOUT title/channel (YouTube only prefetches the first);
-     *  call details(c, short.id) for the visible short (works for Shorts too: title, channel, like, comments). */
-    /** Shorts: first call videoId = seed (may be null for a fresh feed); returns next shorts.
-     *  Without seed: one short from Beranda (signed in) or a "#shorts" search becomes the first item. */
+
     public static Res<Page<Video>> shorts(Context c, String seedVideoId, String cont) {
         try {
             Video first = null;
@@ -284,8 +277,7 @@ public final class Nv140YtApi {
         return null;
     }
 
-    // ------------------------------------------------------------------ comments
-    /** cont = Details.commentsCont (page 1), Page.cont (next pages) or Comment.repliesCont (replies). */
+
     public static Res<Page<Comment>> comments(Context c, String cont) {
         try {
             if (cont == null) return Res.err("rules", t("yc140_nocomment"));
@@ -318,7 +310,7 @@ public final class Nv140YtApi {
         } catch (Throwable t) { Log.w(TAG, "addComment", t); return Res.err("parse", t("yc140_parse")); }
     }
 
-    /** createCommentParams as youtube.com builds it: {2: videoId, 5: {1: 0}, 10: 1}. Used only when the header lacks it. */
+
     static String defaultCreateParams(String videoId) {
         try {
             byte[] id = videoId.getBytes("UTF-8");
@@ -354,7 +346,7 @@ public final class Nv140YtApi {
         } catch (Throwable t) { Log.w(TAG, "reply", t); return Res.err("parse", t("yc140_parse")); }
     }
 
-    /** Like / unlike a comment (Comment.actionParamsLike / Unlike, signed in only). added by core */
+
     public static Res<Boolean> likeComment(Context c, Comment cm, boolean on) {
         try {
             String a = cm == null ? null : (on ? cm.actionParamsLike : cm.actionParamsUnlike);
@@ -365,8 +357,7 @@ public final class Nv140YtApi {
         } catch (Throwable t) { return Res.err("parse", t("yc140_parse")); }
     }
 
-    // ------------------------------------------------------------------ actions
-    /** status: 1 like, -1 dislike, 0 remove. */
+
     public static Res<Boolean> rate(Context c, String videoId, int status) {
         try {
             String ep = status > 0 ? "like/like" : status < 0 ? "like/dislike" : "like/removelike";
@@ -398,7 +389,7 @@ public final class Nv140YtApi {
         } catch (Throwable t) { Log.w(TAG, "playlistsFor", t); return Res.err("parse", t("yc140_parse")); }
     }
 
-    /** playlistId "WL" = Tonton nanti. add==false removes. */
+
     public static Res<Boolean> saveTo(Context c, String playlistId, String videoId, boolean add) {
         try {
             String pid = playlistId != null && playlistId.startsWith("VL") ? playlistId.substring(2) : playlistId;
@@ -427,8 +418,7 @@ public final class Nv140YtApi {
         } catch (Throwable t) { return Res.err("parse", t("yc140_parse")); }
     }
 
-    // ------------------------------------------------------------------ live chat
-    /** cont = Details.liveChatCont first, then ChatPage.cont; poll again after ChatPage.pollMs. */
+
     public static Res<ChatPage> liveChat(Context c, String cont) {
         try {
             if (cont == null) return Res.err("rules", t("yc140_nochat"));
@@ -452,7 +442,7 @@ public final class Nv140YtApi {
         } catch (Throwable t) { return Res.err("parse", t("yc140_parse")); }
     }
 
-    // ------------------------------------------------------------------ account / player
+
     static volatile Account cachedAccount;
 
     public static Res<Account> account(Context c) {
@@ -470,8 +460,7 @@ public final class Nv140YtApi {
         } catch (Throwable t) { Log.w(TAG, "account", t); return Res.err("parse", t("yc140_parse")); }
     }
 
-    /** Raw /player JSON (WEB/other client) for the stream worker; may be used by Nv140YtStream.
-     *  Ad fields (adPlacements, playerAds, adSlots, adBreakHeartbeatParams) are removed before returning. */
+
     public static Res<JSONObject> playerJson(Context c, String videoId) {
         try {
             JSONObject b = new JSONObject().put("videoId", videoId).put("racyCheckOk", true).put("contentCheckOk", true)

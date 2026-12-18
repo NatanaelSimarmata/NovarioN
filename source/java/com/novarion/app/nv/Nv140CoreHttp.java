@@ -11,21 +11,19 @@ import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 import org.json.JSONObject;
 
-/** 1.03 vc40 core: InnerTube WEB transport (pure Java, also used by the desktop harness qa140/core).
- *  Signed-in calls send the user's youtube.com cookie + SAPISIDHASH Authorization (+1P/3P), X-Origin, X-Goog-AuthUser.
- *  Only youtubei/v1 data endpoints are called; no ad endpoint is ever requested. Never throws. */
+
 public final class Nv140CoreHttp {
     private Nv140CoreHttp() {}
 
     public static final String ORIGIN = "https://www.youtube.com";
     public static final String BASE = "https://www.youtube.com/youtubei/v1/";
-    /** WEB client version seen on www.youtube.com 2026-12-10; refreshed from the home page when stale (refreshVersion). */
+
     public static volatile String CV = "2.20261206.00.00";
     public static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36,gzip(gfe)";
-    public static volatile String HL = "id", GL = "ID";   // r6-yt: set before every request by Nv157Yt.apply (Negara konten)
-    public static volatile int UTC_MIN = 420; public static volatile String TZ = "Asia/Jakarta";   // r6-yt device timezone (Nv157Yt.apply)
+    public static volatile String HL = "id", GL = "ID";
+    public static volatile int UTC_MIN = 420; public static volatile String TZ = "Asia/Jakarta";
 
-    /** Per-call auth/session state. cookie null = anonymous. */
+
     public static final class Session {
         public String cookie;
         public String visitorData;
@@ -39,7 +37,7 @@ public final class Nv140CoreHttp {
                     .put("clientName", "WEB").put("clientVersion", CV)
                     .put("hl", HL).put("gl", GL)
                     .put("platform", "DESKTOP").put("userInterfaceTheme", "USER_INTERFACE_THEME_DARK")
-                    .put("utcOffsetMinutes", UTC_MIN).put("timeZone", TZ);   // r6-yt
+                    .put("utcOffsetMinutes", UTC_MIN).put("timeZone", TZ);
             if (s != null && s.visitorData != null) client.put("visitorData", s.visitorData);
             return new JSONObject().put("client", client)
                     .put("user", new JSONObject().put("lockedSafetyMode", false))
@@ -47,7 +45,7 @@ public final class Nv140CoreHttp {
         } catch (Throwable t) { return new JSONObject(); }
     }
 
-    /** POST youtubei/v1/{ep}. Result JSON; on HTTP error the object has "_code" (int) and maybe "error". null = network failure. */
+
     public static JSONObject post(String ep, JSONObject body, Session s) {
         HttpURLConnection c = null;
         try {
@@ -90,7 +88,7 @@ public final class Nv140CoreHttp {
         } finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    /** Plain GET (suggestions, home page for version refresh). null on failure. */
+
     public static String get(String url, String cookie) {
         HttpURLConnection c = null;
         try {
@@ -116,7 +114,7 @@ public final class Nv140CoreHttp {
         return new String(bo.toByteArray(), "UTF-8");
     }
 
-    /** Value of one cookie in a Cookie header. */
+
     public static String cookieVal(String cookie, String name) {
         if (cookie == null) return null;
         for (String p : cookie.split(";")) {
@@ -127,7 +125,7 @@ public final class Nv140CoreHttp {
         return null;
     }
 
-    /** "SAPISIDHASH ts_sha1 SAPISID1PHASH ts_sha1 SAPISID3PHASH ts_sha1" (as youtube.com web sends). null when no SAPISID. */
+
     public static String authHeader(String cookie, String origin) {
         String sap = cookieVal(cookie, "SAPISID");
         String p1 = cookieVal(cookie, "__Secure-1PAPISID");
@@ -154,7 +152,7 @@ public final class Nv140CoreHttp {
     static final Pattern P_CV = Pattern.compile("\"INNERTUBE_CLIENT_VERSION\":\"([0-9.]+)\"");
     static final Pattern P_VD = Pattern.compile("\"VISITOR_DATA\":\"([^\"]+)\"");
 
-    /** Reads the current WEB client version (+ visitorData when missing) from the youtube.com page. true = got a version. */
+
     public static boolean refreshVersion(Session s) {
         String html = get(ORIGIN + "/?hl=" + HL + "&gl=" + GL, s == null ? null : s.cookie);
         if (html == null) return false;

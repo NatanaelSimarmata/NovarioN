@@ -9,42 +9,25 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Truth Final r7 worker "dl" (#4 Smart Download count, #12 Recap top songs). Pure logic, no android.*.
- *
- * #4 root cause (proven from Nv105Dl.sync): the want set is the first count() ids of the chosen source, and every
- * previously Smart-Downloaded (tracked) song outside that set was REMOVED with
- * DownloadService.sendRemoveDownload. So with 8 tracked songs downloaded and a new run wanting 7 other songs
- * (count lowered to 7, source switched, or the source order changed), sync deleted the old 8 and added the new 7:
- * total 8 -> 7, a drop of 1 instead of an increase. Fix: a sync NEVER deletes an existing download. Songs that fall
- * out of the want set are only untracked (Smart Downloads forgets them; they stay in Unduhan until the user deletes
- * them by hand), so downloading more can only keep or raise the total.
- */
+
 public final class Nv158DlPure {
     private Nv158DlPure() {}
 
-    /** Media3 Download.STATE_FAILED (re-download it); every other present state counts as already having the song. */
+
     public static final int STATE_FAILED = 4;
 
     public static final class Plan {
-        /** Want set in source order (first n unique ids), incl. songs already downloaded/exported. */
+
         public final List<String> want = new ArrayList<String>();
-        /** Want ids that still need a download (not present, or present but FAILED). */
+
         public final List<String> add = new ArrayList<String>();
-        /** Tracked ids outside the want set: forget them, do NOT delete the download. */
+
         public final List<String> untrack = new ArrayList<String>();
-        /** Downloads this sync deletes. Always empty since r7 (#4) — kept explicit so tests pin the invariant. */
+
         public final List<String> remove = new ArrayList<String>();
     }
 
-    /**
-     * @param sourceIds source order (may contain nulls/duplicates)
-     * @param haveState id -> Media3 download state for every download in the index/live list
-     * @param tracked   ids Smart Downloads downloaded earlier (ad_tracked)
-     * @param exported  ids already copied to Music/NovarioN (ad_exp118); only counted when internal
-     * @param internal  Alamat Unduhan = Penyimpanan Internal
-     * @param n         "Berapa Banyak" target (clamped 1..300 by the caller; <=0 means no want set)
-     */
+
     public static Plan plan(List<String> sourceIds, Map<String, Integer> haveState,
                             Set<String> tracked, Set<String> exported, boolean internal, int n) {
         Plan p = new Plan();
@@ -54,9 +37,9 @@ public final class Nv158DlPure {
                 if (p.want.size() >= n) break;
                 if (id == null || id.length() == 0 || !seen.add(id)) continue;
                 p.want.add(id);
-                if (internal && exported != null && exported.contains(id)) continue; // already in Music/NovarioN: counts, no re-download
+                if (internal && exported != null && exported.contains(id)) continue;
                 Integer st = haveState == null ? null : haveState.get(id);
-                if (st != null && st.intValue() != STATE_FAILED) continue; // queued/downloading/done (own or manual): counts
+                if (st != null && st.intValue() != STATE_FAILED) continue;
                 p.add.add(id);
             }
         }
@@ -68,7 +51,7 @@ public final class Nv158DlPure {
         return p;
     }
 
-    /** Total downloaded after the plan runs (existing finished/queued + newly added; nothing is removed). */
+
     public static int totalAfter(Set<String> haveIds, Plan p) {
         Set<String> all = new LinkedHashSet<String>();
         if (haveIds != null) all.addAll(haveIds);
@@ -76,8 +59,7 @@ public final class Nv158DlPure {
         return all.size();
     }
 
-    // ------------------------------------------------------------------ #12 Recap top songs
-    /** One Recap song row for sorting: play count first, then listening time, then title (stable, deterministic). */
+
     public static final class SongStat {
         public final String id, title;
         public final int plays;
@@ -87,7 +69,7 @@ public final class Nv158DlPure {
         }
     }
 
-    /** Most-played first (#12: "lagu favorit" = top/most played this year, not list start / most minutes). */
+
     public static final Comparator<SongStat> TOP_SONGS = new Comparator<SongStat>() {
         public int compare(SongStat a, SongStat b) {
             if (a.plays != b.plays) return b.plays - a.plays;
@@ -100,7 +82,7 @@ public final class Nv158DlPure {
         }
     };
 
-    /** Sorted copy, truncated to limit (limit <= 0 = all). Input is not modified. */
+
     public static List<SongStat> topSongs(List<SongStat> in, int limit) {
         List<SongStat> out = new ArrayList<SongStat>();
         if (in != null) for (SongStat s : in) if (s != null && s.id != null) out.add(s);

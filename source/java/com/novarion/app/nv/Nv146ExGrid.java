@@ -8,11 +8,7 @@ import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.09 vc46 worker "ex": grid of Nv146ExCard. r22 task 12: back to 3 columns (Nova spec, was 2). Covers are requested lazily: only for cards that are on
- * (or one card away from) the screen, checked on pre-draw (throttled) — works inside Compose AndroidView + LazyColumn
- * because scrolling there re-lays-out the host view, which triggers a window pre-draw.
- */
+
 final class Nv146ExGrid extends LinearLayout {
     final List<Nv146ExCard> cards = new ArrayList<Nv146ExCard>();
     private long lastCheck;
@@ -41,7 +37,7 @@ final class Nv146ExGrid extends LinearLayout {
         LinearLayout row = null;
         int m = dp(4);
         for (int i = 0; i < specs.size(); i++) {
-            if (Nv177ThemePure.rowStart(i)) {   // r22 task 12: 3 columns
+            if (Nv177ThemePure.rowStart(i)) {
                 row = new LinearLayout(getContext());
                 row.setOrientation(HORIZONTAL);
                 addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
@@ -55,12 +51,12 @@ final class Nv146ExGrid extends LinearLayout {
             lp.setMargins(m, m, m, m);
             row.addView(card, lp);
             cards.add(card);
-            // memory-cached cover: show at once, no request needed
+
             android.graphics.Bitmap b = Nv146Ex.memCover(s.key);
             if (b != null) { card.setBitmap(b, false); card.requested = true; }
         }
         if (row != null) for (int f = 0; f < Nv177ThemePure.fillers(specs.size()); f++) {
-            // keep last-row cards one column wide (3-column grid)
+
             View filler = new View(getContext());
             LayoutParams lp = new LayoutParams(0, 1, 1f);
             lp.setMargins(m, m, m, m);

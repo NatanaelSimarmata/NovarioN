@@ -11,11 +11,7 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.22 vc32 (task 9): small reflection JSON mapper for the project editors' state objects.
- * Saves numbers, booleans, strings, Uris (as references — media are never copied), primitive arrays, nested NovarioN
- * objects and lists of them. Bitmaps and anything listed in {@code skip} are left out (re-loaded from their Uri on open).
- */
+
 final class Nv132Json {
     private Nv132Json() {}
 
@@ -57,10 +53,10 @@ final class Nv132Json {
             return a;
         }
         if (c.getName().startsWith("com.novarion.app.nv.")) return to(v, skip);
-        return null;   // Bitmap, Canvas, ... not saved
+        return null;
     }
 
-    /** Fills o's fields from j (fields that are missing in j keep their current value). */
+
     static void from(JSONObject j, Object o, Set<String> skip) throws Exception {
         if (j == null || o == null) return;
         for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass()) {
@@ -137,7 +133,7 @@ final class Nv132Json {
         return null;
     }
 
-    /** No-arg constructor when there is one, else an empty instance (fields default, then filled from JSON). */
+
     static Object alloc(Class<?> c) throws Exception {
         try { java.lang.reflect.Constructor<?> k = c.getDeclaredConstructor(); k.setAccessible(true); return k.newInstance(); }
         catch (NoSuchMethodException e) {

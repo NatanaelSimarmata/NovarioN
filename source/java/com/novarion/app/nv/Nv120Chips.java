@@ -24,12 +24,7 @@ import java.util.concurrent.Executors;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
-/**
- * NovarioN 1.20 vc24 fix 3: filter chips above the song list (Favorit, Lagu, Unduhan only).
- * Keys: "m:<mood>" (mood estimated from the Deezer genre), "g:<genre>", "y:<decade>". Single select, tap again = all.
- * Data = 1.20's Deezer cache (Nv120List.INFO); unknown songs are looked up slowly in the background (free Deezer API, no key).
- * Filtering keeps the original order.
- */
+
 public final class Nv120Chips {
     private Nv120Chips() {}
 
@@ -41,7 +36,7 @@ public final class Nv120Chips {
         Nv105T.p("ch120_all", "All", "Semua", "Tout", "Összes", "すべて", "全部");
     }
 
-    // =================================================================== matching
+
     static Nv120List.Info cached(String id) {
         Nv120List.loadInfoCache();
         synchronized (Nv120List.INFO) { return Nv120List.INFO.get(id); }
@@ -64,7 +59,7 @@ public final class Nv120Chips {
         return key.substring(2);
     }
 
-    /** Chip keys for these song ids: moods (fixed order), up to 8 genres (most songs first), decades (newest first). */
+
     static List<String> keys(List<String> ids) {
         List<String> out = new ArrayList<String>();
         Set<String> moods = new HashSet<String>();
@@ -85,14 +80,14 @@ public final class Nv120Chips {
         Collections.sort(gl, new Comparator<String>() { public int compare(String a, String b) { return genres.get(b) - genres.get(a); } });
         for (int i = 0; i < gl.size() && i < 8; i++) {
             String g = gl.get(i);
-            // a genre with the same name as a mood label would read twice
+
             out.add("g:" + g);
         }
         for (Integer d : decades) out.add("y:" + d);
         return out;
     }
 
-    // =================================================================== background lookups (throttled)
+
     static final ExecutorService NET = Executors.newSingleThreadExecutor();
     static final Set<String> QUEUED = new HashSet<String>();
 
@@ -121,10 +116,10 @@ public final class Nv120Chips {
 
     static void post(Runnable r) { if (r != null) NvUtil.MAIN.post(r); }
 
-    // =================================================================== native chip row (our Favorit / Unduhan pages)
+
     public interface OnPick { void on(String key); }
 
-    /** Beranda-style chips: rounded pills, no border, selected = accent. */
+
     static final class Row {
         final Context c; final Nv120.Th th; final OnPick cb;
         final HorizontalScrollView view; final LinearLayout row;
@@ -184,7 +179,7 @@ public final class Nv120Chips {
         return out;
     }
 
-    // =================================================================== Lagu (Metrolist LibrarySongsScreen, Compose) hooks
+
     static MutableState SEL, VER;
     static volatile List<String> LIB_IDS = new ArrayList<String>();
     static volatile int verN;
@@ -196,7 +191,7 @@ public final class Nv120Chips {
 
     static final Runnable BUMP = new Runnable() { public void run() { bump(); } };
 
-    /** LibrarySongsScreen: the song list after Metrolist's own filters. Composition thread. */
+
     public static List filterSongs(List in) {
         try {
             if (in == null) return in;
@@ -227,7 +222,7 @@ public final class Nv120Chips {
         } catch (Throwable t) { Log.w(TAG, "filterSongs", t); return in; }
     }
 
-    /** ChipsRow(list, current, onClick): Metrolist's SongFilter chips + ours. */
+
     public static List libList(List in, Object cur, Function1 click) {
         try {
             ver().getValue();

@@ -38,21 +38,7 @@ import kotlin.jvm.functions.Function2;
 import kotlinx.coroutines.AwaitKt;
 import kotlinx.coroutines.CoroutineScope;
 
-/**
- * r12 worker A "srch". Replaces the Nv159/160/161 search hooks (patch163_srch.py reroutes
- * them here; same signatures/registers, no Compose emission, no new permissions).
- *
- * Why r11 still missed the original (proven, NOTES-163-srch.md): "(Afro Soul)" bracket
- * stripping made the Ruve cover score exact, its own artist row made it "known artist",
- * so needsFetch never fired; accept() and pickCandidate() would have preferred the cover
- * anyway (10850 vs the Weeknd original's 10150). Nv163SrchPure fixes the scoring
- * (decoration penalty, known-artist bonus only for clean titles, clean-exact gate);
- * this glue re-ranks with it, fetches the Songs-filter list unless the page already
- * proves the original, and merges the clean-exact candidate as Top result #1 + Songs #1.
- * Live suggestions are re-ranked the same way, a cached/prefetched original is inserted
- * at the front while typing, and the lyric section gate (Nv161Srch.forceLyricQuery,
- * LRCLIB matched line) is maintained exactly as r10 left it. Fail-safe throughout.
- */
+
 public final class Nv163Srch {
     private Nv163Srch() {}
 
@@ -62,14 +48,14 @@ public final class Nv163Srch {
     private static final long PREFETCH_MIN_GAP_MS = 1200L;
 
     private static final class Entry {
-        SongItem candidate;       // null = fetched, nothing acceptable (or fetch failed)
+        SongItem candidate;
         long at;
         boolean failed;
-        String cacheKey;          // summary cache key last seen for this query
-        Set<String> knownArtists; // normalized, from the summary page
-        SearchFlags flags;        // last flags seen for this query (may be null)
-        int candidateRank = -1;   // position in the fetched Songs list
-        int pageBestRank = -1;    // fetched position of the page best at fetch time
+        String cacheKey;
+        Set<String> knownArtists;
+        SearchFlags flags;
+        int candidateRank = -1;
+        int pageBestRank = -1;
         String pageBestId;
     }
 
@@ -77,9 +63,7 @@ public final class Nv163Srch {
     private static final Set<String> IN_FLIGHT = new HashSet<String>();
     private static long lastPrefetchAt;
 
-    // ------------------------------------------------------------------ hooks (patch163_srch.py)
 
-    /** All tab, initial page + summary-cache hit. Same signature as Nv161Srch.onSummary. */
     public static SearchSummaryPage onSummary(OnlineSearchViewModel vm, SearchSummaryPage page,
                                               String query, String cacheKey, SearchFlags flags) {
         try {
@@ -93,7 +77,7 @@ public final class Nv163Srch {
         }
     }
 
-    /** All tab, enriched page. Same signature as Nv161Srch.onEnriched. */
+
     public static SearchSummaryPage onEnriched(OnlineSearchViewModel vm, SearchSummaryPage page,
                                                String query) {
         try {
@@ -107,7 +91,7 @@ public final class Nv163Srch {
         }
     }
 
-    /** Filtered tabs. Same signature as Nv160Srch.onFiltered. */
+
     public static List onFiltered(List items, String query, String filter) {
         try {
             Entry e = fresh(query);
@@ -130,14 +114,7 @@ public final class Nv163Srch {
         }
     }
 
-    /**
-     * Live suggestions while typing. Same signature as Nv161Srch.onSuggestions.
-     * Re-ranks recommended items with the decoration-aware score (clean original above
-     * Afro Soul / Arabic / slowed / acoustic), inserts a cached or prefetched original
-     * at the front when its title completes what is typed, and prefetches the Songs
-     * list for the completed title a recommended item suggests, so the original can
-     * appear before typing finishes and is already cached on submit.
-     */
+
     public static SearchSuggestions onSuggestions(SearchSuggestions suggestions, String query) {
         try {
             if (suggestions == null || suggestions.recommendedItems == null
@@ -164,9 +141,7 @@ public final class Nv163Srch {
         }
     }
 
-    // ------------------------------------------------------------------ re-ranking
 
-    /** Re-order one section/tab/suggestion list best-first (stable, decoration-aware). */
     public static List rerankList163(List items, String query, Set<String> knownArtists) {
         try {
             if (items == null || items.size() < 2 || skip(query)) return items;
@@ -189,12 +164,7 @@ public final class Nv163Srch {
         }
     }
 
-    /**
-     * All tab: re-rank inside every section, then promote a clean-exact song from
-     * Songs/Albums/Artists to Top result when the current top item is not clean-exact
-     * (e.g. Afro Soul on top, original already in Songs) or scores clearly lower.
-     * The displaced top song moves to the front of Songs, never dropped/duplicated.
-     */
+
     public static SearchSummaryPage rerankPage163(SearchSummaryPage page, String query) {
         try {
             if (page == null || page.summaries == null || page.summaries.isEmpty()
@@ -286,11 +256,7 @@ public final class Nv163Srch {
         }
     }
 
-    /**
-     * Candidate becomes Top result #1 and Songs #1 (deduped per section); the displaced
-     * top song stays in Songs at its re-ranked position; artist row and other sections
-     * are kept. Sections are created only if missing.
-     */
+
     public static SearchSummaryPage mergeCandidate163(SearchSummaryPage page,
                                                       SongItem candidate, String query) {
         try {
@@ -364,7 +330,6 @@ public final class Nv163Srch {
         }
     }
 
-    // ------------------------------------------------------------------ decision + fetch
 
     private static final class PageBest {
         SongItem best;
@@ -394,8 +359,8 @@ public final class Nv163Srch {
                     int sc = Nv163SrchPure.effectiveScore(
                             query, song.title, ar, Nv159SrchPure.KIND_SONG, known);
                     if (sc > pb.bestScore) { pb.bestScore = sc; pb.best = song; }
-                    // Lyric gate: a core-exact title (even decorated) means title search
-                    // found the song; do not pollute it with a lyric section.
+
+
                     int lyric = Nv163SrchPure.coreExact(query, song.title, ar)
                             ? Math.max(sc, 9500) : sc;
                     if (lyric > pb.lyricScore) pb.lyricScore = lyric;
@@ -446,7 +411,7 @@ public final class Nv163Srch {
                     && e.candidate.id.equals(pb.best == null ? null : pb.best.id)) {
                 return mergeCandidate163(page, e.candidate, query);
             }
-            return page; // fresh fetch already done: nothing (better) to merge
+            return page;
         }
         if (!Nv163SrchPure.needsFetch(query, pb.cleanByNamedArtist, pb.topExactArtist)) {
             return page;
@@ -491,7 +456,7 @@ public final class Nv163Srch {
         }, "nv163-srch").start();
     }
 
-    /** Songs-filter search via the app's own client; fills e.candidate/ranks or leaves null. */
+
     private static void fetchCandidate(String query, SearchFlags flags, Set<String> known,
                                        PageBest pb, Entry e) {
         Object r = AwaitKt.runBlockingK$default(new FetchSongs(query));
@@ -534,7 +499,7 @@ public final class Nv163Srch {
         }
     }
 
-    /** User flags: hideExplicit / hideVideoSongs / musicOnly, as the summary applies them. */
+
     private static boolean candidateAllowed(SongItem s, SearchFlags flags) {
         if (s == null) return false;
         if (flags == null) return true;
@@ -548,7 +513,7 @@ public final class Nv163Srch {
         return true;
     }
 
-    /** Suspend lambda: YouTube.search(query, SONGS_FILTER, saveHistory=false). */
+
     private static final class FetchSongs extends SuspendLambda implements Function2 {
         private final String query;
         private boolean label;
@@ -579,7 +544,7 @@ public final class Nv163Srch {
         }
     }
 
-    /** Fetch landed after first paint: merge into live page, summary cache and Songs tab. */
+
     private static void applyToUi(final OnlineSearchViewModel vm, final String query,
                                   final Entry e) {
         if (vm == null || e.candidate == null) return;
@@ -624,9 +589,7 @@ public final class Nv163Srch {
         }
     }
 
-    // ------------------------------------------------------------------ suggestions prefetch
 
-    /** Cached original whose title completes the typed text, or null. */
     private static SongItem cachedCandidateForTyped(String query) {
         String typed = Nv159SrchPure.normalize(query);
         if (typed.length() < 4) return null;
@@ -648,12 +611,7 @@ public final class Nv163Srch {
         return null;
     }
 
-    /**
-     * A recommended song whose core title completes the typed text tells us the likely
-     * full title ("blinding light" -> "blinding lights"); prefetch its Songs list
-     * (rate-limited, cached) so the clean original is ready to insert on the next
-     * suggestions refresh and merges synchronously on submit.
-     */
+
     private static void maybePrefetch(List ranked, String query) {
         String typed = Nv159SrchPure.normalize(query);
         if (typed.length() < 6 || Nv159SrchPure.tokens(query).size() < 2) return;
@@ -688,9 +646,7 @@ public final class Nv163Srch {
         startFetch(null, completion, completion, null, null, null, pb);
     }
 
-    // ------------------------------------------------------------------ lyric gate
 
-    /** Maintain r10's lyric-section forcing, with the decoration-aware page analysis. */
     private static void updateLyricForce(SearchSummaryPage page, String query) {
         try {
             if (page == null || page.summaries == null || query == null) return;
@@ -698,11 +654,10 @@ public final class Nv163Srch {
             Nv161Srch.forceLyricQuery = Nv161SrchPure.shouldLyricSearch(
                     query, pb.lyricScore, pb.topExactArtist) ? query : null;
         } catch (Throwable t) {
-            // Lyric forcing must never break title search.
+
         }
     }
 
-    // ------------------------------------------------------------------ helpers
 
     private static boolean skip(String query) {
         return query == null || query.trim().isEmpty() || query.contains("/");

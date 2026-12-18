@@ -1,17 +1,6 @@
-# NovarioN 1.16 patch238 (Nova 2026-12-15 20:38-20:40):
-# 1) Crash ColorSpace id 62 diperbaiki di java Nv105Theme (alphaOf/c()).
-# 2) Toggle terjemahan lirik tidak bisa OFF: di LyricsMenu, cabang OFF
-#    (pswitch_10) hanya emit clearTranslationsTrigger + hasActive=false
-#    bila LyricsEntity non-null. Lirik fallback LRCLIB tidak punya entity
-#    (207) -> tap OFF tidak melakukan apa-apa, sticky tetap on, lagu
-#    berikutnya auto-nyala lagi. Perbaikan: entity null tetap lompat ke
-#    emit clear (DB tidak ada yang dibersihkan).
-# 3) Auto-load terjemahan tersimpan di Original/ExperimentalLyrics
-#    digerbangi Nv159Pl.translationOff() (explicit OFF per sesi login),
-#    agar lagu berikutnya tidak menghidupkan lagi setelah OFF.
-# Back tidak disentuh. Terdaftar di akhir patch137.py sebelum 208.
 
-# --- 2) LyricsMenu toggle OFF tanpa entity tetap clear
+
+
 _p238 = smali('com/metrolist/music/ui/menu/SongMenuKt$$ExternalSyntheticLambda54')
 rep(_p238,
     '    check-cast v0, Lcom/metrolist/music/db/entities/LyricsEntity;\n\n'
@@ -25,7 +14,7 @@ rep(_p238,
     '    sget-object v0, Lcom/metrolist/music/lyrics/LyricsTranslationHelper;->_clearTranslationsTrigger:',
     tag='238 nv238_clear label')
 
-# --- 3) gerbang explicit-OFF di auto-load Original/Experimental
+
 for _rel238 in ['com/metrolist/music/ui/component/OriginalLyricsKt$OriginalLyrics$5$1',
                 'com/metrolist/music/ui/component/ExperimentalLyricsKt$ExperimentalLyrics$8$1']:
     _p238 = smali(_rel238)

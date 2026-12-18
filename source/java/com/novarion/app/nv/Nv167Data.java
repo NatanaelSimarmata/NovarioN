@@ -9,15 +9,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * NovarioN 1.23 r16 DATA SAFETY (worker A): Android side of Nv167DataPure.
- *  - snapshot(): timestamped copy of song.db (filesDir/nv167-snapshots, newest 3 kept) taken
- *    BEFORE any account reset/switch and before a Cadangkan restore overwrites the db.
- *  - libraryCounts()/libraryEmpty(): local likes + own playlists, for the force-merge
- *    recovery path. Unknown (query failed) is never reported as empty.
- *  - toast(): short Indonesian-first status lines for account switch / merge results.
- * All entry points are public and never throw.
- */
+
 public final class Nv167Data {
     private Nv167Data() {}
 
@@ -48,13 +40,13 @@ public final class Nv167Data {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    /** Snapshot song.db before a reset/switch/restore. Best effort; returns true when copied. */
+
     public static boolean snapshot(Context c, String why) {
-        invalidateLibraryCache();   // r17-perf: a wipe/switch/restore follows; force-check must re-read the library
+        invalidateLibraryCache();
         try {
             Context ctx = c != null ? c : NvCtx.ctx();
             if (ctx == null) return false;
-            // flush the WAL into the main file first so the copy is complete (best effort)
+
             try { Nv120.w1("PRAGMA wal_checkpoint(FULL)"); } catch (Throwable ignored) {}
             File db = ctx.getDatabasePath("song.db");
             File dir = new File(ctx.getFilesDir(), "nv167-snapshots");
@@ -68,12 +60,7 @@ public final class Nv167Data {
         }
     }
 
-    // r17-perf: last time the library was SEEN non-empty in this process. The
-    // r16 force-check ran a DB open + COUNT scans on every foreground for
-    // every merged Google user; a known-non-empty library may skip that query
-    // for Nv168PerfPure.NONEMPTY_CACHE_MS. An empty/unknown result is never
-    // cached, and snapshot()/forgetSync() (every wipe/switch/restore path)
-    // invalidate, so recovery checks are always fresh when they matter.
+
     static volatile long lastNonEmptyAt;
 
     public static void invalidateLibraryCache() { lastNonEmptyAt = 0; }
@@ -82,7 +69,7 @@ public final class Nv167Data {
         lastNonEmptyAt = (likes > 0 || playlists > 0) ? System.currentTimeMillis() : 0;
     }
 
-    /** [likes, ownPlaylists], or null when unknown (query failed). Off the main thread. */
+
     public static int[] libraryCounts() {
         try {
             List<String[]> r = Nv120.q("SELECT (SELECT COUNT(*) FROM song WHERE liked = 1), "
@@ -98,10 +85,7 @@ public final class Nv167Data {
         }
     }
 
-    /** True only when the local library is known to have no likes and no own
-     *  playlists. FRESH query (EXISTS probes stop at the first match instead
-     *  of COUNT(*) scans); used by the upload guard and applyFetched, where
-     *  the answer must never be cached. Unknown is never empty. */
+
     public static boolean libraryEmpty() {
         try {
             List<String[]> r = Nv120.q("SELECT EXISTS(SELECT 1 FROM song WHERE liked = 1), "
@@ -119,9 +103,7 @@ public final class Nv167Data {
         }
     }
 
-    /** Force re-merge check (mergeIfNeeded, every foreground): same answer as
-     *  libraryEmpty(), but a library seen non-empty within the cache window
-     *  skips the DB query entirely. Empty is never cached. */
+
     public static boolean libraryEmptyForForce() {
         if (Nv168PerfPure.skipLibraryCheck(System.currentTimeMillis(), lastNonEmptyAt)) return false;
         return libraryEmpty();

@@ -29,16 +29,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.File;
 
-/**
- * 305 (Nova 2026-12-17 13:02): menu Cover & record + "Sampul Kartu"
- * foto/video sendiri maks 7,3 detik + crop, untuk SEMUA lagu
- * (pola Record centre). Bukan double: Record centre = tengah
- * Piringan (file centre), tema galeri = latar aplikasi;
- * yang ini hanya muka depan mode Kartu, file +
- * pref sendiri (kartu.jpg/mp4/poster). Picker + trim 7,3 dtk
- * memakai ulang Nv145Trim yang sama persis. Reset kembali ke
- * sampul album asli. Piringan/Clasic tidak berubah.
- */
+
 public final class Nv305Kartu {
     private Nv305Kartu() {}
 
@@ -67,14 +58,14 @@ public final class Nv305Kartu {
     static String t(String k) { return Nv105T.t(k); }
     static SharedPreferences sp() { return NvCtx.prefs(); }
 
-    // ================================================================== prefs + files
+
     static File dir(Context c) { return Nv145Pl.dir(c); }
     static File file(Context c, boolean video) {
         return new File(dir(c), video ? "kartu.mp4" : "kartu.jpg");
     }
     static File posterFile(Context c) { return new File(dir(c), "kartu_poster.jpg"); }
 
-    /** Efektif: file hilang/kosong -> sampul album (tidak pernah kosong). */
+
     static int mode(Context c) {
         try {
             int raw = sp().getInt(K_MODE, Nv305KartuPure.MODE_COVER);
@@ -110,8 +101,7 @@ public final class Nv305Kartu {
         } catch (Throwable t) { return 0L; }
     }
 
-    /** Baris menu: "Sampul album/Foto sendiri/Video sendiri · untuk semua lagu"
-     *  (string Record centre dipakai ulang, tidak double). */
+
     static String desc() {
         Context c = NvCtx.ctx();
         int m = c == null ? Nv305KartuPure.MODE_COVER : mode(c);
@@ -129,9 +119,9 @@ public final class Nv305Kartu {
         Nv145Pl.changed();
     }
 
-    // ================================================================== menu dialog
+
     static void choose(final Activity a) {
-        if (a == null || Nv159Set.guard()) return;   // Efisien terkunci seperti baris lain
+        if (a == null || Nv159Set.guard()) return;
         final boolean custom = mode(a) != Nv305KartuPure.MODE_COVER;
         String[] items = custom
                 ? new String[]{t("pl145_pick"), t("pl305_crop"), t("pl145_reset")}
@@ -148,7 +138,7 @@ public final class Nv305Kartu {
 
     static void pick(final Activity a) {
         try {
-            NvUtil.toast(t("pl145_pick_hint"));   // "Video maks 7,3 detik…"
+            NvUtil.toast(t("pl145_pick_hint"));
             Nv145Trim.pick(a, dir(a), "pick305", Nv145Trim.MAX_MS, new Nv145Trim.Cb() {
                 public void done(final File f, final boolean isVideo) {
                     Nv145Pl.MAIN.post(new Runnable() {
@@ -160,8 +150,7 @@ public final class Nv305Kartu {
         } catch (Throwable t) { Log.w(TAG, "pick", t); }
     }
 
-    /** File pilihan -> kartu.jpg/mp4 (yang lain dihapus), crop direset
-     *  ke tengah, poster video dibuat, lalu editor crop dibuka. */
+
     static void adopt(final Activity a, File f, final boolean isVideo) {
         try {
             if (f == null || !f.exists() || f.length() == 0) return;
@@ -179,8 +168,8 @@ public final class Nv305Kartu {
             NvUtil.toast(t("pl305_saved"));
             notifyChanged();
             if (isVideo) {
-                // poster = frame pertama: muka kartu saat flip/transisi/
-                // jeda/Efisien + pantulan air (video tidak perlu decode)
+
+
                 final File v = dst, p = posterFile(a);
                 NvUtil.NET.execute(new Runnable() { public void run() {
                     try { Nv145Trim.frame(v, p); } catch (Throwable ignored) {}
@@ -208,8 +197,7 @@ public final class Nv305Kartu {
         } catch (Throwable t) { Log.w(TAG, "reset", t); }
     }
 
-    // ================================================================== crop editor
-    /** Aspek bingkai editor = aspek kartu nyata bila overlay ada. */
+
     static float aspect() {
         try {
             Nv145PlView v = Nv145Pl.view();
@@ -228,7 +216,7 @@ public final class Nv305Kartu {
         final File src = m == Nv305KartuPure.MODE_VIDEO ? posterFile(a) : file(a, false);
         final float asp = aspect();
         final int acc = Nv145Trim.accent();
-        // decode seukuran kartu saja (hemat memori), di latar
+
         NvUtil.IMG.execute(new Runnable() { public void run() {
             Bitmap b = null;
             try {
@@ -342,8 +330,7 @@ public final class Nv305Kartu {
         d.show();
     }
 
-    /** Bingkai crop bentuk kartu: gambar digeser (drag) + zoom
-     *  (cubit / tombol), selalu menutupi bingkai penuh. */
+
     public static final class CropView extends View {
         final Bitmap bmp; final float asp; final int acc;
         float zoom, cx, cy;
@@ -439,12 +426,7 @@ public final class Nv305Kartu {
         }
     }
 
-    /**
-     * Kotak video Kartu di atas Face: isi TextureView di-clip ke
-     * quad kartu (koordinat lokal kotak), jadi video tidak pernah
-     * keluar bentuk kartu. Tidak bisa disentuh (sentuh jatuh ke
-     * Face: drag putar kartu tetap jalan).
-     */
+
     public static final class Box extends FrameLayout {
         final Path quad = new Path();
         boolean hasQuad;

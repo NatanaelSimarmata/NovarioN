@@ -1,10 +1,10 @@
 package com.novarion.app.nv;
 
-/** NovarioN 1.23 r33 worker C: pure logic (settings outer, account, version, storage limits). */
+
 public final class Nv189Pure {
     private Nv189Pure() {}
 
-    // ---- storage limits (task 10): choices in MB, same for image + song/video cache
+
     public static final int[] CHOICES_MB = {256, 512, 1024, 2048, 3072, 5120};
     public static final int DEF_IMG_MB = 512;
     public static final int DEF_SONG_MB = 1024;
@@ -14,7 +14,7 @@ public final class Nv189Pure {
         return false;
     }
 
-    /** Stored value -> a valid choice (unknown/old forced values fall back to the default). */
+
     public static int normalize(int mb, int def) { return isChoice(mb) ? mb : def; }
 
     public static String label(int mb) {
@@ -24,11 +24,7 @@ public final class Nv189Pure {
 
     public static long bytes(int mb) { return (long) mb * 1024L * 1024L; }
 
-    /**
-     * Eviction plan: sizesOldestFirst = entry sizes oldest -> newest.
-     * Returns how many oldest entries to remove so the rest fits limitBytes.
-     * The newest entry is never removed by this plan (it is the one in use).
-     */
+
     public static int evictCount(long[] sizesOldestFirst, long limitBytes) {
         if (sizesOldestFirst == null || limitBytes < 0) return 0;
         long total = 0;
@@ -41,11 +37,10 @@ public final class Nv189Pure {
         return n;
     }
 
-    // ---- settings outer (task 5): no YouTube Music card once Google is logged in
-    // (auto-connected); without Google the card stays so login is still reachable, once.
+
     public static boolean showYtm(boolean googleLoggedIn) { return !googleLoggedIn; }
 
-    // ---- version (task 6): plain "1.15", nothing beside it
+
     public static String plainVersion(String v) {
         if (v == null) return "1.15";
         String s = v.trim();

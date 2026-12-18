@@ -20,53 +20,38 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
-/**
- * 1.23 vc23 worker "yt" (C5a + C4 live speed): DVR for YouTube live streams on the platform MediaPlayer (the app has no media3-hls).
- *
- * Research (qa152/yt/dvrprobe.py, 3 public live streams, 2026-12-12): the live HLS media playlists only list the newest ~6 segments
- * (30 s), but every segment URL carries ".../sq/<n>/..." and OLDER sequence numbers stay downloadable for the DVR window
- * (sq-60, sq-600 and sq-3000 = 4 h back answered HTTP 200; one stream 404 at 4 h = its window ended earlier).
- *
- * So: (1) discover() reads one variant playlist, derives the segment URL template + newest sq + segment length and finds the oldest
- * available sq with a byte-range binary search (≤ ~14 tiny requests, once per live video).
- * (2) To play from an older point, a tiny loopback HTTP server (127.0.0.1, random port, random per-session token, only playlists —
- * the video segments still come straight from googlevideo) serves a media playlist that starts at the wanted sq and slides
- * forward with the playback position (r1/r2: EVENT type; r3: time-shifted LIVE type, see Nv154LivePure — EVENT lost audio). EVENT made the platform player
- * start at the first listed segment instead of 3 from the end. Speed changes / seeking restart the player at the new sq.
- * (3) At the live edge the normal (proven) live URL is used, unchanged from 1.22.
- * Never throws to callers; on any failure the live stream simply has no DVR bar (as in 1.22).
- */
+
 final class Nv152YtDvr {
     private Nv152YtDvr() {}
 
     static final String TAG = "Nv152Dvr";
-    static final long MAX_BACK_MS = 12L * 3600 * 1000;      // YouTube's DVR window is at most ~12 h
-    static final long MIN_DVR_MS = 60000;                    // shorter windows: no DVR bar
+    static final long MAX_BACK_MS = 12L * 3600 * 1000;
+    static final long MIN_DVR_MS = 60000;
     static final int BACK = 40;
-    static final int AUDIO_KEY = 1000;                       // 1.23 r4: cache key offset of the audio renditions
+    static final int AUDIO_KEY = 1000;
 
-    // ================================================================== discovery
+
     static final class Info {
         String master, ua, masterText;
         List<String> variants = new ArrayList<String>();
         String[] tpl;
-        // 1.23 r4 (live): separate AUDIO renditions of the master (VISIONOS live: video-only variants + audio groups), else empty
+
         List<Nv155LivePure.Audio> audio = new ArrayList<Nv155LivePure.Audio>();
         boolean sepAudio;
-        volatile long headSq, oldestSq, headAt;               // headAt = uptime when headSq was measured
+        volatile long headSq, oldestSq, headAt;
         long segMs = 5000;
         boolean ok;
 
-        /** Newest sq now (the live keeps growing between playlist reads). */
+
         long headNow() {
             long el = SystemClock.uptimeMillis() - headAt;
             long add = segMs > 0 ? Math.max(0, el / segMs) : 0;
-            return headSq + Math.min(add, 12);                // never extrapolate more than ~1 min
+            return headSq + Math.min(add, 12);
         }
-        /** Live edge time on the sq timeline: end of the newest segment + time since it was read (capped at 1 min). */
+
         long headMs() { return (headSq + 1) * segMs + Math.min(60000, SystemClock.uptimeMillis() - headAt); }
         long oldestAt;
-        /** Oldest playable sq now: a window that does not start at the stream's beginning slides forward with time. */
+
         long oldestNow() {
             if (oldestSq <= 3) return oldestSq;
             long el = SystemClock.uptimeMillis() - oldestAt;
@@ -76,7 +61,7 @@ final class Nv152YtDvr {
         void head(long sq) { if (sq > headSq) { headSq = sq; headAt = SystemClock.uptimeMillis(); } }
     }
 
-    /** Blocking (background thread). null when the stream has no usable DVR. */
+
     static Info discover(String masterUrl, String ua) {
         try {
             Info in = new Info();
@@ -88,7 +73,7 @@ final class Nv152YtDvr {
                 in.masterText = m;
                 in.variants = Nv152YtPure.masterVariants(m, masterUrl);
                 if (in.variants.isEmpty()) return null;
-                in.audio = Nv155LivePure.audioGroups(m, masterUrl);           // 1.23 r4
+                in.audio = Nv155LivePure.audioGroups(m, masterUrl);
                 in.sepAudio = Nv155LivePure.separateAudio(m, masterUrl);
                 probe = in.variants.get(0);
             } else { probe = masterUrl; in.variants = Collections.singletonList(masterUrl); }
@@ -100,14 +85,14 @@ final class Nv152YtDvr {
             in.headSq = md.headSq(); in.headAt = SystemClock.uptimeMillis();
             final String[] tpl = in.tpl; final String fua = ua;
             if (md.spanMs() >= MIN_DVR_MS) {
-                // 1.23 r2: the ANDROID_VR 1.65 live playlist is YouTube's DVR playlist ("playlist_type/DVR", verified 2026-12-12:
-                // 2905 segments = ~4 h listed) -> the window is read directly, real segment URLs, no probing.
+
+
                 in.oldestSq = md.firstSq();
             } else {
                 long lo = in.headSq - MAX_BACK_MS / in.segMs;
                 in.oldestSq = Nv152YtPure.oldest(lo, in.headSq, new Nv152YtPure.Exists() { public boolean at(long sq) { return exists(Nv152YtPure.segUrl(tpl, sq), fua); } });
             }
-            in.oldestSq = Math.min(in.headSq, in.oldestSq + 2);  // small margin: the window keeps moving
+            in.oldestSq = Math.min(in.headSq, in.oldestSq + 2);
             in.oldestAt = SystemClock.uptimeMillis();
             in.ok = (in.headSq - in.oldestSq) * in.segMs >= MIN_DVR_MS;
             Log.i(TAG, "dvr sepAudio=" + in.sepAudio + " audioGroups=" + in.audio.size() + " seg=" + in.segMs + " head=" + in.headSq + " oldest=" + in.oldestSq + " ok=" + in.ok);
@@ -147,21 +132,21 @@ final class Nv152YtDvr {
         finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    // ================================================================== proxy session
+
     static final class Session {
-        final String token; final Info info; final long startSq; final int variant;   // variant -1 = master (adaptive)
+        final String token; final Info info; final long startSq; final int variant;
         volatile long playSq;
-        volatile boolean playing;                  // 1.23 r3: set by Nv140PlEngine.tickLive
-        volatile float speed = 1f;                 // 1.23 r3: playback speed (the time-shifted playlist grows faster while catching up)
-        long t0, lastAt, grownMs;                  // 1.23 r3: growth clock, started at the session's first playlist request
-        volatile int masterReqs, videoReqs, audioReqs;   // 1.23 r4: what the platform player really fetched (audio watchdog + log)
-        final Map<Integer, Object[]> cache = new LinkedHashMap<Integer, Object[]>();   // variant -> {Media, tpl, fetchedAt}
+        volatile boolean playing;
+        volatile float speed = 1f;
+        long t0, lastAt, grownMs;
+        volatile int masterReqs, videoReqs, audioReqs;
+        final Map<Integer, Object[]> cache = new LinkedHashMap<Integer, Object[]>();
         Session(String token, Info info, long startSq, int variant) { this.token = token; this.info = info; this.startSq = startSq; this.variant = variant; this.playSq = startSq; }
 
-        /** 1.23 r4: the audio renditions are proxied too (r1-r3 dropped them -> video-only variants = no sound behind live). */
+
         String master() { masterReqs++; return Nv155LivePure.rewriteMaster(info.masterText, info.master, "/d/" + token + "/", variant); }
 
-        /** True when this session's player must fetch an audio rendition playlist from us. */
+
         boolean expectsAudio() {
             if (!info.sepAudio || info.masterText == null) return false;
             List<String> infs = Nv155LivePure.streamInfs(info.masterText);
@@ -181,7 +166,7 @@ final class Nv152YtDvr {
 
         synchronized String media(int i) { videoReqs++; return list(i); }
 
-        /** 1.23 r4: audio rendition j, same time-shifted window (same sq numbers) as the video. */
+
         synchronized String audio(int j) { if (j < 0 || j >= info.audio.size()) return null; audioReqs++; return list(AUDIO_KEY + j); }
 
         synchronized String list(int i) {
@@ -198,29 +183,26 @@ final class Nv152YtDvr {
                     cache.put(i, c);
                     if (!isA) info.head(md.headSq());
                 } else if (c == null) {
-                    if (isA) return null;                       // 1.23 r4: never guess an audio URL from the video template
-                    c = new Object[]{new Nv152YtPure.Media(), info.tpl, now};   // read failed: older segments from the template only
+                    if (isA) return null;
+                    c = new Object[]{new Nv152YtPure.Media(), info.tpl, now};
                 }
             }
             Nv152YtPure.Media md = (Nv152YtPure.Media) c[0];
             long head = Math.max(info.headSq, md.headSq());
-            if (isA && !md.segs.isEmpty()) head = md.headSq();  // 1.23 r4: an audio segment newer than its own playlist may not exist yet
+            if (isA && !md.segs.isEmpty()) head = md.headSq();
             if (md.segs.isEmpty()) md.target = info.segMs / 1000.0;
-            // 1.23 r2: 40 segments kept behind the play point (was 6): if the position estimate runs ahead, the platform player must
-            // never find its next segment already removed.
-            // 1.23 r3 (item 1, no audio behind live): served as a TIME-SHIFTED LIVE playlist (same mode as the live edge, where audio
-            // works) instead of EVENT: newest listed = startSq + 3, growing in real time (x max(1, speed)) -> the platform player
-            // starts exactly at startSq through its normal live path. See Nv154LivePure.
+
+
             if (t0 == 0) { t0 = now; lastAt = now; }
-            // 1.23 r4: video and audio playlists share ONE growth clock (grownMs) -> same window [from .. vis] = same sq for both
-            if (playing) grownMs += (long) (Math.min(now - lastAt, 30000) * Math.max(1f, speed));   // paused = the delay behind live stays
+
+            if (playing) grownMs += (long) (Math.min(now - lastAt, 30000) * Math.max(1f, speed));
             lastAt = now;
             long vis = Nv154LivePure.visibleHead(startSq, grownMs, info.segMs, playSq, head);
             return Nv154LivePure.livePlaylist(md, (String[]) c[1], startSq, playSq, vis, BACK);
         }
     }
 
-    // ================================================================== loopback server
+
     static ServerSocket SS;
     static final Map<String, Session> SESS = Collections.synchronizedMap(new LinkedHashMap<String, Session>());
     static final SecureRandom RND = new SecureRandom();
@@ -245,10 +227,10 @@ final class Nv152YtDvr {
         } catch (Throwable t) { Log.w(TAG, "server", t); SS = null; return -1; }
     }
 
-    /** New playback session from sq; returns the loopback URL for MediaPlayer, or null. variantUrl null = adaptive (master). */
+
     static Session open(Info in, long startSq, String variantUrl) { return open(in, startSq, variantUrl, -1); }
 
-    /** forceVariant >= 0: a single variant instead of the adaptive master (1.23 r2 fallback when the master path fails). */
+
     static Session open(Info in, long startSq, String variantUrl, int forceVariant) {
         int p = port();
         if (p <= 0 || in == null) return null;
@@ -269,16 +251,16 @@ final class Nv152YtDvr {
 
     static String url(Session s) {
         int p = port();
-        // 1.23 r4: a single variant of a separate-audio master is served as a one-variant MASTER (variant + its audio rendition)
+
         return "http://127.0.0.1:" + p + "/d/" + s.token + (s.variant < 0 || s.info.sepAudio ? "/m.m3u8" : "/v" + s.variant + ".m3u8");
     }
 
     static void close(Session s) { if (s != null) SESS.remove(s.token); }
 
-    // 1.23 r4: fixed playlists (live edge with a chosen quality = one-variant master with absolute source URLs)
+
     static final Map<String, String> FIXED = Collections.synchronizedMap(new LinkedHashMap<String, String>());
 
-    /** Loopback URL serving text as an HLS master, or null when the server could not start. */
+
     static String fixedUrl(String text) {
         int p = port();
         if (p <= 0 || text == null) return null;
@@ -298,12 +280,12 @@ final class Nv152YtDvr {
             BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), "ISO-8859-1"));
             String line = r.readLine();
             String l;
-            while ((l = r.readLine()) != null && l.length() > 0) { /* headers ignored */ }
+            while ((l = r.readLine()) != null && l.length() > 0) {  }
             String body = null;
             if (line != null && line.startsWith("GET ")) {
                 String path = line.split(" ")[1];
                 int q = path.indexOf('?'); if (q >= 0) path = path.substring(0, q);
-                String[] seg = path.split("/");                     // "", "d", token, file
+                String[] seg = path.split("/");
                 if (seg.length == 4 && "d".equals(seg[1])) {
                     Session ss = SESS.get(seg[2]);
                     if (ss != null) {
@@ -311,12 +293,12 @@ final class Nv152YtDvr {
                         else if (seg[3].startsWith("v") && seg[3].endsWith(".m3u8")) {
                             try { body = ss.media(Integer.parseInt(seg[3].substring(1, seg[3].length() - 5))); } catch (NumberFormatException ignored) {}
                         }
-                        else if (seg[3].startsWith("a") && seg[3].endsWith(".m3u8")) {   // 1.23 r4: audio rendition
+                        else if (seg[3].startsWith("a") && seg[3].endsWith(".m3u8")) {
                             try { body = ss.audio(Integer.parseInt(seg[3].substring(1, seg[3].length() - 5))); } catch (NumberFormatException ignored) {}
                         }
                     }
                 } else if (seg.length == 4 && "e".equals(seg[1]) && "m.m3u8".equals(seg[3])) {
-                    body = FIXED.get(seg[2]);                       // 1.23 r4: one-variant master for the live edge
+                    body = FIXED.get(seg[2]);
                 }
             }
             OutputStream o = s.getOutputStream();

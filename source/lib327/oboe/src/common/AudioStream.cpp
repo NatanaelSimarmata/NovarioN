@@ -1,18 +1,5 @@
-/*
- * Copyright 2015 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #include <sys/types.h>
 #include <pthread.h>
@@ -28,30 +15,28 @@
 
 namespace oboe {
 
-/*
- * AudioStream
- */
+
 AudioStream::AudioStream(const AudioStreamBuilder &builder)
         : AudioStreamBase(builder) {
     LOGD("Constructor for AudioStream at %p", this);
 }
 
 AudioStream::~AudioStream() {
-    // This is to help debug use after free bugs.
+
     LOGD("Destructor for AudioStream at %p", this);
 }
 
 Result AudioStream::close() {
     closePerformanceHint();
-    // Update local counters so they can be read after the close.
+
     updateFramesWritten();
     updateFramesRead();
     return Result::OK;
 }
 
-// Call this from fireDataCallback() if you want to monitor CPU scheduler.
+
 void AudioStream::checkScheduler() {
-    int scheduler = sched_getscheduler(0) & ~SCHED_RESET_ON_FORK; // for current thread
+    int scheduler = sched_getscheduler(0) & ~SCHED_RESET_ON_FORK;
     if (scheduler != mPreviousScheduler) {
         LOGD("AudioStream::%s() scheduler = %s", __func__,
                 ((scheduler == SCHED_FIFO) ? "SCHED_FIFO" :
@@ -65,20 +50,20 @@ void AudioStream::checkScheduler() {
 DataCallbackResult AudioStream::fireDataCallback(void *audioData, int32_t numFrames) {
     if (!isDataCallbackEnabled()) {
         LOGW("AudioStream::%s() called with data callback disabled!", __func__);
-        return DataCallbackResult::Stop; // Should not be getting called
+        return DataCallbackResult::Stop;
     }
 
     beginPerformanceHintInCallback();
 
-    // Call the app to do the work.
+
     DataCallbackResult result;
     if (mDataCallback) {
         result = mDataCallback->onAudioReady(this, audioData, numFrames);
     } else {
         result = onDefaultCallback(audioData, numFrames);
     }
-    // On Oreo, we might get called after returning stop.
-    // So block that here.
+
+
     setDataCallbackEnabled(result == DataCallbackResult::Continue);
 
     endPerformanceHintInCallback(numFrames);
@@ -89,18 +74,18 @@ DataCallbackResult AudioStream::fireDataCallback(void *audioData, int32_t numFra
 int32_t AudioStream::firePartialDataCallback(void *audioData, int numFrames) {
     if (!isDataCallbackEnabled()) {
         LOGW("AudioStream::%s() called with data callback disabled!", __func__);
-        return -1; // Should not be getting called
+        return -1;
     }
 
     beginPerformanceHintInCallback();
 
-    // Call the app to do the work.
+
     int32_t result;
     if (mPartialDataCallback) {
         result = mPartialDataCallback->onPartialAudioReady(this, audioData, numFrames);
     } else {
         LOGE("AudioStream::%s, called without a partial data callback!", __func__);
-        result = -1; // This should not happen, return negative value to stop the stream.
+        result = -1;
     }
 
     endPerformanceHintInCallback(numFrames);
@@ -124,7 +109,7 @@ Result AudioStream::waitForStateTransition(StreamState startingState,
     }
 
     StreamState nextState = state;
-    // TODO Should this be a while()?!
+
     if (state == startingState && state != endingState) {
         Result result = waitForStateChange(state, &nextState, timeoutNanoseconds);
         if (result != Result::OK) {
@@ -207,12 +192,10 @@ ResultWithValue<int32_t> AudioStream::waitForAvailableFrames(int32_t numFrames,
     if (numFrames == 0) return Result::OK;
     if (numFrames < 0) return Result::ErrorOutOfRange;
 
-    // Make sure we don't try to wait for more frames than the buffer can hold.
-    // Subtract framesPerBurst because this is often called from a callback
-    // and we don't want to be sleeping if the buffer is close to overflowing.
+
     const int32_t maxAvailableFrames = getBufferCapacityInFrames() - getFramesPerBurst();
     numFrames = std::min(numFrames, maxAvailableFrames);
-    // The capacity should never be less than one burst. But clip to zero just in case.
+
     numFrames = std::max(0, numFrames);
 
     int64_t framesAvailable = 0;
@@ -246,8 +229,8 @@ ResultWithValue<FrameTimestamp> AudioStream::getTimestamp(clockid_t clockId) {
 }
 
 void AudioStream::calculateDefaultDelayBeforeCloseMillis() {
-    // Calculate delay time before close based on burst duration.
-    // Start with a burst duration then add 1 msec as a safety margin.
+
+
     mDelayBeforeCloseMillis = std::clamp(1 + (mFramesPerBurst * 1000) / getSampleRate(),
             kMinDelayBeforeCloseMillis,
             kMaxDelayBeforeCloseMillis);
@@ -255,4 +238,4 @@ void AudioStream::calculateDefaultDelayBeforeCloseMillis() {
          static_cast<int>(mDelayBeforeCloseMillis));
 }
 
-} // namespace oboe
+}

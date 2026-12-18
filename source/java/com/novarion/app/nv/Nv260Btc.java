@@ -26,34 +26,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 260: BTC chord model pack — download / status / analysis client.
- * Mirrors the Smart AutoMix pack (Nv259Beat): the model downloads separately
- * (APK size unchanged), SHA-256 pinned in Nv260BtcPure and verified on every
- * download, the ONNX Runtime + engine jar are shared with the AI pack, and
- * inference runs in the ":nvai" process (Nv131AiSvc mode "btc").
- *
- * Audio access: the song file comes from Nv121Audio.fetch — the downloaded
- * copy when present, otherwise a temporary download through the app's own
- * downloader that is removed afterwards (the lyric-video path). It is
- * decoded by the 295 fast path (native FFmpeg when the container allows,
- * else batched MediaCodec), mixed to mono and resampled to 22050 Hz
- * streaming, chunk by chunk. That means analysing a song that is not downloaded uses
- * roughly one song download of data; the chord panel says so before it
- * starts. No audio leaves the phone.
- *
- * 280: the chord-btc-1 release was never published (404), so the download
- * no longer depends on it. The official upstream checkpoint (MIT, pinned
- * commit + SHA-256) is downloaded and its tensor bytes are spliced on the
- * phone into the weightless ONNX skeleton asset; the result must hash to
- * the proven export's MODEL_SHA or it is discarded (Nv260BtcPure.splice).
- * The release URL remains only as a fallback. Licence text: upstream raw.
- */
+
 public final class Nv260Btc {
     private Nv260Btc() {}
 
     static final String TAG = "Nv260Btc";
-    static final int MAX_SEC = 12 * 60;   // analysis cap; longer songs fall back to AI
+    static final int MAX_SEC = 12 * 60;
 
     static {
         Nv105T.p("btc260_dl", "Download BTC chord model (%1$s)", "Unduh model chord BTC (%1$s)",
@@ -108,10 +86,8 @@ public final class Nv260Btc {
                 "BTC n'a pas pu analyser — la voie IA reste disponible",
                 "A BTC nem tudta elemezni — az AI út elérhető",
                 "BTC 解析失敗 — AI 方式は利用できます", "BTC 分析失败 — 仍可用 AI 方式");
-        // 290: honest stage progress + specific failure reasons (Nova: panel
-        // sat on one static "listening" line until the song changed, then
-        // only a generic failure). % is appended by the panel only when the
-        // stage really reports one.
+
+
         Nv105T.p("btc290_fetch", "Downloading the song audio for BTC…",
                 "Mengunduh audio lagu untuk BTC…", "Téléchargement de l'audio pour BTC…",
                 "Dal hangjának letöltése BTC-hez…", "BTC 用に曲の音声をダウンロード中…",
@@ -195,7 +171,7 @@ public final class Nv260Btc {
     static File dir(Context c) { File d = new File(c.getFilesDir(), "nv260btc"); d.mkdirs(); return d; }
     static File modelFile(Context c) { return new File(dir(c), Nv260BtcPure.MODEL_FILE); }
 
-    /** Installed + sha-verified model file, or null (also null while unpinned). */
+
     static File locateModel(Context c) {
         if (c == null || !Nv260BtcPure.MODEL_PINNED) return null;
         File x = modelFile(c);
@@ -208,14 +184,14 @@ public final class Nv260Btc {
                 && locateModel(c) != null && Nv259Beat.runtime(c) != null;
     }
 
-    /** 262: model file on disk at the exact pinned size (even if the shared engine is missing). */
+
     static boolean modelFilePresent(Context c) {
         if (c == null || !Nv260BtcPure.MODEL_PINNED) return false;
         File x = modelFile(c);
         return x.exists() && x.length() == Nv260BtcPure.MODEL_SIZE;
     }
 
-    /** 262: storage actually used by this model + its licence (exact bytes). */
+
     static long installedBytes(Context c) {
         long s = 0;
         File x = modelFile(c);
@@ -225,9 +201,7 @@ public final class Nv260Btc {
         return s;
     }
 
-    /** Exact bytes still to download (280: upstream checkpoint wire size +
-     *  licence + shared runtime when missing; the installed ONNX is larger
-     *  than the checkpoint because the skeleton graph comes from the APK). */
+
     static long needBytes(Context c) {
         long s = 0;
         if (locateModel(c) == null) s += Nv260BtcPure.CKPT_SIZE;
@@ -242,7 +216,7 @@ public final class Nv260Btc {
         return s;
     }
 
-    // ------------------------------------------------------------------ download / delete
+
     static volatile Nv259Beat.Job job;
     public interface Cb { void done(boolean ok); }
 
@@ -252,7 +226,7 @@ public final class Nv260Btc {
 
     public static void download(final Context c, final Cb cb) {
         if (!Nv260BtcPure.MODEL_PINNED || job != null) return;
-        // 262: one AI download at a time — all of them write the same shared runtime files
+
         if (Nv138Ai.job != null || Nv259Beat.job != null || Nv264Amura.downloading()) { NvUtil.toast(Nv105T.t("ai262_wait")); return; }
         if (!Nv132Pack.supported()) { NvUtil.toast(Nv259Beat.t("bt259_na")); return; }
         final Nv259Beat.Job j = new Nv259Beat.Job(1);
@@ -274,8 +248,8 @@ public final class Nv260Btc {
                     done += fe.size;
                 }
                 if (locateModel(ac) == null) {
-                    // 280 primary: official upstream checkpoint -> splice
-                    // into the skeleton asset -> byte-exact proven ONNX.
+
+
                     File ckPart = new File(dir(ac), Nv260BtcPure.CKPT_FILE + ".part");
                     int r = fetchClassified(Nv260BtcPure.CKPT_URL, ckPart,
                             Nv260BtcPure.CKPT_SIZE, Nv260BtcPure.CKPT_SHA, j, done, total, 3);
@@ -283,7 +257,7 @@ public final class Nv260Btc {
                     if (installed) {
                         done += Nv260BtcPure.CKPT_SIZE;
                     } else {
-                        // Fallback: Nova's release asset, if it ever exists.
+
                         Log.w(TAG, "upstream BTC path failed r=" + r + ", trying release");
                         File mPart = new File(dir(ac), Nv260BtcPure.MODEL_FILE + ".part");
                         int r2 = fetchClassified(Nv260BtcPure.MODEL_URL, mPart,
@@ -293,7 +267,7 @@ public final class Nv260Btc {
                                     : (r == 1 && r2 == 1) ? 1 : 2;
                             throw new Exception("btc model download r=" + r + " r2=" + r2);
                         }
-                        done += Nv260BtcPure.CKPT_SIZE;   // progress denominator is the primary wire size
+                        done += Nv260BtcPure.CKPT_SIZE;
                     }
                 }
                 File lic = new File(dir(ac), Nv260BtcPure.LICENSE_FILE);
@@ -325,15 +299,9 @@ public final class Nv260Btc {
     }
 
 
-    // ------------------------------------------------------------------ 280 download helpers
-    /** Last download error class: 0 none, 1 http 4xx (not published), 2 network/other, 3 hash. */
     static volatile int dlErr;
 
-    /**
-     * One hash-pinned file with resume, classified failure (Amura-270 style,
-     * no blind 5x retry on 404): returns 0 ok (part verified), 1 http 4xx,
-     * 2 transient/network after attempts, 3 size/hash mismatch (part deleted).
-     */
+
     static int fetchClassified(String url, File part, long size, String sha,
                                Nv259Beat.Job j, long done0, long total, int attempts) throws Exception {
         int last = 2;
@@ -347,7 +315,7 @@ public final class Nv260Btc {
             catch (Throwable ex) {
                 String m = String.valueOf(ex.getMessage());
                 Log.w(TAG, "fetch " + url + " #" + attempt + ": " + m);
-                if (m.startsWith("http 4")) return 1;   // not published: no retry, caller falls back
+                if (m.startsWith("http 4")) return 1;
                 last = 2;
                 continue;
             } finally { j.pct = prog.pct; }
@@ -361,7 +329,7 @@ public final class Nv260Btc {
         return last;
     }
 
-    /** Rename a verified .part into place and cache its verification. */
+
     static boolean installPart(Context ac, File part, File fin, String sha) {
         try {
             fin.setWritable(true); fin.delete();
@@ -382,13 +350,7 @@ public final class Nv260Btc {
         return bos.toByteArray();
     }
 
-    /**
-     * 280: verified checkpoint + skeleton asset -> byte-exact ONNX install.
-     * Every stage is hash-pinned (checkpoint, skeleton gz, skeleton raw via
-     * splice(), finished model); any mismatch discards and returns false so
-     * the caller can try the release fallback. Checkpoint .part is removed
-     * on success (it is not kept: 12 MB of dead weight).
-     */
+
     static boolean installFromCheckpoint(Context ac, File ckPart) {
         try {
             byte[] ckpt;
@@ -407,7 +369,7 @@ public final class Nv260Btc {
                     new java.io.ByteArrayInputStream(gz));
             try { skeleton = readAll(gis, Nv260BtcPure.MODEL_SIZE); } finally { gis.close(); }
             byte[] model = Nv260BtcPure.splice(skeleton, ckpt);
-            ckpt = null; skeleton = null; gz = null;   // free ~25 MB before writing
+            ckpt = null; skeleton = null; gz = null;
             if (model == null) { Log.w(TAG, "splice failed"); return false; }
             File tmp = new File(dir(ac), Nv260BtcPure.MODEL_FILE + ".tmp");
             FileOutputStream os = new FileOutputStream(tmp);
@@ -435,26 +397,10 @@ public final class Nv260Btc {
         NvUtil.toast(Nv105T.f("bt259_del", Nv260BtcPure.MODEL_NAME));
     }
 
-    // ------------------------------------------------------------------ analysis
+
     static final AtomicBoolean ANALYSING = new AtomicBoolean();
 
-    // 290: bounded stages with honest progress and specific errors.
-    // 295: the 290 fixed caps were themselves the bug on Nova's phone --
-    // Teardrop (329 s) decoded at ~3.5x realtime through the shared
-    // one-buffer-in/one-buffer-out MediaCodec loop, hit the fixed 30 s
-    // decode cap at 32%, and fell back to AI even though BTC was visibly
-    // progressing and Nova had chosen it explicitly. Worse, behind decode
-    // sat a whole-song double-precision sinc resample (71.7 s for 329 s
-    // at 48 kHz on the host bench, qa295) with no progress at all.
-    // Now: budgets scale with song length and split into a generous
-    // absolute cap + a no-progress stall limit per stage
-    // (Nv260BtcPure.budgetsMs), decode is a BTC-local fast path (native
-    // FFmpeg when the container allows it, otherwise a batched
-    // non-realtime MediaCodec loop preferring a software decoder), and
-    // mono mix + resample to 22050 Hz stream during decode through the
-    // polyphase table resampler. A progressing stage is never cut;
-    // fallback to AI/web happens only on genuine failure (stall, cap,
-    // unreadable audio), with the specific reason kept (290 behaviour).
+
     public static final int ERR_NONE = 0, ERR_NOT_READY = 1, ERR_BUSY = 2,
             ERR_TOO_LONG = 3, ERR_FETCH = 4, ERR_FETCH_TIMEOUT = 5,
             ERR_DECODE = 6, ERR_SHORT = 7, ERR_MODEL = 8,
@@ -462,10 +408,10 @@ public final class Nv260Btc {
             ERR_CANCELLED = 12, ERR_UNKNOWN = 13, ERR_DECODE_TIMEOUT = 14;
     static volatile int lastError = ERR_NONE;
 
-    /** Reason of the last analyse() that returned null (ERR_*), for the panel. */
+
     public static int lastError() { return lastError; }
 
-    /** i18n key of the specific message for an ERR_* code. */
+
     public static String errKey(int err) {
         switch (err) {
             case ERR_NOT_READY: return "btc290_err_notready";
@@ -486,14 +432,7 @@ public final class Nv260Btc {
 
     public interface Prog { void at(String stage, int pct); }
 
-    /**
-     * Analyse one song's audio with BTC. Blocks — call off the main thread.
-     * Returns chord segments, or null on any failure with lastError() set to
-     * the specific reason (caller falls back to the web/AI path and says so).
-     * One analysis at a time. prog stages: "fetch"/"decode"/"model", pct
-     * 0..100 when the stage really knows it, -1 when it does not (never a
-     * made-up percentage). Bounded by Nv260BtcPure.budgetsMs end to end.
-     */
+
     public static List<Nv260BtcPure.Seg> analyse(Context c, MediaMetadata meta,
                                                  final AtomicBoolean cancel, final Prog prog) {
         lastError = ERR_NONE;
@@ -502,25 +441,22 @@ public final class Nv260Btc {
         }
         if (meta.duration > MAX_SEC) { lastError = ERR_TOO_LONG; return null; }
         if (!ANALYSING.compareAndSet(false, true)) { lastError = ERR_BUSY; return null; }
-        // Nova explicitly asked for this analysis: run at normal priority,
-        // not background (the :nvai engine thread does the same, 295).
+
+
         try { Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT); }
         catch (Throwable ignored) {}
         final long[] budget = Nv260BtcPure.budgetsMs(meta.duration);
         final long t0 = System.currentTimeMillis();
         final long totalDeadline = t0 + budget[0];
-        // Merged cancel: the caller's flag OR the current stage's absolute
-        // cap OR its no-progress stall limit. fetch/decode only understand
-        // an AtomicBoolean, so a watcher folds the stage limits into one;
-        // analyse() re-arms it per stage and stage code beats on real
-        // progress (download % moved, audio frames decoded).
+
+
         final AtomicBoolean merged = new AtomicBoolean();
         final AtomicBoolean finished = new AtomicBoolean();
         final long[] stageAbs = { totalDeadline };
         final long[] stageStall = { budget[5] };
         final long[] lastBeat = { t0 };
         final int[] stageGen = { 0 };
-        final int[] timeoutKind = { 0 };   // 1 = absolute cap, 2 = stall
+        final int[] timeoutKind = { 0 };
         Thread watcher = new Thread(new Runnable() { public void run() {
             while (!finished.get()) {
                 int gen = stageGen[0];
@@ -540,10 +476,8 @@ public final class Nv260Btc {
         watcher.setDaemon(true);
         watcher.start();
         try {
-            // One retry: a stale/truncated cached src- copy (Nv121Audio
-            // returns any non-empty src-<id> file forever, and copySpans
-            // writes it non-atomically) must not poison every later attempt
-            // — delete it and fetch fresh once, inside the same budget.
+
+
             for (int attempt = 0; attempt < 2; attempt++) {
                 if (cancel != null && cancel.get()) { lastError = ERR_CANCELLED; return null; }
                 File src;
@@ -586,9 +520,8 @@ public final class Nv260Btc {
                 } catch (Throwable e) { decodeErr = e; }
                 long decodedSec = dec != null && dec.rate > 0 ? dec.frames / dec.rate : 0;
                 int expectSec = meta.duration;
-                // Too little audio read: either the file is truncated/stale
-                // or the decode died. Retry once with a fresh fetch when
-                // budget remains; otherwise fail specifically, never hang.
+
+
                 boolean tooShort = dec == null || dec.rate <= 0
                         || dec.frames < dec.rate * 10L
                         || (expectSec > 30 && decodedSec < expectSec * 3L / 5L);
@@ -651,24 +584,15 @@ public final class Nv260Btc {
         merged.set(false);
     }
 
-    // ------------------------------------------------------------ 295 fast decode
+
     static final class Decoded {
-        short[] pcm;      // mono 22050 Hz s16, ready for the engine
-        long frames;      // input frames actually decoded
-        int rate;         // input sample rate
-        String path;      // "ffmpeg" / "mediacodec" (+codec name), for the log
+        short[] pcm;
+        long frames;
+        int rate;
+        String path;
     }
 
-    /**
-     * Decode the whole song to mono 22050 Hz, streaming. Native FFmpeg
-     * (libnvff, already in the APK for DSD/ALAC) first when its demuxers
-     * cover the container -- it decodes AAC/Opus-in-ogg/MP3/FLAC at many
-     * times realtime with no vendor-codec pacing; its demuxer set has no
-     * matroska, so webm/opus (and any FFmpeg failure) falls through to a
-     * batched MediaCodec loop. Either way mono mix + resample happen per
-     * chunk (Nv260BtcPure.Resampler), progress % is frames/duration, and
-     * lastBeat moves on every decoded chunk for the stall watcher.
-     */
+
     static Decoded decodeFast(File src, int expectSec, AtomicBoolean cancel,
                               Prog prog, long[] lastBeat) throws Exception {
         String name = src.getName().toLowerCase(java.util.Locale.ROOT);
@@ -686,7 +610,7 @@ public final class Nv260Btc {
                 Log.w(TAG, "ffmpeg decode short frames=" + (d == null ? -1 : d.frames)
                         + " rate=" + (d == null ? 0 : d.rate) + ", trying MediaCodec");
             } catch (InterruptedException ie) {
-                throw ie;   // cancel / stall / cap: genuine stop, no second path
+                throw ie;
             } catch (Throwable e) {
                 Log.w(TAG, "ffmpeg decode failed, trying MediaCodec", e);
             }
@@ -695,7 +619,7 @@ public final class Nv260Btc {
         return decodeMediaCodec(src, expectSec, cancel, prog, lastBeat);
     }
 
-    /** Random-access file source for Nv149Ff (public interface, public methods). */
+
     static final class FileRa implements Nv149Ra {
         private final File f;
         private RandomAccessFile raf;
@@ -720,8 +644,8 @@ public final class Nv260Btc {
     static Decoded decodeFfmpeg(File src, int expectSec, AtomicBoolean cancel,
                                 Prog prog, long[] lastBeat) throws Exception {
         if (!Nv149Ff.available()) return null;
-        // wav() publishes a Kualitas-audio label for the player; BTC must
-        // not relabel the playing song, so save and restore it.
+
+
         String prevLabel = Nv149Ff.lastLabel();
         String ourLabel = null;
         Nv149Ra w = null;
@@ -792,8 +716,8 @@ public final class Nv260Btc {
             return d;
         } finally {
             if (w != null) try { w.close(); } catch (Throwable ignored) {}
-            // restore only if the label slot still holds ours (playback
-            // may have published a newer label meanwhile)
+
+
             String cur = Nv149Ff.lastLabel();
             if (cur == null ? ourLabel == null : cur.equals(ourLabel)) {
                 if (prevLabel != null) Nv149Ff.setLabel(prevLabel);
@@ -802,19 +726,7 @@ public final class Nv260Btc {
         }
     }
 
-    /**
-     * Batched synchronous MediaCodec decode. The shared Nv121Audio loop
-     * feeds one input buffer then waits for one output buffer (10 ms
-     * timeouts both ways), so the codec pipeline sits empty and every
-     * ~20 ms audio frame costs a codec wakeup round-trip -- ~6 ms/frame
-     * on Nova's phone, 3.5x realtime. Here all free input buffers are
-     * filled first and all ready outputs drained, waiting only when
-     * neither side can move; the format asks for non-realtime priority
-     * (offline decode, as-fast-as-possible) and a software decoder is
-     * preferred when the phone has one (vendor HW AAC decoders can pace
-     * themselves; software AAC/Opus decode is still far faster than
-     * realtime and its CPU cost is small next to playback).
-     */
+
     static Decoded decodeMediaCodec(File src, int expectSec, AtomicBoolean cancel,
                                     Prog prog, long[] lastBeat) throws Exception {
         MediaExtractor ex = new MediaExtractor();
@@ -829,7 +741,7 @@ public final class Nv260Btc {
             String mime = fmt.getString(MediaFormat.KEY_MIME);
             int rate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
             int ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
-            // offline decode: non-realtime priority, max operating rate
+
             try {
                 fmt.setInteger(MediaFormat.KEY_PRIORITY, 1);
                 fmt.setInteger(MediaFormat.KEY_OPERATING_RATE, 32767);
@@ -839,7 +751,7 @@ public final class Nv260Btc {
             try {
                 dec.configure(fmt, null, null, 0);
             } catch (Throwable cfg) {
-                // a vendor codec rejecting the offline keys: retry plain
+
                 try { dec.release(); } catch (Throwable ignored) {}
                 MediaFormat plain = ex.getTrackFormat(tr);
                 dec = createDecoder(mime);
@@ -859,7 +771,7 @@ public final class Nv260Btc {
                 if (cancel != null && cancel.get())
                     throw new InterruptedException("cancel");
                 boolean moved = false;
-                // fill every free input buffer
+
                 while (!inEos) {
                     int ii = dec.dequeueInputBuffer(0);
                     if (ii < 0) break;
@@ -876,14 +788,13 @@ public final class Nv260Btc {
                     }
                     moved = true;
                 }
-                // drain every ready output buffer; when neither side moved
-                // this pass, wait once (10 ms) for output instead of
-                // spinning -- the stall watcher bounds a hung codec
+
+
                 boolean waited = false;
                 while (true) {
                     boolean useWait = !moved && !waited;
                     int oi = dec.dequeueOutputBuffer(bi, useWait ? 10000 : 0);
-                    if (useWait) waited = true;   // one wait per pass, then re-check cancel
+                    if (useWait) waited = true;
                     if (oi == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                         MediaFormat of = dec.getOutputFormat();
                         rate = of.getInteger(MediaFormat.KEY_SAMPLE_RATE);
@@ -951,7 +862,7 @@ public final class Nv260Btc {
         }
     }
 
-    /** Software decoder for mime when one exists, else the platform default. */
+
     static MediaCodec createDecoder(String mime) throws Exception {
         if (Build.VERSION.SDK_INT >= 29 && mime != null) {
             try {
@@ -990,11 +901,8 @@ public final class Nv260Btc {
                     .putExtra("mode", "btc").putExtra("in", in.getPath())
                     .putExtra("out", out.getPath()).putExtra("plan", in.getPath() + ".plan");
             c.startService(it);
-            // 290: actually read the engine's progress file (out.p "d/t",
-            // written by Nv131AiSvc/Nv260BtcEng all along) and forward it;
-            // no progress at all for stallMs means the :nvai process died
-            // (native crash/OOM writes neither out nor err) — fail then,
-            // not after a silent 10-minute wait.
+
+
             long lastProgAt = System.currentTimeMillis();
             String lastProgText = null;
             int lastPct = -1;
@@ -1046,7 +954,7 @@ public final class Nv260Btc {
         }
     }
 
-    /** "d/t" progress file -> 0..100, or -1 when unreadable. */
+
     static int progPct(String pt) {
         if (pt == null) return -1;
         int slash = pt.indexOf('/');

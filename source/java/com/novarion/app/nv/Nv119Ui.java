@@ -2,10 +2,7 @@ package com.novarion.app.nv;
 
 import androidx.compose.material3.ColorScheme;
 
-/**
- * NovarioN 1.19 (task 5): every theme, last pass. Dialogs, sheets and menus (surfaceContainer*) are made opaque and
- * the text colours on them are re-picked so that they reach WCAG 4.5:1 (buttons/accents 3:1) against them.
- */
+
 public final class Nv119Ui {
     private Nv119Ui() {}
 
@@ -22,7 +19,7 @@ public final class Nv119Ui {
         return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
     }
 
-    /** Text colour for a background: keeps the wanted hue when it is readable, else moves it to white/black. */
+
     public static int text(int bg, int want, double min) {
         bg |= 0xFF000000; want |= 0xFF000000;
         if (ratio(bg, want) >= min) return want;
@@ -35,7 +32,7 @@ public final class Nv119Ui {
         return target;
     }
 
-    /** Container that the given text can be read on (moves the container away from the text). */
+
     static int box(int bg, int fg, double min) {
         bg |= 0xFF000000;
         if (ratio(bg, fg) >= min) return bg;
@@ -59,7 +56,7 @@ public final class Nv119Ui {
         int schh = box(argb(o.surfaceContainerHighest), fg, 4.5);
         int scl = box(argb(o.surfaceContainerLow), fg, 4.5);
         int sv = box(argb(o.surfaceVariant), fg, 4.5);
-        // onSurfaceVariant has to work on every container
+
         int onSv = argb(o.onSurfaceVariant) | 0xFF000000;
         for (int b : new int[]{sv, sc, sch, schh, scl}) onSv = text(b, onSv, 4.5);
         int onSurf = fg;
@@ -92,20 +89,20 @@ public final class Nv119Ui {
         return r;
     }
 
-    // ------------------------------------------------------------------ task 7: Antrean always Kabut Batu, opaque
+
     public static long qBg() { return c(0xFF1B222B); }
     public static long qOn() { return c(0xFFF1F4F8); }
     public static long qText2() { return c(0xFFB7C3D0); }
     public static long qBtn() { return c(0xFFC7D3E0); }
     public static long qIcon() { return c(0xFFE6EBF1); }
-    /** currently playing row: a step brighter than the other rows */
+
     public static long qActive() { return c(0xFF34414F); }
 
-    // ------------------------------------------------------------------ task 6: Statistik "Playlist" card
+
     public static final String PL_ID = "NV119_PLAYLISTS";
     static volatile com.metrolist.music.db.entities.Playlist PL_CARD;
 
-    /** Replaces ArraysKt.filterNotNull(weekly, monthly) in StatsScreen: adds the Playlist card as the 3rd card. */
+
     public static java.util.List statsPlaylists(Object[] arr) {
         java.util.ArrayList out = new java.util.ArrayList();
         if (arr != null) for (Object o : arr) if (o != null) out.add(o);
@@ -123,10 +120,10 @@ public final class Nv119Ui {
         return out;
     }
 
-    /** NavControllerImpl.navigate(route): the Playlist card opens Perpustakaan -> Playlist (own + saved playlists). */
+
     public static boolean nav(Object ctl, String route) {
         Nv119Menu.noteNav(ctl);
-        if (route != null && route.endsWith(PL_ID)) { Nv120Pl.openLibrary(NvCtx.activity()); return true; } // 1.20 task 2
+        if (route != null && route.endsWith(PL_ID)) { Nv120Pl.openLibrary(NvCtx.activity()); return true; }
         if (Nv120Pl.route(route)) return true;
         if (route == null || !route.endsWith(PL_ID)) return false;
         try {
@@ -140,8 +137,7 @@ public final class Nv119Ui {
         return true;
     }
 
-    // ------------------------------------------------------------------ task 8: no "Pin/Unpin speed dial" in any menu
-    // ListItemKt$$ExternalSyntheticLambda11 classIds whose headline is pin_to_speed_dial / unpin_from_speed_dial
+
     static final java.util.Set<Integer> PIN = new java.util.HashSet<Integer>(java.util.Arrays.asList(2, 9, 11, 15, 18, 24, 26));
 
     static boolean isPin(Object f) {
@@ -154,7 +150,7 @@ public final class Nv119Ui {
         return false;
     }
 
-    /** First in MenuKt.Material3MenuGroup(list, ...): drops the speed-dial pin rows. */
+
     public static java.util.List menuFilter(java.util.List in) {
         if (in == null) return null;
         try {

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """218 (Nova video 2 gaya geser 180, 17:12): pantulan air mengikuti
 putaran kartu — lebar pantulan memendek saat kartu edge-on dan melebar
 lagi saat belakang tampil, bergeser sinkron; kabut/bayangan sudah ikut

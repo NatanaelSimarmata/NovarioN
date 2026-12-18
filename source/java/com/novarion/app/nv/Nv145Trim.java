@@ -47,16 +47,7 @@ import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 
-/**
- * NovarioN 1.08 (vc45): shared photo/video picker (owned by worker th; used by the gallery theme and the vinyl centre).
- * System picker only (Photo Picker on API 33+, ACTION_GET_CONTENT before) -> no storage permission, no new Activity
- * (headless platform Fragment, same mechanism as Nv120Pick / Nv121Pick).
- *  photo            -> decoded, EXIF-rotated, max 2048 px, saved as dir/name.jpg
- *  video <= maxMs   -> remuxed (audio dropped, no re-encode) to dir/name.mp4
- *  video  > maxMs   -> themed trim sheet (thumbnail strip, draggable maxMs window, muted looping preview), then
- *                      MediaExtractor + MediaMuxer cut starting on the nearest fitting keyframe, audio dropped.
- * Never rejects: if the remux fails the original file is copied (callers loop only the first maxMs).
- */
+
 public final class Nv145Trim {
     private Nv145Trim() {}
 
@@ -92,7 +83,7 @@ public final class Nv145Trim {
         return Nv105T.col() == 1 || Nv105T.col() == 2 || Nv105T.col() == 3 ? s.replace('.', ',') : s;
     }
 
-    // ------------------------------------------------------------------ entry
+
     public static void pick(Activity a, File dir, String name, long maxMs, Cb cb) {
         try {
             if (a == null || dir == null || name == null) { if (cb != null) cb.cancel(); return; }
@@ -115,7 +106,7 @@ public final class Nv145Trim {
             super.onCreate(b);
             if (b != null) return;
             Intent i;
-            if (Build.VERSION.SDK_INT >= 33) i = new Intent(MediaStore.ACTION_PICK_IMAGES);   // photos + videos by default
+            if (Build.VERSION.SDK_INT >= 33) i = new Intent(MediaStore.ACTION_PICK_IMAGES);
             else {
                 i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -146,7 +137,7 @@ public final class Nv145Trim {
         void done() { try { getFragmentManager().beginTransaction().remove(this).commitAllowingStateLoss(); } catch (Throwable ignored) {} }
     }
 
-    /** Delivers on the main thread; f == null -> cancel. */
+
     static void finish(final File f, final boolean video) {
         final Cb c = CB; CB = null;
         if (c == null) return;
@@ -176,7 +167,7 @@ public final class Nv145Trim {
                     else { NvUtil.toast(Nv105T.t("th145_trim_fail")); finish(null); }
                     return;
                 }
-                if (dur <= 0) {   // unknown length: try a cut of the first max ms, else plain copy
+                if (dur <= 0) {
                     if (cut(app, u, 0, max * 1000L, out) || copy(app, u, out)) finish(out, true);
                     else { NvUtil.toast(Nv105T.t("th145_trim_fail")); finish(null); }
                     return;
@@ -209,7 +200,7 @@ public final class Nv145Trim {
         finally { try { r.release(); } catch (Throwable ignored) {} }
     }
 
-    // ------------------------------------------------------------------ photo
+
     static boolean savePhoto(Context c, Uri u, File out) {
         ContentResolver cr = c.getContentResolver();
         try {
@@ -264,8 +255,7 @@ public final class Nv145Trim {
         } catch (Throwable t) { Log.w(NvCtx.TAG, "145 copy", t); return false; }
     }
 
-    // ------------------------------------------------------------------ remux (no re-encode)
-    /** Cuts [nearest fitting keyframe to startMs, +winUs) of the video track to out; audio dropped. */
+
     static boolean cut(Context c, Uri u, long startMs, long winUs, File out) {
         MediaExtractor ex = new MediaExtractor();
         MediaMuxer mux = null;
@@ -282,7 +272,7 @@ public final class Nv145Trim {
             if (track < 0) return false;
             ex.selectTrack(track);
             long durUs = fmt.containsKey(MediaFormat.KEY_DURATION) ? fmt.getLong(MediaFormat.KEY_DURATION) : -1;
-            // sync sample table (flags only, no data read)
+
             ArrayList<Long> sy = new ArrayList<Long>();
             long lastT = 0;
             while (true) {
@@ -315,7 +305,7 @@ public final class Nv145Trim {
                 long t = ex.getSampleTime();
                 if (t < 0) break;
                 if (t >= end && sawKey) {
-                    // stop once past the end; B-frame reordering can leave a few earlier-PTS samples, skip nothing important
+
                     if (t >= end + 500_000L) break;
                     if (!ex.advance()) break;
                     continue;
@@ -358,7 +348,7 @@ public final class Nv145Trim {
         finally { try { r.release(); } catch (Throwable ignored) {} }
     }
 
-    /** First frame of a video file as a JPEG (poster for the gallery theme). */
+
     static boolean frame(File video, File jpg) {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         try {
@@ -372,7 +362,7 @@ public final class Nv145Trim {
         finally { try { r.release(); } catch (Throwable ignored) {} }
     }
 
-    // ------------------------------------------------------------------ trim sheet
+
     static int accent() {
         try { androidx.compose.material3.ColorScheme cs = Nv111.cs(); if (cs != null) return NvTheme.argb(cs.primary) | 0xFF000000; } catch (Throwable ignored) {}
         return 0xFFA98BFF;
@@ -413,7 +403,7 @@ public final class Nv145Trim {
         sub.setPadding(0, NvUtil.dp(a, 4), 0, NvUtil.dp(a, 12));
         root.addView(sub);
 
-        // preview
+
         FrameLayout pv = new FrameLayout(a);
         GradientDrawable pbg = new Nv225Gd(); pbg.setColor(0xFF000000); pbg.setCornerRadius(NvUtil.dp(a, 18));
         pv.setBackground(pbg);
@@ -423,7 +413,7 @@ public final class Nv145Trim {
         pv.addView(vv, new FrameLayout.LayoutParams(-1, -1));
         root.addView(pv, new LinearLayout.LayoutParams(-1, NvUtil.dp(a, 230)));
 
-        // time label
+
         final TextView tl = new TextView(a);
         tl.setTextColor(acc); tl.setTextSize(14); tl.setGravity(Gravity.CENTER);
         tl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -441,7 +431,7 @@ public final class Nv145Trim {
         kn.setPadding(0, NvUtil.dp(a, 8), 0, 0);
         root.addView(kn);
 
-        // buttons
+
         LinearLayout br = new LinearLayout(a);
         br.setOrientation(LinearLayout.HORIZONTAL);
         br.setPadding(0, NvUtil.dp(a, 14), 0, 0);
@@ -529,7 +519,7 @@ public final class Nv145Trim {
         return pg;
     }
 
-    /** Thumbnail strip with the draggable window (dimmed outside, glowing accent frame with handles). */
+
     static final class Strip extends View {
         final long dur, win; final int acc;
         long start;
@@ -590,7 +580,7 @@ public final class Nv145Trim {
             c.drawRect(0, r.top, x0, r.bottom, p);
             c.drawRect(x1, r.top, w, r.bottom, p);
             c.restore();
-            // frame
+
             float sw = NvUtil.dp(getContext(), 3);
             RectF f = new RectF(x0 + sw / 2f, sw / 2f, x1 - sw / 2f, h - sw / 2f);
             p.setStyle(Paint.Style.STROKE);
@@ -601,7 +591,7 @@ public final class Nv145Trim {
             c.drawRoundRect(f, rad, rad, p);
             p.setShader(null);
             p.setStyle(Paint.Style.FILL);
-            // handles
+
             float hw = NvUtil.dp(getContext(), 4), hh = h * 0.34f;
             p.setColor(0xFFFFFFFF);
             c.drawRoundRect(new RectF(f.left - hw / 2f, h / 2f - hh / 2f, f.left + hw / 2f, h / 2f + hh / 2f), hw, hw, p);

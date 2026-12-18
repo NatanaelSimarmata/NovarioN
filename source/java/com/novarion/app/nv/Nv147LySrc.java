@@ -11,30 +11,19 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * NovarioN 1.10 vc47 (worker ly, task 7) — lyrics sources for the floating lyrics panel.
- * 1.12 vc49: the registry holds the providers in the fixed best-first order (Nv149Ly); Otomatis = Nv149Ly.walk.
- * 251 (1.33): 20 providers + NovarioN AI last = 21 in the panel source list (manual pick included).
- *
- * Every provider of the app's own lyrics engine (LyricsProviderRegistry.providerMap, 12 in vc47) is asked directly
- * through LyricsProvider.getAllLyrics(context, id, title, artist, durationSec, album, callback, continuation) —
- * the same entry the player's "search lyrics" menu uses (LyricsHelper.getAllLyrics / LyricsMenuViewModel.search).
- * Kotlin names with '-' (getLyrics-bMdYcbs / fetch-0E7RQCE) are NOT callable from Java and are never referenced.
- * Nothing is written: results are only shown in the panel (the player's stored lyrics stay untouched).
- * All calls here are blocking; run them on a background thread.
- */
+
 final class Nv147LySrc {
     static final String TAG = "Nv147Ly";
     private Nv147LySrc() {}
 
     static final class Src { String key, name; LyricsProvider prov; }
 
-    /** Result: raw lyrics text (LRC or plain) + the provider that delivered it; raw == null = nothing. */
+
     static final class Res { String raw, from; boolean stored; }
 
     static volatile List<Src> cache;
 
-    /** All providers in the fixed best-first order (Nv149LyPure.ORDER), then any extra registry entries. Never empty. */
+
     static List<Src> list() {
         List<Src> c = cache;
         if (c != null) return c;
@@ -43,7 +32,7 @@ final class Nv147LySrc {
             Map map = LyricsProviderRegistry.providerMap;
             List<String> present = new ArrayList<String>();
             if (map != null) for (Object k : map.keySet()) present.add(String.valueOf(k));
-            List<String> order = Nv149LyPure.ordered(present);   // 1.12 vc49: fixed best-first order, no duplicates
+            List<String> order = Nv149LyPure.ordered(present);
             for (String k : order) {
                 Object p = map == null ? null : map.get(k);
                 if (!(p instanceof LyricsProvider)) continue;
@@ -54,9 +43,8 @@ final class Nv147LySrc {
                 o.add(s);
             }
         } catch (Throwable t) { Log.w(TAG, "registry", t); }
-        // 257/320: ekor daftar selalu ...NovarioN AI, Batak Simalungun (paling bawah), even if the
-        // registry ever holds an unknown extra provider (ordered() appends unknowns after ORDER).
-        // Fungsi walk tetap mencoba Batak sebelum gerbang AI (Nv149Ly.walk melewati AI di loop).
+
+
         Src aiSrc = null, batakSrc = null;
         for (int i = o.size() - 1; i >= 0; i--) {
             if (Nv149LyPure.AI_KEY.equals(o.get(i).key)) aiSrc = o.remove(i);
@@ -86,7 +74,7 @@ final class Nv147LySrc {
         return s != null ? s.name : Nv147LyPure.fallbackName(key);
     }
 
-    // ------------------------------------------------------------------ request (like LyricsHelper.requestOf)
+
     static final class Req { String id, title, searchTitle, artist, album; int dur; }
 
     static Req req(MediaMetadata m) {
@@ -105,7 +93,7 @@ final class Nv147LySrc {
         return r;
     }
 
-    /** Static String f(String) of the original app by reflection (cp.jar on the VM predates these helpers). */
+
     static String callStr(String cls, String method, String arg, String def) {
         try {
             java.lang.reflect.Method mm = Class.forName(cls).getMethod(method, String.class);
@@ -114,8 +102,7 @@ final class Nv147LySrc {
         } catch (Throwable t) { return def; }
     }
 
-    // ------------------------------------------------------------------ one provider
-    /** Blocking: every candidate the provider delivers within timeoutMs; stops early at the first timed one. */
+
     static String ask(Context app, final Src s, Req r, long timeoutMs) {
         if (s == null || s.prov == null || app == null) return null;
         final List<String> got = new ArrayList<String>();
@@ -143,7 +130,7 @@ final class Nv147LySrc {
             boolean full = false;
             try { full = s.prov.getWantsFullTitle(); } catch (Throwable ignored) {}
             Object out = s.prov.getAllLyrics(app, r.id, full ? r.title : r.searchTitle, r.artist, r.dur, r.album, cb, cont);
-            if (out != kotlin.coroutines.intrinsics.CoroutineSingletons.COROUTINE_SUSPENDED) done.countDown();   // finished synchronously
+            if (out != kotlin.coroutines.intrinsics.CoroutineSingletons.COROUTINE_SUSPENDED) done.countDown();
             done.await(timeoutMs, TimeUnit.MILLISECONDS);
         } catch (Throwable t) { Log.w(TAG, "ask " + s.key, t); }
         synchronized (got) { return Nv147LyPure.pick(new ArrayList<String>(got)); }
@@ -153,8 +140,8 @@ final class Nv147LySrc {
         Res o = new Res();
         Src s = find(key);
         if (s == null || m == null) return o;
-        // 251: manual NovarioN AI pick needs generation time, not a 15 s HTTP-lookup budget
-        // 254: manual YouTube Subtitle pick on a podcast/long episode gets 30 s (big transcript payload)
+
+
         long tmo = Nv149LyPure.AI_KEY.equals(key) ? Nv149LyPure.AI_STEP_MS
                 : Nv149LyPure.SUBTITLE_KEY.equals(key) && Nv149LyPure.longForm(m.duration, m.title, null)
                         ? Nv149LyPure.SUB_STEP_MS : 15000;
@@ -163,7 +150,7 @@ final class Nv147LySrc {
         return o;
     }
 
-    /** Request from plain strings (Nv121Lrc / lyric video paths have no MediaMetadata). 1.12 vc49. */
+
     static Req req(String id, String title, String artist, int durSec, String album) {
         Req r = new Req();
         r.id = id == null ? "" : id;
@@ -178,12 +165,7 @@ final class Nv147LySrc {
         return r;
     }
 
-    /**
-     * "Otomatis" (1.12 vc49, task 7): the song's stored lyrics when they are timed or hand-made ("Manual");
-     * otherwise walk ALL providers in the fixed best-first order (Nv149LyPure.ORDER, ~7 s each; NovarioN AI
-     * last, only when all 20 others failed), first timed
-     * result wins; plain text (stored or from a provider) only when no provider had timed lyrics. Read-only.
-     */
+
     static Res auto(Context app, MediaMetadata m) {
         Res o = new Res();
         if (m == null) return o;

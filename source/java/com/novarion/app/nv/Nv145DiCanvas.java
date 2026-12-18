@@ -10,13 +10,13 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
 
-/** NovarioN 1.08 vc45 (worker di): Android Canvas implementation of Nv145DiG (one reusable instance per view). */
+
 final class Nv145DiCanvas implements Nv145DiG {
     Canvas c;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG | Paint.FILTER_BITMAP_FLAG);
     final Path ap = new Path();
     final RectF rf = new RectF();
-    final RectF emblemRf = new RectF();   // r18-perf: was a new RectF per emblem draw
+    final RectF emblemRf = new RectF();
     final Matrix m = new Matrix();
     int col = 0xFFFFFFFF;
     boolean shader;
@@ -35,15 +35,7 @@ final class Nv145DiCanvas implements Nv145DiG {
 
     public void color(int argb) { col = argb; shader = false; p.setShader(null); }
 
-    // r19-perf: exact-match gradient cache. The island art creates ~10-20
-    // Shader objects (each with a native peer) per frame at 30 fps; most
-    // are identical frame to frame (body base, sheen, rim, orb rings) and
-    // only the moving band/glow colours change. A cached shader is reused
-    // ONLY on an exact type+geometry+colours+positions match
-    // (Nv170PerfPure.shaderKeyEq), so the drawn result is identical by
-    // construction. Direct-mapped, bounded; a miss replaces the slot.
-    // Colour/position arrays are copied into the slot because callers pass
-    // fresh arrays per frame (the Shader constructor copies them too).
+
     static final int SH_SLOTS = 24;
     final Shader[] shCache = new Shader[SH_SLOTS];
     final int[] shType = new int[SH_SLOTS];
@@ -123,7 +115,7 @@ final class Nv145DiCanvas implements Nv145DiG {
         try {
             String n = tier == 8 ? "whitehole.nvf" : "flame_" + tier + ".nvf";
             emblemRf.set(l, t, r, b);
-            Nv134.drawPack(c, n, emblemRf, grey, grey ? 170 : 255);   // r18-perf: reused RectF
+            Nv134.drawPack(c, n, emblemRf, grey, grey ? 170 : 255);
         } catch (Throwable ignored) {}
     }
 }

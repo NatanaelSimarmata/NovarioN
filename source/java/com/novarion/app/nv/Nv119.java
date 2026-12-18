@@ -37,15 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * NovarioN 1.19 (task 1 + 4): saving songs to Music/NovarioN and Smart Download progress.
- *
- * Real root cause of 1.17/1.18: DownloadManager.downloads only holds downloads that are NOT finished (Media3 drops
- * terminal states from that list). Save to device (1.18) looked the song up there -> "NOT_DOWNLOADED" -> "Gagal
- * menyimpan lagu"; the Smart Download export loop also walked that list, saw no finished song and never copied
- * anything (so no fail toast either). Finished downloads are now read from the download index (database).
- * WebM/Opus is remuxed into Ogg Opus (.ogg, audio/ogg) without re-encoding: Music/ accepts it on every Android.
- */
+
 public final class Nv119 {
     private Nv119() {}
 
@@ -76,8 +68,7 @@ public final class Nv119 {
 
     static SharedPreferences p() { return NvCtx.prefs(); }
 
-    // ------------------------------------------------------------------ downloads incl. finished ones
-    /** All downloads: the index (finished + others) overlaid with the live list (fresher state while running). */
+
     public static List<Object> all(DownloadUtil u) {
         LinkedHashMap<String, Object> m = new LinkedHashMap<String, Object>();
         Cursor c = null;
@@ -111,7 +102,7 @@ public final class Nv119 {
         return null;
     }
 
-    // ------------------------------------------------------------------ copy
+
     static boolean exists(ContentResolver cr, Uri coll, String dir, String name) {
         Cursor c = null;
         try {
@@ -129,7 +120,7 @@ public final class Nv119 {
         return tmp;
     }
 
-    /** WebM/Matroska Opus -> Ogg Opus, packets copied as they are (no re-encode). */
+
     static void remux(File src, java.io.FileDescriptor fd) throws Exception {
         MediaExtractor ex = new MediaExtractor();
         MediaMuxer mx = null;
@@ -144,7 +135,7 @@ public final class Nv119 {
             if (track < 0) throw new Exception("NO_AUDIO_TRACK");
             String mime = f.getString(MediaFormat.KEY_MIME);
             if (!"audio/opus".equals(mime)) throw new Exception("NOT_OPUS " + mime);
-            mx = new MediaMuxer(fd, 4 /* MUXER_OUTPUT_OGG */);
+            mx = new MediaMuxer(fd, 4 );
             int t = mx.addTrack(f);
             mx.start();
             ex.selectTrack(track);
@@ -185,7 +176,7 @@ public final class Nv119 {
         cr.update(uri, v2, null, null);
     }
 
-    /** Copy one finished download to Music/NovarioN (.ogg for Opus, .m4a for AAC). SAVED / EXISTS / SAVED_DL. */
+
     public static int copy(Context ctx, SimpleCache cache, Download d, String id, String customKey) throws Exception {
         List<File> files = Nv118.spans(cache, id);
         if (files == null && customKey != null) files = Nv118.spans(cache, customKey);
@@ -229,7 +220,7 @@ public final class Nv119 {
                 try { cr.delete(uri, null, null); } catch (Throwable ignored) {}
             }
         } else err = new Exception("insert null");
-        // Fallback (as the stock exporter did): original file into Download/NovarioN.
+
         Uri dls = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
         String rawExt = "webm".equals(kind) ? "webm" : ext;
         String rawName = base + "." + rawExt;
@@ -249,7 +240,7 @@ public final class Nv119 {
         }
     }
 
-    // ------------------------------------------------------------------ Save to device (song menu)
+
     static final java.util.concurrent.ExecutorService IO = java.util.concurrent.Executors.newSingleThreadExecutor(
             new java.util.concurrent.ThreadFactory() { public Thread newThread(Runnable r) {
                 Thread t = new Thread(r, "nv119-save"); t.setDaemon(true); return t; } });
@@ -261,7 +252,7 @@ public final class Nv119 {
     }
 
     static String res(Context c, String name, String fb) {
-        if (!(c instanceof android.app.Activity)) { String s152 = Nv152Tx.res(name); if (s152 != null) return s152; }   // 1.23 C8
+        if (!(c instanceof android.app.Activity)) { String s152 = Nv152Tx.res(name); if (s152 != null) return s152; }
         try {
             int id = c.getResources().getIdentifier(name, "string", c.getPackageName());
             if (id != 0) return c.getString(id);
@@ -269,9 +260,9 @@ public final class Nv119 {
         return fb;
     }
 
-    /** Replaces DownloadExporter.export + its toast in SongMenu. Work runs off the main thread. */
+
     public static void saveAsync(Context ctx, final DownloadUtil u0, final String id) {
-        try { if (Nv139Guest.blockSave(ctx)) return; } catch (Throwable ignored) {}   // 1.02 vc39 guest: Simpan ke perangkat needs Google
+        try { if (Nv139Guest.blockSave(ctx)) return; } catch (Throwable ignored) {}
         final Context c = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
         IO.execute(new Runnable() { public void run() {
             String msg;
@@ -292,7 +283,7 @@ public final class Nv119 {
         }});
     }
 
-    // ------------------------------------------------------------------ Smart Download progress / auto-off
+
     static final int NID = 11901;
     static volatile long lastNote;
 
@@ -314,7 +305,7 @@ public final class Nv119 {
 
     public static void clearWant() { p().edit().remove("ad_want119").apply(); cancelNote(); }
 
-    /** Recompute X/Y; show the notification; when everything is done switch Smart Downloads off. */
+
     public static void progressUpdate() {
         try {
             if (!Nv105Dl.on() || Nv105Dl.hold()) return;
@@ -372,7 +363,7 @@ public final class Nv119 {
             if (!finished) b.setProgress(total, done, false);
             try {
                 Intent li = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-                if (li != null) li.putExtra("nv152_norestore", true);   // 1.23 C6
+                if (li != null) li.putExtra("nv152_norestore", true);
                 if (li != null) b.setContentIntent(PendingIntent.getActivity(c, NID, li, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
             } catch (Throwable ignored) {}
             nm.notify(NID, b.build());
@@ -387,16 +378,16 @@ public final class Nv119 {
         } catch (Throwable ignored) {}
     }
 
-    /** Internal storage chosen: the song now lives in Music/NovarioN only -> remove the app copy (Smart Download songs). */
+
     public static void dropAppCopy(Context ctx, String id) {
         try { DownloadService.sendRemoveDownload(ctx, id); Log.i(TAG, "119 removed app copy " + id); }
         catch (Throwable t) { Log.w(TAG, "119 drop " + id, t); }
     }
 
-    // ------------------------------------------------------------------ task 2: Restore feedback
+
     static volatile android.app.Dialog busy;
 
-    /** Called right before BackupRestoreViewModel.restore: an opaque "Memulihkan…" box so one tap is enough. */
+
     public static void restoring(Context c) {
         try {
             if (!(c instanceof android.app.Activity)) { Toast.makeText(c, Nv105T.t("rs119_busy"), Toast.LENGTH_LONG).show(); return; }
@@ -435,7 +426,7 @@ public final class Nv119 {
         } catch (Throwable t) { Log.w(TAG, "119 restoring", t); }
     }
 
-    // ------------------------------------------------------------------ task 3: Impor -> Favorit
+
     public static void likeAll(final android.app.Activity a, final List<NvYtm.Item> items) {
         final com.metrolist.music.db.MusicDatabase db = a instanceof com.metrolist.music.MainActivity ? ((com.metrolist.music.MainActivity) a).database : null;
         if (db == null) { NvUtil.toast(NvText.t("imp_fail")); return; }

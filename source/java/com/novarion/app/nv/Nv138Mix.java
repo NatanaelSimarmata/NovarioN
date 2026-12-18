@@ -7,15 +7,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 
-/**
- * NovarioN 1.01 vc38 task 7: "Gabungkan (hasil terbaik)" — combines the instrumentals of several models (raw 44.1 kHz stereo s16)
- * into one, streaming (memory independent of the song length). Runs in the ":nvai" process (Nv131AiSvc).
- *   avg      sample average (MSST avg_wave)
- *   min_fft  per STFT bin keep the model with the SMALLEST magnitude (MSST min_fft: most aggressive against vocal leftovers)
- *   max_fft  per bin the largest magnitude (fullest instrumental)
- *   avg_fft  average of the complex spectra (= avg, kept for manifest compatibility)
- * Optional weights not used yet. STFT: Hann 2048, hop 512, weighted overlap-add.
- */
+
 final class Nv138Mix {
     static final int N = 2048, H = 512, FB = N / 2 + 1;
 
@@ -53,7 +45,7 @@ final class Nv138Mix {
         if (p != null) p.at(L, L);
     }
 
-    // ------------------------------------------------------------------------------------------- spectral min / max
+
     static final float[] W = new float[N], CS = new float[N / 2], SN = new float[N / 2];
     static final int[] REV = new int[N];
     static {
@@ -79,14 +71,14 @@ final class Nv138Mix {
     static void spec(File[] in, boolean min, int L, File out, Nv131Ai.Prog p) throws Exception {
         final int n = in.length;
         InputStream[] is = new InputStream[n];
-        float[][][] buf = new float[n][2][N];          // sliding analysis window per model / channel (sample j at index j - (t*H - N/2))
+        float[][][] buf = new float[n][2][N];
         float[][] ola = new float[2][N], br = new float[n][N], bi = new float[n][N];
         float[] env = new float[N], re = new float[N], im = new float[N];
         BufferedOutputStream os = null;
         try {
             for (int k = 0; k < n; k++) is[k] = new BufferedInputStream(new FileInputStream(in[k]), 1 << 16);
             os = new BufferedOutputStream(new FileOutputStream(out), 1 << 16);
-            // frame 0 covers [-N/2, N/2): first half zeros, then N/2 samples
+
             for (int k = 0; k < n; k++) for (int j = N / 2; j < N; j++) for (int c = 0; c < 2; c++) buf[k][c][j] = rd(is[k]);
             int written = 0;
             for (int t = 0; written < L; t++) {
@@ -107,12 +99,12 @@ final class Nv138Mix {
                     }
                     im[0] = 0f; im[N / 2] = 0f;
                     for (int f = FB; f < N; f++) { re[f] = re[N - f]; im[f] = -im[N - f]; }
-                    fft(re, im);   // conj trick, real part
+                    fft(re, im);
                     float[] o = ola[c];
                     for (int j = 0; j < N; j++) o[j] += re[j] / N * W[j];
                     if (c == 0) for (int j = 0; j < N; j++) env[j] += W[j] * W[j];
                 }
-                int start = t * H - N / 2;   // first H samples of the OLA buffer are final
+                int start = t * H - N / 2;
                 for (int j = 0; j < H; j++) {
                     int g = start + j;
                     if (g >= 0 && g < L && g == written) {

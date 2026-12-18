@@ -12,34 +12,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.ScrollView;
 
-/**
- * NovarioN 1.23 r9 worker "ai" — A) AI input above the keyboard, B/C) layer-aware quick chips.
- * Pure decisions in Nv160AiPure (qa160/ai). Collections/playback stay in Nv159Ai/Nv158Ai (r8/r7).
- * TEXT_CLASSES: add Nv160Ai (strings ai160_*).
- *
- * A) Root cause (full proof in NOTES-160-ai / Nv160AiPure): the AI sheet is a Views LinearLayout in
- * a Dialog window (in-app: over MainActivity; Dynamic Island: TYPE_APPLICATION_OVERLAY) — no
- * Compose, so no Compose inset consumption; the insets listener on the sheet root did fire (the
- * sheet rose in r7/r8). r8's new obscured/shortfall terms were both measured from
- * getWindowVisibleDisplayFrame() while the window was ADJUST_NOTHING, under which the IME is
- * omitted from visible insets and that frame never moves — both terms were identically 0 and the
- * pad stayed r7's max(ime, nav), which under-covers Gboard's visible toolbar strip (content inset
- * vs visible inset). The overlay sheet never received r8's kbFix at all.
- * Fix: ADJUST_PAN (visible insets include the IME visible frame incl. toolbar; the system also
- * pans the focused input into that frame as an independent lift, releasing once padding does it)
- * + pad measured in screen coordinates against the now-live visible frame, held monotonic while
- * the keyboard is up, window grown so results stay visible, list scrolled to bottom. Applied to
- * BOTH surfaces (in-app + overlay; overlay keeps tap-outside from Nv147Di.styleWindow, whose
- * insets listener/mode this replaces). API <30: ADJUST_PAN only (no Type.ime() there; untested,
- * Nova's phones are API 31/35).
- *
- * B) Music chips: Putar My Mix · Favorit · Top 70 · ≈ Gaya Suara · Mode Ambient (style and
- * ambient are separate chips now; each does only what its label says).
- * C) YouTube-layer chips differ: Favorit YouTube · Tonton nanti · Riwayat tontonan · Langganan ·
- * ≈ Gaya Suara, wired to the r8 YouTube actions (liked/watchLater/history/subscriptionsFeed via
- * Nv159Ai.playDec). No Trending chip: there is no trending action/API in the YouTube layer.
- * The watch-page ✦ sheet keeps its video Q&A chips (openVideo, unchanged).
- */
+
 public final class Nv160Ai {
     private Nv160Ai() {}
 
@@ -75,16 +48,12 @@ public final class Nv160Ai {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== A) keyboard
-    /** r10-ai: superseded by Nv161Ai.kbFix. r9's SOFT_INPUT_ADJUST_PAN + visible-frame-measured
-     *  pad, re-applied on every global layout, made pan and padding fight (continuous window
-     *  relayouts under the IME) and typed text never appeared on either surface. Kept as a
-     *  delegate so there is exactly one keyboard implementation (see Nv161AiPure). */
+
     public static void kbFix(final View root, final Window w, final ScrollView sc, final View input) {
         Nv161Ai.kbFix(root, w, sc, input);
     }
 
-    // ================================================================== B/C) quick chips
+
     static String chipLabel(int chip) {
         switch (chip) {
             case Nv160AiPure.CHIP_MIX: return t("ai159_chip_mix");
@@ -100,7 +69,7 @@ public final class Nv160Ai {
         }
     }
 
-    /** Adds the layer's chips to a sheet (music vs YouTube layer; in-app and Dynamic Island alike). */
+
     public static void addChips(final Nv142AiUi.Sheet s) {
         for (final int chip : Nv160AiPure.chips(s.ytLayer)) {
             final String label = chipLabel(chip);
@@ -108,7 +77,7 @@ public final class Nv160Ai {
         }
     }
 
-    /** Chip tap = a local turn (no AI/quota): bubble the label, run it, confirm like a typed command. */
+
     static void chipTap(final Nv142AiUi.Sheet s, final String label, final int chip) {
         if (s.busy) return;
         s.turnNo++;
@@ -142,7 +111,7 @@ public final class Nv160Ai {
         }});
     }
 
-    /** ≈ Gaya Suara (r9 B): random sound style only (never the current one), no Ambient Mode. Bg thread. */
+
     static void styleOnly(Nv142Ai.Reply rep) {
         final int cur = Nv119Fx.style();
         final int k = Nv159AiPure.pickStyle(cur, Nv142AiCore.STYLES.length, Math.random());
@@ -156,12 +125,12 @@ public final class Nv160Ai {
         rep.did.add(Nv105T.f("ai160_style_on", Nv119Menu.ST_T[k]));
     }
 
-    /** Mode Ambient (r9 B): Ambient Mode only, style untouched. Bg thread. */
+
     static void ambientOnly(final Nv142AiUi.Sheet s, Nv142Ai.Reply rep) {
         final boolean[] ambient = {false};
         Nv142Ai.runMain(new Runnable() { public void run() {
-            // Ambient Mode is a full-screen in-app view: only over a playing song, inside NovarioN
-            // (the Dynamic Island overlay surface gets an honest note, like Nv154DiFx).
+
+
             try {
                 if (!s.ov && s.a instanceof Activity && Nv119Ambient.now() != null) {
                     Nv119Ambient.show((Activity) s.a);

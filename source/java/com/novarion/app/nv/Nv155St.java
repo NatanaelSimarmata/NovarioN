@@ -21,30 +21,15 @@ import kotlinx.coroutines.CompletableDeferredImpl;
 import kotlinx.coroutines.GlobalScope;
 import kotlinx.coroutines.JobSupport;
 
-/**
- * 1.23 r4 (worker st) — 'Waktu habis' for made-for-kids songs (CQrDAtkTezQ "I Want a Hamburger"), also on the fast TECNO.
- *
- * Root cause (VM evidence, qa155/st): every direct client the app has (VISIONOS*, ANDROID_VR*) answers UNPLAYABLE
- * "Video ini tidak tersedia" for made-for-kids videos, so Metrolist falls into its serial PoToken/cipher web-client chain,
- * which never finishes inside the budget. The IOS_PRODUCER InnerTube identity (client 92, yt-dlp 2026.12.06 'ios_producer')
- * returns direct, cipher-free, n-free audio URLs for kids AND normal videos (HTTP 206 on Range, full file).
- *
- * Hook (patch155_st.py): InnerTubeXPlayer.extractForPlayback: Nv154St.main(...) -> Nv155St.main(...) (same signature and
- * return contract). Here: main extraction (r3 carry-over flight, unchanged) + after GRACE_MS (0 for known kids content,
- * or at once when main fails) a parallel override extraction through Metrolist's own extractOnce with
- * playbackClientOverrideId = "ANDROID_PRODUCER" (the catalog slot whose client constant patch155_st.py turns into the
- * IOS_PRODUCER identity). First usable result wins. Everything else (StreamUrlCache, 401/403/410 rule, retries, rescue,
- * alternative song, 45 s gate) is untouched. Any error in this class -> Nv154St.main (r3 behaviour).
- * All members called from smali are PUBLIC (qa150 access_check).
- */
+
 public final class Nv155St {
     private Nv155St() {}
 
-    /** Test hook: false = r3 behaviour (Nv154St.main only). */
+
     public static volatile boolean enabled = true;
-    /** Test hook (qa155/st): >=0 overrides the grace time. Never set by the app. */
+
     public static volatile long testGraceMs = -1;
-    /** Test hook (qa155/st): replaces the reflective fast-block factory. Never set by the app. */
+
     public static volatile FastFactory testFactory;
 
     public interface FastFactory { Function2 make(Function2 mainBlock); }
@@ -78,7 +63,7 @@ public final class Nv155St {
 
     static void log(String s) { Nv154St.log("155 " + s); }
 
-    /** (m) Replaces Nv154St.main at the extractForPlayback call site. */
+
     public static Object main(Function2 block, String videoId, Object hints, Set excluded, Continuation cont) {
         CompletableDeferredImpl out;
         long budget;
@@ -98,7 +83,7 @@ public final class Nv155St {
         return AwaitKt.withTimeoutOrNull(budget, new Nv154St.Join(out), cont);
     }
 
-    /** Join / reuse / start the race for this song; null = use r3 path. */
+
     static CompletableDeferredImpl race(final Function2 block, String videoId, ContentHints h, Set excluded, final CoroutineContext disp) {
         final String key = Nv154StPure.key(videoId, String.valueOf(h));
         Set<String> ex = Nv154St.snap(excluded);
@@ -121,7 +106,7 @@ public final class Nv155St {
             }
             if (old != null) { if (old.out.isActive()) cancelAll(old); RACES.remove(key); }
             JobSupport mj = Nv154St.flight(block, videoId, h, excluded, disp);
-            if (mj == null) return null;                       // r3 cap reached -> inline r3 path
+            if (mj == null) return null;
             e = new Entry(new Nv155StPure.Race(true, n), new CompletableDeferredImpl(), ex);
             e.mainJob = mj;
             RACES.put(key, e);
@@ -148,7 +133,7 @@ public final class Nv155St {
         return e.out;
     }
 
-    /** Perform a Race action. */
+
     static void act(final Entry e, int action, Function2 block, CoroutineContext disp, final String vid) {
         try {
             switch (action) {
@@ -175,7 +160,7 @@ public final class Nv155St {
                 case Nv155StPure.WIN_MAIN: {
                     cancelTimer(e);
                     complete(e, e.mainValue);
-                    JobSupport f = e.fastJob;   // normal song resolved by its usual client: drop the spare direct request
+                    JobSupport f = e.fastJob;
                     if (f != null && f.isActive()) try { f.cancel(null); } catch (Throwable ignored) {}
                     return;
                 }
@@ -184,13 +169,13 @@ public final class Nv155St {
                     if (e.mainError != null) e.out.completeExceptionally(e.mainError);
                     else complete(e, e.mainValue);
                     return;
-                case Nv155StPure.WIN_FAST: // only reached from onMain when fast had already finished ok (value kept by its handler)
+                case Nv155StPure.WIN_FAST:
                 default:
                     return;
             }
         } catch (Throwable t) {
             log("act " + action + " " + t);
-            // never leave the waiter hanging: fall back to main's outcome when known
+
             if (e.race.decided() && e.out.isActive()) {
                 if (e.mainError != null) e.out.completeExceptionally(e.mainError); else complete(e, e.mainValue);
             }
@@ -222,7 +207,7 @@ public final class Nv155St {
     private static volatile Constructor<?> CTOR;
     private static volatile Field F_VID, F_HINTS, F_EX, F_Q;
 
-    /** Same lambda class as Metrolist's main block (InnerTubeXPlayer$extractForPlayback$failure$data$1), hints with the override. */
+
     static Function2 fastBlock(Function2 main) throws Exception {
         Class<?> c = main.getClass();
         if (CTOR == null || CTOR.getDeclaringClass() != c) {
@@ -235,7 +220,7 @@ public final class Nv155St {
         }
         Object hints = F_HINTS.get(main);
         if (!(hints instanceof ContentHints)) return null;
-        // mask 0x17: keep isExplicit(1) isKids(2) isAgeRestricted(4) isUploaded(0x10); bit 0x100 clear -> override = FAST_PROFILE.
+
         ContentHints h2 = ContentHints.copy$default((ContentHints) hints, null, null, null, Nv155StPure.FAST_PROFILE, 0x17);
         return (Function2) CTOR.newInstance(F_VID.get(main), h2, F_EX.get(main), F_Q.get(main), null);
     }

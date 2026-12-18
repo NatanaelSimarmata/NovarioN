@@ -5,18 +5,7 @@ import android.content.res.Configuration;
 
 import java.util.Locale;
 
-/**
- * NovarioN 1.23 vc23 worker "tx" (item C8): full translation audit.
- *
- * (1) Overrides: Nv105T.o(key, en, id, fr, hu, ja, zh) wins over the owning class's own p(); a null column falls
- *     through to the p() value (so other workers' later en/id edits still show where only fr/hu/ja/zh are fixed here).
- * (2) New tx152_* keys for hard-coded literals (unowned files use them directly; owners swap the literal for t(key)).
- * (3) res(name) / str(id): app-language string resources. NvCtx.ctx() is the Application context, which keeps the
- *     SYSTEM locale (only MainActivity is wrapped by NovarionLocale.wrap), so res strings read from nv code showed the
- *     wrong language whenever the app language differs from the phone language (Runtutan & Pencapaian screen, 1.23 C8).
- * (4) ui(literal): original-app Compose literals wrapped by patch152_tx.py.
- * Never translated: Ultimate Supporter, White Holes, NovarioN, Dol by Amura.
- */
+
 public final class Nv152Tx {
     private Nv152Tx() {}
 
@@ -27,9 +16,9 @@ public final class Nv152Tx {
         try { keys(); } catch (Throwable ignored) {}
     }
 
-    // ================================================================== (1) overrides of existing keys
+
     static void ov() {
-        // ---- Nv137Di: 3-argument p(k,en,id) wrapper left fr/hu/ja/zh empty (showed English)
+
         o("di137_desc", null, null,
                 "Une petite île près de la caméra affiche le titre en cours de lecture pendant que NovarioN tourne en arrière-plan.",
                 "Egy kis sziget a kamera mellett, amely mutatja az éppen szóló dalt, miközben a NovarioN a háttérben fut.",
@@ -75,7 +64,7 @@ public final class Nv152Tx {
                 "Az engedélyoldal nem nyitható meg ezen a telefonon",
                 "このスマホでは許可ページを開けません",
                 "無法在此手機開啟權限頁面");
-        // en said "Pengaturan" (Indonesian) inside the English text
+
         o("di138_noact", "Dynamic Island can't open: the app screen was not found. Close and reopen Settings.", null,
                 "Impossible d’ouvrir Dynamic Island : l’écran de l’appli est introuvable. Fermez puis rouvrez les Paramètres.",
                 "A Dynamic Island nem nyitható meg: az alkalmazás képernyője nem található. Zárd be, majd nyisd meg újra a Beállításokat.",
@@ -84,59 +73,58 @@ public final class Nv152Tx {
         o("di138_err", null, null, "Impossible d’ouvrir Dynamic Island : ", "A Dynamic Island nem nyitható meg: ",
                 "Dynamic Island を開けません：", "無法開啟 Dynamic Island：");
 
-        // ---- feature names that were Indonesian in every language (guest lock messages, Beranda title)
-        o("gs137_chat", "Chats", "Obrolan", "Discussions", "Csevegések", "チャット", "傾偈");                       // = ch113_title
-        o("gs137_lt", "Listen Together", "Dengar Bersama", "Écouter ensemble", "Közös hallgatás", "一緒に聴く", "一起聽"); // = pm119_lt
-        o("gs139_proj", "Create project", "Buat Proyek", "Créer un projet", "Projekt létrehozása", "プロジェクトを作成", "建立專案"); // = pj122_card
-        o("gs139_recap", "Yearly Recap", "Recap Tahunan", "Récap annuel", "Éves összegzés", "年間 Recap", "年度回顧");  // = rc137_stats_t
+
+        o("gs137_chat", "Chats", "Obrolan", "Discussions", "Csevegések", "チャット", "傾偈");
+        o("gs137_lt", "Listen Together", "Dengar Bersama", "Écouter ensemble", "Közös hallgatás", "一緒に聴く", "一起聽");
+        o("gs139_proj", "Create project", "Buat Proyek", "Créer un projet", "Projekt létrehozása", "プロジェクトを作成", "建立專案");
+        o("gs139_recap", "Yearly Recap", "Recap Tahunan", "Récap annuel", "Éves összegzés", "年間 Recap", "年度回顧");
         o("gs139_streak", "Streak & Achievements", "Runtutan & Pencapaian", "Série et succès", "Sorozat és eredmények", "連続記録と実績", "連續紀錄與成就");
         o("hm139_title", "Streak & Achievements", "Runtutan & Pencapaian", "Série et succès", "Sorozat és eredmények", "連続記録と実績", "連續紀錄與成就");
         o("pf134_award", "Use award photo (White Holes)", "Pasang Penghargaan (White Holes)", "Utiliser la photo de récompense (White Holes)",
-                "Díjfotó használata (White Holes)", "受賞写真を使う（White Holes）", "使用獎勵頭像（White Holes）");   // pairs with pf134_award_off
+                "Díjfotó használata (White Holes)", "受賞写真を使う（White Holes）", "使用獎勵頭像（White Holes）");
 
-        // ---- Indonesian "runtutan" wording / English column in Indonesian
+
         o("ak112_streak", null, "Runtutan", null, null, null, null);
         o("rc137_streak", "Streak", null, null, null, null, null);
 
-        // ---- untranslated columns
+
         o("lb110_pod", null, null, null, null, null, "播客");
         o("relax", null, null, "Détente", null, null, null);
-        o("ed138_t_tpl", null, null, null, "Sablon", "テンプレート", "範本");   // = sn132_style (fr keeps "Template" like sn132_style / vt152_*)
+        o("ed138_t_tpl", null, null, null, "Sablon", "テンプレート", "範本");
         o("pj122_pv", null, null, null, "Sablon", "テンプレート", "範本");
         o("br_chart_sub", null, null, "Classements Deezer", "Deezer-listák", "Deezer チャート", "Deezer 排行榜");
         o("usb151_driver", null, null, "Pilote NovarioN", "NovarioN-illesztőprogram", "NovarioN ドライバー", "NovarioN 驅動程式");
-        o("di137_title", null, null, "Dynamic Island", "Dynamic Island", "Dynamic Island", "Dynamic Island");   // 250: proper name, same in all languages
+        o("di137_title", null, null, "Dynamic Island", "Dynamic Island", "Dynamic Island", "Dynamic Island");
     }
 
-    // ================================================================== (2) new keys for hard-coded literals
+
     static void keys() {
-        // Nv139Home fallbacks (res strings are used first)
+
         o("tx152_longest", "Longest", "Terpanjang", "Record", "Leghosszabb", "最長", "最長");
         o("tx152_total", "Total days", "Total hari", "Total de jours", "Összes nap", "合計日数", "總日數");
         o("tx152_recov", "Recoveries", "Pemulihan", "Récupérations", "Helyreállítások", "復活", "恢復次數");
         o("tx152_share", "Share streak", "Bagikan runtutan", "Partager la série", "Sorozat megosztása", "連続記録を共有", "分享連續紀錄");
         o("tx152_failed", "Failed", "Gagal", "Échec", "Sikertelen", "失敗しました", "失敗");
-        // Nv144Lc (Licences & credits) Indonesian labels
+
         o("tx152_lc_local", "Local music", "Musik lokal", "Musique locale", "Helyi zene", "ローカル音楽", "本機音樂");
         o("tx152_lc_poster", "Song poster", "Poster lagu", "Affiche de titre", "Dalposzter", "曲のポスター", "歌曲海報");
         o("tx152_lc_font", "Lyrics fonts", "Font lirik", "Polices des paroles", "Dalszöveg-betűtípusok", "歌詞フォント", "歌詞字型");
         o("tx152_lc_water", "Water reflection", "Pantulan air", "Reflet dans l’eau", "Víztükröződés", "水面の反射", "水面倒影");
         o("tx152_lc_ai", "AI pack (optional)", "Paket AI (opsional)", "Pack IA (facultatif)", "AI-csomag (opcionális)", "AI パック（任意）", "AI 套件（選用）");
-        // Nv120* content descriptions (TalkBack)
+
         o("tx152_close", "Close", "Tutup", "Fermer", "Bezárás", "閉じる", "關閉");
         o("tx152_back", "Back", "Kembali", "Retour", "Vissza", "戻る", "返回");
         o("tx152_more", "More", "Lainnya", "Plus", "Továbbiak", "その他", "更多");
         o("tx152_menu", "Menu", "Menu", "Menu", "Menü", "メニュー", "選單");
-        // Nv116 / Nv144FxDlg suggested playlist name "Impor <date>"
+
         o("tx152_imp", "Import", "Impor", "Importation", "Importálás", "インポート", "匯入");
-        // original-app Compose literals (patch152_tx.py -> ui())
+
         o("tx152_ui_lt", "Listening Together", "Mendengarkan bersama", "Écoute en commun", "Közös hallgatás folyamatban", "一緒に聴いています", "正在一起聽");
         o("tx152_ui_lth", "Hosting Listen Together", "Memandu Dengar Bersama", "Vous animez Écouter ensemble", "Közös hallgatás vezetése", "一緒に聴くをホスト中", "正在主持一起聽");
         o("tx152_ui_norec", "No recognition history", "Belum ada riwayat pengenalan lagu", "Aucun historique de reconnaissance", "Nincs felismerési előzmény", "認識履歴はありません", "未有識別紀錄");
         o("tx152_ui_preview", "Preview", "Pratinjau", "Aperçu", "Előnézet", "プレビュー", "預覽");
 
-        // ---- keys for OWNERS (listed in NOTES-152-tx.md; owner swaps the literal for t(key))
-        // set: Nv119Menu ST_S sound-style subtexts (style NAMES stay English in every language)
+
         o("tx152_st_s0", "The song as it is", "Lagu apa adanya", "Le titre tel quel", "A dal eredeti formájában", "曲そのままの音", "歌曲原本的聲音");
         o("tx152_st_s1", "Much faster and higher, 1.4x", "Jauh lebih cepat dan tinggi, 1.4x", "Beaucoup plus rapide et aigu, 1.4x", "Sokkal gyorsabb és magasabb, 1.4x", "ずっと速く高く、1.4x", "快得多、高得多，1.4x");
         o("tx152_st_s2", "Much slower and deeper, 0.8x", "Jauh lebih lambat dan dalam, 0.8x", "Beaucoup plus lent et grave, 0.8x", "Sokkal lassabb és mélyebb, 0.8x", "ずっと遅く低く、0.8x", "慢得多、低沉得多，0.8x");
@@ -159,7 +147,7 @@ public final class Nv152Tx {
                 "Voix nette et claire, musique de fond plus douce", "Tiszta, érthető ének, halkabb háttérzene",
                 "歌声はくっきりクリアに、伴奏は控えめに", "歌聲清脆清晰，背景音樂較柔和");
 
-        // yt (Nv140*): Indonesian errors / labels
+
         o("tx152_yt_corrupt", "Downloaded file is damaged, try again", "File unduhan rusak, coba lagi", "Le fichier téléchargé est endommagé, réessayez",
                 "A letöltött fájl sérült, próbáld újra", "ダウンロードしたファイルが破損しています。もう一度お試しください", "下載的檔案已損壞，請再試一次");
         o("tx152_yt_mux2k", "This phone can't merge 2K (WebM). Choose 1080p.", "HP ini tidak bisa menggabungkan 2K (WebM). Pilih 1080p.",
@@ -237,9 +225,8 @@ public final class Nv152Tx {
         o("tx152_yt_unsub_q", "Unsubscribe from %1$s?", "Berhenti subscribe dari %1$s?", "Se désabonner de %1$s ?", "Leiratkozol erről: %1$s?",
                 "%1$s のチャンネル登録を解除しますか？", "要取消訂閱 %1$s 嗎？");
         o("tx152_yt_this_ch", "this channel", "channel ini", "cette chaîne", "ez a csatorna", "このチャンネル", "此頻道");
-        // 250 (1.33B): keys that live only in the smali NvText table; mirrored here so a
-        // NvText.t miss can delegate to Nv105T.t (patch250.py) and still show real text
-        // in all 7 languages instead of the raw key. Texts copied from NvText.smali.
+
+
         o("artist_fail_m", "YouTube Music did not return this artist's page (the saved artist ID may be invalid, or there is no connection).", "YouTube Music tidak mengirim halaman artis ini (ID artis yang tersimpan mungkin tidak valid, atau tidak ada koneksi).", "YouTube Music n'a pas renvoyé la page de cet artiste (l'ID enregistré est peut-être invalide, ou pas de connexion).", "A YouTube Music nem küldte el ennek az előadónak az oldalát (a mentett azonosító hibás lehet, vagy nincs kapcsolat).", "YouTube Music からこのアーティストのページが返されませんでした（保存された ID が無効か、接続がありません）。", "YouTube Music 未傳回此藝人的頁面（已儲存的藝人 ID 可能無效，或沒有網路連線）。");
         o("artist_fail_t", "Artist page could not be loaded", "Halaman artis tidak bisa dimuat", "Impossible de charger la page de l'artiste", "Az előadó oldala nem tölthető be", "アーティストページを読み込めません", "無法載入藝人頁面");
         o("dl_paused", "Paused", "Dijeda", "En pause", "Szüneteltetve", "一時停止中", "已暫停");
@@ -267,11 +254,11 @@ public final class Nv152Tx {
         o("eq_p_vocal", "Vocal", "Vokal", "Voix", "Ének", "ボーカル", "人聲");
     }
 
-    // ================================================================== (3) app-language resources
+
     static volatile Context LCTX;
     static volatile String LCTX_LANG;
 
-    /** Application context re-configured to the APP language (falls back to the plain context). */
+
     public static Context lctx() {
         Context base = null;
         try { base = NvCtx.ctx(); } catch (Throwable ignored) {}
@@ -291,14 +278,11 @@ public final class Nv152Tx {
         return c;
     }
 
-    // r19-perf: resource ids never change at runtime; getIdentifier is a
-    // reflective-style lookup and res() is reached from per-frame draw code
-    // (Vinyl mode pill labels). Cache name -> id; the string value itself
-    // is still fetched per call, so language switches stay exact.
+
     static final java.util.concurrent.ConcurrentHashMap<String, Integer> RES_IDS =
             new java.util.concurrent.ConcurrentHashMap<String, Integer>();
 
-    /** String resource by name in the app language; null when missing. */
+
     public static String res(String name) {
         try {
             Context c = lctx();
@@ -314,18 +298,18 @@ public final class Nv152Tx {
         } catch (Throwable t) { return null; }
     }
 
-    /** String resource by id in the app language; null on error. */
+
     public static String str(int id) {
         try { Context c = lctx(); return c == null ? null : c.getString(id); } catch (Throwable t) { return null; }
     }
 
-    /** res(name), else t(fallbackKey). */
+
     public static String res(String name, String fallbackKey) {
         String s = res(name);
         return s == null || s.length() == 0 ? Nv105T.t(fallbackKey) : s;
     }
 
-    // ================================================================== (4) Compose literals (patch152_tx.py)
+
     public static String ui(String s) {
         if (s == null) return null;
         try {
@@ -343,7 +327,7 @@ public final class Nv152Tx {
         } catch (Throwable t) { return s; }
     }
 
-    /** Nv144Lc credit labels: the Indonesian words inside the fixed credit lines, in the app language. */
+
     public static String lc(String s) {
         if (s == null) return null;
         try {

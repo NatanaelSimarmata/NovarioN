@@ -22,25 +22,16 @@ import java.util.zip.GZIPInputStream;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * 1.03 vc40 worker "player": PLAYBACK stream resolution (own path, separate from the download worker).
- *
- * Unauthenticated InnerTube /player with app clients that hand out DIRECT googlevideo URLs (no signature cipher,
- * no poToken, no JS player): ANDROID_VR first, VISIONOS second (both verified on the VM 2026-12-10 for a normal
- * video: 27 direct formats, 144p..2160p, audio itag 139/140). Live: ANDROID_VR / ANDROID (+visitorData) return
- * streamingData.hlsManifestUrl (verified on the VM for a live video). The request never asks for ads and
- * ad keys (adPlacements/playerAds/adSlots) are ignored; none came back in the VM probes anyway.
- * All blocking (call off the main thread), never throws.
- */
+
 final class Nv140PlRes {
     private Nv140PlRes() {}
     static final String TAG = "Nv140Pl";
 
-    /** One playable stream (direct URL). */
+
     static final class Fmt {
         int itag; String url; String mime; String codecs; int width, height, fps, bitrate; long len = -1; boolean audio; boolean progressive;
         String qualityLabel;
-        /** "p" value as YouTube labels it (min side), e.g. 1080 for a 1920x1080 or a 1080x1920 short. */
+
         int p() { int a = Math.min(width, height); if (a <= 0) a = height; return a; }
         String decoderMime() {
             String c = codecs == null ? "" : codecs.toLowerCase(Locale.US);
@@ -53,30 +44,29 @@ final class Nv140PlRes {
         boolean webm() { return mime != null && mime.contains("webm"); }
     }
 
-    /** One quality choice in the picker (a video stream, paired with the best audio when video-only). */
+
     static final class Quality {
-        int p; int fps; String label; Fmt video; Fmt audio; // audio == null -> progressive (muxed)
+        int p; int fps; String label; Fmt video; Fmt audio;
     }
 
     static final class Streams {
         String videoId, client, ua, title; long durationMs; boolean live; String hls; String err;
-        int dvrFlag = -1;                 // 1.23 r2: videoDetails.isLiveDvrEnabled (-1 unknown, 0 false, 1 true)
-        List<Quality> qualities = new ArrayList<Quality>();   // best first
+        int dvrFlag = -1;
+        List<Quality> qualities = new ArrayList<Quality>();
         Fmt bestAudio;
-        List<Nv140WtCc.Track> captions = new ArrayList<Nv140WtCc.Track>();   // vc41 watch: CC tracks (may be empty)
+        List<Nv140WtCc.Track> captions = new ArrayList<Nv140WtCc.Track>();
         long resolvedAt = System.currentTimeMillis(); long expiresInSec = 21540;
         boolean ok() { return err == null && (hls != null || !qualities.isEmpty()); }
         boolean stale() { return System.currentTimeMillis() - resolvedAt > Math.max(60, expiresInSec - 600) * 1000L; }
     }
 
-    // ------------------------------------------------------------------ clients (values as in the app's own innertubex YouTubeClient table)
+
     static final class Client {
         final String name, idHeader, version, ua; final String[] extra;
         Client(String name, String idHeader, String version, String ua, String... extra) { this.name = name; this.idHeader = idHeader; this.version = version; this.ua = ua; this.extra = extra; }
     }
-    /* VM probe 2026-12-10 (qa140/player/probe.py): ANDROID_VR 1.61.48 URLs served 206 for the start, the middle and an
-       open-ended range of the 720p/1080p video and the m4a audio; ANDROID_VR 1.65.10 URLs served the first 64 KB but
-       403 for the middle -> 1.65 is NOT used for VOD streams (only for live HLS, where it returned hlsManifestUrl). */
+
+
     static final Client VR = new Client("ANDROID_VR", "28", "1.61.48",
             "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1; Cronet/132.0.6808.3)",
             "deviceMake", "Oculus", "deviceModel", "Quest 3", "androidSdkVersion", "32", "osName", "Android", "osVersion", "12");
@@ -97,7 +87,7 @@ final class Nv140PlRes {
 
     static volatile String visitorData; static volatile long visitorAt;
 
-    /** visitorData from https://www.youtube.com/sw.js_data (needed for live HLS on VR/VISIONOS; harmless for VOD). */
+
     static String visitor() {
         String v = visitorData;
         if (v != null && System.currentTimeMillis() - visitorAt < 6 * 3600_000L) return v;
@@ -111,14 +101,14 @@ final class Nv140PlRes {
 
     static final Map<String, Streams> CACHE = Collections.synchronizedMap(new HashMap<String, Streams>());
 
-    /** Resolve playable streams for videoId (cached until close to expiry). */
+
     static Streams resolve(Context c, String videoId, boolean fresh) {
         if (videoId == null) { Streams s = new Streams(); s.err = Nv105T.t("tx152_yt_invalid"); return s; }
         if (!fresh) { Streams s = CACHE.get(videoId); if (s != null && s.ok() && !s.stale()) return s; }
         String vd = visitor();
         Streams last = null, hlsVod = null;
-        // VOD direct streams: VR(1.61) / VISIONOS. Live HLS: VR165 / ANDROID / VISIONOS (+visitorData). VOD HLS fallback: IOS / any.
-        Client[] order = {VR, VISION, VR165, ANDROID, IOS};   // VISIONOS direct URLs also verified by worker dl (10 MB ranges, all 206)
+
+        Client[] order = {VR, VISION, VR165, ANDROID, IOS};
         boolean[] vodDirect = {true, true, false, false, false};
         for (int i = 0; i < order.length; i++) {
             Streams s = tryClient(c, order[i], videoId, vd);
@@ -127,13 +117,13 @@ final class Nv140PlRes {
                 if (vodDirect[i] && !s.qualities.isEmpty()) { CACHE.put(videoId, s); return s; }
                 if (s.hls != null && hlsVod == null) { s.qualities.clear(); hlsVod = s; }
                 if (last == null) last = s;
-                if (hlsVod != null && i >= 1) break;    // VR + VISIONOS both failed for direct; HLS is good enough
+                if (hlsVod != null && i >= 1) break;
                 continue;
             }
             if (last == null || last.err != null) last = s;
         }
         if (hlsVod != null) { CACHE.put(videoId, hlsVod); return hlsVod; }
-        // last resort: core worker's raw /player JSON (WEB with the user's cookie) if it carries direct URLs / HLS
+
         try {
             Nv140Yt.Res<JSONObject> r = Nv140YtApi.playerJson(c, videoId);
             if (r != null && r.ok && r.v != null) {
@@ -150,7 +140,7 @@ final class Nv140PlRes {
         Streams s;
         try {
             JSONObject client = new JSONObject();
-            client.put("clientName", cl.name).put("clientVersion", cl.version).put("hl", Nv157Yt.hl()).put("gl", Nv157Yt.gl());   // r6-yt
+            client.put("clientName", cl.name).put("clientVersion", cl.version).put("hl", Nv157Yt.hl()).put("gl", Nv157Yt.gl());
             for (int i = 0; i + 1 < cl.extra.length; i += 2) {
                 String k = cl.extra[i], v = cl.extra[i + 1];
                 if ("androidSdkVersion".equals(k)) client.put(k, Integer.parseInt(v)); else client.put(k, v);
@@ -177,7 +167,7 @@ final class Nv140PlRes {
 
     static int num(String s) { try { return Integer.parseInt(s); } catch (Throwable t) { return 0; } }
 
-    /** Parse a /player JSON. Only formats with a plain "url" are used (signatureCipher ignored); ad keys ignored. */
+
     static Streams parse(String videoId, JSONObject j, String client, String ua) {
         Streams s = new Streams();
         s.videoId = videoId; s.client = client; s.ua = ua;
@@ -202,20 +192,20 @@ final class Nv140PlRes {
         s.expiresInSec = Math.max(300, num(sd.optString("expiresInSeconds", "21540")));
         String hls = sd.optString("hlsManifestUrl", null);
         if (hls != null && hls.length() > 0) s.hls = hls;
-        try { s.captions = Nv140WtCc.tracks(j); } catch (Throwable ignored) {}   // vc41 watch
-        if (s.live) return s;            // live: HLS only (adaptive formats of live are SABR/segment based)
+        try { s.captions = Nv140WtCc.tracks(j); } catch (Throwable ignored) {}
+        if (s.live) return s;
 
         List<Fmt> vids = new ArrayList<Fmt>(), auds = new ArrayList<Fmt>(), prog = new ArrayList<Fmt>();
         collect(sd.optJSONArray("formats"), prog, null, true);
         collect(sd.optJSONArray("adaptiveFormats"), vids, auds, false);
-        // audio: prefer m4a (AAC, itag 140) -> any mp4a -> opus webm (251)
+
         Fmt best = null;
         for (Fmt a : auds) if (a.itag == 140) best = a;
         if (best == null) for (Fmt a : auds) if (!a.webm() && (best == null || a.bitrate > best.bitrate)) best = a;
         if (best == null) for (Fmt a : auds) if (best == null || a.bitrate > best.bitrate) best = a;
         s.bestAudio = best;
 
-        // per p-level pick the best decodable video stream: avc1 > vp9 > av01 (hardware friendliness), mp4 before webm
+
         Map<String, Quality> byLevel = new HashMap<String, Quality>();
         if (best != null) {
             for (Fmt v : vids) {
@@ -257,8 +247,8 @@ final class Nv140PlRes {
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i); if (o == null) continue;
             String url = o.optString("url", null);
-            if (url == null || url.length() == 0) continue;           // signatureCipher -> not usable here
-            if (o.has("type") && "FORMAT_STREAM_TYPE_OTF".equals(o.optString("type"))) continue; // OTF needs segment requests
+            if (url == null || url.length() == 0) continue;
+            if (o.has("type") && "FORMAT_STREAM_TYPE_OTF".equals(o.optString("type"))) continue;
             Fmt f = new Fmt();
             f.itag = o.optInt("itag"); f.url = url; f.progressive = progressive;
             String mt = o.optString("mimeType", "");
@@ -275,7 +265,7 @@ final class Nv140PlRes {
         }
     }
 
-    // ------------------------------------------------------------------ decoder support (hardware or software decoder present)
+
     static final Map<String, Boolean> DEC = new HashMap<String, Boolean>();
     static synchronized boolean decodable(Fmt v) {
         String mime = v.decoderMime();
@@ -304,12 +294,12 @@ final class Nv140PlRes {
         return ok;
     }
 
-    // ------------------------------------------------------------------ HLS master playlist (manual live quality)
+
     static final class Variant { int p; String label; String url; int bw;
-        String single;                    // 1.23 r4 (live): one-variant master (variant + its AUDIO rendition) when the variant itself is video only
+        String single;
     }
 
-    /** Parse an HLS master playlist into variants (best first). Empty list when it is a media playlist or fails. */
+
     static List<Variant> variants(String masterUrl, String ua) {
         List<Variant> out = new ArrayList<Variant>();
         try {
@@ -336,13 +326,13 @@ final class Nv140PlRes {
                 for (Variant o : out) if (o.p == v.p && o.label.equals(v.label)) { dup = true; if (v.bw > o.bw) { o.url = v.url; o.bw = v.bw; } }
                 if (!dup) out.add(v);
             }
-            for (Variant v : out) v.single = Nv155LivePure.singleMaster(m, masterUrl, v.url);   // 1.23 r4: null for muxed variants
+            for (Variant v : out) v.single = Nv155LivePure.singleMaster(m, masterUrl, v.url);
             Collections.sort(out, new Comparator<Variant>() { public int compare(Variant a, Variant b) { return b.p != a.p ? b.p - a.p : b.bw - a.bw; } });
         } catch (Throwable t) { Log.w(TAG, "variants", t); }
         return out;
     }
 
-    // ------------------------------------------------------------------ tiny HTTP
+
     static String post(String url, String body, String ua, Map<String, String> h) {
         HttpURLConnection c = null;
         try {
@@ -384,13 +374,7 @@ final class Nv140PlRes {
         return bo.toString("UTF-8");
     }
 
-    // ------------------------------------------------------------------ YouTube watch history (best effort)
-    /**
-     * Marks the video as watched on the user's YouTube account (so Histori carries over), the same way yt-dlp's
-     * mark_watched does: GET playbackTracking.videostatsPlaybackUrl from an AUTHENTICATED /player response
-     * (core's playerJson, WEB + cookie) with ver=2 & a random cpn, sending the cookie. Silent on any failure.
-     * Not testable on the VM (needs the user's cookie).
-     */
+
     static void markWatched(Context c, String videoId) {
         try {
             String ck = Nv140YtAuth.cookie(c);

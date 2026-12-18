@@ -11,70 +11,61 @@ import org.json.JSONObject;
 
 import static com.novarion.app.nv.Nv140CoreJson.*;
 
-/**
- * 1.04 vc41 worker "chan": InnerTube WEB channel browse + parse (pure Java + org.json, no Android; also runs in the
- * desktop harness qa141/chan). Header (pageHeaderViewModel AND old c4TabbedHeaderRenderer), tabs from tabRenderer
- * endpoints (only the tabs the channel really has), sort chips (chipBarViewModel / feedFilterChipBar), Beranda
- * shelves, Video / Shorts / Live / Playlist / Postingan / Toko items, about sheet (aboutChannelViewModel), Gabung
- * (sponsor button) and the signed-in notification options. Ad / promo / merch-as-ad subtrees are never entered
- * (Nv140CoreJson.isAd); products are only read in the Toko tab. Transport is abstract (Tx) so the app uses
- * Nv140YtApi.call (signed-in cookie) and the harness uses Nv140CoreHttp.post directly. Never throws.
- */
+
 public final class Nv140CoreChan {
     private Nv140CoreChan() {}
 
-    // ================================================================== models (chan-private)
-    /** Non-video row: kind = playlist | post | product | collection | channel. */
+
     public static final class Item {
         public String kind, id, title, sub, sub2, thumb, url, count;
         public String author, authorThumb, likes, published;
         public List<String> images = new ArrayList<String>();
         public List<String> poll = new ArrayList<String>();
-        public Video video;              // post with a video attachment
+        public Video video;
     }
-    /** Beranda shelf: title + horizontal items (Video / Item). */
+
     public static final class Shelf {
         public String title; public boolean shorts;
         public List<Object> items = new ArrayList<Object>();
     }
     public static final class Chip { public String title, cont; public boolean selected; }
     public static final class NotifOpt { public String label, params, icon; public boolean selected; }
-    /** Channel + chan-only extras. */
+
     public static final class Info {
         public Channel ch;
-        public String aboutCont;         // continuation for the about sheet (null = use what the header has)
-        public String url;               // https://www.youtube.com/@handle
-        public String linkUrl;           // first header link (attribution)
-        public String searchParams;      // channel search tab params (null = no search)
-        public String aboutVideos;       // "6.371 video" (exact, from about)
+        public String aboutCont;
+        public String url;
+        public String linkUrl;
+        public String searchParams;
+        public String aboutVideos;
         public boolean aboutLoaded;
         public List<NotifOpt> notif = new ArrayList<NotifOpt>();
-        public String notifIcon;         // current bell state icon name if known
-        public transient JSONObject first; // first browse response (selected tab = Beranda / default), dropped after use
-        public String firstKey;          // key of the selected tab in `first`
+        public String notifIcon;
+        public transient JSONObject first;
+        public String firstKey;
     }
-    /** A page of tab rows: Video, Item or Shelf. */
+
     public static final class ChPage {
         public List<Object> items = new ArrayList<Object>();
         public String cont;
         public List<Chip> chips;
     }
 
-    /** Transport. call() returns JSON (HTTP 2xx) or throws TxErr(code, message). */
+
     public interface Tx { JSONObject call(String ep, JSONObject body) throws TxErr; }
     public static final class TxErr extends Exception {
         public final String code;
         public TxErr(String code, String msg) { super(msg); this.code = code; }
     }
 
-    /** Nova's tab order; only these keys are ever shown. */
+
     public static final String[] ORDER = {"home", "videos", "shorts", "live", "playlists", "posts", "store"};
 
-    // ================================================================== calls
+
     public static Res<Info> info(Tx tx, String id) {
         try {
             if (id == null || id.length() == 0) return Res.err("parse", null);
-            if (!id.startsWith("UC") && !id.startsWith("FE")) {     // @handle / vanity -> UC id
+            if (!id.startsWith("UC") && !id.startsWith("FE")) {
                 String u = id.startsWith("http") ? id : "https://www.youtube.com/" + (id.startsWith("@") ? id : "@" + id);
                 JSONObject r = tx.call("navigation/resolve_url", new JSONObject().put("url", u));
                 String b = str(r, "endpoint", "browseEndpoint", "browseId");
@@ -89,14 +80,14 @@ public final class Nv140CoreChan {
         catch (Throwable t) { return Res.err("parse", null); }
     }
 
-    /** First page (cont == null) or next page of a tab. key "search" uses Info.searchParams + query. */
+
     public static Res<ChPage> tab(Tx tx, Info in, String key, String cont, String query) {
         try {
             if (cont != null) {
                 JSONObject r = tx.call("browse", new JSONObject().put("continuation", unq(cont)));
                 return Res.ok(parseCont(key, r));
             }
-            if (in.first != null && key.equals(in.firstKey) && query == null) {   // already loaded with the header
+            if (in.first != null && key.equals(in.firstKey) && query == null) {
                 JSONObject r = in.first; in.first = null;
                 return Res.ok(parseFirst(key, r));
             }
@@ -113,7 +104,7 @@ public final class Nv140CoreChan {
         catch (Throwable t) { return Res.err("parse", null); }
     }
 
-    /** About sheet: fills description, links, joinDate, totalViews, country, subs, videos. */
+
     public static Res<Info> about(Tx tx, Info in) {
         try {
             if (in.aboutCont != null && !in.aboutLoaded) {
@@ -126,7 +117,7 @@ public final class Nv140CoreChan {
         catch (Throwable t) { return Res.err("parse", null); }
     }
 
-    /** Notification bell option (signed in): notification/modify_channel_preference. */
+
     public static Res<Boolean> notif(Tx tx, String params) {
         try {
             JSONObject r = tx.call("notification/modify_channel_preference", new JSONObject().put("params", unq(params)));
@@ -135,7 +126,7 @@ public final class Nv140CoreChan {
         catch (Throwable t) { return Res.err("parse", null); }
     }
 
-    // ================================================================== header
+
     public static Info header(JSONObject root, String id) {
         Info in = new Info();
         Channel c = Nv140CoreParse.channel(root, id);
@@ -209,7 +200,7 @@ public final class Nv140CoreChan {
         if (c.subs != null) c.subs = clean(c.subs);
         if (findObj(h, "sponsorButtonRenderer") != null) c.hasMembership = true;
         parseNotif(h, in);
-        // canonical url + tabs
+
         String base = null;
         JSONObject md = obj(root, "metadata", "channelMetadataRenderer");
         if (md != null) {
@@ -247,7 +238,7 @@ public final class Nv140CoreChan {
         return ic.contains("SPONSORSHIP") || aid.contains("sponsor") || tid.contains("sponsorships");
     }
 
-    /** Signed-in bell options (Semua / Dipersonalisasi / Tidak ada): any menu item carrying a modify-preference endpoint. */
+
     static void parseNotif(JSONObject h, Info in) {
         if (h == null) return;
         Set<String> seen = new HashSet<String>();
@@ -269,7 +260,7 @@ public final class Nv140CoreChan {
             n.selected = ((JSONObject) o).optBoolean("isSelected", false);
             if (n.label != null && n.params != null && seen.add(n.label)) in.notif.add(n);
         }
-        // current state (old toggle button): currentStateId -> states[].state icon
+
         JSONObject tg = findObj(h, "subscriptionNotificationToggleButtonRenderer");
         if (tg != null) {
             int cur = tg.optInt("currentStateId", -1);
@@ -293,10 +284,10 @@ public final class Nv140CoreChan {
         if (url.endsWith("/posts") || url.endsWith("/community")) return "posts";
         if (url.endsWith("/store")) return "store";
         if (url.endsWith("/search")) return "search";
-        return null;   // releases, podcasts, courses, events, membership: not in Nova's list
+        return null;
     }
 
-    /** Key of the tab selected in a browse response. */
+
     static String selectedKey(JSONObject root) {
         JSONArray tabs = arr(root, "contents", "twoColumnBrowseResultsRenderer", "tabs");
         if (tabs == null) return null;
@@ -308,7 +299,7 @@ public final class Nv140CoreChan {
         return null;
     }
 
-    // ================================================================== about
+
     public static void parseAbout(JSONObject r, Info in) {
         JSONObject a = findObj(r, "aboutChannelViewModel");
         if (a == null) return;
@@ -335,7 +326,7 @@ public final class Nv140CoreChan {
         }
     }
 
-    // ================================================================== tab content
+
     static ChPage parseFirst(String key, JSONObject root) {
         Object content = Nv140CoreParse.selectedTab(root);
         ChPage p = new ChPage();
@@ -355,7 +346,7 @@ public final class Nv140CoreChan {
         return p;
     }
 
-    /** Sort chips: chipBarViewModel (2025+) or feedFilterChipBarRenderer (older). */
+
     public static List<Chip> chips(Object content) {
         List<Chip> out = new ArrayList<Chip>();
         for (Object o : findAll(content, "chipViewModel")) {
@@ -381,7 +372,7 @@ public final class Nv140CoreChan {
             "feedFilterChipBarRenderer", "recognitionShelfRenderer", "actionMenu", "actionButtons", "commentActionButtonsRenderer",
             "expandButton", "collapseButton", "loggingDirectives", "accessibility"));
 
-    /** Rows of a tab in document order: Video / Item. Products only in the Toko tab (elsewhere merch = ad). */
+
     static void walk(Object o, String key, List<Object> out, Set<String> seen) {
         if (o instanceof JSONArray) {
             JSONArray a = (JSONArray) o;
@@ -447,7 +438,7 @@ public final class Nv140CoreChan {
                     String t = textAt(parts.opt(k), "text");
                     String bid = browseId(get(parts.opt(k), "text", "commandRuns"));
                     if (t == null) continue;
-                    if (bid != null && bid.startsWith("VL")) { if (it.sub2 == null) it.sub2 = t; continue; }   // "Lihat playlist lengkap"
+                    if (bid != null && bid.startsWith("VL")) { if (it.sub2 == null) it.sub2 = t; continue; }
                     if (sb.length() > 0) sb.append(" \u00B7 ");
                     sb.append(t);
                 }
@@ -455,7 +446,7 @@ public final class Nv140CoreChan {
             it.sub = sb.length() == 0 ? null : sb.toString();
             return it.id == null ? null : it;
         }
-        return null;   // mixes etc.
+        return null;
     }
 
     static Item post(JSONObject r) {
@@ -524,8 +515,7 @@ public final class Nv140CoreChan {
         return it.id == null ? null : it;
     }
 
-    /** Beranda: featured video (channelVideoPlayerRenderer) + shelves. Post shelves are skipped (Postingan tab has them:
-     *  no double), merch/ticket/recognition shelves are never read. */
+
     static void homeRows(Object content, List<Object> out) {
         Set<String> seen = new HashSet<String>();
         for (Object sec : findAll(content, "itemSectionRenderer")) {
@@ -566,13 +556,13 @@ public final class Nv140CoreChan {
         }
     }
 
-    // ================================================================== helpers
+
     static String firstToken(Object o) {
         JSONObject cc = findObj(o, "continuationCommand");
         return cc == null ? null : cc.optString("token", null);
     }
 
-    /** youtube.com/redirect?...&q=<real> -> real url. */
+
     public static String realUrl(String u) {
         if (u == null) return null;
         try {

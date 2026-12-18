@@ -14,16 +14,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.23 r28 task 6: "Fokus Musik" toggle in Pengaturan > Ubah > Suara.
- * ON: music never pauses/ducks for other apps (watching video, games, …) — audio
- * focus loss/transient/duck from other apps is ignored at the coordinator entry
- * (patch184 hooks AudioFocusCoordinator's listener). Phone/VoIP calls still pause:
- * detected via AudioManager.getMode() (IN_CALL / IN_COMMUNICATION), which needs no
- * permission. Default OFF; off = the exact previous focus behaviour. No new
- * permissions. The older "keep playing on focus loss" row (Perangkat) is untouched;
- * Fokus Musik is stronger (it also covers transient loss + ducking).
- */
+
 public final class Nv184Focus {
     private Nv184Focus() {}
 
@@ -47,10 +38,7 @@ public final class Nv184Focus {
         try { return NvCtx.prefs().getBoolean(K_ON, false); } catch (Throwable ignored) { return false; }
     }
 
-    /**
-     * Called from the patched audio-focus listener (other package: public).
-     * True = swallow this focus change entirely (keep playing at full volume).
-     */
+
     public static boolean ignore(int change) {
         try {
             if (!enabled() || change >= 0) return false;
@@ -65,15 +53,15 @@ public final class Nv184Focus {
             return Nv184Pure.focusIgnore(true, change, mode);
         } catch (Throwable t) {
             Log.w(TAG, "ignore", t);
-            return false;   // never break normal focus handling
+            return false;
         }
     }
 
-    // ============================================================ settings row (Suara)
+
     static final ParcelableSnapshotMutableFloatState VER = new ParcelableSnapshotMutableFloatState(0f);
     private static List<Object> rows;
 
-    /** Appends the Fokus Musik row once to the Suara group (never doubled). */
+
     public static List addRow(List out) {
         if (out == null || out.isEmpty()) return out;
         try {

@@ -6,18 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * 322 (1.30 vc30, Nova 2026-12-17 23:06 "Dukung addon BitChord lokal"):
- * BitChord HTTP addon protocol (manifest.json + /search?q= + /stream/{id}),
- * pure parsing/matching only (no android.* -> unit-tested in qa322).
- *
- * NovarioN does NOT bundle any addon or pool: the user pastes their own addon
- * root/manifest URL in Pengaturan > Sumber (existing addon field, patch 248).
- * Addons declaring "bitchordAuth": true may refuse non-BitChord clients with
- * 401 (hardware attestation bound to BitChord's signing key) — that refusal is
- * honoured honestly, never forged/bypassed. Quality labels still come from
- * the proven file header in Nv152Aq, never from addon metadata claims.
- */
+
 final class Nv322BcPure {
     private Nv322BcPure() {}
 
@@ -25,10 +14,10 @@ final class Nv322BcPure {
         String id = "", name = "", version = "";
         boolean auth, hasSearch, hasStream;
         int allowDownloads = 1;
-        /** quality option values in manifest order (best first per protocol). */
+
         final List<String> qualityValues = new ArrayList<String>();
         final List<String> qualityLabels = new ArrayList<String>();
-        /** scalar setting defaults (except quality) sent as query params. */
+
         final Map<String, String> defaults = new LinkedHashMap<String, String>();
     }
 
@@ -38,9 +27,7 @@ final class Nv322BcPure {
         boolean atmos;
     }
 
-    /** User input -> addon base (no trailing slash, no /manifest.json suffix), or "" when unusable.
-     *  HTTPS anywhere; plain HTTP only for loopback/emulator dev hosts and LAN self-hosted addons
-     *  the user explicitly pasted (same trust as the existing own-addon field). */
+
     static String baseUrl(String input) {
         if (input == null) return "";
         String u = input.trim();
@@ -53,7 +40,7 @@ final class Nv322BcPure {
         return u;
     }
 
-    /** Split the Sumber field into addon bases, in user order (comma/newline separated). */
+
     static List<String> bases(String input) {
         List<String> out = new ArrayList<String>();
         if (input == null) return out;
@@ -69,7 +56,7 @@ final class Nv322BcPure {
         if (m == null) return null;
         Manifest mf = new Manifest();
         mf.id = str(m, "id");
-        if (mf.id.length() == 0) return null;   // protocol: empty id is rejected
+        if (mf.id.length() == 0) return null;
         mf.name = str(m, "name");
         mf.version = str(m, "version");
         mf.auth = truthy(m.get("bitchordAuth"));
@@ -94,7 +81,7 @@ final class Nv322BcPure {
                     Map<String, Object> o = Nv152AqPure.obj(oo);
                     if (o == null) continue;
                     Object v = o.get("value");
-                    if (v == null) continue;   // options without value are skipped
+                    if (v == null) continue;
                     String val = scalar(v);
                     if (val.length() == 0 || mf.qualityValues.contains(val)) continue;
                     mf.qualityValues.add(val);
@@ -110,9 +97,7 @@ final class Nv322BcPure {
         return mf;
     }
 
-    /** quality= value for a NovarioN tier. Manifest options: user pick (lossless tiers),
-     *  else first option (best first); High/Low match an option named like the tier.
-     *  No options: native BitChord tiers LOSSLESS / HIGH / LOW. */
+
     static String qualityFor(Manifest mf, int tier, String userPick) {
         if (mf == null || mf.qualityValues.isEmpty())
             return tier >= Nv146AqPure.ULTRA ? "LOSSLESS" : tier == Nv146AqPure.HIGH ? "HIGH" : "LOW";
@@ -145,7 +130,7 @@ final class Nv322BcPure {
             Track tr = new Track();
             tr.id = str(t, "id");
             tr.title = str(t, "title");
-            if (tr.id.length() == 0 || tr.title.length() == 0) continue;   // protocol: id+title required
+            if (tr.id.length() == 0 || tr.title.length() == 0) continue;
             tr.artist = str(t, "artist");
             if (tr.artist.length() == 0) tr.artist = str(t, "artists");
             tr.format = str(t, "format");
@@ -160,9 +145,7 @@ final class Nv322BcPure {
         return out;
     }
 
-    /** Strict recording match (same rules as GD/JioSaavn): title core equal, artist matches,
-     *  duration within tolerance when both known, no version word the reference lacks.
-     *  Returns index of the best candidate or -1. Atmos rows are deprioritised (not lossless). */
+
     static int pick(List<Track> tracks, String title, String artist, int durSec, int tolSec) {
         if (tracks == null || title == null) return -1;
         List<String> refArtists = new ArrayList<String>();
@@ -181,15 +164,13 @@ final class Nv322BcPure {
                 diff = Math.abs(t.duration - durSec);
                 if (diff > Math.max(1, tolSec)) continue;
             }
-            if (t.atmos) diff += 1000;   // stereo lossless beats an Atmos mix for Ultra/Extreme
+            if (t.atmos) diff += 1000;
             if (diff < bestDiff) { bestDiff = diff; best = i; }
         }
         return best;
     }
 
-    /** Stream response -> {url, format} or null. Encrypted renditions and HLS/DASH manifests
-     *  are refused here: NovarioN labels quality only from a proven direct-file header,
-     *  so a manifest URL must fall through honestly instead of faking a badge. */
+
     static String[] stream(String body) {
         Map<String, Object> m = Nv152AqPure.obj(Nv152AqPure.json(body));
         if (m == null) return null;

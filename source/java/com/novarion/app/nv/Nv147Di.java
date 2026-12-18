@@ -22,18 +22,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/**
- * NovarioN 1.10 vc47 (worker di) — ✦ AI on the Dynamic Island card opens RIGHT THERE over the app the user is in.
- *
- * 1.09 used a transparent Activity (Nv146DiAct); on TECNO HiOS / Android 15 that showed NovarioN's own screen first.
- * Now the existing AI sheet (Nv142AiUi.Sheet: answer area, text field, mic, "Sisa x/8", chips, offline hint, local
- * commands, 8/day check + commit) is shown as a Dialog whose window is TYPE_APPLICATION_OVERLAY, created from the
- * application context — the same kind of window the island already uses (SYSTEM_ALERT_WINDOW, no new permission).
- * The window is focusable: the text field gets the keyboard, Back / ✕ / tap outside close it, Home / Recents / screen off
- * close it too. NovarioN's activities are never started; the user stays in the app underneath.
- * Guests: a themed "Tautkan dengan Google" card in the same kind of overlay window (AI is Google-only).
- * If the overlay cannot be added, Nv146Di falls back to the 1.09 activity, then the 1.05 flow.
- */
+
 public final class Nv147Di {
     private Nv147Di() {}
 
@@ -54,7 +43,7 @@ public final class Nv147Di {
         return a != null ? a : c;
     }
 
-    // ------------------------------------------------------------------ state
+
     static boolean showing() {
         try {
             Nv142AiUi.Sheet s = sheet;
@@ -70,7 +59,7 @@ public final class Nv147Di {
         try { if (micBlocked() != b) NvCtx.prefs().edit().putBoolean(K_MICBAD, b).apply(); } catch (Throwable ignored) {}
     }
 
-    // ------------------------------------------------------------------ overlay windows
+
     static int themeRes(boolean dark) {
         return dark ? android.R.style.Theme_Material_Dialog_NoActionBar : android.R.style.Theme_Material_Light_Dialog_NoActionBar;
     }
@@ -81,7 +70,7 @@ public final class Nv147Di {
         return Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
     }
 
-    /** A Dialog that lives in an overlay window (no Activity token needed). Focusable, so typing and Back work. */
+
     static Dialog dialog(Context themedCtx, boolean dark) {
         Dialog d = new Dialog(themedCtx, themeRes(dark));
         Window w = d.getWindow();
@@ -91,15 +80,11 @@ public final class Nv147Di {
         return d;
     }
 
-    /**
-     * Overlay sheet window: tap outside closes; on Android 11+ the keyboard is handled by our own inset padding
-     * (adjustResize is not reliable for overlay windows) — the panel grows by the keyboard height and the input row
-     * sits right above the keyboard.
-     */
+
     static void styleWindow(final Nv142AiUi.Sheet s, final View root, final Window w) {
         try {
             s.d.setCanceledOnTouchOutside(true);
-            if (Build.VERSION.SDK_INT < 30) return;   // keeps SOFT_INPUT_ADJUST_RESIZE from the sheet
+            if (Build.VERSION.SDK_INT < 30) return;
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING | WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
             w.setDecorFitsSystemWindows(false);
             final int base = Math.round(root.getContext().getResources().getDisplayMetrics().heightPixels * 0.66f);
@@ -121,8 +106,7 @@ public final class Nv147Di {
         } catch (Throwable t) { Log.w(TAG, "style", t); }
     }
 
-    // ------------------------------------------------------------------ entry points (from Nv146Di.ai)
-    /** Google users: the AI panel over the current app. true = visible (music already paused by the caller). */
+
     static boolean openAi(Context c) {
         Context ap = app(c);
         if (ap == null || !Nv137Di.canDraw()) return false;
@@ -134,7 +118,7 @@ public final class Nv147Di {
         return true;
     }
 
-    /** Guests: themed "Tautkan dengan Google" card over the current app. true = visible. */
+
     static boolean openGuest(Context c) {
         final Context ap = app(c);
         if (ap == null || !Nv137Di.canDraw()) return false;
@@ -175,7 +159,7 @@ public final class Nv147Di {
             GradientDrawable g = new Nv225Gd(); g.setColor(th.acc); g.setCornerRadius(26 * dn); b.setBackground(g);
             b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 try { d.dismiss(); } catch (Throwable ignored) {}
-                linkInApp(ap);   // linking needs NovarioN's account screen: the user chose it
+                linkInApp(ap);
             } });
             l.addView(b, new LinearLayout.LayoutParams(-1, -2));
             TextView later = new TextView(tc);
@@ -215,12 +199,7 @@ public final class Nv147Di {
         } catch (Throwable t) { linkAt = 0; Log.w(TAG, "link", t); }
     }
 
-    // ------------------------------------------------------------------ lyrics button (task 7, worker ly)
-    /**
-     * Lyrics button on the island card: Nv147Ly.open(Context) (worker ly — lyrics panel over the current app).
-     * Called by reflection so this file compiles whether or not Nv147Ly has landed yet. A Boolean FALSE result or any
-     * failure -> false (caller keeps the old behaviour: open NovarioN).
-     */
+
     static boolean lyrics(Context c) {
         try {
             Class<?> k = Class.forName("com.novarion.app.nv.Nv147Ly");
@@ -231,7 +210,7 @@ public final class Nv147Di {
         } catch (Throwable t) { Log.w(TAG, "147 lyrics", t); return false; }
     }
 
-    // ------------------------------------------------------------------ closing
+
     static void close() {
         try { Nv142AiUi.Sheet s = sheet; if (s != null && s.d.isShowing()) s.d.dismiss(); } catch (Throwable ignored) {}
         try { Dialog g = guest; if (g != null && g.isShowing()) g.dismiss(); } catch (Throwable ignored) {}
@@ -239,7 +218,7 @@ public final class Nv147Di {
         unwatch();
     }
 
-    /** From Sheet.onClose (overlay sheet): mic already stopped, music resumed by the sheet. */
+
     static void onClosed(Nv142AiUi.Sheet s) {
         if (sheet == s) sheet = null;
         afterClose();
@@ -247,16 +226,16 @@ public final class Nv147Di {
 
     static void afterClose() {
         if (!showing()) unwatch();
-        try { Nv137Di.kick(400); } catch (Throwable ignored) {}   // the island comes back
+        try { Nv137Di.kick(400); } catch (Throwable ignored) {}
     }
 
-    /** NovarioN came to the front (any of its activities except the 1.09 fallback panel): close the floating panel. */
+
     static void onStarted(Activity a) {
         if (a instanceof Nv146DiAct) return;
         if (showing()) close();
     }
 
-    /** Guest card "Tautkan dengan Google" opened NovarioN: start the normal link flow there. */
+
     static void onResumed(final Activity a) {
         if (!(a instanceof com.metrolist.music.MainActivity)) return;
         if (!Nv147DiPure.linkPending(linkAt, SystemClock.uptimeMillis())) return;
@@ -266,7 +245,7 @@ public final class Nv147Di {
         }}, 450);
     }
 
-    /** Home / Recents / lock / screen off while the panel floats -> close it (nothing left over the launcher). */
+
     static void watch(Context ap) {
         if (rx != null) return;
         try {
@@ -281,7 +260,7 @@ public final class Nv147Di {
             IntentFilter f = new IntentFilter();
             f.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
             f.addAction(Intent.ACTION_SCREEN_OFF);
-            if (Build.VERSION.SDK_INT >= 33) ap.registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED);   // system broadcasts still arrive
+            if (Build.VERSION.SDK_INT >= 33) ap.registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED);
             else ap.registerReceiver(r, f);
             rx = r; rxCtx = ap;
         } catch (Throwable t) { Log.w(TAG, "watch", t); }

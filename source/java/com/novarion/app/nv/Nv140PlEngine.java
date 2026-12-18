@@ -30,27 +30,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 1.03 vc40 worker "player": playback engine of the YouTube mode.
- *
- *  VOD    : ONE media3 ExoPlayer (ExoPlayer$Builder(ctx).build() = DefaultRenderersFactory: video + audio renderers)
- *           with MergingMediaSource( ProgressiveMediaSource(video-only DASH stream), ProgressiveMediaSource(audio m4a) )
- *           over our own range-chunk DataSource (Nv140PlHttp). One clock -> audio/video always in sync. Progressive
- *           (muxed itag 18) is used alone when no adaptive pair exists.
- *  LIVE   : android.media.MediaPlayer on the HLS manifest (the app has no media3-hls), Surface from the TextureView.
- *  FILE   : same ExoPlayer path with a file:// URI (openFile, downloaded mp4).
- *
- * Separate from the app's music player: when a video starts, NovarioN's music (MusicService ExoPlayer) is paused
- * once; nothing else of the music player is touched. No audio-focus request (so the music service is never told
- * to duck/stop by us). The video pauses when the host Activity goes to the background — except PiP entry
- * (189-a: Nv158Pip.lifecyclePause holds that pause; the PiP window keeps playing).
- * All methods on the main thread.
- */
+
 final class Nv140PlEngine {
     static final String TAG = "Nv140Pl";
 
     interface Cb {
-        /** state: 1 buffering, 2 ready, 3 ended. */
+
         void onState(int state, boolean playing);
         void onError(String msg);
         void onSize(int w, int h, float par);
@@ -70,14 +55,14 @@ final class Nv140PlEngine {
     int retries; long hlsResumeMs;
     String videoId;
     Application.ActivityLifecycleCallbacks lc;
-    // 1.23 vc23 (yt) C4 speed + C5 live DVR
-    float speed = 1f;                 // pitch is always kept (PlaybackParameters pitch 1 / PlaybackParams pitch 1)
-    boolean useSession;               // watch page: follows the session speed (Shorts / minimal players do not)
+
+    float speed = 1f;
+    boolean useSession;
     Nv152YtDvr.Info dvr; Nv152YtDvr.Session dvrSess; boolean dvrMode; long dvrStartSq, dvrPlayed, dvrTickAt; int dvrGen, dvrRetries;
-    String liveVarUrl;                // live quality chosen by the user (null = Otomatis / master)
-    // 1.23 r2 (phone test 6): DVR state for the view. 0 = checking, 1 = DVR available, 2 = this live has no usable DVR
-    int dvrState; int dvrForceVar = -1; String dvrVid = "";    // dvrForceVar: single variant once the adaptive (master) DVR path failed on this phone
-    // 1.23 r3 (live, item 1 no audio behind live): audio watchdog of the DVR path + "speed params touched" flag
+    String liveVarUrl;
+
+    int dvrState; int dvrForceVar = -1; String dvrVid = "";
+
     long dvrAudioMs, dvrAudioNext; int dvrAudioMiss, dvrNoAudio; boolean dvrAudioDone, mpParamsSet;
     static final java.util.Set<String> DVR_FAILED = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
 
@@ -89,7 +74,7 @@ final class Nv140PlEngine {
                 public void onActivityCreated(Activity x, Bundle b) {}
                 public void onActivityStarted(Activity x) {}
                 public void onActivityResumed(Activity x) {}
-                public void onActivityPaused(Activity x) { if (x == act && Nv158Pip.lifecyclePause(act)) pause(); }   // 189-a: PiP entry fires onPause; never pause for that
+                public void onActivityPaused(Activity x) { if (x == act && Nv158Pip.lifecyclePause(act)) pause(); }
                 public void onActivityStopped(Activity x) {}
                 public void onActivitySaveInstanceState(Activity x, Bundle b) {}
                 public void onActivityDestroyed(Activity x) { if (x == act) release(); }
@@ -98,7 +83,7 @@ final class Nv140PlEngine {
         } catch (Throwable t) { Log.w(TAG, "lc", t); }
     }
 
-    // ------------------------------------------------------------------ music player
+
     static void pauseMusic() {
         try {
             ExoPlayerImpl p = Nv119Menu.player();
@@ -106,8 +91,7 @@ final class Nv140PlEngine {
         } catch (Throwable t) { Log.w(TAG, "pauseMusic", t); }
     }
 
-    // ------------------------------------------------------------------ quality choice
-    /** Auto: up to 1080p on unmetered networks (screen permitting), 480p on mobile data. */
+
     Nv140PlRes.Quality autoPick(List<Nv140PlRes.Quality> qs) {
         if (qs == null || qs.isEmpty()) return null;
         int cap = 1080;
@@ -146,8 +130,8 @@ final class Nv140PlEngine {
             if ("Otomatis".equals(label)) { liveLabel = "Otomatis"; url = st.hls; liveVarUrl = null; }
             else if (liveVariants != null) for (Nv140PlRes.Variant v : liveVariants) if (v.label.equals(label)) { liveLabel = v.label; url = v.url; liveVarUrl = v.url; }
             if (url == null) return;
-            if (live && dvrMode && dvrReady()) { startDvr(curSq()); return; }   // 1.23 vc23: stay at the same point behind live
-            startHls(edgeUrl());   // 1.23 r4: a chosen variant of a separate-audio master plays with its audio rendition
+            if (live && dvrMode && dvrReady()) { startDvr(curSq()); return; }
+            startHls(edgeUrl());
             return;
         }
         if (st == null) return;
@@ -157,12 +141,12 @@ final class Nv140PlEngine {
         for (Nv140PlRes.Quality q : st.qualities) if (q.label.equals(label)) { auto = false; startVod(q, pos, playing); return; }
     }
 
-    // ------------------------------------------------------------------ start
+
     void playStreams(Nv140PlRes.Streams s, long startMs) {
         if (released || s == null) return;
         st = s; videoId = s.videoId; live = s.live;
         hlsMode = live || s.qualities.isEmpty() && s.hls != null;
-        dvrGen++; dvr = null; Nv152YtDvr.close(dvrSess); dvrSess = null; dvrMode = false; liveVarUrl = null; dvrRetries = 0;   // 1.23 vc23
+        dvrGen++; dvr = null; Nv152YtDvr.close(dvrSess); dvrSess = null; dvrMode = false; liveVarUrl = null; dvrRetries = 0;
         if (!s.videoId.equals(dvrVid)) { dvrForceVar = -1; dvrVid = s.videoId; dvrNoAudio = 0; }
         dvrState = 0;
         speed = live ? 1f : useSession ? Nv152YtSheet.sessionSpeed : 1f;
@@ -248,7 +232,7 @@ final class Nv140PlEngine {
         if (released) return;
         if (isFile) { err(Nv105T.t("yt152_e_file")); return; }
         final long pos = position();
-        // 1st: re-resolve (expired/rejected URL); 2nd: next lower quality; then give up
+
         if (retries < 2 && videoId != null) {
             retries++;
             final int attempt = retries;
@@ -273,7 +257,7 @@ final class Nv140PlEngine {
         err(Nv105T.t("yt152_e_retry"));
     }
 
-    // ------------------------------------------------------------------ live (HLS via MediaPlayer)
+
     void startHls(final String url) {
         if (released) return;
         releaseExo();
@@ -291,11 +275,11 @@ final class Nv140PlEngine {
                 mpPrepared = true;
                 if (!live && hlsResumeMs > 0) { try { m.seekTo((int) hlsResumeMs); } catch (Throwable ignored) {} hlsResumeMs = 0; }
                 if (loop) try { m.setLooping(true); } catch (Throwable ignored) {}
-                try { m.setVolume(1f, 1f); } catch (Throwable ignored) {}   // 1.23 r3: never inherit a muted/ducked volume
+                try { m.setVolume(1f, 1f); } catch (Throwable ignored) {}
                 if (mpWantPlay) { m.start(); pauseMusic(); applySpeed(); }
                 if (dvrMode) dvrTickAt = android.os.SystemClock.uptimeMillis();
-                if (dvrMode) dvrOkAt = android.os.SystemClock.uptimeMillis();   // 1.23 r2
-                if (live) diag("prepared");                                      // 1.23 r4
+                if (dvrMode) dvrOkAt = android.os.SystemClock.uptimeMillis();
+                if (live) diag("prepared");
                 mpState(2);
             }});
             mp.setOnInfoListener(new MediaPlayer.OnInfoListener() { public boolean onInfo(MediaPlayer m, int what, int extra) {
@@ -310,7 +294,7 @@ final class Nv140PlEngine {
             mp.setOnErrorListener(new MediaPlayer.OnErrorListener() { public boolean onError(MediaPlayer m, int what, int extra) {
                 Log.w(TAG, "mp error " + what + "/" + extra);
                 if (released) return true;
-                if (dvrMode && onDvrError()) return true;   // 1.23 r2: DVR errors never re-resolve the live (its URL is fine)
+                if (dvrMode && onDvrError()) return true;
                 if (retries < 2 && videoId != null) {
                     retries++;
                     final String id = videoId;
@@ -342,15 +326,10 @@ final class Nv140PlEngine {
         } catch (Throwable t) { Log.w(TAG, "surface", t); }
     }
 
-    /** Called by the view when the TextureView's surface becomes available (MediaPlayer needs it explicitly). */
+
     void onSurfaceAvailable() { if (mp != null) attachMpSurface(); }
 
-    /**
-     * PiP restore: the player view moved back from the activity PiP host into a dialog window,
-     * so the TextureView surface was recreated at a new size. Re-attach explicitly — ExoPlayer
-     * re-registers its SurfaceTextureListener and pushes a fresh Surface + size; MediaPlayer
-     * gets a fresh Surface (if the texture is not available yet, onSurfaceAvailable attaches).
-     */
+
     void rebindSurface() {
         if (released) return;
         try { if (exo != null) exo.setVideoTextureView(tv); } catch (Throwable t) { Log.w(TAG, "rebind exo", t); }
@@ -364,7 +343,7 @@ final class Nv140PlEngine {
 
     void mpState(int s) { mpState = s; if (cb != null) try { cb.onState(s, isPlaying()); } catch (Throwable ignored) {} }
 
-    // ------------------------------------------------------------------ transport
+
     boolean isPlaying() {
         try {
             if (exo != null) return exo.isPlaying();
@@ -414,15 +393,14 @@ final class Nv140PlEngine {
 
     void err(String m) { if (cb != null) try { cb.onError(m); } catch (Throwable ignored) {} }
 
-    // ------------------------------------------------------------------ 1.23 vc23 (yt): speed (C4) + live DVR (C5)
-    /** Applies the current speed, pitch unchanged. MediaPlayer only while playing (setting it on a paused player starts it). */
+
     boolean applySpeed() {
         try {
             if (exo != null) { exo.setPlaybackParameters(new PlaybackParameters(speed, 1f)); return true; }
             if (mp != null && mpPrepared) {
-                if (!mp.isPlaying()) return true;                       // re-applied on start()
-                // 1.23 r3: a fresh MediaPlayer already plays at 1x / pitch 1 -> PlaybackParams (NuPlayer time-stretch audio path)
-                // is only touched once a different speed is really wanted
+                if (!mp.isPlaying()) return true;
+
+
                 if (!mpParamsSet && Math.abs(speed - 1f) < 0.001f) return true;
                 mpParamsSet = true;
                 android.media.PlaybackParams pp = mp.getPlaybackParams();
@@ -434,13 +412,13 @@ final class Nv140PlEngine {
         } catch (Throwable t) { Log.w(TAG, "speed " + speed, t); return false; }
     }
 
-    /** 0 = applied, 1 = refused by the live rule (>1x at the live edge / no DVR), 2 = the player refused. */
+
     int requestSpeed(float s) {
         s = Nv152YtPure.snapSpeed(s);
         if (live) {
             boolean d = dvrReady();
             if (Nv152YtPure.liveSpeedCheck(s, true, d, dvrMode ? behindMs() : 0, d ? dvr.segMs : 5000) != 0) return 1;
-            if (s < 0.999f && d && !dvrMode) { speed = s; startDvr(edgeSq()); return 0; }   // slower than live -> it falls behind: DVR path
+            if (s < 0.999f && d && !dvrMode) { speed = s; startDvr(edgeSq()); return 0; }
         }
         float old = speed;
         speed = s;
@@ -452,12 +430,7 @@ final class Nv140PlEngine {
 
     long dvrOkAt;
 
-    /**
-     * 1.23 r2 (phone test 6): MediaPlayer error while playing behind live. 1st: the same point again with ONE variant instead of the
-     * adaptive master (the master path is the one that failed on Nova's phone); 2nd: the same point once more; then this live is
-     * marked "no usable DVR" (bar hidden, clear message) and the normal live URL plays again. A DVR that played for > 20 s gets its
-     * retries back. Returns true when handled.
-     */
+
     boolean onDvrError() {
         if (!dvrReady()) { dvrMode = false; Nv152YtDvr.close(dvrSess); dvrSess = null; return false; }
         long now = android.os.SystemClock.uptimeMillis();
@@ -476,7 +449,7 @@ final class Nv140PlEngine {
         return true;
     }
 
-    /** No usable DVR for this live: hide the bar, tell the user, play the normal live URL (speed back to 1x). */
+
     void dvrUnavailable(boolean wasPlayingBehind) {
         if (videoId != null) DVR_FAILED.add(videoId);
         if (dvr != null) dvr.ok = false;
@@ -490,7 +463,7 @@ final class Nv140PlEngine {
         }
     }
 
-    /** Height cap used for the single-variant DVR fallback (same rule as VOD Otomatis: 480p on metered data, else 720p/1080p). */
+
     int autoLiveHeight() {
         int cap = 1080;
         try {
@@ -504,7 +477,7 @@ final class Nv140PlEngine {
 
     void discoverDvr() {
         if (st == null || st.hls == null) return;
-        // 1.23 r2: YouTube says the live has no DVR, or the DVR path already failed for this video on this phone -> no bar
+
         if (st.dvrFlag == 0 || videoId != null && DVR_FAILED.contains(videoId)) { dvrState = 2; return; }
         dvrState = 0;
         final int g = ++dvrGen;
@@ -517,7 +490,7 @@ final class Nv140PlEngine {
 
     long edgeSq() { return Math.max(dvr.oldestNow(), dvr.headNow() - 3); }
 
-    /** Absolute position on the sq timeline (ms). At the real live URL = the live edge. */
+
     long livePosMs() {
         if (!dvrReady()) return 0;
         if (!dvrMode) return dvr.headMs();
@@ -525,7 +498,7 @@ final class Nv140PlEngine {
         try {
             if (mp != null && mpPrepared) {
                 long x = mp.getCurrentPosition();
-                if (x > 0 && x <= (dvr.headNow() - dvrStartSq + 25) * dvr.segMs) p = x;   // sane = relative to our first segment
+                if (x > 0 && x <= (dvr.headNow() - dvrStartSq + 25) * dvr.segMs) p = x;
             }
         } catch (Throwable ignored) {}
         if (p < 0) p = dvrPlayed;
@@ -536,20 +509,20 @@ final class Nv140PlEngine {
 
     long curSq() { return dvrReady() ? Nv152YtPure.sqForPos(livePosMs(), dvr.segMs, dvr.oldestNow(), dvr.headNow()) : 0; }
 
-    /** Restart the platform player at sq through the loopback DVR playlist. */
+
     void startDvr(long sq) {
         if (!dvrReady() || released) return;
         Nv152YtDvr.Session old = dvrSess;
         Nv152YtDvr.Session s = Nv152YtDvr.open(dvr, sq, liveVarUrl, dvrForceVar);
-        if (s == null) { dvrUnavailable(dvrMode); return; }   // 1.23 r2: loopback server could not start
+        if (s == null) { dvrUnavailable(dvrMode); return; }
         dvrSess = s;
         Nv152YtDvr.close(old);
         dvrMode = true; dvrStartSq = sq; dvrPlayed = 0; dvrTickAt = android.os.SystemClock.uptimeMillis();
-        dvrAudioMs = 0; dvrAudioNext = Nv154LivePure.CHECK_AFTER_MS; dvrAudioMiss = 0; dvrAudioDone = false;   // 1.23 r3
+        dvrAudioMs = 0; dvrAudioNext = Nv154LivePure.CHECK_AFTER_MS; dvrAudioMiss = 0; dvrAudioDone = false;
         startHls(Nv152YtDvr.url(s));
     }
 
-    /** Seek on the DVR bar (absolute ms). Near the edge = back to live. */
+
     void dvrSeek(long posMs) {
         if (!dvrReady()) return;
         long head = dvr.headNow();
@@ -558,7 +531,7 @@ final class Nv140PlEngine {
         startDvr(sq);
     }
 
-    /** "Kembali ke LIVE": the proven live URL at 1x (slower speeds stay on the DVR path at the edge). */
+
     void goLive() {
         if (!live || st == null) return;
         if (speed < 0.999f && dvrReady()) { startDvr(edgeSq()); return; }
@@ -567,11 +540,7 @@ final class Nv140PlEngine {
         startHls(edgeUrl());
     }
 
-    /**
-     * 1.23 r4 (live): URL for normal (non-DVR) HLS playback. Otomatis = YouTube's master. A chosen quality = that variant; when the
-     * master keeps the sound in a separate AUDIO rendition (VISIONOS live: video-only variants) the bare variant would be SILENT, so
-     * a one-variant master (variant + its audio rendition, absolute source URLs) is served from the loopback server instead.
-     */
+
     String edgeUrl() {
         if (st == null) return null;
         if (liveVarUrl == null) return st.hls;
@@ -579,12 +548,12 @@ final class Nv140PlEngine {
             if (!liveVarUrl.equals(v.url) || v.single == null) continue;
             String u = Nv152YtDvr.fixedUrl(v.single);
             Nv155Live.log("edge quality " + v.label + " sepAudio=true url=" + (u != null ? "loopback" : "master(fallback)"));
-            return u != null ? u : st.hls;                  // never the silent bare variant
+            return u != null ? u : st.hls;
         }
         return liveVarUrl;
     }
 
-    /** Called every 500 ms by the view. Returns 1 when the speed went back to Normal at the live edge. */
+
     int tickLive() {
         if (!live) return 0;
         long now = android.os.SystemClock.uptimeMillis();
@@ -593,27 +562,22 @@ final class Nv140PlEngine {
         if (!dvrReady() || !dvrMode) return 0;
         if (dvrSess != null) {
             dvrSess.playSq = dvrStartSq + Math.max(0, (livePosMs() - dvrStartSq * dvr.segMs) / Math.max(1, dvr.segMs));
-            dvrSess.playing = isPlaying(); dvrSess.speed = speed;           // 1.23 r3: drives the time-shifted live playlist
+            dvrSess.playing = isPlaying(); dvrSess.speed = speed;
         }
-        if (audioWatch()) return 0;                                         // 1.23 r3: restarted / back to live
+        if (audioWatch()) return 0;
         if (speed > 1.0001f && Nv152YtPure.atEdge(behindMs(), dvr.segMs)) { speed = 1f; applySpeed(); return 1; }
         return 0;
     }
 
 
-    /**
-     * 1.23 r3 (item 1): while playing behind live, check that the platform player really runs an audio decoder (MediaPlayer
-     * metrics). No audio twice in a row -> 1st time restart the same point on ONE variant (no adaptive switching); if that is
-     * silent too -> clear message + normal live (bar hidden for this live). Unknown metrics never act. Returns true when it acted.
-     */
     boolean audioWatch() {
         if (dvrAudioDone || mp == null || !mpPrepared || !isPlaying()) return false;
-        dvrAudioMs += 500;                                                  // tickLive runs every 500 ms
+        dvrAudioMs += 500;
         if (dvrAudioMs < dvrAudioNext) return false;
         dvrAudioNext = dvrAudioMs + 2000;
         int ms = Nv154Live.audioState(mp);
         Nv152YtDvr.Session ses = dvrSess;
-        // 1.23 r4: separate-audio session whose audio playlist the player never fetched = no sound, even when metrics are missing
+
         int as = Nv155LivePure.combined(ms, ses != null && ses.expectsAudio(), ses != null ? ses.audioReqs : 0);
         diag("watch " + dvrAudioMs + "ms state=" + as);
         int r = Nv154LivePure.watch(dvrAudioMs, as, dvrAudioMiss, dvrNoAudio);
@@ -641,7 +605,7 @@ final class Nv140PlEngine {
         return false;
     }
 
-    /** 1.23 r4: one logcat line (tag Nv155Live) with engine / variant / audio info of the live player. */
+
     void diag(String what) {
         try {
             Nv152YtDvr.Session s = dvrMode ? dvrSess : null;
@@ -657,7 +621,7 @@ final class Nv140PlEngine {
         if (exo != null) { try { exo.release(); } catch (Throwable t) { Log.w(TAG, "rel exo", t); } exo = null; hookTexture(); }
     }
 
-    /** Our own SurfaceTexture listener (media3 swaps in its own while an ExoPlayer is attached; MediaPlayer needs ours). */
+
     void hookTexture() {
         try {
             tv.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
@@ -673,7 +637,7 @@ final class Nv140PlEngine {
         mpPrepared = false;
     }
 
-    /** Stops and frees everything (idempotent). */
+
     void release() {
         if (released) return;
         released = true;

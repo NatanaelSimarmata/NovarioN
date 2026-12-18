@@ -1,10 +1,6 @@
-#!/bin/bash
-# NovarioN 1.23 (vc23) C15 — build libnva3d.so ("Dol by Amura" › Audio 3D) for the 4 Android ABIs, or a host test archive.
-# Contents: own wrapper (nva3d_*.cc) + Google Resonance Audio core (Apache-2.0, ext/resonance-audio-master, minimal subset:
-# no geometrical_acoustics / vorbis / unity / tests; wav reader kept: the SADIE HRIRs are embedded WAVs) + Eigen 3.4.0 headers (MPL-2.0, EIGEN_MPL2_ONLY) + pffft
-# (BSD-like FFTPACK licence, ext/pffft) + SADIE HRTF assets (Apache-2.0) + OpenAL Soft 1.24.3 static (LGPL-2.0+, openal_build.sh).
-# Usage: bash lib152/a3d/build.sh [abi ...|host]   Output: lib149/so/<abi>/libnva3d.so   (NDK r27c, API 26, 16 KB pages)
-# Run under: flock /tmp/nv152native.lock (heavy). Uses nice 19 and 2 parallel compiles.
+
+
+
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 NDK="${NDK:-$HOME/workspace/tools/ndk/android-ndk-r27c}"
@@ -35,7 +31,7 @@ INC="-I$RA/resonance_audio -I$RA -I$RA/third_party/SADIE_hrtf_database/generated
  -I$HERE/ext/openal-soft-1.24.3/include -I$HERE"
 DEF="-DEIGEN_MPL2_ONLY -DNDEBUG -DAL_LIBTYPE_STATIC"
 
-compile_all() {   # $1 = objdir, $2 = cc, $3 = cxx, $4 = flags
+compile_all() {
   local OD="$1" CC="$2" CXX="$3" FL="$4" list="$OD/list.txt"
   mkdir -p "$OD"; : > "$list"
   for f in $RA_CC; do

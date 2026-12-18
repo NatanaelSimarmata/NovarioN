@@ -28,31 +28,16 @@ import java.util.Map;
 
 import static com.novarion.app.nv.Nv142AiCore.*;
 
-/**
- * NovarioN 1.05 vc42 — AI Gemini (Nova 2026-12-10 10:46 / 10:52 / 11:46 / 11:47, "Itu saja fitur AI nya").
- * Core: Firebase AI Logic REST (Gemini Developer API provider, free tier / Spark). No Gemini key in the APK:
- * the request carries the Firebase Web API key (already in the app, nv114_fbk) + the user's Firebase ID token.
- * Model comes from Firestore config/ai {enabled, model, models} (readable by signed-in users under rules 1.23,
- * no rules change); built-in fallbacks are tried in order on 404.
- *
- * Function calling (Music AI / voice): playSong, setVolume, setEq, setTempo, setPitch, setStyle (+ playback for
- * pause / resume / next / previous, only to support the controls). All map to EXISTING NovarioN controls:
- *  - setVolume -> NvSound volume page (vol 0-100, prefs "vol")
- *  - setEq     -> NvSound EQ presets (flat, rock, pop, bass, room, concert, jazz, classic, dangdut, vocal) / off
- *  - setTempo  -> Nv119Menu tempo (fx119_tempo 0.3-3.0)
- *  - setPitch  -> Nv119Menu pitch (fx119_semi -7..+7)
- *  - setStyle  -> Nv119Fx Sound Style (Normal, Nightcore, Daycore, Lo-fi, 3D, Concert, Bass Boosted, Next Room, Vinyl, Vocal Boost)
- *  - playSong  -> NvYtm.searchSongs + YouTubeQueue (song + its radio), directly, no Explore screen
- */
+
 final class Nv142Ai {
     private Nv142Ai() {}
 
     static final String TAG = "Nv142Ai";
     static final String HOST = "https://firebasevertexai.googleapis.com/v1beta/projects/";
     static final String PROJECT = "novarion31";
-    /** 1.06 vc43: built-in order moved to Nv143AiPure.DEF_MODELS (config/ai models first; quota/overload/404 -> next model). */
+
     static final String[] DEF_MODELS = Nv143AiPure.DEF_MODELS;
-    static final String K_EX = "ai143_ex";   // exhausted models "model=untilMs;…" (until midnight America/Los_Angeles)
+    static final String K_EX = "ai143_ex";
 
     static {
         try {
@@ -100,7 +85,7 @@ final class Nv142Ai {
                     "AI から回答がありませんでした。もう一度お試しください。", "AI 沒有回答,請再試一次。");
             Nv105T.p("ai142_err_song", "Song not found: %1$s", "Lagu tidak ditemukan: %1$s", "Titre introuvable : %1$s",
                     "Nem található dal: %1$s", "曲が見つかりません: %1$s", "找不到歌曲:%1$s");
-            // 1.06 vc43: app-made confirmations (no second AI call after a function call)
+
             Nv105T.p("ai143_c_play", "▶ Playing %1$s", "▶ Memutar %1$s", "▶ Lecture : %1$s", "▶ Lejátszás: %1$s", "▶ 再生中: %1$s", "▶ 正在播放:%1$s");
             Nv105T.p("ai143_c_vol", "🔊 Volume %1$s%%", "🔊 Volume %1$s%%", "🔊 Volume %1$s %%", "🔊 Hangerő %1$s%%", "🔊 音量 %1$s%%", "🔊 音量 %1$s%%");
             Nv105T.p("ai143_c_eq", "🎚 EQ %1$s", "🎚 EQ %1$s", "🎚 EQ %1$s", "🎚 EQ %1$s", "🎚 EQ %1$s", "🎚 EQ %1$s");
@@ -126,27 +111,26 @@ final class Nv142Ai {
 
     static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    // ================================================================== result types
-    /** A finished AI turn. err != null = user-facing error text (already translated). */
+
     static final class Reply {
         String text, err; boolean apiOff, quota, badVideo; int code;
-        boolean local, limit;                                // 1.06 vc43: local command (free) / daily limit reached
-        final List<String> did = new ArrayList<String>();   // user-facing summaries of executed actions
-        boolean changedPlayback;                             // a song was started / paused / skipped
-        Context ctx; boolean ytLayer;                        // r8-ai #10: layer the sheet was opened in
+        boolean local, limit;
+        final List<String> did = new ArrayList<String>();
+        boolean changedPlayback;
+        Context ctx; boolean ytLayer;
     }
 
     interface Cb { void on(Reply r); }
 
-    /** One chat history entry (role "user" / "model"). */
+
     static final class Msg {
         final String role; final JSONObject content;
         Msg(String role, JSONObject content) { this.role = role; this.content = content; }
     }
 
-    // ================================================================== config (Firestore config/ai)
+
     static volatile long cfgAt; static volatile boolean cfgEnabled = true; static volatile String[] cfgModels;
-    static volatile String okModel;   // the model that last answered (tried first next time)
+    static volatile String okModel;
 
     static void readConfig() {
         if (System.currentTimeMillis() - cfgAt < 10 * 60 * 1000L && cfgModels != null) return;
@@ -162,7 +146,7 @@ final class Nv142Ai {
                 if (e != null) en = e.optBoolean("booleanValue", true);
                 addModels(ms, str(f, "model"));
                 addModels(ms, str(f, "models"));
-                Nv143AiCheck.cfgApp = str(f, "acApp");   // 1.06 vc43 App Check: Firebase Android app id (optional)
+                Nv143AiCheck.cfgApp = str(f, "acApp");
                 String num = str(f, "acNum");
                 if (num == null && f.optJSONObject("acNum") != null) num = f.optJSONObject("acNum").optString("integerValue", null);
                 Nv143AiCheck.cfgNum = num;
@@ -173,7 +157,7 @@ final class Nv142Ai {
         cfgEnabled = en; cfgModels = ms.toArray(new String[0]);
     }
 
-    // ================================================================== http
+
     static volatile String certSha1;
 
     static String cert(Context c) {
@@ -195,7 +179,7 @@ final class Nv142Ai {
         return certSha1;
     }
 
-    /** Blocking POST. Returns {"_code": n, ...body} ("_net": true on network failure). */
+
     static JSONObject post(Context c, String model, JSONObject body, String key, String tok) { return post(c, model, body, key, tok, null); }
 
     static JSONObject post(Context c, String model, JSONObject body, String key, String tok, String appCheck) {
@@ -209,7 +193,7 @@ final class Nv142Ai {
             h.setReadTimeout(90000);
             h.setDoOutput(true);
             for (String[] kv : headers(c, key, tok)) h.setRequestProperty(kv[0], kv[1]);
-            if (appCheck != null && appCheck.length() > 0) h.setRequestProperty("X-Firebase-AppCheck", appCheck);   // 1.06 vc43: only when a token exists
+            if (appCheck != null && appCheck.length() > 0) h.setRequestProperty("X-Firebase-AppCheck", appCheck);
             byte[] b = body.toString().getBytes("UTF-8");
             OutputStream os = h.getOutputStream();
             os.write(b); os.close();
@@ -227,7 +211,7 @@ final class Nv142Ai {
         return out;
     }
 
-    /** Request headers (same set the Firebase AI Logic SDKs send). Package-visible for the VM test. */
+
     static List<String[]> headers(Context c, String key, String tok) {
         List<String[]> l = new ArrayList<String[]>();
         l.add(new String[]{"Content-Type", "application/json"});
@@ -263,7 +247,7 @@ final class Nv142Ai {
         }
     }
 
-    // ================================================================== generic call with model fallback
+
     static Map<String, Long> exMap() { return Nv143AiPure.parseEx(sp().getString(K_EX, null), System.currentTimeMillis()); }
 
     static synchronized void markExhausted(String model, long until) {
@@ -278,13 +262,7 @@ final class Nv142Ai {
 
     static boolean allExhausted() { return Nv143AiPure.order(okModel, cfgModels, exMap(), System.currentTimeMillis()).isEmpty(); }
 
-    /**
-     * Blocking. 1.06 vc43 (Nova 2026-12-10 14:47 "B"): config/ai models first, then Nv143AiPure.DEF_MODELS.
-     * Quota (429 / RESOURCE_EXHAUSTED) -> remember the model as exhausted (daily: until the next midnight
-     * America/Los_Angeles; per-minute: retryDelay) and try the NEXT model. Overloaded / 5xx / 404 -> next model.
-     * Only when every model failed on quota the user sees "kuota habis". The answering model name is put in "_model".
-     * noGemma = request with a YouTube URL (Gemma cannot read fileData).
-     */
+
     static JSONObject generate(Context c, JSONObject body, boolean noGemma) {
         readConfig();
         if (!cfgEnabled) { JSONObject r = new JSONObject(); try { r.put("_code", -1).put("_disabled", true); } catch (Throwable ignored) {} return r; }
@@ -325,8 +303,8 @@ final class Nv142Ai {
     static void bg(final Runnable r) { new Thread(new Runnable() { public void run() { try { r.run(); } catch (Throwable t) { Log.w(TAG, "bg", t); } } }, "nv142ai").start(); }
     static void ui(Runnable r) { MAIN.post(r); }
 
-    // ================================================================== Music AI (chat sheet + voice): one turn with tools
-    static String musicSystem(boolean ytLayer) {   // r8-ai #10
+
+    static String musicSystem(boolean ytLayer) {
         StringBuilder b = new StringBuilder();
         b.append("You are NovarioN AI inside the NovarioN Music app. Answer briefly and friendly in the user's language ")
          .append("(Bahasa Indonesia if they write Indonesian). You can control the music with the given functions: ")
@@ -334,11 +312,11 @@ final class Nv142Ai {
          .append("pause/resume/next/previous. When the user asks to open/play a song (e.g. 'Hai, open Faded by Alan'), call playSong at once ")
          .append("with title + artist (complete well-known artist names, e.g. Alan -> Alan Walker). Never invent other features. ")
          .append("For a command, call the function(s) only; the app shows its own confirmation.\n")
-         // r7-ai #5
+
          .append("IMPORTANT: when the user asks to play one of their OWN collections (Favorit/favorites/My Favorite Music, ")
          .append("their own playlist by name, Mingguan/weekly, Bulanan/monthly, Teratas 70/top 70, Unduhan/downloads, ")
          .append("Musik lokal/local music, Riwayat/history), call playCollection — NEVER playSong with that name as a search query.\n")
-         .append(Nv159Ai.systemLine(ytLayer));   // r8-ai #10
+         .append(Nv159Ai.systemLine(ytLayer));
         try {
             String[] s = NvFb.currentSong();
             if (s != null && s.length > 0 && s[0] != null) b.append("Now playing: ").append(s[0]).append(s.length > 1 && s[1] != null ? " - " + s[1] : "").append('\n');
@@ -353,27 +331,21 @@ final class Nv142Ai {
         return b.toString();
     }
 
-    /** Runs a music turn off the main thread; history is updated (user + model turns). cb on the main thread. */
-    static void music(final Context c, final List<JSONObject> history, final String userText, final boolean ytLayer, final Cb cb) {   // r8-ai #10
+
+    static void music(final Context c, final List<JSONObject> history, final String userText, final boolean ytLayer, final Cb cb) {
         bg(new Runnable() { public void run() {
             final Reply out = musicBlocking(c, history, userText, ytLayer);
             ui(new Runnable() { public void run() { cb.on(out); } });
         }});
     }
 
-    /**
-     * 1.06 vc43: (1) simple commands are parsed locally (Nv143AiCmd) and run directly — no AI call, no quota, not
-     * counted; (2) real AI requests check the user's 8/day first and are counted only after a usable answer (1.07 vc44,
-     * Nv143AiUse.check/commit; ∞ = unlimited); (3) ONE AI call:
-     * function calls are executed and confirmed with app-made text — the old second "summarize" round is gone;
-     * reasoning text Gemma puts before a functionCall is ignored.
-     */
-    static Reply musicBlocking(Context c, List<JSONObject> history, String userText, boolean ytLayer) {   // r8-ai #10
+
+    static Reply musicBlocking(Context c, List<JSONObject> history, String userText, boolean ytLayer) {
         Reply rep = new Reply();
-        rep.ctx = c; rep.ytLayer = ytLayer;   // r8-ai #10
+        rep.ctx = c; rep.ytLayer = ytLayer;
         try {
-            // r7-ai #5: own collections first, locally (no quota) — never a similarly-titled searched song
-            if (Nv159Ai.tryLocal(userText, rep)) {   // r8-ai #10 (delegates music to r7)
+
+            if (Nv159Ai.tryLocal(userText, rep)) {
                 rep.local = true;
                 rep.text = rep.did.isEmpty() ? null : join(rep.did);
                 if (rep.text == null) rep.err = t("ai142_err_empty");
@@ -389,28 +361,28 @@ final class Nv142Ai {
                 remember(history, userText, rep.text);
                 return rep;
             }
-            // 1.07 vc44: offline -> no AI call (not counted), friendly hint; local commands above still ran
+
             if (!Nv144AiNet.online(c)) { Nv144AiNet.init(); rep.err = t("ai144_off_ai"); rep.limit = true; return rep; }
             readConfig();
             if (!cfgEnabled) return fail(new JSONObject().put("_code", -1).put("_disabled", true));
-            if (allExhausted()) return fail(new JSONObject().put("_code", 429).put("_allQuota", true));   // no count when no model is left
-            // 1.07 vc44: check before (8/8 -> limit, no AI call), count only after a usable answer (commit below)
+            if (allExhausted()) return fail(new JSONObject().put("_code", 429).put("_allQuota", true));
+
             Nv144AiCount.Ticket tk = Nv143AiUse.check();
             if (!tk.allow) { rep.err = t("ai143_limit"); rep.limit = true; return rep; }
             List<JSONObject> conv = new ArrayList<JSONObject>(history);
             conv.add(userText(userText));
-            JSONObject r = generate(c, body(musicSystem(ytLayer), conv, musicTools()));   // r8-ai #10
-            if (classify(r) != E_OK) return fail(r);                     // failed request: not counted
+            JSONObject r = generate(c, body(musicSystem(ytLayer), conv, musicTools()));
+            if (classify(r) != E_OK) return fail(r);
             List<JSONObject> cl = calls(r);
             if (cl.isEmpty()) {
                 rep.text = Nv143AiPure.answer(r, Nv143AiPure.isGemma(r.optString("_model", null)));
-                if (rep.text == null) rep.err = t("ai142_err_empty");    // empty answer: not counted
+                if (rep.text == null) rep.err = t("ai142_err_empty");
                 else Nv143AiUse.commit(tk);
                 remember(history, userText, rep.text);
                 return rep;
             }
-            Nv143AiUse.commit(tk);                                        // usable function call(s): counted
-            for (JSONObject call : cl) {   // any text parts (Gemma reasoning) are ignored when there is a functionCall
+            Nv143AiUse.commit(tk);
+            for (JSONObject call : cl) {
                 JSONObject args = call.optJSONObject("args");
                 exec(c, call.optString("name"), args == null ? new JSONObject() : args, rep);
             }
@@ -421,7 +393,7 @@ final class Nv142Ai {
         return rep;
     }
 
-    /** History keeps plain text turns only (no functionCall without functionResponse). */
+
     static void remember(List<JSONObject> history, String user, String answer) {
         try {
             if (answer == null) return;
@@ -431,7 +403,7 @@ final class Nv142Ai {
         } catch (Throwable ignored) {}
     }
 
-    /** Local command -> the same exec() the function-call path uses. */
+
     static void runLocal(Context c, Nv143AiCmd.Cmd m, Reply rep) throws Exception {
         JSONObject a = new JSONObject();
         if ("playSong".equals(m.fn)) { a.put("query", m.s); if (m.artist != null) a.put("artist", m.artist); }
@@ -448,11 +420,11 @@ final class Nv142Ai {
         exec(c, m.fn, a, rep);
     }
 
-    // ================================================================== function execution (maps to existing NovarioN controls)
+
     static JSONObject exec(final Context c, String name, JSONObject a, Reply rep) {
         JSONObject r = new JSONObject();
         try {
-            // r7-ai #5: playCollection + playSong queries naming an own collection/playlist play that collection
+
             if ("playCollection".equals(name)) {
                 boolean okc = Nv159Ai.tryKind(a.optString("kind", ""), a.optString("name", ""), a.optBoolean("shuffle", false), rep);
                 return r.put("ok", okc);
@@ -460,12 +432,12 @@ final class Nv142Ai {
             if ("playSong".equals(name)) {
                 String q = a.optString("query", "").trim();
                 if (q.length() == 0) return r.put("ok", false).put("error", "empty query");
-                if (Nv159Ai.tryQuery(q, rep)) return r.put("ok", true).put("collection", true);   // r7-ai #5
+                if (Nv159Ai.tryQuery(q, rep)) return r.put("ok", true).put("collection", true);
                 List<NvYtm.Item> items = null;
                 try { items = NvYtm.searchSongs(q); } catch (Throwable t) { Log.w(TAG, "search", t); }
                 NvYtm.Item it = null;
                 if (items != null) for (NvYtm.Item x : items) { if (x != null && x.id != null) { it = x; break; } }
-                // 1.07 vc44: "putar Faded by Alan" -> the result whose artist starts with / has a word starting with "Alan"
+
                 String want = a.optString("artist", "").trim();
                 if (want.length() > 0 && items != null) {
                     List<NvYtm.Item> ok = new ArrayList<NvYtm.Item>();
@@ -476,9 +448,9 @@ final class Nv142Ai {
                         cand.add(new String[]{x.title, line});
                     }
                     int k = Nv144AiPick.pick(cand, want);
-                    if (k >= 0) it = ok.get(k);   // else: top result as before
+                    if (k >= 0) it = ok.get(k);
                 }
-                if (it == null && !Nv144AiNet.online(c)) { Nv144AiNet.init(); rep.did.add(Nv105T.f("ai144_off_song", q)); return r.put("ok", false).put("error", "offline"); }   // 1.07 vc44
+                if (it == null && !Nv144AiNet.online(c)) { Nv144AiNet.init(); rep.did.add(Nv105T.f("ai144_off_song", q)); return r.put("ok", false).put("error", "offline"); }
                 if (it == null) { rep.did.add(Nv105T.f("ai142_err_song", q)); return r.put("ok", false).put("error", "not found"); }
                 final NvYtm.Item song = it;
                 final boolean[] ok = {false};
@@ -554,7 +526,7 @@ final class Nv142Ai {
         return k.substring(0, 1).toUpperCase(Locale.US) + k.substring(1);
     }
 
-    /** Main thread. */
+
     static boolean eq(String k) {
         try {
             NvSound.load();
@@ -572,7 +544,7 @@ final class Nv142Ai {
         } catch (Throwable t) { Log.w(TAG, "eq", t); return false; }
     }
 
-    /** Main thread: song + its radio (like tapping a song), straight into the player. */
+
     static boolean play(NvYtm.Item it) {
         try {
             com.metrolist.music.playback.PlayerConnection pc = Nv120.pc();
@@ -587,7 +559,7 @@ final class Nv142Ai {
     }
 
     static void pcLess(com.metrolist.music.playback.MusicService s, com.metrolist.music.playback.queues.YouTubeQueue q) throws Exception {
-        // no PlayerConnection (no MainActivity): MusicService.playQueue(queue, playWhenReady, ...) via reflection-free path not exposed -> reflection
+
         for (java.lang.reflect.Method m : s.getClass().getMethods()) {
             if (m.getName().equals("playQueue") && m.getParameterTypes().length >= 1) {
                 Class<?>[] pt = m.getParameterTypes();
@@ -601,7 +573,7 @@ final class Nv142Ai {
         throw new IllegalStateException("no playQueue");
     }
 
-    /** Runs r on the main thread and waits (max 5 s). From the main thread: runs directly. */
+
     static void runMain(final Runnable r) {
         if (Looper.myLooper() == Looper.getMainLooper()) { r.run(); return; }
         final Object lock = new Object();
@@ -613,7 +585,7 @@ final class Nv142Ai {
         synchronized (lock) { long end = System.currentTimeMillis() + 5000; while (!done[0]) { long w = end - System.currentTimeMillis(); if (w <= 0) break; try { lock.wait(w); } catch (InterruptedException e) { break; } } }
     }
 
-    // ================================================================== Tanya AI (YouTube watch page)
+
     static String videoSystem() {
         return "You are NovarioN AI on a YouTube video page. Answer in the user's language (Bahasa Indonesia if they write Indonesian), "
              + "concise, using short paragraphs or bullet points. When you refer to a moment in the video ALWAYS write its timestamp "
@@ -621,10 +593,7 @@ final class Nv142Ai {
              + "If something is not in the video, say so.";
     }
 
-    /**
-     * One Tanya AI turn. history holds the conversation for this video (first entry = the video turn).
-     * mode: 0 = try the URL (first turn only), 1 = text fallback already in use.
-     */
+
     static final class VideoChat {
         final String videoId; String title, channel, desc; List<Nv140WtCc.Track> tracks; String ua;
         final List<JSONObject> history = new ArrayList<JSONObject>();
@@ -642,19 +611,19 @@ final class Nv142Ai {
     static Reply videoBlocking(Context c, VideoChat v, String q) {
         try {
             String sys = videoSystem();
-            if (!Nv144AiNet.online(c)) { Nv144AiNet.init(); Reply x = new Reply(); x.err = t("ai144_off_ai"); x.limit = true; return x; }   // 1.07 vc44
-            // 1.06 vc43: one user question = 1 of the 8 daily AI requests (∞ = unlimited)
+            if (!Nv144AiNet.online(c)) { Nv144AiNet.init(); Reply x = new Reply(); x.err = t("ai144_off_ai"); x.limit = true; return x; }
+
             readConfig();
             if (!cfgEnabled) return fail(new JSONObject().put("_code", -1).put("_disabled", true));
-            if (allExhausted()) return fail(new JSONObject().put("_code", 429).put("_allQuota", true));   // no count when no model is left
-            // 1.07 vc44: check before, count (commit) only after a usable answer
+            if (allExhausted()) return fail(new JSONObject().put("_code", 429).put("_allQuota", true));
+
             Nv144AiCount.Ticket tk = Nv143AiUse.check();
             if (!tk.allow) { Reply x = new Reply(); x.err = t("ai143_limit"); x.limit = true; return x; }
             if (v.history.isEmpty() && !v.textMode) {
                 List<JSONObject> conv = new ArrayList<JSONObject>();
                 JSONObject first = videoUrlTurn(v.videoId, q);
                 conv.add(first);
-                JSONObject r = generate(c, body(sys, conv, null), true);   // Gemma cannot read YouTube URLs -> skipped here
+                JSONObject r = generate(c, body(sys, conv, null), true);
                 int e = classify(r);
                 String a0 = e == E_OK ? Nv143AiPure.answer(r, false) : null;
                 if (a0 != null) {
@@ -662,7 +631,7 @@ final class Nv142Ai {
                     v.history.add(first); addModel(v.history, r);
                     Reply x = new Reply(); x.text = a0; return x;
                 }
-                // quota / not available for video / not public -> title + description + transcript (only when the API itself works)
+
                 if (e == E_OFF || e == E_AUTH || e == E_NET || (r != null && r.optBoolean("_disabled", false))) return fail(r);
                 v.textMode = true;
             }
@@ -679,13 +648,13 @@ final class Nv142Ai {
             if (s == null) { Reply x = new Reply(); x.err = t("ai142_err_empty"); return x; }
             Nv143AiUse.commit(tk);
             v.history.add(turn); addModel(v.history, r);
-            while (v.history.size() > 14) v.history.remove(1);   // keep the first (video) turn
+            while (v.history.size() > 14) v.history.remove(1);
             Reply x = new Reply(); x.text = s; return x;
         } catch (Throwable t) { Log.w(TAG, "video", t); Reply x = new Reply(); x.err = t("ai142_err_busy"); return x; }
     }
 
     static void addModel(List<JSONObject> h, JSONObject r) throws Exception {
-        // 1.06 vc43: plain answer text only (no thought / Gemma reasoning parts, model-independent history)
+
         String a = Nv143AiPure.answer(r, Nv143AiPure.isGemma(r.optString("_model", null)));
         h.add(new JSONObject().put("role", "model").put("parts", new JSONArray().put(textPart(a == null ? "" : a))));
     }

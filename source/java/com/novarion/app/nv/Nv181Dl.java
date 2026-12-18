@@ -38,21 +38,14 @@ import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.23 r25 tasks 5 (+ engine for 4): social video downloader in Perpustakaan below
- * "Buat Proyek". Own implementation: public page / Innertube parsing written for NovarioN
- * (no Seal / yt-dlp code, no third-party downloader service). No-watermark source is
- * preferred where the site itself exposes one (TikTok playAddr); watermarked sources are
- * only offered labelled. Saves via MediaStore (no new permission), progress + cancel,
- * local history. Honest per-site limits are shown in the UI.
- */
+
 public final class Nv181Dl {
     private Nv181Dl() {}
     static final String UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
     static final String HIST = "dl181_hist";
     static final String UA_DESKTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-    // r27: cookie jar. TikTok CDN answers 403 without the tt_chain_token/ttwid cookies
-    // set by the page fetch (proven locally: 403 no-cookie, 206 with). r25 discarded them.
+
+
     static final Map<String, String> COOKIES = new java.util.LinkedHashMap<String, String>();
 
     static synchronized void storeCookies(HttpURLConnection h, String reqUrl) {
@@ -129,7 +122,7 @@ public final class Nv181Dl {
         Nv105T.p("ch182_you", "You", "Anda", "Vous", "Te", "\u3042\u306a\u305f", "\u4f60");
         Nv105T.p("ch182_today", "Today at", "Hari ini pukul", "Aujourd\u2019hui \u00e0", "Ma", "\u4eca\u65e5", "\u4eca\u5929");
         Nv105T.p("ch182_yesterday", "Yesterday at", "Kemarin pukul", "Hier \u00e0", "Tegnap", "\u6628\u65e5", "\u6628\u5929");
-        // r27 Seal-style sheet + quality choices
+
         Nv105T.p("dl183_title", "Configure before download", "Konfigurasikan sebelum unduh", "Configurer avant le téléchargement", "Beállítás letöltés előtt", "ダウンロード前の設定", "下載前設定");
         Nv105T.p("dl183_sub", "Adjust this download", "Sesuaikan unduhan ini", "Ajustez ce téléchargement", "Állítsd be a letöltést", "このダウンロードを調整", "調整此下載");
         Nv105T.p("dl183_kind", "Download type", "Jenis pengunduhan", "Type de téléchargement", "Letöltés típusa", "ダウンロードの種類", "下載類型");
@@ -156,7 +149,7 @@ public final class Nv181Dl {
         public final List<Nv181Pure.Fmt> formats = new ArrayList<Nv181Pure.Fmt>();
     }
 
-    // ============================================================ network helpers
+
     static final class Page { String body = "", finalUrl = ""; int code; }
 
     static Page fetch(String url, int capBytes) { return fetch(url, capBytes, UA); }
@@ -173,7 +166,7 @@ public final class Nv181Dl {
                 h.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8");
                 h.setRequestProperty("Upgrade-Insecure-Requests", "1");
                 p.code = h.getResponseCode();
-                storeCookies(h, cur);   // r27: keep tt_chain_token/ttwid for the CDN
+                storeCookies(h, cur);
                 p.finalUrl = cur;
                 if (p.code >= 300 && p.code < 400) {
                     String loc = h.getHeaderField("Location");
@@ -219,8 +212,7 @@ public final class Nv181Dl {
         finally { if (h != null) try { h.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    // ============================================================ resolve (blocking)
-    /** Resolve a pasted link to downloadable formats. Blocking; call off the main thread. */
+
     public static Result resolve(String rawUrl) {
         Result r = new Result();
         String url = Nv181Pure.cleanUrl(rawUrl);
@@ -237,11 +229,11 @@ public final class Nv181Dl {
         if ("youtube".equals(r.site)) { resolveYoutube(url, r); return r; }
         Page p = fetch(url, 2500000);
         if ((p.code >= 400 || p.body.length() == 0) && "tiktok".equals(r.site)) {
-            Page p2 = fetch(url, 2500000, UA_DESKTOP);   // r27: desktop UA retry
+            Page p2 = fetch(url, 2500000, UA_DESKTOP);
             if (p2.body.length() > 0) p = p2;
         }
         r.finalUrl = p.finalUrl.length() > 0 ? p.finalUrl : url;
-        if (p.code >= 400) r.note = "HTTP " + p.code;   // 256: alasan jujur ke pemanggil
+        if (p.code >= 400) r.note = "HTTP " + p.code;
         r.blob = p.body;
         String site2 = Nv181Pure.site(r.finalUrl);
         if (site2.length() > 0 && !"generic".equals(site2)) r.site = site2;
@@ -251,7 +243,7 @@ public final class Nv181Dl {
         else if ("instagram".equals(r.site) || "facebook".equals(r.site)) {
             r.formats.addAll(Nv181Pure.socialFormats(p.body, r.site));
             if (r.formats.isEmpty() && "instagram".equals(r.site)) {
-                // public web JSON variant of the same post page (no login, no token)
+
                 String u2 = r.finalUrl.split("\\?")[0];
                 if (!u2.endsWith("/")) u2 += "/";
                 Page j = fetch(u2 + "?__a=1&__d=dis", 1500000);
@@ -273,7 +265,7 @@ public final class Nv181Dl {
         String id = Nv181Pure.youtubeId(url);
         if (id.length() == 0) return;
         Page p = fetch("https://www.youtube.com/watch?v=" + id, 3000000);
-        if (p.code >= 400) r.note = "HTTP " + p.code;   // 256
+        if (p.code >= 400) r.note = "HTTP " + p.code;
         r.finalUrl = "https://www.youtube.com/watch?v=" + id;
         r.blob = p.body;
         r.title = Nv181Pure.pageTitle(p.body);
@@ -282,7 +274,7 @@ public final class Nv181Dl {
         r.durMs = Nv181Pure.pageDurMs(p.body);
         r.formats.addAll(Nv181Pure.youtubeFormats(p.body));
         if (r.formats.isEmpty()) {
-            // Innertube player (the same public endpoint the web/Android clients call).
+
             try {
                 JSONObject ctx = new JSONObject().put("client", new JSONObject()
                         .put("clientName", "ANDROID").put("clientVersion", "19.09.37")
@@ -305,8 +297,7 @@ public final class Nv181Dl {
         if (r.title.length() == 0) r.title = "YouTube";
     }
 
-    // ============================================================ download
-    /** Stream a format into the gallery (Movies/Pictures/Music /NovarioN). Blocking. */
+
     public static String downloadToGallery(Context c, Nv181Pure.Fmt f, String title, Prog prog) throws Exception {
         boolean audio = "audio".equals(f.kind);
         boolean image = f.mime.startsWith("image");
@@ -349,7 +340,7 @@ public final class Nv181Dl {
         return name;
     }
 
-    /** Download a format to a cache file (Import v2). Blocking, capped. */
+
     public static File downloadToFile(Context c, Nv181Pure.Fmt f, long capBytes, Prog prog) throws Exception {
         File dst = new File(c.getCacheDir(), "nv181-import." + f.ext());
         OutputStream out = new FileOutputStream(dst);
@@ -391,7 +382,7 @@ public final class Nv181Dl {
         } finally { if (h != null) try { h.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    /** HLS: pick the best variant playlist, concat its segments (saved as .ts). */
+
     static void streamHls(String url, OutputStream out, Prog prog) throws Exception {
         Page p = fetch(url, 500000);
         String body = p.body;
@@ -435,7 +426,7 @@ public final class Nv181Dl {
         out.flush();
     }
 
-    /** Save an existing local file (chat photo/video) to the gallery. Blocking. */
+
     public static String saveFileToGallery(Context c, File src, boolean video) throws Exception {
         String ext = video ? "mp4" : "jpg";
         String nm = src.getName();
@@ -482,18 +473,7 @@ public final class Nv181Dl {
         return name;
     }
 
-    /**
-     * r27 Audio mode + 257 fix macet-macetan: ambil trek audio file apa pun
-     * (video, audio langsung fMP4/DASH, HLS .ts hasil concat segmen, webm/opus)
-     * jadi .m4a BERSIH satu moov biasa. Remux tanpa re-encode bila codec-nya
-     * diterima MediaMuxer, dengan PTS dinormalisasi (Nv256SharePure.PtsFix:
-     * mulai 0, monoton, celah/lompatan segmen dirapatkan) — kode lama menulis
-     * PTS mentah, yang di player jadi celah hening/stall berulang. Codec yang
-     * muxer tolak (Vorbis/MP3/FLAC/Opus lama) atau remux gagal -> re-encode
-     * AAC (decode -> encode, PTS dari hitungan frame PCM = kontinu).
-     * Nama file unik per panggilan (dulu satu nama cache bersama: dua alur
-     * bersamaan bisa saling menimpa file yang sedang dibaca).
-     */
+
     public static File extractAudio(Context c, File src) throws Exception {
         String mime = audioMime(src);
         if (mime == null) throw new Exception("no audio track");
@@ -521,7 +501,7 @@ public final class Nv181Dl {
         return new File(c.getCacheDir(), "nv257-audio-" + System.nanoTime() + ".m4a");
     }
 
-    /** Remux trek audio -> .m4a, PTS bersih. Melempar bila gagal (file parsial dihapus). */
+
     static File remuxAudio(Context c, File src) throws Exception {
         MediaExtractor ex = new MediaExtractor();
         MediaMuxer mux = null;
@@ -554,8 +534,8 @@ public final class Nv181Dl {
                 int n = ex.readSampleData(buf, 0);
                 if (n < 0) break;
                 if (n == buf.capacity()) {
-                    // sample mungkin terpotong buffer: besarkan & baca ulang sample yang sama
-                    // (belum advance) — frame terpotong = bunyi putus-putus.
+
+
                     java.nio.ByteBuffer big = java.nio.ByteBuffer.allocate(cap * 2);
                     int n2 = ex.readSampleData(big, 0);
                     if (n2 > n) { buf = big; cap = big.capacity(); n = n2; }
@@ -581,14 +561,10 @@ public final class Nv181Dl {
         }
     }
 
-    /**
-     * 257: decode trek audio apa pun -> encode AAC-LC .m4a. PTS ditulis dari
-     * hitungan frame PCM yang benar-benar di-encode, jadi timeline kontinu
-     * walau sumbernya fMP4/TS/webm bertimestamp lompat-lompat.
-     */
+
     static final class EncDrain { int track = -1; long samples; boolean done; }
 
-    /** Satu langkah encoder -> muxer (dipanggil juga saat menunggu buffer input encoder, anti-deadlock). */
+
     static void drainEncoder(android.media.MediaCodec enc, MediaMuxer mux,
                              Nv256SharePure.PtsFix pts, EncDrain d, long timeoutUs) throws Exception {
         android.media.MediaCodec.BufferInfo ei = new android.media.MediaCodec.BufferInfo();
@@ -653,9 +629,8 @@ public final class Nv181Dl {
             dec = android.media.MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME));
             dec.configure(fmt, null, null, 0);
             dec.start();
-            // Encoder dibuat malas sesudah format output decoder diketahui:
-            // HE-AAC/SBR sample rate output bisa 2x rate trek; encode dengan
-            // rate trek = suara melambat/cepat. sr/ch diperbarui di bawah.
+
+
             mux = new MediaMuxer(dst.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
             EncDrain drain = new EncDrain();
             Nv256SharePure.PtsFix pts = new Nv256SharePure.PtsFix(
@@ -666,7 +641,7 @@ public final class Nv181Dl {
             long deadline = System.currentTimeMillis() + 10L * 60 * 1000;
             while (!drain.done) {
                 if (System.currentTimeMillis() > deadline) throw new Exception("re-encode timeout");
-                // sumber -> decoder
+
                 if (!srcDone) {
                     int idx = dec.dequeueInputBuffer(10000);
                     if (idx >= 0) {
@@ -678,11 +653,11 @@ public final class Nv181Dl {
                             srcDone = true;
                         } else {
                             dec.queueInputBuffer(idx, 0, n, Math.max(0, ex.getSampleTime()), 0);
-                            if (!ex.advance()) { /* EOS dikirim di putaran berikut */ }
+                            if (!ex.advance()) {  }
                         }
                     }
                 }
-                // decoder -> encoder (PCM16, potong sesuai buffer encoder)
+
                 if (!decDone) {
                     int idx = dec.dequeueOutputBuffer(di, 10000);
                     if (idx == android.media.MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
@@ -742,7 +717,7 @@ public final class Nv181Dl {
         }
     }
 
-    /** Save an extracted audio file to Music/NovarioN via MediaStore. Blocking. */
+
     public static String saveAudioToGallery(Context c, File src, String title) throws Exception {
         String name = Nv181Pure.safeName(title, "NovarioN audio") + ".m4a";
         if (Build.VERSION.SDK_INT >= 29) {
@@ -781,7 +756,7 @@ public final class Nv181Dl {
         return name;
     }
 
-    // ============================================================ history
+
     static List<String[]> history() {
         List<String[]> out = new ArrayList<String[]>();
         try {
@@ -805,8 +780,7 @@ public final class Nv181Dl {
         } catch (Throwable ignored) {}
     }
 
-    // ============================================================ UI: Perpustakaan card + sheet
-    /** Card placed in Perpustakaan directly below "Buat Proyek". */
+
     public static View libCard(final Context c, int card, int fg, int fg2, int line, int acc) {
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -835,10 +809,7 @@ public final class Nv181Dl {
         return r;
     }
 
-    /** r27 Seal-style bottom sheet (Nova photo): "Konfigurasikan sebelum unduh" /
-     *  "Sesuaikan unduhan ini", Jenis pengunduhan Audio|Video (Video default),
-     *  Preferensi format chips (Kualitas 480/720/1080/2K, Kualitas terbaik, Format…),
-     *  link input, Batalkan / Unduh. Progress + cancel + history kept. */
+
     public static void show(final Activity a) {
         if (a == null) return;
         final Nv120.Th th = Nv120.th(a);
@@ -848,8 +819,8 @@ public final class Nv181Dl {
         col.addView(Nv120.tv(a, t("dl183_title"), 19, th.fg, true));
         col.addView(Nv120.tv(a, t("dl183_sub"), 13, th.fg2, false));
 
-        final boolean[] audioMode = {false};          // Video default selected
-        final int[] pref = {0};                        // 0 Kualitas(cap) 1 Terbaik 2 Format…
+        final boolean[] audioMode = {false};
+        final int[] pref = {0};
         final int[] cap = {720};
 
         TextView kindLab = Nv120.tv(a, t("dl183_kind"), 14, th.fg, true);
@@ -936,7 +907,7 @@ public final class Nv181Dl {
                 col.addView(row);
             }
         }
-        // Batalkan / Unduh pinned as the last row of the sheet
+
         LinearLayout btnRow = new LinearLayout(a);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         final TextView batal = btn(a, th, t("dl183_cancel2"), false);
@@ -1006,7 +977,7 @@ public final class Nv181Dl {
                         return;
                     }
                     if (prefSel == 2 && !audio) {
-                        // Format…: list every format, tap one to download it
+
                         busy[0] = false; unduh.setEnabled(true);
                         bar.setVisibility(View.GONE); cancel.setVisibility(View.GONE);
                         status.setText(Nv181Pure.siteLabel(r.site) + " · " + r.title + "\n" + t("dl181_pick"));
@@ -1026,7 +997,7 @@ public final class Nv181Dl {
                     Nv181Pure.Fmt f;
                     if (audio) {
                         f = Nv183Pure.pickAudio(r.formats);
-                        if (f == null) f = Nv183Pure.pickForQuality(r.formats, 0);   // extract from video
+                        if (f == null) f = Nv183Pure.pickForQuality(r.formats, 0);
                         if (f == null) {
                             busy[0] = false; unduh.setEnabled(true);
                             bar.setVisibility(View.GONE); cancel.setVisibility(View.GONE);

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """209 (Nova 2026-12-15 15:13): Kartu card is interactive 3D — drag on the
 card rotates/tilts it IN PLACE (X/Y rotation with perspective, rim light
 and gloss follow the angle, water/mist stay below), card never moves from
@@ -20,14 +20,14 @@ def edit(name, pairs):
 edit('Nv145PlView.java', [
 ("""        static final int T_NONE = 0, T_SEEK = 1, T_VOL = 2, T_BTN = 3, T_GEST = 4, T_LYR = 5;""",
  """        static final int T_NONE = 0, T_SEEK = 1, T_VOL = 2, T_BTN = 3, T_GEST = 4, T_LYR = 5, T_KARTU = 6;   // 209"""),
-# fields + rect (set every drawKartu)
+
 ("""        float kartuPhase;   // water/mist animation phase (frozen in Efisien / paused)""",
  """        float kartuPhase;   // water/mist animation phase (frozen in Efisien / paused)
         // 209 interactive 3D: drag rotates the card in place, spring back on release
         final RectF kartuRect = new RectF();
         float kartuRotX, kartuRotY, kartuTgtX, kartuTgtY;
         boolean kartuTouch;"""),
-# drawKartu: spring toward target/0, perspective quad from rotation
+
 ("""            float bob = animate || kartuPhase > 0 ? (float) Math.sin(ph * 0.9f) * dp(3) : 0f;
             float cy0 = cardTop + bob, cy1 = cy0 + cardH;
             // quad corners TL TR BR BL (top edge recedes right, left edge slants)
@@ -45,7 +45,7 @@ edit('Nv145PlView.java', [
             // quad corners TL TR BR BL: rest tilt + interactive X/Y rotation
             // with perspective around the card centre (position never moves)
             float[] q = kartuQuadPts(cardX, cy0, cardW, cardH);"""),
-# quad helper before drawKartu
+
 ("""        void drawKartu(Canvas c, long dt) {""",
  """        /** 209: card quad = rest tilt rotated by kartuRotX/Y (degrees,
          *  clamped by touch) with perspective; centre fixed in place. */
@@ -73,7 +73,7 @@ edit('Nv145PlView.java', [
         }
 
         void drawKartu(Canvas c, long dt) {"""),
-# rim/gloss follow angle
+
 ("""            p.setStrokeWidth(dp(2f));
             p.setColor((gamB & 0x00FFFFFF) | 0xF2000000);
             c.drawPath(kartuQuad, p);""",
@@ -88,13 +88,13 @@ edit('Nv145PlView.java', [
                 LinearGradient gloss = new LinearGradient(cardX + gx, cy0,
                         cardX + cardW + gx, cy1, 0x3DFFFFFF, 0x00FFFFFF,
                         Shader.TileMode.CLAMP);"""),
-# anim gate keeps spring frames coming
+
 ("""                    || (now.playing && (layout == Nv145PlPure.LAYOUT_KARTU || layout == Nv145PlPure.LAYOUT_GAMBAR))
                     );""",
  """                    || (now.playing && (layout == Nv145PlPure.LAYOUT_KARTU || layout == Nv145PlPure.LAYOUT_GAMBAR))
                     || kartuTouch || kartuRotX != 0f || kartuRotY != 0f   // 209 spring back
                     );"""),
-# touch: down on card -> T_KARTU; move rotates; up releases spring
+
 ("""                    else if (lyricsVisible() && lyrRect.contains(x, y)) { tmode = T_LYR; }
                     else tmode = T_GEST;""",
  """                    else if (lyricsVisible() && lyrRect.contains(x, y)) { tmode = T_LYR; }

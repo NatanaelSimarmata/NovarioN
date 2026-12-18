@@ -9,21 +9,17 @@ import android.view.Surface;
 import android.view.TextureView;
 import java.io.File;
 
-/**
- * NovarioN 1.08 vc45 task 8 (worker pl): muted looping video for the vinyl centre (user's own clip, already ≤ 7.3 s
- * thanks to Nv145Trim). TextureView + android.media.MediaPlayer (no media3 coupling with the music player), centre-crop,
- * paused while the overlay is hidden, released when detached.
- */
+
 final class Nv145PlVid extends TextureView implements TextureView.SurfaceTextureListener {
     static final String TAG = "Nv145Pl";
     MediaPlayer mp;
     Surface surface;
     File file;
-    boolean want;     // should be playing (overlay visible)
-    volatile boolean frameReady;   // 247: first frame arrived; until then cover fallback shows
+    boolean want;
+    volatile boolean frameReady;
     int vw, vh;
-    // 305: crop Sampul Kartu (zoom + pusat); bawaan 1 / 0,5 / 0,5 =
-    // crop tengah lama persis, tengah Piringan tidak berubah.
+
+
     float cropZoom = 1f, cropCx = 0.5f, cropCy = 0.5f;
 
     void setCrop305(float zoom, float cx, float cy) {
@@ -80,7 +76,7 @@ final class Nv145PlVid extends TextureView implements TextureView.SurfaceTexture
     void crop() {
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0 || vw <= 0 || vh <= 0) return;
-        // 305: transform murni; zoom 1 pusat 0,5 = crop tengah lama
+
         float[] tr = Nv305KartuPure.texTransform(w, h, vw, vh, cropZoom, cropCx, cropCy);
         Matrix mx = new Matrix();
         mx.setScale(tr[0], tr[1]);

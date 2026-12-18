@@ -25,23 +25,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * NovarioN 1.23 r2 (worker loc, task 10/10b): the ONE MP4→MP3 converter (Buat Proyek › Pilih lagu › Perangkat › Video and
- * Perpustakaan › Musik lokal › Video › ⋮ Konversi ke MP3), plus the project-song file of a device song.
- *  - Decode: Android MediaExtractor + MediaCodec (Nv121Audio.decodeUri, the same decoder the video editor uses); if the phone
- *    cannot decode it, FFmpeg (Nv149Ff: mov/mp4 demuxer + aac/mp3/opus/vorbis decoders) as fallback.
- *  - Downmix >2 ch to stereo (Nv153LocPure), LAME resamples to 44.1/48 kHz. patch325: MP3 CBR 128/192/256/320 or VBR
- *    (Nv153LocMp3), or WAV 16/24-bit written streaming from the decoded 16-bit PCM (24-bit = PCM16 &lt;&lt; 8 container,
- *    NOT true hi-res — the UI says so).
- *  - Output: Music/NovarioN via MediaStore (Android 10+, no permission), public folder + media scan on Android 8–9.
- * Everything here runs on a worker thread; cancel is checked between blocks.
- */
+
 final class Nv153LocConv {
     static final String TAG = "Nv153Loc";
     static final String DIR = "Music/NovarioN";
     private Nv153LocConv() {}
 
-    interface Prog { void on(int pct); }   // -1 = unknown
+    interface Prog { void on(int pct); }
 
     static final class NoAudio extends IOException { NoAudio() { super("NO_AUDIO"); } }
 
@@ -51,8 +41,7 @@ final class Nv153LocConv {
         try { File[] l = tmpDir(c).listFiles(); if (l != null) for (File f : l) f.delete(); } catch (Throwable ignored) {}
     }
 
-    // =================================================================== encode
-    /** patch325: one output sink (MP3 encoder or WAV writer) so both decode paths share the write logic. */
+
     interface Out {
         void write(short[] s, int frames) throws IOException;
         long frames();
@@ -77,8 +66,7 @@ final class Nv153LocConv {
         };
     }
 
-    /** WAV written streaming: placeholder header first, sizes patched at the end (RandomAccessFile seek 0).
-     *  Source PCM is 16-bit; 24-bit samples are PCM16 << 8 (container only, no added resolution). */
+
     static final class WavOut implements Out {
         final RandomAccessFile f;
         final int rate, ch, bits;
@@ -93,7 +81,7 @@ final class Nv153LocConv {
             f = new RandomAccessFile(out, "rw");
             try {
                 f.setLength(0);
-                f.write(head);   // placeholder, patched in finish()
+                f.write(head);
             } catch (IOException e) { try { f.close(); } catch (Throwable ignored) {} throw e; }
         }
 
@@ -101,7 +89,7 @@ final class Nv153LocConv {
             int n = fr * ch;
             for (int i = 0; i < n; i++) {
                 int v = s[i];
-                if (bits == 24) { put(0); put(v); put(v >> 8); }   // (v << 8) little-endian
+                if (bits == 24) { put(0); put(v); put(v >> 8); }
                 else { put(v); put(v >> 8); }
             }
             frames += fr;
@@ -118,7 +106,7 @@ final class Nv153LocConv {
         public void finish() throws IOException {
             if (bn > 0) { f.write(buf, 0, bn); bn = 0; }
             f.seek(0);
-            byte[] head = Nv325Pure.wavHeader(rate, ch, bits, data);   // real RIFF/data sizes
+            byte[] head = Nv325Pure.wavHeader(rate, ch, bits, data);
             if (head != null) f.write(head);
             f.seek(f.length());
         }
@@ -132,13 +120,13 @@ final class Nv153LocConv {
         return format == Nv325Pure.FORMAT_WAV16 || format == Nv325Pure.FORMAT_WAV24 ? format : Nv325Pure.FORMAT_MP3;
     }
 
-    /** Any media Uri the phone can read (video or audio) -> MP3 CBR 192 file. durMs only drives the progress. */
+
     static void encodeUri(final Context c, Uri u, String name, final long durMs, final File out, final String title, final String artist,
                           final Prog p, final AtomicBoolean cancel) throws Exception {
         encodeUriOpts(c, u, name, durMs, out, title, artist, Nv325Pure.FORMAT_MP3, Nv153LocPure.KBPS, -1, p, cancel);
     }
 
-    /** patch325: like encodeUri, to the chosen format (Nv325Pure.FORMAT_*; kbps/vbrQ only for MP3). */
+
     static void encodeUriOpts(final Context c, Uri u, String name, final long durMs, final File out, final String title, final String artist,
                               final int format0, final int kbps, final int vbrQ, final Prog p, final AtomicBoolean cancel) throws Exception {
         final int format = normFormat(format0);
@@ -152,7 +140,7 @@ final class Nv153LocConv {
                 try {
                     if (enc[0] == null) enc[0] = openOut(out, rate, ch, title, artist, format, kbps, vbrQ);
                     int oc = Nv153LocPure.outChannels(ch);
-                    if (enc[0].rate() != rate || enc[0].ch() != oc) return;   // mid-stream format change (very rare): skip the odd block
+                    if (enc[0].rate() != rate || enc[0].ch() != oc) return;
                     short[] src = s; int fr;
                     if (ch > 2) {
                         if (mix[0].length < (n / ch) * 2) mix[0] = new short[(n / ch) * 2];
@@ -176,8 +164,8 @@ final class Nv153LocConv {
         }
         if (cancel.get()) throw new InterruptedException("cancel");
         boolean noAudio = first instanceof NoAudio || "NO_AUDIO".equals(first.getMessage());
-        if (frames.get() > 0 && !noAudio) throw first;   // failed half way: a real error, not a format problem
-        // FFmpeg fallback (formats / codecs the phone's MediaCodec does not have), to the same chosen format
+        if (frames.get() > 0 && !noAudio) throw first;
+
         Log.i(TAG, "153 MediaCodec failed (" + first.getClass().getSimpleName() + "), trying FFmpeg");
         out.delete();
         Nv149Ra w = null;
@@ -192,12 +180,12 @@ final class Nv153LocConv {
         try { encodeWavOpts(w, out, title, artist, format, kbps, vbrQ, p, cancel); } finally { w.close(); }
     }
 
-    /** WAV stream (Nv149Ff output: 16/24-bit PCM) -> MP3 CBR 192 file. */
+
     static void encodeWav(Nv149Ra w, File out, String title, String artist, Prog p, AtomicBoolean cancel) throws Exception {
         encodeWavOpts(w, out, title, artist, Nv325Pure.FORMAT_MP3, Nv153LocPure.KBPS, -1, p, cancel);
     }
 
-    /** patch325: WAV stream -> the chosen format. Source is reduced to PCM16 first (Nv153LocPure.toS16). */
+
     static void encodeWavOpts(Nv149Ra w, File out, String title, String artist, int format0, int kbps, int vbrQ,
                               Prog p, AtomicBoolean cancel) throws Exception {
         int format = normFormat(format0);
@@ -235,15 +223,15 @@ final class Nv153LocConv {
         } finally { enc.close(); }
     }
 
-    // =================================================================== Music/NovarioN
+
     static final class Saved { long msId = -1; String name; boolean existed; }
 
-    /** Copies the MP3 into Music/NovarioN. An MP3 with the same name and length there is reused (no "(2)" duplicates). */
+
     static Saved toMusic(Context c, File mp3, String name, String title, long durMs) throws Exception {
         return toMusic(c, mp3, name, title, durMs, "audio/mpeg");
     }
 
-    /** patch325: like toMusic, with the MIME type of the chosen format (name already carries its extension). */
+
     static Saved toMusic(Context c, File mp3, String name, String title, long durMs, String mime) throws Exception {
         if (mime == null || mime.length() == 0) mime = "audio/mpeg";
         Saved r = new Saved();
@@ -287,7 +275,7 @@ final class Nv153LocConv {
             Log.i(TAG, "153 saved " + DIR + "/" + r.name);
             return r;
         }
-        // Android 8–9: public folder (WRITE_EXTERNAL_STORAGE maxSdk 28 is already declared) + media scan for the id
+
         File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "NovarioN");
         if (!dir.exists() && !dir.mkdirs()) throw new IOException("mkdirs");
         List<String> taken = new ArrayList<String>();
@@ -307,7 +295,7 @@ final class Nv153LocConv {
         return r;
     }
 
-    /** uniqueName for any extension ("x.wav" -> "x (2).wav"); Nv153LocPure.uniqueName only knows ".mp3". */
+
     static String uniqueName(String name, List<String> taken) {
         if (!Nv153LocPure.containsIgnoreCase(taken, name)) return name;
         int d = name.lastIndexOf('.');
@@ -324,12 +312,7 @@ final class Nv153LocConv {
         try { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); } finally { in.close(); }
     }
 
-    // =================================================================== project song file of a device song
-    /**
-     * The audio file Buat Proyek decodes for a device song ("LOCAL_<id>", "nvl:m:", "nvl:d:"), in Nv121Audio's cache under the
-     * name Nv121Audio.fetch looks for first — so every existing fetch() caller finds it too. Normal formats are copied as they
-     * are; FFmpeg-only formats (DSD, APE, WavPack, ALAC…) are converted to MP3 once. Worker thread.
-     */
+
     static File projectFile(Context c, String id, Nv121Audio.Prog prog, AtomicBoolean cancel) throws Exception {
         File dir = Nv121Audio.dir(c);
         String pre = Nv153LocPure.srcPrefix(Nv105Dl.clean(id));
@@ -345,7 +328,7 @@ final class Nv153LocConv {
             if (Nv149Ff.available() && Nv149Ff.handles(ra)) {
                 Nv149Ra w = Nv149Ff.wav(ra);
                 if (w != null) {
-                    closeRa = false;   // closing w closes ra
+                    closeRa = false;
                     File part = new File(dir, pre + "mp3.part"), fin = new File(dir, pre + "mp3");
                     final Nv121Audio.Prog pp = prog;
                     try {
@@ -376,7 +359,7 @@ final class Nv153LocConv {
         } finally { if (closeRa) ra.close(); }
     }
 
-    /** Puts a converted MP3 where projectFile() / Nv121Audio.fetch find it for id (moves the temp file). */
+
     static void adopt(Context c, File mp3, String id) {
         try {
             File fin = new File(Nv121Audio.dir(c), Nv153LocPure.srcPrefix(Nv105Dl.clean(id)) + "mp3");

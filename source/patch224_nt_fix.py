@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """224 (Nova 18:36): 1 Piringan foto ditebalkan opak label besar wajar;
 2 Jumlah kaca Tinggi gelembung kaca jelas di banyak tempat;
 3 Unduhan Pintar menu tidak muncul layar menggelap.
@@ -13,7 +13,7 @@ def edit(name, pairs):
         s = s.replace(old, new, 1)
     open(p, 'w').write(s); print('OK224', name)
 
-# 1) Piringan: label besar lagi, FOTO yang ditebalkan opak, rim wajar
+
 edit('Nv145PlPure.java', [
  ("out[3] = 0.52f * r;   // 222 ring hitam jauh lebih tebal (label kecil, tidak tembus)",
   "out[3] = 0.74f * r;   // 224 label foto besar seperti semula, foto ditebalkan opak"),
@@ -21,7 +21,7 @@ edit('Nv145PlPure.java', [
 edit('Nv145PlView.java', [
  ("float r = size / 2f, lr = r * 0.52f;   // 222 ring tebal landscape juga",
   "float r = size / 2f, lr = r * 0.74f;   // 224 label foto besar landscape juga"),
- # rim wajar, tidak ketebalan
+
  ("""            p.setStrokeWidth(dp(16));
             p.setColor(0xFF030304);
             c.drawCircle(cx, cy, r - dp(8), p);
@@ -47,7 +47,7 @@ edit('Nv145PlView.java', [
             p.setColor(0x99FFFFFF);
             p.setStrokeWidth(dp(2.4f));
             c.drawCircle(cx, cy, lr + dp(9.5f), p);"""),
- # foto opak penuh: alas hitam pekat di bawah foto + alpha dipaksa 255
+
  ("""            m.postTranslate(cx, cy);
             sh.setLocalMatrix(m);
             p.setShader(sh);
@@ -62,7 +62,7 @@ edit('Nv145PlView.java', [
             p.setShader(sh); p.setAlpha(255);
             c.drawCircle(cx, cy, lr, p);
             p.setShader(null);"""),
- # 2) glass() pemutar: gelembung kaca jelas di Tinggi
+
  ("""            if (amt == 0) {
                 p.setStrokeWidth(dp(2.4f)); p.setColor(0x59FFFFFF);
                 tmpR.set(r.left + rad * 0.4f, r.top + dp(2), r.right - rad * 0.4f, r.top + dp(2));
@@ -98,7 +98,7 @@ edit('Nv145PlView.java', [
             }"""),
 ])
 
-# 2) Nv120.box: gelembung kaca di Tinggi untuk kartu/tombol/baris/chip app-wide
+
 edit('Nv120.java', [
  ("""    static GradientDrawable box(int fill, float rPx, int stroke, int strokePx) {
         GradientDrawable g = new GradientDrawable();
@@ -137,7 +137,7 @@ edit('Nv120.java', [
     }"""),
 ])
 
-# 2) Neon: gelembung kaca (kartu Unduhan Pintar, sheet, dialog neon)
+
 edit('Nv105Draw.java', [
  ("""            fill.setShader(new LinearGradient(0, b.top, 0, b.bottom, top, bottom, Shader.TileMode.CLAMP));
             cv.drawRoundRect(b, r, r, fill);
@@ -177,8 +177,7 @@ edit('Nv105Draw.java', [
             cv.drawRoundRect(b, r, r, stroke);"""),
 ])
 
-# 3) Unduhan Pintar: panel software layer raksasa -> blank di HP Nova;
-#    lepas software layer panel/kartu/ubin, scrim wajar, konten pasti tampil
+
 edit('Nv105Dl.java', [
  ("        panel.setLayerType(View.LAYER_TYPE_SOFTWARE, null);",
   "        // 224 jangan software layer: panel tinggi melebihi batas tekstur\n        // layer di HP Nova -> menu blank, hanya scrim gelap yang tampil"),
@@ -210,7 +209,7 @@ edit('Nv105Dl.java', [
             } catch (Throwable ignored) {}
         }});"""),
 ])
-# lepas software layer kartu/ubin di layar ini saja (baris 630/754/841)
+
 p = os.path.join(NV, 'Nv105Dl.java'); s = open(p).read()
 s = s.replace("        l.setLayerType(View.LAYER_TYPE_SOFTWARE, null);\n        l.setBackground(new Nv105Draw.Neon",
               "        l.setBackground(new Nv105Draw.Neon")

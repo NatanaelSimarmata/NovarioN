@@ -17,21 +17,7 @@ import android.util.TypedValue;
 import android.view.View;
 import java.util.HashMap;
 
-/**
- * NovarioN 1.12 vc49 task 2 (Nova 14:07/14:08) — the lyric line on the Dynamic Island expanded card.
- *
- * Replaces the 1.11 marquee TextView (lyr1). The line being sung is drawn left-aligned, wrapped to at most 2 lines
- * (font shrinks 13.5 → 10.5 sp to fit, cut with "…" only if even that is too long) — never scrolls — and animated with
- * the user's chosen "Animasi lirik" (pref ly147_anim, the same 8 animations as the floating lyrics panel Nv147Ly:
- * Pudar, Ketik, Pop, Geser, Karaoke, Besar, 3 baris, Kotak). The per-animation drawing is a copy of the editor/panel
- * renderer Nv122LvR.line/scroll3 (same timings, same word timing Nv122K), adapted to the card: card font (Theme 18 =
- * serif italic), left alignment, card text shadow, 2-line limit, 3 baris = current line + next line dimmed below.
- *
- * The view has a FIXED height (2 lines at the base size + room), so the card never jumps when lyrics arrive or when a
- * line wraps; nothing to show (no timed lyrics, before the first line, "♪" gaps) = empty spot.
- * A smooth song clock (last reported position + elapsed uptime) drives ~30 fps redraws only while the card is shown,
- * playing and a line is on screen.
- */
+
 final class Nv149DiLy extends View {
     static final String TAG = "Nv149DiLy";
 
@@ -40,16 +26,16 @@ final class Nv149DiLy extends View {
     final Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
     Typeface face = Typeface.DEFAULT;
     int color = 0xF2FFFFFF;
-    boolean on = true;               // animation gate from the card (false while the island is hidden)
+    boolean on = true;
 
-    Nv121Lrc.Lyrics L;               // timed lyrics of the current song or null
+    Nv121Lrc.Lyrics L;
     String id;
     long base, baseAt, dur;
     boolean playing;
     int anim = Nv149DiPure.A_FADE;
     long animReadAt;
 
-    // fit cache: line index -> (size, maybe cut copy of the line); cleared on lyrics / width / anim / font change
+
     final HashMap<Integer, Fit> fits = new HashMap<Integer, Fit>();
     int fitW = -1, fitAnim = -1;
     Typeface fitFace;
@@ -67,7 +53,7 @@ final class Nv149DiLy extends View {
     float sp(float v) { return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, getResources().getDisplayMetrics()); }
     float pad() { return dp(3); }
 
-    // ------------------------------------------------------------------ API used by Nv137DiView
+
     void setFace(Typeface tf) {
         if (tf == null) tf = Typeface.DEFAULT;
         if (tf == face) return;
@@ -79,7 +65,7 @@ final class Nv149DiLy extends View {
 
     void setOn(boolean v) { if (on != v) { on = v; if (v) invalidate(); } }
 
-    /** Timed lyrics of the playing song (null = none) + reported position; called from the island tick (~4×/s). */
+
     void setTimed(String songId, Nv121Lrc.Lyrics lyr, long pos, boolean play, long duration) {
         long now = SystemClock.uptimeMillis();
         boolean idCh = songId == null ? id != null : !songId.equals(id);
@@ -94,7 +80,7 @@ final class Nv149DiLy extends View {
         invalidate();
     }
 
-    /** Untimed text (settings preview demo line, or a caller without timing): shown as a looping 5 s demo line. */
+
     void setStatic(String text) {
         if (text == null || Nv149DiPure.blank(text)) { L = null; id = null; fits.clear(); invalidate(); return; }
         Nv121Lrc.Lyrics d = new Nv121Lrc.Lyrics();
@@ -121,7 +107,7 @@ final class Nv149DiLy extends View {
         return Nv149DiPure.posAt(base, baseAt, now, playing, dur);
     }
 
-    // ------------------------------------------------------------------ measure: fixed 2-line slot
+
     @Override protected void onMeasure(int ws, int hs) {
         int w = MeasureSpec.getSize(ws);
         tp.setTypeface(face);
@@ -151,7 +137,7 @@ final class Nv149DiLy extends View {
         return u.length() == s.length() ? u : s;
     }
 
-    /** Size (and a cut copy if needed) at which line i fits 2 lines inside the slot. Cached per line. */
+
     Fit fitFor(int i, Nv121Lrc.Line ln) {
         int w = bw();
         if (w != fitW || anim != fitAnim || face != fitFace) { fits.clear(); fitW = w; fitAnim = anim; fitFace = face; }
@@ -175,7 +161,7 @@ final class Nv149DiLy extends View {
         return f;
     }
 
-    /** Copy of the line cut to what fits 2 lines at size s, with "…"; word timing kept (char ranges clamped). */
+
     Nv121Lrc.Line cut(Nv121Lrc.Line ln, float s, float k, int w, int room) {
         try {
             String tx = ln.text;
@@ -201,7 +187,7 @@ final class Nv149DiLy extends View {
         return ln;
     }
 
-    // ------------------------------------------------------------------ draw
+
     @Override protected void onDraw(Canvas c) {
         Nv121Lrc.Lyrics lyr = L;
         if (preview || "~static".equals(id)) readAnim(false);
@@ -237,7 +223,7 @@ final class Nv149DiLy extends View {
 
     int dimOf(int col) { return Nv120.alpha(Nv120.mix(col, 0xFF808080, 0.35f), 120); }
 
-    /** Copy of Nv122LvR.line (1.22) for the card: same animation timings, left-aligned, card shadow. */
+
     void line(Canvas c, float left, float top, int bw, Nv121Lrc.Line ln, long tMs, float size) {
         long dt = tMs - ln.t;
         float in = Nv122LvR.ease(dt / 380f);
@@ -322,11 +308,7 @@ final class Nv149DiLy extends View {
         tp.clearShadowLayer(); tp.setAlpha(255);
     }
 
-    /**
-     * "3 baris" on the card (only 2 lines of room): the current line bright at the top, the next line dimmed below it
-     * (only whole visual lines that fit), the previous line slides up and fades out when the line changes — the same
-     * motion as Nv122LvR.scroll3 (420 ms ease, 0.38 dim alpha). Returns true if something is on screen.
-     */
+
     boolean scroll2(Canvas c, Nv121Lrc.Lyrics lyr, int i, long t) {
         if (i < 0) return false;
         Nv121Lrc.Line cur = lyr.lines.get(i);
@@ -345,7 +327,7 @@ final class Nv149DiLy extends View {
         float shift = (1 - e) * (lp != null ? lp.getHeight() + gap : lc.getHeight() * 0.5f);
         float y = top + shift;
         if (lp != null && e < 1f) {
-            float a = 1f - e;   // was the bright line, fades while sliding up
+            float a = 1f - e;
             drawL(c, lp, y - lp.getHeight() - gap, a, false);
         }
         drawL(c, lc, y, 0.38f + 0.62f * e, true);

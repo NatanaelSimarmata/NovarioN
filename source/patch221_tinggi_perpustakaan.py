@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """221: (a) Jumlah kaca Tinggi luas (Nova 17:30): kaca makin bening di
 tab/menu/obrolan/pesan/tombol/kartu lagu-album-artis/bilah bawah/mini
 player via permukaan skema translusen berjenjang (sebagian tetap lebih
@@ -10,7 +10,7 @@ import os, glob
 B = os.path.dirname(os.path.abspath(__file__))
 NV = os.path.join(B, 'java/com/novarion/app/nv')
 
-# (a) Tinggi glassify in theme adjust
+
 p = os.path.join(NV, 'Nv105Theme.java'); s = open(p).read()
 old = '        if (r != null && Nv174Ui.glassAmtMode() == 2) r = flatten220(r);   // 220 Rendah solid'
 new = '''        if (r != null && Nv174Ui.glassAmtMode() == 2) r = flatten220(r);   // 220 Rendah solid
@@ -49,7 +49,7 @@ if 'glassify221(ColorScheme' not in s:
     assert anchor in s; s = s.replace(anchor, glassify + anchor, 1)
 open(p, 'w').write(s); print('OK221 glassify')
 
-# (b) Perpustakaan: Indonesian UI strings in java + values-in
+
 def rename(path):
     s = open(path, encoding='utf-8').read(); o = s
     s = s.replace('Perpustakaan', '\x01').replace('perpustakaan', '\x02')

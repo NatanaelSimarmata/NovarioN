@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """200 (Nova 2026-12-15 13:44): Gambar mode layout matched to the BitChord
 reference photo (same song compared side by side; 1.15d was NOT identical).
 Cover at natural width proportion fading by alpha gradient into the full-screen
@@ -17,7 +17,7 @@ def edit(name, pairs):
         s = s.replace(old, new, 1)
     open(p, 'w').write(s); print('OK200', name)
 
-# ---- icons: horizontal ..., speaker small/large, quote-lyrics, plain list
+
 edit('Nv145PlIc.java', [
     ("""            default:
                 break;""",
@@ -64,7 +64,7 @@ edit('Nv145PlIc.java', [
                 break;"""),
 ])
 
-# ---- background: natural-proportion cover alpha-fading into full blur
+
 p = os.path.join(NV, 'Nv145PlView.java'); s = open(p).read()
 for old, new in [
     ("import android.graphics.Path;",
@@ -128,7 +128,7 @@ new_block = """        if (layout == Nv145PlPure.LAYOUT_GAMBAR) {
         } else if (layout == Nv145PlPure.LAYOUT_LAND) {"""
 s = s[:old_block.start()] + new_block + s[old_block.end():]
 
-# ---- drawGambar: reference geometry
+
 draw = '''        // -------------------------------------------------------------- 200 Gambar (reference proportions, own code)
         void drawGambar(Canvas c, long dt) {
             float w = getWidth(), h = getHeight();
@@ -259,7 +259,7 @@ assert m, 'drawGambar block'
 s = s[:m.start()] + draw + s[m.end():]
 open(p, 'w').write(s); print('OK200 Nv145PlView')
 
-# ---- Cast button: same row as lyrics/queue, plain icon, label drawn below by overlay
+
 edit('Nv149CastUi.java', [
     ("""        int insetT = 0;
         try { WindowInsets wi = content.getRootWindowInsets(); if (wi != null) insetT = wi.getSystemWindowInsetTop(); } catch (Throwable ignored) {}""",

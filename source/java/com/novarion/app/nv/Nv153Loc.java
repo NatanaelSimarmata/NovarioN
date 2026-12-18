@@ -26,16 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 1.23 r2 (worker loc) — task 10 + 10b:
- *  - Buat Proyek › Pilih lagu gets the chip "Perangkat" (files on the phone) with a Lagu | Video split. Lagu = the Musik lokal
- *    library (Nv149LmLib, same scan — no second scanner); Video = the phone's videos (MediaStore). Picking a song uses it as the
- *    project song; picking a video converts its sound to MP3 (Music/NovarioN) with a progress dialog + Batal, then uses that MP3.
- *  - Perpustakaan › Musik lokal gets a "Video" tab (videos only there, never in Lagu); row tap / ⋮ = Konversi ke MP3 (same converter,
- *    the MP3 then appears in Lagu) or open the video with another app.
- * Converter: Nv153LocConv (MediaCodec decode → LAME, FFmpeg fallback). Videos need READ_MEDIA_VIDEO on Android 13+
- * (patch153_loc.py); "Pilih file video…" (system file picker) works without any permission.
- */
+
 public final class Nv153Loc {
     static final String TAG = "Nv153Loc";
     private Nv153Loc() {}
@@ -77,7 +68,7 @@ public final class Nv153Loc {
                 "Le convertisseur MP3 n'est pas disponible sur ce téléphone", "Az MP3-konverter nem érhető el ezen a telefonon",
                 "この端末では MP3 変換を使用できません", "這支手機無法使用 MP3 轉換器");
         P("loc153_preparing", "Preparing…", "Menyiapkan…", "Préparation…", "Előkészítés…", "準備中…", "準備中…");
-        // patch325: export format choice (MP3 CBR/VBR, WAV 16/24-bit container)
+
         P("loc325_convert", "Convert audio", "Konversi audio", "Convertir l'audio", "Hang konvertálása", "音声に変換", "轉換音訊");
         P("loc325_converting", "Converting audio…", "Mengonversi audio…", "Conversion de l'audio…", "Hang konvertálása…", "音声を変換中…", "正在轉換音訊…");
         P("loc325_pick_format", "Choose a format", "Pilih format", "Choisir un format", "Válassz formátumot", "フォーマットを選択", "選擇格式");
@@ -93,14 +84,14 @@ public final class Nv153Loc {
                 "由 16 位元解碼音訊裝入 24 位元容器 — 不是真正的 Hi-Res");
     }
 
-    /** Forces the static block (strings) to run before Nv149Lm / Nv122 show a loc153_* label. */
+
     static void init() {}
 
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
     static int dp(Context c, float v) { return Nv120.dp(c, v); }
 
-    // =================================================================== videos on the phone (MediaStore)
+
     static final class Vid {
         long id = -1, durMs, size, modified; String name, folder; Uri uri; String thumb;
         String title() { return Nv153LocPure.baseName(name); }
@@ -115,7 +106,7 @@ public final class Nv153Loc {
     static boolean hasVPerm(Context c) {
         try {
             if (c.checkSelfPermission(vperm()) == android.content.pm.PackageManager.PERMISSION_GRANTED) return true;
-            // Android 14+: "Select photos and videos" (partial access) — the picked videos are readable
+
             return Build.VERSION.SDK_INT >= 34 && c.checkSelfPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED") == android.content.pm.PackageManager.PERMISSION_GRANTED;
         } catch (Throwable t) { return false; }
     }
@@ -132,7 +123,7 @@ public final class Nv153Loc {
         }});
     }
 
-    /** Reload the video list on Nv149LmLib.IO (the Musik lokal thread); listeners run on the main thread afterwards. */
+
     static void vReload(Context c0) {
         if (c0 == null || vLoading) return;
         final Context c = c0.getApplicationContext();
@@ -186,7 +177,7 @@ public final class Nv153Loc {
 
     static File thumbDir(Context c) { File d = new File(c.getCacheDir(), "nv153_vthumb"); d.mkdirs(); return d; }
 
-    /** Cached thumbnail of a phone video (file://… or null). Off the main thread. */
+
     static String thumb(Context c, Vid v) {
         if (v.thumb != null) return v.thumb.length() == 0 ? null : v.thumb;
         if (v.id < 0 || v.uri == null) { v.thumb = ""; return null; }
@@ -211,7 +202,7 @@ public final class Nv153Loc {
         return null;
     }
 
-    /** A video picked with the system file picker (no permission needed). */
+
     static Vid fromDoc(Context c, Uri u) {
         Vid v = new Vid();
         v.uri = u; v.name = "video.mp4"; v.thumb = "";
@@ -231,16 +222,12 @@ public final class Nv153Loc {
         return v;
     }
 
-    // =================================================================== conversion (progress dialog + Batal)
+
     static final AtomicBoolean BUSY = new AtomicBoolean();
 
     interface Done { void on(Nv153LocConv.Saved saved, Nv122.Song song); }
 
-    /**
-     * Converts the video's sound to MP3 in Music/NovarioN. forProject: the MP3 also becomes the project song file
-     * (Nv121Audio cache) and done gets a Song ("LOCAL_<mediaStoreId>"). Main thread.
-     */
-    // patch325: {format, kbps, vbrQ} choices shown before converting; the last choice is remembered.
+
     static final int[][] EXP_OPTS = {
             {Nv325Pure.FORMAT_MP3, 128, -1}, {Nv325Pure.FORMAT_MP3, 192, -1},
             {Nv325Pure.FORMAT_MP3, 256, -1}, {Nv325Pure.FORMAT_MP3, 320, -1},
@@ -253,7 +240,7 @@ public final class Nv153Loc {
         return vbrQ >= 0 ? "MP3 VBR q" + vbrQ : "MP3 " + kbps + " kbps";
     }
 
-    /** Rough output size from the duration (44.1 kHz stereo assumed for WAV, ~190 kbps for VBR q2); 0 = unknown. */
+
     static long estBytes(int format, int kbps, int vbrQ, long durMs) {
         if (durMs <= 0) return 0;
         long b = Nv325Pure.estimateBytes(format, vbrQ >= 0 ? 190 : kbps, durMs, 44100, 2);
@@ -292,7 +279,7 @@ public final class Nv153Loc {
         } catch (Throwable ignored) {}
     }
 
-    /** patch325: format choice first (with size estimate), then the conversion itself. Main thread. */
+
     static void convert(final Activity a, final Vid v, final boolean forProject, final Done done) {
         if (a == null || v == null || v.uri == null) return;
         if (BUSY.get()) { NvUtil.toast(t("loc153_busy")); return; }
@@ -361,7 +348,7 @@ public final class Nv153Loc {
             ext = ext.replace(".", "").trim().toLowerCase(java.util.Locale.ROOT);
             if (ext.length() == 0) ext = format == Nv325Pure.FORMAT_MP3 ? "mp3" : "wav";
             String stem = Nv153LocPure.mp3Name(v.name);
-            stem = stem.substring(0, stem.length() - 4);   // drop ".mp3", keep the sanitised stem
+            stem = stem.substring(0, stem.length() - 4);
             final String name = stem + "." + ext, title = v.title();
             File tmp = new File(Nv153LocConv.tmpDir(ac), System.currentTimeMillis() + "." + ext);
             Nv153LocConv.Saved saved = null; Nv122.Song song = null; String err = null; boolean noAudio = false;
@@ -378,7 +365,7 @@ public final class Nv153Loc {
                 if (forProject) {
                     if (saved.msId < 0) throw new java.io.IOException("not indexed");
                     String id = "LOCAL_" + saved.msId;
-                    if (saved.existed || format != Nv325Pure.FORMAT_MP3) tmp.delete(); else Nv153LocConv.adopt(ac, tmp, id);   // WAV: projectFile copies it as .wav later
+                    if (saved.existed || format != Nv325Pure.FORMAT_MP3) tmp.delete(); else Nv153LocConv.adopt(ac, tmp, id);
                     String cover = null;
                     try { cover = thumb(ac, v); } catch (Throwable ignored) {}
                     song = new Nv122.Song(id, title, "", cover, (int) Math.max(0, Math.round(dur / 1000.0)));
@@ -395,7 +382,7 @@ public final class Nv153Loc {
                 BUSY.set(false);
             }
             Nv149LmLib.dirty = true;
-            try { Nv149LmLib.reload(ac); } catch (Throwable ignored) {}   // the new MP3 shows up in Musik lokal › Lagu
+            try { Nv149LmLib.reload(ac); } catch (Throwable ignored) {}
             final Nv153LocConv.Saved fs = saved; final Nv122.Song fsong = song; final String fe = err; final boolean fna = noAudio;
             NvUtil.MAIN.post(new Runnable() { public void run() {
                 Nv120Pl.dismiss(d);
@@ -408,22 +395,22 @@ public final class Nv153Loc {
         }}, "nv153-conv").start();
     }
 
-    // =================================================================== project song file (called from Nv122.load)
+
     static boolean isDevice(String id) { return Nv153LocPure.isDeviceId(id); }
 
     static File projectFile(Context c, String id, Nv121Audio.Prog prog, AtomicBoolean cancel) throws Exception {
         return Nv153LocConv.projectFile(c, id, prog, cancel);
     }
 
-    // =================================================================== Buat Proyek › Pilih lagu › Perangkat
-    static int pickSub;   // 0 Lagu, 1 Video (remembered while the app runs)
 
-    /** Fills the picker list for the Perangkat chip (Lagu | Video split + rows). gen = the picker's generation counter. */
+    static int pickSub;
+
+
     static void pickerFill(final Activity a, final Nv120.Th th, final Nv122Ui ui, final LinearLayout list, final String query,
                            final Nv120List.Cb<Nv122.Song> pick, final Dialog d, final Runnable reload, final int[] gen) {
         final int my = ++gen[0];
         list.removeAllViews();
-        // Lagu | Video segmented switch (glyph-marked so it never reads as a second "Lagu" chip)
+
         LinearLayout seg = new LinearLayout(a);
         seg.setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(8));
         String[] lab = {"\u266A  " + t("loc153_sub_songs"), "\u25B6  " + t("loc153_videos")};
@@ -459,12 +446,12 @@ public final class Nv153Loc {
             ui.chip(r, t("lm149_perm_b"), true, new View.OnClickListener() { public void onClick(View v) { Nv149Lm.Perm.ask(a); } });
             return;
         }
-        if (!Nv149LmLib.loaded || Nv149LmLib.dirty) { Nv149LmLib.reload(a); if (!Nv149LmLib.loaded) return; }   // listener refreshes
+        if (!Nv149LmLib.loaded || Nv149LmLib.dirty) { Nv149LmLib.reload(a); if (!Nv149LmLib.loaded) return; }
         final List<Nv149LmLib.Song> all = Nv149LmLib.SONGS;
         new Thread(new Runnable() { public void run() {
             final List<Nv149LmLib.Song> l = new ArrayList<Nv149LmLib.Song>();
             for (Nv149LmLib.Song s : all) {
-                if (s.srv != null) continue;   // device + picked folders only, never network servers
+                if (s.srv != null) continue;
                 if (query.length() == 0 || Nv149LmPure.match(query, s.title, s.artist, s.album, s.name)) l.add(s);
                 if (l.size() >= 500) break;
             }
@@ -525,7 +512,7 @@ public final class Nv153Loc {
         }}, "nv153-pickv").start();
     }
 
-    // =================================================================== Perpustakaan › Musik lokal › Video tab (called from Nv149Lm.Screen)
+
     static void lmRefresh(final Nv149Lm.Screen s, List<Nv149Lm.Item> items, String q) {
         final Activity a = s.a;
         s.head.setText(t("lm149_title"));
@@ -551,7 +538,7 @@ public final class Nv153Loc {
         if (items.isEmpty()) s.message(t(VIDEOS.isEmpty() ? "loc153_no_videos" : "lm149_empty_dir"));
     }
 
-    /** Row tap / ⋮ on a video: Konversi ke MP3 · Buka dengan aplikasi lain. */
+
     static void lmMore(final Activity a, final Vid v) {
         final Nv120.Th th = Nv120.th(a);
         LinearLayout c = Nv120Pl.col(a);
@@ -574,8 +561,7 @@ public final class Nv153Loc {
         d[0].show();
     }
 
-    // =================================================================== headless fragments
-    /** Runtime permission (video). */
+
     public static final class Perm extends android.app.Fragment {
         static final int RQ = 0x4E97;
         public Perm() {}
@@ -606,10 +592,10 @@ public final class Nv153Loc {
         void done() { try { getFragmentManager().beginTransaction().remove(this).commitAllowingStateLoss(); } catch (Throwable ignored) {} }
     }
 
-    /** System file picker for one video (no permission), then the same converter. */
+
     public static final class Pick extends android.app.Fragment {
         static final int RQ = 0x4E98;
-        static boolean project; static Done cb;   // a single picker at a time
+        static boolean project; static Done cb;
         public Pick() {}
         static void ask(Activity a, boolean forProject, Done done) {
             if (a == null) return;

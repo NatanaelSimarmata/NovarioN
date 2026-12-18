@@ -28,12 +28,7 @@ import java.util.List;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 
-/**
- * 1.31 (248, Nova 11:55): "Sumber" in Pengaturan > Perangkat, modelled on the reference photo.
- * Order tried: 1 JioSaavn (toggle, wrong-version risk) 2 YouTube Music (always on) + own addon server.
- * WebDAV/SMB rows open the real Musik lokal server manager (same stored servers, used by playback).
- * Track-length tolerance is read by Nv152Aq matching; addon is consulted in the source chain.
- */
+
 public final class Nv248Src {
     private Nv248Src() {}
     static final String TAG = "nv248src";
@@ -44,9 +39,9 @@ public final class Nv248Src {
         if (reg) return; reg = true;
         Nv105T.p("src248_t", "Sources", "Sumber", "Sources", "Források", "ソース", "來源");
         Nv105T.p("src248_d", "Lossless first: your addon, GD Studio, Internet Archive; then JioSaavn, YouTube Music last. WebDAV/SMB for your own files",
-                "Lossless dulu: addon pilihanmu, GD Studio, Internet Archive; lalu JioSaavn, terakhir YouTube Music. WebDAV/SMB untuk file sendiri", // 323
+                "Lossless dulu: addon pilihanmu, GD Studio, Internet Archive; lalu JioSaavn, terakhir YouTube Music. WebDAV/SMB untuk file sendiri",
                 "Essayées dans cet ordre", "Ebben a sorrendben próbálva", "この順で試行", "依此順序嘗試");
-        Nv105T.p("src248_order", "SOURCES", "SUMBER", "SOURCES", // 323
+        Nv105T.p("src248_order", "SOURCES", "SUMBER", "SOURCES",
                 "FORRÁSOK, EBBEN A SORRENDBEN", "ソース（この順で試行）", "來源（依此順序嘗試）");
         Nv105T.p("src248_js_d", "May match the wrong version of a song. Enable at your own risk.",
                 "Bisa cocok dengan versi lagu yang salah. Aktifkan dengan risiko sendiri.",
@@ -72,10 +67,10 @@ public final class Nv248Src {
                 "Si une source n'a pas le titre, la suivante est essayée.", "Ha egy forrásnak nincs meg a dal, a következő jön.",
                 "ソースに曲がなければ次を試します。", "來源沒有該曲時會嘗試下一個。");
         Nv105T.p("src248_ll", "Built-in lossless is tried from GD Studio and Internet Archive when a match exists. Add an addon, WebDAV or SMB for your own lossless files.",
-                "Lossless bawaan dicoba dari GD Studio dan Internet Archive bila ada yang cocok. Tambah addon, WebDAV, atau SMB untuk file lossless sendiri.", // 323
+                "Lossless bawaan dicoba dari GD Studio dan Internet Archive bila ada yang cocok. Tambah addon, WebDAV, atau SMB untuk file lossless sendiri.",
                 "Aucune source lossless active.", "Nincs aktív lossless forrás.", "有効なロスレスソースがありません。", "尚無可提供無損的來源。");
         Nv105T.p("src248_ll_on", "Your lossless source is connected (addon/WebDAV/SMB), plus built-in GD Studio and Internet Archive. Lossless plays without transcoding when it matches.",
-                "Sumber lossless sendiri tersambung (addon/WebDAV/SMB), plus bawaan GD Studio dan Internet Archive. Lossless diputar tanpa transcode bila cocok.", // 323
+                "Sumber lossless sendiri tersambung (addon/WebDAV/SMB), plus bawaan GD Studio dan Internet Archive. Lossless diputar tanpa transcode bila cocok.",
                 "Source lossless connectée.", "Lossless forrás csatlakoztatva.", "ロスレスソース接続済み。", "已連接無損來源。");
         Nv105T.p("src248_dav_d", "Connect a server under Sources", "Sambungkan server di Sumber",
                 "Connecter un serveur", "Szerver csatlakoztatása", "サーバーを接続", "連接伺服器");
@@ -99,7 +94,7 @@ public final class Nv248Src {
         Nv105T.p("src248_fail", "Could not connect", "Tidak bisa tersambung", "Connexion impossible", "Nem sikerült", "接続できません", "無法連接");
         Nv105T.p("src248_none", "No server yet", "Belum ada server", "Aucun serveur", "Nincs szerver", "サーバーなし", "尚無伺服器");
         Nv105T.p("src248_close", "Close", "Tutup", "Fermer", "Bezárás", "閉じる", "關閉");
-        // 329 katalog addon NovarioN (tanpa pool akun): bawaan + addon sendiri
+
         Nv105T.p("src329_cat", "NOVARION ADDON CATALOG", "KATALOG ADDON NOVARION", "CATALOGUE D'ADDONS NOVARION",
                 "NOVARION ADDON-KATALÓGUS", "NOVARION アドオンカタログ", "NOVARION 外掛目錄");
         Nv105T.p("src329_gd_d", "Built-in · FLAC from NetEase/JOOX catalogues, header-proven, rate-limited politely",
@@ -134,13 +129,13 @@ public final class Nv248Src {
     }
     public static String addonUrl(Context c) { try { return c == null ? "" : prefs(c).getString("addon", ""); } catch (Throwable e) { return ""; } }
 
-    // ------------------------------------------------------------------ 322: addon BitChord (manifest HTTP)
-    private static final java.util.concurrent.ConcurrentHashMap<String, Object[]> MF_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<String, Object[]>();   // base -> {Manifest, atMs}
-    private static final java.util.concurrent.ConcurrentHashMap<String, Long> AUTH_COOLDOWN =
-            new java.util.concurrent.ConcurrentHashMap<String, Long>();      // base -> untilMs (401/403)
 
-    /** Manifest addon (cache 10 menit, sama seperti BitChord). Null = bukan addon manifest. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Object[]> MF_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<String, Object[]>();
+    private static final java.util.concurrent.ConcurrentHashMap<String, Long> AUTH_COOLDOWN =
+            new java.util.concurrent.ConcurrentHashMap<String, Long>();
+
+
     public static Nv322BcPure.Manifest manifest(String base) {
         Object[] hit = MF_CACHE.get(base);
         if (hit != null && System.currentTimeMillis() - (Long) hit[1] < 10L * 60 * 1000)
@@ -155,12 +150,7 @@ public final class Nv248Src {
         try { return c == null ? "" : prefs(c).getString("addonq", ""); } catch (Throwable e) { return ""; }
     }
 
-    /**
-     * Addon lookup used by the playback source chain. 322: BitChord manifest protocol first
-     * (manifest.json -> /search?q=&quality= -> strict match -> /stream/{id}?quality=),
-     * legacy NovarioN addon format as fallback. Returns {url, format, addonName} or null.
-     * Several addons may be pasted comma/newline separated; tried in user order.
-     */
+
     public static String[] addonLookup(Context c, String title, String artist, int durSec) {
         return addonLookup(c, title, artist, durSec, Nv146AqPure.ULTRA);
     }
@@ -189,7 +179,7 @@ public final class Nv248Src {
                 String[] sr = getResp(base + "/search?q=" + URLEncoder.encode(query, "UTF-8")
                         + "&quality=" + URLEncoder.encode(q, "UTF-8") + "&atmos=auto" + extra, 6000);
                 if (sr != null && ("401".equals(sr[0]) || "403".equals(sr[0]))) {
-                    // bitchordAuth: addon hanya menerima BitChord resmi. Hormati, jangan palsukan.
+
                     AUTH_COOLDOWN.put(base, System.currentTimeMillis() + 10L * 60 * 1000);
                     Log.i(TAG, "addon " + mf.name + " menolak klien non-BitChord (" + sr[0] + ")");
                     return null;
@@ -214,12 +204,12 @@ public final class Nv248Src {
                         if (t.streamUrl.startsWith("https://") || t.streamUrl.startsWith("http://"))
                             return new String[]{t.streamUrl, t.format, mf.name};
                     }
-                    return null;   // addon manifest menjawab tapi lagu tidak cocok: jangan jatuh ke format lama
+                    return null;
                 }
                 return null;
             }
-            // Format addon lama NovarioN: GET {addon}/search?title=&artist=&dur=
-            // expects JSON {"url":"https://...","format":"flac","duration":213}.
+
+
             String u = base + "/search?title=" + URLEncoder.encode(title, "UTF-8")
                     + "&artist=" + URLEncoder.encode(artist == null ? "" : artist, "UTF-8") + "&dur=" + durSec;
             String body = get(u, 4000);
@@ -241,7 +231,7 @@ public final class Nv248Src {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"" + k + "\"\\s*:\\s*([0-9.]+)").matcher(b);
         try { return m.find() ? Double.parseDouble(m.group(1)) : -1; } catch (Throwable e) { return -1; }
     }
-    /** {statusCode, body} or null on transport error. Body capped 512 KB. */
+
     static String[] getResp(String u, int timeoutMs) {
         HttpURLConnection cn = null;
         try {
@@ -267,7 +257,7 @@ public final class Nv248Src {
         return r != null && r[0].startsWith("2") ? r[1] : null;
     }
 
-    /** Perangkat row (same pattern as the QS tile row). */
+
     public static List addRow(List out) {
         if (out == null || out.isEmpty()) return out;
         try {
@@ -294,7 +284,7 @@ public final class Nv248Src {
     static int dp(Activity a, float v) { return Nv120.dp(a, v); }
 
     static TextView addonQRow;
-    /** 322: tampilkan opsi kualitas manifest; ketuk = opsi berikutnya (tersimpan per perangkat). */
+
     static void refreshAddonQuality(final Activity a, final Nv322BcPure.Manifest mf) {
         if (a == null || mf == null || mf.qualityValues.size() < 2) return;
         a.runOnUiThread(new Runnable() { public void run() {
@@ -336,10 +326,10 @@ public final class Nv248Src {
         root.addView(label(a, th, t("src248_order")));
 
         LinearLayout card = card(a, th);
-        // 1 JioSaavn toggle
+
         final boolean[] js = {jioSaavnOn(a)};
         final TextView jsState = state(a, th, js[0]);
-        card.addView(row(a, th, "", "≋", "JioSaavn", t("src248_js_d"), jsState, new View.OnClickListener() { // 323: nomor urutan lama menyesatkan
+        card.addView(row(a, th, "", "≋", "JioSaavn", t("src248_js_d"), jsState, new View.OnClickListener() {
             public void onClick(View v) {
                 js[0] = !js[0];
                 prefs(a).edit().putBoolean("js", js[0]).apply();
@@ -348,11 +338,11 @@ public final class Nv248Src {
             }
         }));
         card.addView(div(a, th));
-        // 2 YouTube Music always on
+
         TextView always = Nv120.tv(a, t("src248_always"), 13, th.fg2, false);
-        card.addView(row(a, th, "", "▶", "YouTube Music", t("src248_yt_d"), always, null)); // 323
+        card.addView(row(a, th, "", "▶", "YouTube Music", t("src248_yt_d"), always, null));
         card.addView(div(a, th));
-        // + addon
+
         final EditText addonIn = new EditText(a);
         addonIn.setHint("https://addon.example.com/manifest.json");
         addonIn.setText(addonUrl(a));
@@ -378,8 +368,8 @@ public final class Nv248Src {
                 prefs(a).edit().putString("addon", u).apply();
                 testRes.setText("…");
                 new Thread(new Runnable() { public void run() {
-                    // 322: tes = baca manifest.json addon pertama; tampilkan nama/versi,
-                    // dan peringatkan jujur bila addon hanya menerima BitChord resmi.
+
+
                     String msg;
                     java.util.List<String> bases = Nv322BcPure.bases(u);
                     if (bases.isEmpty()) msg = t("src248_fail") + " · " + t("src248_none");
@@ -402,13 +392,13 @@ public final class Nv248Src {
         }));
         addonBox.addView(btns);
         addonBox.addView(testRes);
-        // 322: kualitas addon dari manifest (ketuk untuk ganti, tersimpan; kosong = opsi pertama/terbaik)
+
         addonQRow = Nv120.tv(a, "", 13.5f, th.fg, true);
         addonQRow.setPadding(0, dp(a, 8), 0, dp(a, 2));
         addonQRow.setVisibility(View.GONE);
         addonBox.addView(addonQRow);
         card.addView(addonBox);
-        // muat manifest addon tersimpan di latar supaya baris kualitas tampil tanpa tes dulu
+
         final java.util.List<String> savedBases = Nv322BcPure.bases(addonUrl(a));
         if (!savedBases.isEmpty()) new Thread(new Runnable() { public void run() {
             final Nv322BcPure.Manifest mf = manifest(savedBases.get(0));
@@ -416,8 +406,7 @@ public final class Nv248Src {
         } }).start();
         root.addView(card);
 
-        // 329 katalog addon NovarioN: sumber bawaan nyata + addon sendiri.
-        // Tidak ada pool akun bersama; kualitas selalu dari header file terbukti.
+
         root.addView(label(a, th, t("src329_cat")));
         LinearLayout cat = card(a, th);
         cat.addView(row(a, th, "", "◆", "GD Studio", t("src329_gd_d"),
@@ -440,7 +429,7 @@ public final class Nv248Src {
         try { if (!Nv149LmStore.servers(a).isEmpty()) ll = true; } catch (Throwable ignored) {}
         root.addView(note(a, th, t(ll ? "src248_ll_on" : "src248_ll")));
 
-        // WEBDAV
+
         root.addView(label(a, th, "WEBDAV"));
         LinearLayout davCard = card(a, th);
         davCard.addView(row(a, th, "", "☁", "WebDAV", t("src248_dav_d"), chev(a, th), new View.OnClickListener() {
@@ -449,7 +438,7 @@ public final class Nv248Src {
         root.addView(davCard);
         root.addView(note(a, th, t("src248_dav_x")));
 
-        // SMB
+
         root.addView(label(a, th, "SMB"));
         LinearLayout smbCard = card(a, th);
         smbCard.addView(row(a, th, "", "▤", "SMB", t("src248_smb_d"), chev(a, th), new View.OnClickListener() {
@@ -458,7 +447,7 @@ public final class Nv248Src {
         root.addView(smbCard);
         root.addView(note(a, th, t("src248_smb_x")));
 
-        // SOURCE MATCHING
+
         root.addView(label(a, th, t("src248_match")));
         LinearLayout mCard = card(a, th);
         final int[] tol = {toleranceSec(a)};

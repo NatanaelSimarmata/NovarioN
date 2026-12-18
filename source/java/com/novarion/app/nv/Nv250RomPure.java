@@ -3,24 +3,11 @@ package com.novarion.app.nv;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 250-F (Nova 14:37, Love Nwantiti North African Remix): per-LINE, per-SEGMENT
- * romanization. The app's own LyricsViewModel.processLyrics only knows
- * Japanese/Korean/Chinese/Hindi/Punjabi + Cyrillic languages, detects the
- * language on the WHOLE song text (unless "Cyrillic by line" is on) and picks
- * the first matching language for every line — so Arabic (Maghrebi/Darija)
- * mixed with French was never romanized at all, and Greek/Hebrew/Thai had no
- * romanizer either. This pure class transliterates every non-Latin segment of
- * a line in place and leaves Latin segments (French, Indonesian, ...) exactly
- * as written. Hanzi is left untouched here (no pinyin table); Nv250Rom adds
- * the Android ICU fallback for leftover segments, and Nv151LyFx prefers the
- * app's own romanized text when it exists (Japanese/Chinese readings).
- * No Android classes; host-tested in qa250/roman.
- */
+
 final class Nv250RomPure {
     private Nv250RomPure() {}
 
-    /** True if the text has a letter outside Latin / Latin Extended. */
+
     static boolean hasNonLatin(String s) {
         if (s == null) return false;
         for (int i = 0; i < s.length();) {
@@ -32,16 +19,16 @@ final class Nv250RomPure {
     }
 
     static boolean isNonLatinLetter(int cp) {
-        if (cp < 0x0250) return false;                       // ASCII + Latin-1 + Latin Extended-A/B
-        if (cp >= 0x1E00 && cp <= 0x1EFF) return false;      // Latin Extended Additional (Vietnamese...)
-        if (cp >= 0x2C60 && cp <= 0x2C7F) return false;      // Latin Extended-C
-        if (cp >= 0xA720 && cp <= 0xA7FF) return false;      // Latin Extended-D
-        if (cp >= 0xAB30 && cp <= 0xAB6F) return false;      // Latin Extended-E
-        if (cp >= 0xFF21 && cp <= 0xFF5A) return false;      // fullwidth Latin
+        if (cp < 0x0250) return false;
+        if (cp >= 0x1E00 && cp <= 0x1EFF) return false;
+        if (cp >= 0x2C60 && cp <= 0x2C7F) return false;
+        if (cp >= 0xA720 && cp <= 0xA7FF) return false;
+        if (cp >= 0xAB30 && cp <= 0xAB6F) return false;
+        if (cp >= 0xFF21 && cp <= 0xFF5A) return false;
         return Character.isLetter(cp);
     }
 
-    /** Romanize every non-Latin segment of one line; Latin parts stay verbatim. */
+
     static String romanize(String s) {
         if (s == null || s.isEmpty() || !hasNonLatin(s)) return s;
         StringBuilder out = new StringBuilder(s.length() + 16);
@@ -59,13 +46,13 @@ final class Nv250RomPure {
             if (cp == 0x0565 && i + 1 < n && s.charAt(i + 1) == 0x0582) { out.append("ev"); i += 2; continue; }
             String one = single(cp);
             if (one != null) { out.append(one); i += w; continue; }
-            out.appendCodePoint(cp);                          // Hanzi etc: Nv250Rom ICU fallback
+            out.appendCodePoint(cp);
             i += w;
         }
         return out.toString();
     }
 
-    // ------------------------------------------------------------------ ranges
+
     static boolean isArabic(int cp) {
         return (cp >= 0x0600 && cp <= 0x06FF) || (cp >= 0x0750 && cp <= 0x077F)
                 || (cp >= 0x08A0 && cp <= 0x08FF) || (cp >= 0xFB50 && cp <= 0xFDFF)
@@ -80,21 +67,21 @@ final class Nv250RomPure {
         return (cp >= 0x3040 && cp <= 0x30FF) || (cp >= 0x31F0 && cp <= 0x31FF)
                 || (cp >= 0xFF66 && cp <= 0xFF9D);
     }
-    /** Devanagari-parallel Indic blocks: returns the block base, or -1. Tamil handled inside. */
+
     static int indicBase(int cp) {
-        if (cp >= 0x0900 && cp <= 0x097F) return 0x0900;      // Devanagari
-        if (cp >= 0x0980 && cp <= 0x09FF) return 0x0980;      // Bengali
-        if (cp >= 0x0A00 && cp <= 0x0A7F) return 0x0A00;      // Gurmukhi (Punjabi)
-        if (cp >= 0x0A80 && cp <= 0x0AFF) return 0x0A80;      // Gujarati
-        if (cp >= 0x0B00 && cp <= 0x0B7F) return 0x0B00;      // Oriya
-        if (cp >= 0x0B80 && cp <= 0x0BFF) return 0x0B80;      // Tamil (own table)
-        if (cp >= 0x0C00 && cp <= 0x0C7F) return 0x0C00;      // Telugu
-        if (cp >= 0x0C80 && cp <= 0x0CFF) return 0x0C80;      // Kannada
-        if (cp >= 0x0D00 && cp <= 0x0D7F) return 0x0D00;      // Malayalam
+        if (cp >= 0x0900 && cp <= 0x097F) return 0x0900;
+        if (cp >= 0x0980 && cp <= 0x09FF) return 0x0980;
+        if (cp >= 0x0A00 && cp <= 0x0A7F) return 0x0A00;
+        if (cp >= 0x0A80 && cp <= 0x0AFF) return 0x0A80;
+        if (cp >= 0x0B00 && cp <= 0x0B7F) return 0x0B00;
+        if (cp >= 0x0B80 && cp <= 0x0BFF) return 0x0B80;
+        if (cp >= 0x0C00 && cp <= 0x0C7F) return 0x0C00;
+        if (cp >= 0x0C80 && cp <= 0x0CFF) return 0x0C80;
+        if (cp >= 0x0D00 && cp <= 0x0D7F) return 0x0D00;
         return -1;
     }
 
-    // ------------------------------------------------------------------ Arabic (incl. Maghrebi/Darija letters)
+
     static String arabicLetter(int cp) {
         switch (cp) {
             case 0x0621: return "'";
@@ -136,7 +123,7 @@ final class Nv250RomPure {
             case 0x06AB: case 0x06AF: case 0x06B3: return "g";
             case 0x06CB: case 0x06CF: return "w";
             case 0x06D0: case 0x06D2: case 0x06D3: return "e";
-            case 0xFEFB: case 0xFEF7: case 0xFEF9: case 0xFEF5: return "la";   // lam-alef ligatures
+            case 0xFEFB: case 0xFEF7: case 0xFEF9: case 0xFEF5: return "la";
             default: return null;
         }
     }
@@ -146,7 +133,7 @@ final class Nv250RomPure {
                 || (cp >= 0x06D6 && cp <= 0x06ED) || (cp >= 0x08E3 && cp <= 0x08FF);
     }
 
-    /** A few whole words whose unvocalized skeleton reads badly. */
+
     static String arabicWordDict(String w) {
         if (w.equals("الله")) return "allah";
         if (w.equals("لله")) return "lillah";
@@ -175,7 +162,7 @@ final class Nv250RomPure {
         }
     }
 
-    /** One Arabic word (letters + vowel marks) starting at i; returns the next index. */
+
     static int arabicWord(String s, int i, StringBuilder out) {
         int n = s.length(), j = i;
         while (j < n) {
@@ -194,7 +181,7 @@ final class Nv250RomPure {
             if (arabicLetter(cp) != null || cp == 0x0648 || cp == 0x064A || cp == 0x06CC || arabicMark(cp)) j++;
             else break;
         }
-        if (j == i) { out.appendCodePoint(s.codePointAt(i)); return i + 1; }   // unknown Arabic-block char
+        if (j == i) { out.appendCodePoint(s.codePointAt(i)); return i + 1; }
         String word = s.substring(i, j);
         String dict = arabicWordDict(word.replaceAll("[\\u064B-\\u0652\\u0670\\u0640]", ""));
         if (dict != null) { out.append(dict); return j; }
@@ -202,14 +189,14 @@ final class Nv250RomPure {
         List<Boolean> vowel = new ArrayList<Boolean>();
         String prefix = "";
         int k = i;
-        // و + article: والقمر -> wal-qamr, والشمس -> wash-shams
+
         if (j - i > 3 && s.charAt(i) == 'و' && (s.charAt(i + 1) == 'ا' || s.charAt(i + 1) == 'ٱ')
                 && s.charAt(i + 2) == 'ل' && arabicLetter(s.codePointAt(i + 3)) != null) {
             int third = s.codePointAt(i + 3);
             prefix = sunLetter(third) ? "wa" + arabicLetter(third) + "-" : "wal-";
             k = i + 3;
         }
-        // article ال at word start: al- / assimilated aC- before sun letters
+
         else if (j - i > 2 && (s.charAt(i) == 'ا' || s.charAt(i) == 'ٱ') && s.charAt(i + 1) == 'ل') {
             int third = s.codePointAt(i + 2);
             String t = arabicLetter(third);
@@ -221,7 +208,7 @@ final class Nv250RomPure {
         boolean prevVowel = prefix.length() > 0;
         while (k < j) {
             int cp = s.codePointAt(k);
-            if (cp == 0x0648 || cp == 0x064A || cp == 0x06CC) {          // و ي ی : vowel or consonant
+            if (cp == 0x0648 || cp == 0x064A || cp == 0x06CC) {
                 boolean asVowel = !units.isEmpty() && !prevVowel
                         && (k + 1 >= j || arabicLetter(s.codePointAt(k + 1)) != null
                             || s.codePointAt(k + 1) == 0x0648 || s.codePointAt(k + 1) == 0x064A);
@@ -234,7 +221,7 @@ final class Nv250RomPure {
                 else if (cp == 0x064D) v = "in"; else if (cp == 0x064E || cp == 0x0670) v = "a";
                 else if (cp == 0x064F) v = "u"; else if (cp == 0x0650) v = "i";
                 else if (cp == 0x0651 && !units.isEmpty() && !vowel.get(vowel.size() - 1)) {
-                    // shadda doubles the consonant (not right after the assimilated article)
+
                     if (!(units.size() == 1 && prefix.endsWith("-")
                             && prefix.length() > 3)) {
                         units.add(units.get(units.size() - 1)); vowel.add(false);
@@ -248,8 +235,8 @@ final class Nv250RomPure {
             boolean isV = u.equals("a") || u.equals("i") || u.equals("u") || u.equals("o") || u.equals("e");
             units.add(u); vowel.add(isV); prevVowel = isV; k++;
         }
-        // unvocalized opening cluster: حبيبي -> habibi, قلب -> qalb, الحب -> al-hab,
-        // أكبر -> akbar (leading hamza/ayin mark dropped, first cluster only)
+
+
         int ins = units.size() > 0 && units.get(0).equals("'") ? 1 : 0;
         if (units.size() - ins >= 2 && !vowel.get(ins) && !vowel.get(ins + 1)
                 && (units.size() - ins >= 3 || prefix.length() > 0)) {
@@ -261,7 +248,7 @@ final class Nv250RomPure {
         return j;
     }
 
-    // ------------------------------------------------------------------ Hebrew
+
     static String hebrewLetter(int cp) {
         switch (cp) {
             case 0x05D0: case 0x05E2: return "'";
@@ -304,12 +291,12 @@ final class Nv250RomPure {
             if (cp == 0x05D5 && k + 1 < j && s.charAt(k + 1) == 0x05BC) {
                 out.append('u'); k++; prevVowel = true; any = true; continue;
             }
-            if (cp == 0x05D9) {                                            // י : i or y
+            if (cp == 0x05D9) {
                 boolean asVowel = any && !prevVowel
                         && (k + 1 >= j || hebrewLetter(s.codePointAt(k + 1)) != null);
                 out.append(asVowel ? 'i' : 'y'); prevVowel = asVowel; any = true; continue;
             }
-            if (cp >= 0x05B0 && cp <= 0x05C7) {                            // niqqud
+            if (cp >= 0x05B0 && cp <= 0x05C7) {
                 String v = null;
                 if (cp == 0x05B0) v = k + 1 < j ? "e" : null;
                 else if (cp == 0x05B1 || cp == 0x05B5 || cp == 0x05B6) v = "e";
@@ -322,15 +309,15 @@ final class Nv250RomPure {
             }
             String u = hebrewLetter(cp);
             if (u != null) {
-                if (!(u.equals("'") && !any)) out.append(u);               // drop leading alef/ayin mark
+                if (!(u.equals("'") && !any)) out.append(u);
                 prevVowel = false; any = true;
             }
         }
         return j;
     }
 
-    // ------------------------------------------------------------------ Greek
-    static int greekBase(int cp) {                                          // strip tonos/dialytika, keep case
+
+    static int greekBase(int cp) {
         if (cp >= 0x1F00 && cp <= 0x1F0F) return cp % 2 == 0 ? 0x03B1 : 0x0391;
         if (cp >= 0x1F10 && cp <= 0x1F1F) return cp % 2 == 0 ? 0x03B5 : 0x0395;
         if (cp >= 0x1F20 && cp <= 0x1F2F) return cp % 2 == 0 ? 0x03B7 : 0x0397;
@@ -417,14 +404,14 @@ final class Nv250RomPure {
         return u.isEmpty() ? u : Character.toUpperCase(u.charAt(0)) + u.substring(1);
     }
 
-    // ------------------------------------------------------------------ Cyrillic / Armenian / Georgian / Hangul (single char)
+
     static String single(int cp) {
         if (cp >= 0x0400 && cp <= 0x04FF) {
             String u = cyrillic(Character.toLowerCase(cp));
             return u == null ? null : (Character.isUpperCase(cp) ? cap(u) : u);
         }
         if (cp >= 0x0530 && cp <= 0x058F) {
-            if (cp == 0x0587) return "ev";                                  // և
+            if (cp == 0x0587) return "ev";
             String u = armenian(Character.toLowerCase(cp));
             return u == null ? null : (Character.isUpperCase(cp) ? cap(u) : u);
         }
@@ -513,7 +500,7 @@ final class Nv250RomPure {
         String j = "g kk n d tt r m b pp s ss j jj ch k t p h a ae ya yae eo e yeo ye o wa wae oe yo u wo we wi yu eu ui i";
         String[] parts = j.split(" ");
         int idx = cp - 0x3131;
-        // compatibility jamo order differs; only the common letters are mapped exactly below
+
         switch (cp) {
             case 0x3131: return "g"; case 0x3132: return "kk"; case 0x3134: return "n";
             case 0x3137: return "d"; case 0x3139: return "r"; case 0x3141: return "m";
@@ -528,8 +515,8 @@ final class Nv250RomPure {
         }
     }
 
-    // ------------------------------------------------------------------ Indic (Devanagari-parallel + Tamil)
-    static String indicVowel(int off) {                                     // independent vowel, offset in block
+
+    static String indicVowel(int off) {
         switch (off) {
             case 0x05: return "a"; case 0x06: return "aa"; case 0x07: return "i";
             case 0x08: return "ee"; case 0x09: return "u"; case 0x0A: return "oo";
@@ -586,19 +573,18 @@ final class Nv250RomPure {
         }
     }
 
-    /** One Indic run (word): consonant + inherent a, matra replaces it, virama kills it,
-     *  word-final inherent a dropped (Hindi/Punjabi style: राम -> ram). */
+
     static int indicRun(String s, int i, StringBuilder out) {
         int base = indicBase(s.codePointAt(i));
         boolean tamil = base == 0x0B80;
         int n = s.length(), j = i;
-        List<String> syl = new ArrayList<String>();                          // finished syllables
-        String pending = null;                                               // consonant awaiting its vowel
+        List<String> syl = new ArrayList<String>();
+        String pending = null;
         while (j < n) {
             int cp = s.codePointAt(j);
             if (indicBase(cp) != base) break;
             int off = cp - base;
-            if (off >= 0x66 && off <= 0x6F) {                                // digits
+            if (off >= 0x66 && off <= 0x6F) {
                 if (pending != null) { syl.add(pending + "a"); pending = null; }
                 syl.add(String.valueOf((char) ('0' + off - 0x66))); j++; continue;
             }
@@ -620,11 +606,11 @@ final class Nv250RomPure {
                 else syl.add(matra);
                 j++; continue;
             }
-            if (off == 0x4D) {                                              // virama / pulli
+            if (off == 0x4D) {
                 if (pending != null) { syl.add(pending); pending = null; }
                 j++; continue;
             }
-            if (off == 0x3C) {                                              // nukta: क़ q, ज़ z, फ़ f...
+            if (off == 0x3C) {
                 if (pending != null) {
                     if (pending.equals("k")) pending = "q";
                     else if (pending.equals("kh")) pending = "kh";
@@ -636,26 +622,26 @@ final class Nv250RomPure {
                 }
                 j++; continue;
             }
-            if (off == 0x70) {                                              // Gurmukhi tippi
+            if (off == 0x70) {
                 if (pending != null) { syl.add(pending + "a"); pending = null; }
                 syl.add("n"); j++; continue;
             }
-            if (off == 0x71) { j++; continue; }                             // Gurmukhi addak (gemination)
-            if (off == 0x02 || off == 0x01) {                               // anusvara / chandrabindu
+            if (off == 0x71) { j++; continue; }
+            if (off == 0x02 || off == 0x01) {
                 if (pending != null) { syl.add(pending + "a"); pending = null; }
                 syl.add("n"); j++; continue;
             }
-            if (off == 0x03) {                                              // visarga
+            if (off == 0x03) {
                 if (pending != null) { syl.add(pending + "a"); pending = null; }
                 syl.add("h"); j++; continue;
             }
-            if (off == 0x3D) { j++; continue; }                             // avagraha
+            if (off == 0x3D) { j++; continue; }
             break;
         }
         if (j == i) { out.appendCodePoint(s.codePointAt(i)); return i + 1; }
-        if (pending != null) syl.add(syl.isEmpty() ? pending + "a" : pending);   // final inherent dropped
-        // schwa deletion (Hindi/Punjabi/Gujarati only): तुमसे -> tumse,
-        // करता -> kartaa (not first syllable, only before an explicit vowel)
+        if (pending != null) syl.add(syl.isEmpty() ? pending + "a" : pending);
+
+
         for (int x = 1; (base == 0x0900 || base == 0x0A00 || base == 0x0A80) && x + 1 < syl.size(); x++) {
             String cur = syl.get(x), nxt = syl.get(x + 1);
             if (cur.endsWith("a") && !cur.endsWith("aa") && cur.length() > 1
@@ -669,7 +655,7 @@ final class Nv250RomPure {
         return j;
     }
 
-    // ------------------------------------------------------------------ Thai (simplified)
+
     static String thaiCons(int cp) {
         switch (cp) {
             case 0x0E01: return "k"; case 0x0E02: case 0x0E03: case 0x0E04: case 0x0E05: return "kh";
@@ -710,7 +696,7 @@ final class Nv250RomPure {
     static int thaiRun(String s, int i, StringBuilder out) {
         int n = s.length(), j = i;
         List<String> parts = new ArrayList<String>();
-        String pre = null;                                                   // preposed vowel awaiting consonant
+        String pre = null;
         boolean lastWasCons = false;
         int prevCons = 0;
         while (j < n) {
@@ -720,8 +706,8 @@ final class Nv250RomPure {
             if (thaiPreVowel(cp)) { pre = thaiPre(cp); j++; lastWasCons = false; continue; }
             String cons = thaiCons(cp);
             if (cons != null) {
-                // inherent a between consonants (not in true clusters กร กล กว ปร พล คว...,
-                // and not after a vowel part: โลก -> lok, เสมอ -> semo)
+
+
                 boolean cluster = (cp == 0x0E23 || cp == 0x0E25 || cp == 0x0E27)
                         && (prevCons == 0x0E01 || prevCons == 0x0E02 || prevCons == 0x0E04
                             || prevCons == 0x0E15 || prevCons == 0x0E1B || prevCons == 0x0E1C
@@ -733,7 +719,7 @@ final class Nv250RomPure {
                 prevCons = cp;
                 if (cp == 0x0E22 && !parts.isEmpty() && parts.get(parts.size() - 1).equals("ai")
                         && (j + 1 >= n || !isThai(s.codePointAt(j + 1)))) {
-                    j++; lastWasCons = false; continue;                       // ไทย -> thai, not thaiy
+                    j++; lastWasCons = false; continue;
                 }
                 parts.add(cons);
                 boolean hadPre = pre != null;
@@ -742,11 +728,11 @@ final class Nv250RomPure {
             }
             String mark = thaiMark(cp);
             if (mark != null) { parts.add(mark); j++; lastWasCons = false; continue; }
-            if (cp == 0x0E4C) {                                             // ์ silencer: drop last consonant
+            if (cp == 0x0E4C) {
                 if (!parts.isEmpty()) parts.remove(parts.size() - 1);
                 j++; lastWasCons = false; continue;
             }
-            if (cp == 0x0E2F || cp == 0x0E46 || (cp >= 0x0E48 && cp <= 0x0E4B)) { j++; continue; }  // ๆ ฯ tones
+            if (cp == 0x0E2F || cp == 0x0E46 || (cp >= 0x0E48 && cp <= 0x0E4B)) { j++; continue; }
             break;
         }
         if (j == i) { out.appendCodePoint(s.codePointAt(i)); return i + 1; }
@@ -755,10 +741,10 @@ final class Nv250RomPure {
         return j;
     }
 
-    // ------------------------------------------------------------------ Kana
+
     static int kanaBase(int cp) {
-        if (cp >= 0x30A1 && cp <= 0x30F6) return cp - 0x60;                  // katakana -> hiragana
-        if (cp >= 0xFF66 && cp <= 0xFF9D) return cp;                         // halfwidth: left to ICU
+        if (cp >= 0x30A1 && cp <= 0x30F6) return cp - 0x60;
+        if (cp >= 0xFF66 && cp <= 0xFF9D) return cp;
         return cp;
     }
 
@@ -796,7 +782,7 @@ final class Nv250RomPure {
             case 0x3041: return "a"; case 0x3043: return "i"; case 0x3045: return "u";
             case 0x3047: return "e"; case 0x3049: return "o";
             case 0x3083: return "ya"; case 0x3085: return "yu"; case 0x3087: return "yo";
-            case 0x3063: return "";                                          // sokuon, handled by caller
+            case 0x3063: return "";
             case 0x3094: return "vu"; case 0x30F5: return "ka"; case 0x30F6: return "ke";
             default: return null;
         }
@@ -810,14 +796,14 @@ final class Nv250RomPure {
             int cp = s.codePointAt(j);
             if (!isKana(cp)) break;
             int base = kanaBase(cp);
-            if (base == 0x3063) { sokuon = true; j++; continue; }            // っ
-            if (cp == 0x30FC) {                                              // ー long vowel
+            if (base == 0x3063) { sokuon = true; j++; continue; }
+            if (cp == 0x30FC) {
                 if (buf.length() > 0) buf.append(buf.charAt(buf.length() - 1));
                 j++; continue;
             }
             String u = kana(base);
             if (u == null) break;
-            // small ゃゅょ / ぁぃぅぇぉ combo with the previous syllable
+
             boolean smallY = base == 0x3083 || base == 0x3085 || base == 0x3087;
             boolean smallV = base >= 0x3041 && base <= 0x3049 && base % 2 == 1;
             if ((smallY || smallV) && buf.length() > 0) {
@@ -825,14 +811,14 @@ final class Nv250RomPure {
                 char lv = buf.charAt(last);
                 if ("aiueo".indexOf(lv) >= 0) buf.deleteCharAt(last);
                 if (smallY) {
-                    // shi/chi/ji + ょ -> sho/cho/jo, but ki/ni/hi... keep the y: kyo, nya
+
                     String stem = buf.toString();
                     boolean palatal = stem.endsWith("sh") || stem.endsWith("ch") || stem.endsWith("j");
                     buf.append(palatal ? u.substring(1) : u);
                 } else buf.append(u);
                 j++; continue;
             }
-            if (base == 0x3093 && j + 1 < n && isKana(s.codePointAt(j + 1))) {   // ん before b/p/m -> m
+            if (base == 0x3093 && j + 1 < n && isKana(s.codePointAt(j + 1))) {
                 String nx = kana(kanaBase(s.codePointAt(j + 1)));
                 if (nx != null && nx.length() > 0 && "bpm".indexOf(nx.charAt(0)) >= 0) u = "m";
             }

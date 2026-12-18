@@ -1,11 +1,6 @@
-# 309 Otomatis Perbarui data (Nova 2026-12-17 13:19): tuas 'Otomatis' di
-# kartu Akun Google (bawaan mati, per akun), pilihan Perhari/Mingguan/
-# Bulanan hanya saat tuas aktif dan diingat. Jadwal dicek di lifecycle
-# existing (Nv139Sync.foreground/background + buka halaman akun), tanpa
-# izin baru/alarm persis; jatuh tempo -> jalur Perbarui data yang sama
-# persis (Nv152Sync.run -> Nv139Sync.upload, guard merge/kosong utuh),
-# cap Terakhir diperbarui yang sama.
-# Guard read-only/idempoten; TIDAK didaftarkan di patch137.py (tugas 309).
+
+
+
 _nv309 = 'java/com/novarion/app/nv/'
 _pure309 = open(os.path.join(B, _nv309 + 'Nv152SyncPure.java'), encoding='utf-8').read()
 _ui309 = open(os.path.join(B, _nv309 + 'Nv152Sync.java'), encoding='utf-8').read()

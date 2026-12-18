@@ -11,15 +11,7 @@ import android.view.ScaleGestureDetector;
 import android.view.View;
 import java.util.List;
 
-/**
- * NovarioN 1.01 (vc38) task 3: timeline of the merged "Video" editor (own NovarioN drawing, rounded blocks, theme colours).
- * Playhead fixed in the middle; drag sideways = scrub the preview, pinch = zoom, tap = open the matching tool.
- *   ruler (mm:ss)
- *   moments track  : one block per song moment (cover + title, width = its length in the video) + [+]
- *   audio track    : sung segment (waveform) + instrumental bed when on  ·  "+ Tambahkan lagu"
- *   text track     : Lirik / Judul & artis / teks  ·  "+ Tambahkan teks"
- *   overlay track  : background + photo / video layers  ·  "+ Tambahkan overlay"
- */
+
 final class Nv138EdTl extends View {
     static {
         Nv105T.p("tl138_add_song", "Add song", "Tambahkan lagu", "Ajouter un titre", "Dal hozzáadása", "曲を追加", "新增歌曲");
@@ -45,22 +37,22 @@ final class Nv138EdTl extends View {
         void tapAudio(int i);
         void tapText();
         void tapOverlay();
-        String[] texts();      // labels of the text items (may be empty)
-        String[] overlays();   // labels of background + layers
-        int selected();        // selected clip index or -1
+        String[] texts();
+        String[] overlays();
+        int selected();
     }
 
     final Host h; final Nv120.Th th; final float D;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
     final RectF r = new RectF();
-    float pps;          // pixels per second
-    long scrollT;       // time under the playhead while not playing
+    float pps;
+    long scrollT;
     final GestureDetector gd; final ScaleGestureDetector sg;
-    // hit rectangles (rebuilt every draw)
+
     final java.util.ArrayList<RectF> clipR = new java.util.ArrayList<RectF>();
     final RectF addR = new RectF(), audioAddR = new RectF(), textAddR = new RectF(), ovAddR = new RectF();
     float yClip, yAudio, yText, yOv, rowH, clipH;
-    // r5-vid: own timed-layer lanes (text + overlay layers) and vertical scroll of the track area
+
     Nv156VidTl vl; float vy, contentH, topH;
 
     Nv138EdTl(Context c, Nv120.Th th, Host host) {
@@ -72,7 +64,7 @@ final class Nv138EdTl extends View {
         gd = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onScroll(MotionEvent e1, MotionEvent e2, float dx, float dy) {
-                if (Math.abs(dx) < Math.abs(dy) * 0.6f) { // r5-vid: vertical drag scrolls the lanes
+                if (Math.abs(dx) < Math.abs(dy) * 0.6f) {
                     float mx = Math.max(0, contentH - getHeight());
                     float ny = Math.max(0, Math.min(mx, vy + dy));
                     if (ny != vy) { vy = ny; invalidate(); getParent().requestDisallowInterceptTouchEvent(true); return true; }
@@ -83,7 +75,7 @@ final class Nv138EdTl extends View {
                 getParent().requestDisallowInterceptTouchEvent(true);
                 return true;
             }
-            @Override public boolean onSingleTapUp(MotionEvent e) { tap(e.getX(), e.getY() + (e.getY() > topH ? vy : 0)); return true; } // r5-vid: + vy
+            @Override public boolean onSingleTapUp(MotionEvent e) { tap(e.getX(), e.getY() + (e.getY() > topH ? vy : 0)); return true; }
         });
         sg = new ScaleGestureDetector(c, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override public boolean onScale(ScaleGestureDetector d) {
@@ -95,7 +87,7 @@ final class Nv138EdTl extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (vl != null && e.getPointerCount() == 1 && vl.touch(e)) return true; // r5-vid: trim / move the selected layer
+        if (vl != null && e.getPointerCount() == 1 && vl.touch(e)) return true;
         sg.onTouchEvent(e);
         if (!sg.isInProgress()) gd.onTouchEvent(e);
         return true;
@@ -105,7 +97,7 @@ final class Nv138EdTl extends View {
     float x(long t, float W) { return W / 2f + (t - headT()) / 1000f * pps; }
 
     void tap(float x, float y) {
-        if (vl != null && vl.tap(x, y)) return; // r5-vid
+        if (vl != null && vl.tap(x, y)) return;
         for (int i = 0; i < clipR.size(); i++) if (clipR.get(i).contains(x, y)) { h.tapClip(i); return; }
         if (addR.contains(x, y)) { h.tapAdd(); return; }
         if (audioAddR.contains(x, y)) { h.tapAdd(); return; }
@@ -131,9 +123,9 @@ final class Nv138EdTl extends View {
         int fg = th.fg, fg2 = th.fg2, acc = th.acc | 0xFF000000;
         int card = Nv120.mix(th.bg, th.card, 0.9f);
         float top = 8 * D;
-        // ruler
+
         tp.setColor(fg2); tp.setTextSize(11 * D); tp.setFakeBoldText(false);
-        float step = pps >= 70 * D ? 1 : pps >= 30 * D ? 2 : pps >= 16 * D ? 5 : 10;   // seconds between labels
+        float step = pps >= 70 * D ? 1 : pps >= 30 * D ? 2 : pps >= 16 * D ? 5 : 10;
         long head = headT();
         long first = Math.max(0, (long) ((head / 1000f - W / 2f / pps) / step) - 1);
         for (long k = first; ; k++) {
@@ -149,7 +141,7 @@ final class Nv138EdTl extends View {
         }
         rowH = 34 * D; clipH = 54 * D;
         yClip = top + 22 * D; yAudio = yClip + clipH + 8 * D; yText = yAudio + rowH + 6 * D; yOv = yText + rowH + 6 * D;
-        // r5-vid: the tracks scroll vertically under the fixed ruler; own text lanes push the overlay row down
+
         topH = top + 16 * D;
         float txLanes = vl == null ? 0 : vl.lanesH(true), ovLanes = vl == null ? 0 : vl.lanesH(false);
         yOv += txLanes;
@@ -158,7 +150,7 @@ final class Nv138EdTl extends View {
         int vsave = c.save();
         c.clipRect(0, topH - 4 * D, W, H);
         c.translate(0, -vy);
-        // moments track
+
         clipR.clear();
         float endX = x(0, W);
         int sel = h.selected();
@@ -189,7 +181,7 @@ final class Nv138EdTl extends View {
             c.restore();
             if (i == sel) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * D); p.setColor(acc); c.drawRoundRect(b, 10 * D, 10 * D, p); }
         }
-        // [+] after the last moment
+
         float ax = Math.max(endX + 8 * D, cl.isEmpty() ? W / 2f - 22 * D : endX + 8 * D);
         addR.set(ax, yClip + 6 * D, ax + 42 * D, yClip + clipH - 6 * D);
         p.setStyle(Paint.Style.FILL); p.setColor(Nv120.mix(th.bg, acc, 0.18f));
@@ -198,7 +190,7 @@ final class Nv138EdTl extends View {
         float cx = addR.centerX(), cy = addR.centerY();
         c.drawLine(cx - 8 * D, cy, cx + 8 * D, cy, p); c.drawLine(cx, cy - 8 * D, cx, cy + 8 * D, p);
 
-        // audio track: sung segments + instrumental bed
+
         float aEnd = x(0, W);
         for (int i = 0; i < cl.size(); i++) {
             Nv122.Clip k = cl.get(i);
@@ -238,7 +230,7 @@ final class Nv138EdTl extends View {
         audioAddR.set(0, 0, 0, 0);
         drawAddPill(c, cl.isEmpty() ? W / 2f + 4 * D : aEnd + 8 * D, yAudio, Nv105T.t("tl138_add_song"), audioAddR, W);
 
-        // text track
+
         String[] tx = h.texts();
         float txEnd = x(0, W);
         long tot = Math.max(1, Nv122.span(cl));
@@ -253,9 +245,9 @@ final class Nv138EdTl extends View {
             txEnd = Math.max(txEnd, r.right);
         }
         drawAddPill(c, txEnd + 8 * D, yText, Nv105T.t("tl138_add_text"), textAddR, W);
-        if (vl != null) vl.draw(c, true, yText + rowH + 4 * D, W); // r5-vid: own text lanes
+        if (vl != null) vl.draw(c, true, yText + rowH + 4 * D, W);
 
-        // overlay track
+
         String[] ov = h.overlays();
         float ovEnd = x(0, W);
         float olane = ov.length == 0 ? 0 : (rowH - 4 * D) / Math.min(2, ov.length);
@@ -269,21 +261,21 @@ final class Nv138EdTl extends View {
             ovEnd = Math.max(ovEnd, r.right);
         }
         drawAddPill(c, ovEnd + 8 * D, yOv, Nv105T.t("tl138_add_ov"), ovAddR, W);
-        if (vl != null) vl.draw(c, false, yOv + rowH + 4 * D, W); // r5-vid: own overlay lanes
-        float yEnd = yOv + rowH + ovLanes; // r5-vid
+        if (vl != null) vl.draw(c, false, yOv + rowH + 4 * D, W);
+        float yEnd = yOv + rowH + ovLanes;
 
-        // hint under the tracks
-        float hy = yEnd + 18 * D; // r5-vid
+
+        float hy = yEnd + 18 * D;
         if (hy < H + vy - 4 * D) {
             tp.setColor(fg2); tp.setTextSize(11 * D);
             String hs = ell(Nv105T.t("tl138_hint"), W - 24 * D);
             c.drawText(hs, (W - tp.measureText(hs)) / 2f, hy, tp);
         }
-        // playhead
+
         p.setStyle(Paint.Style.FILL); p.setColor(fg);
-        r.set(W / 2f - 1.2f * D, top + 16 * D, W / 2f + 1.2f * D, yEnd + 4 * D); // r5-vid: to the last lane
+        r.set(W / 2f - 1.2f * D, top + 16 * D, W / 2f + 1.2f * D, yEnd + 4 * D);
         c.drawRoundRect(r, D, D, p);
-        c.restoreToCount(vsave); // r5-vid
+        c.restoreToCount(vsave);
         c.drawCircle(W / 2f, top + 16 * D, 3.5f * D, p);
         if (h.playing()) postInvalidateOnAnimation();
     }

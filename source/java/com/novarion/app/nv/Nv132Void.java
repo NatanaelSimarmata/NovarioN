@@ -17,18 +17,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 
-/**
- * NovarioN 1.22 vc32 (task 8): Poster template "Void Yin-Yang" = Nova's own yin-yang video
- * (assets/nv132/void.mp4: H.264, no audio, 1084x720, 30 fps, 299 frames, grid lines removed; looped).
- * The clip is black/white only, so the luma (Y) plane is used directly as an ALPHA_8 mask drawn in white on the
- * frame's background colour. The backgrounds are solid, so the clip is fitted so the whole circle stays visible
- * and the rest of the canvas is filled with the same colour (no seam) for all 8 sizes.
- * Still PNG/JPG uses one representative frame (assets/nv132/void-still.jpg).
- */
+
 final class Nv132Void {
     static final String TAG = "NvVoid";
     static final int VW = 1084, VH = 720, N = 299, FPS = 30;
-    static final float CX = 540f, CY = 352f, DIAM = 660f;   // circle centre and diameter incl. glow, in clip pixels
+    static final float CX = 540f, CY = 352f, DIAM = 660f;
 
     MediaExtractor ex; MediaCodec dec; boolean eos, inEos; int cur = -1; long fails;
     Bitmap mask; byte[] row; ByteBuffer buf; int bg = 0xFF000000;
@@ -46,7 +39,7 @@ final class Nv132Void {
         return f;
     }
 
-    /** Draws the template background for time T (ms); still = representative frame. */
+
     void draw(Canvas c, int W, int H, long T, boolean stillFrame) {
         Context ctx = NvCtx.ctx();
         Bitmap b = null; int col = 0xFF000000; boolean alpha = true;
@@ -67,12 +60,12 @@ final class Nv132Void {
         c.drawColor(col);
         if (b == null) return;
         boolean wide = W >= H;
-        float s = Math.max(W / (float) VW, H / (float) VH);                 // cover
-        s = Math.min(s, Math.min(W, H) * (wide ? 1.0f : 0.96f) / DIAM);   // ... but never cut the yin-yang
+        float s = Math.max(W / (float) VW, H / (float) VH);
+        s = Math.min(s, Math.min(W, H) * (wide ? 1.0f : 0.96f) / DIAM);
         float x = W * 0.5f - CX * s, y = (wide ? H * 0.5f : H * 0.40f) - CY * s;
         Matrix m = new Matrix(); m.setScale(s, s); m.postTranslate(x, y);
         if (alpha) {
-            // luma mask: black under the clip, then white * mask -> exact grey levels; outside = background colour
+
             android.graphics.RectF r = new android.graphics.RectF(0, 0, VW, VH); m.mapRect(r);
             p.setColor(0xFF000000); c.drawRect(r, p);
             p.setColor(0xFFFFFFFF);
@@ -108,7 +101,7 @@ final class Nv132Void {
         eos = false; inEos = false; cur = -1;
     }
 
-    /** Decodes the next frame into mask. */
+
     boolean step() {
         MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
         for (int guard = 0; guard < 400 && !eos; guard++) {
@@ -152,7 +145,7 @@ final class Nv132Void {
             } else {
                 for (int i = 0; i < w; i++) row[i] = src.get(rr * rs + i * ps);
             }
-            // limited range (16..235) -> full range
+
             for (int i = 0; i < VW; i++) {
                 int v = ((row[Math.min(i, w - 1)] & 0xFF) - 16) * 255 / 219;
                 row[i] = (byte) (v < 0 ? 0 : v > 255 ? 255 : v);

@@ -7,12 +7,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/**
- * NovarioN 1.23 r2 (task 11): worker host resolver for the app (logic in Nv153HostPure).
- *  base(svc)    = current base URL, no network (UI thread safe). Kicks a background check when the choice is stale.
- *  resolve(svc) = background thread only: probes /health (old subdomain first) and returns the base URL to use.
- * Used by Nv107Cfg (Spotify proxy), Nv113 (supporter status) and Nv113Glink (Google login page).
- */
+
 public final class Nv153GateHost {
     private Nv153GateHost() {}
 
@@ -46,7 +41,7 @@ public final class Nv153GateHost {
         try { p.edit().putString(P_SUB, ST.sub).putLong(P_OLDAT, ST.oldProbeAt).apply(); } catch (Throwable ignored) {}
     }
 
-    /** Current base URL (no network). */
+
     public static String base(String svc) {
         load();
         String b = Nv153HostPure.base(svc, ST.sub);
@@ -63,7 +58,7 @@ public final class Nv153GateHost {
         return b;
     }
 
-    /** Background thread: verified/working base URL for svc (old subdomain first). */
+
     public static String resolve(String svc) {
         load();
         String before, sub;
@@ -91,7 +86,7 @@ public final class Nv153GateHost {
                 try { in = code >= 400 ? h.getErrorStream() : h.getInputStream(); } catch (Throwable ignored) {}
                 body = read(in, 4096);
             } catch (Throwable t) {
-                if (code <= 0) code = -1;   // DNS / connect / TLS / timeout before any HTTP answer
+                if (code <= 0) code = -1;
             } finally { if (h != null) try { h.disconnect(); } catch (Throwable ignored) {} }
             int r = Nv153HostPure.classify(svc, code, body);
             Log.i(TAG, "153 probe " + svc + "." + sub + " -> " + code + "/" + r);

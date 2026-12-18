@@ -11,11 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * 1.05 build 2 (TUGAS 10): pure-Java lyric matching (no Android deps, unit-tested on the JVM).
- * Tolerates speech-to-text mistakes: fuzzy word match (edit distance), contractions, partial fragments,
- * and merges LRCLIB lyric hits with YouTube Music search hits for the same transcript.
- */
+
 public final class Nv105LyricsCore {
     private Nv105LyricsCore() {}
 
@@ -76,7 +72,7 @@ public final class Nv105LyricsCore {
         return prev[m];
     }
 
-    /** 1 = same word, 0.75 = near (speech typo), 0 = different. */
+
     static float wsim(String q, String w) {
         if (q.equals(w)) return 1f;
         int L = Math.min(q.length(), w.length());
@@ -98,7 +94,7 @@ public final class Nv105LyricsCore {
         return hit;
     }
 
-    /** Best matching lyric window (line + next line) for the query tokens. Returns {line, score 0..1} or null. */
+
     public static Object[] bestLine(String lyrics, List<String> q) {
         if (lyrics == null || q.isEmpty()) return null;
         String[] lines = lyrics.split("\n");
@@ -138,11 +134,11 @@ public final class Nv105LyricsCore {
         return b.toString();
     }
 
-    /** Candidate song from any source. */
+
     public static final class Cand {
         public String title, artist, line, src;
         public float score;
-        public Object ref; // NvYtm.Item when already resolved
+        public Object ref;
         public String key() {
             String t = title.replaceAll("\\s*[(\\[].*?[)\\]]", "").replaceAll("(?i)\\s*(feat|ft)\\.?\\s.*$", "");
             String a = norm(artist);
@@ -150,7 +146,7 @@ public final class Nv105LyricsCore {
         }
     }
 
-    /** lrclib rows: {trackName, artistName, plainLyrics-or-synced, instrumental("1"/"0")}. Position = LRCLIB rank. */
+
     public static List<Cand> fromLrclib(List<String[]> rows, String query) {
         List<String> qt = tokens(query);
         List<Cand> out = new ArrayList<Cand>();
@@ -162,7 +158,7 @@ public final class Nv105LyricsCore {
             float title = titleSim(qt, r[0]);
             float sc = bl == null ? 0 : (Float) bl[1];
             sc = Math.max(sc, title);
-            sc += Math.max(0, 0.08f - i * 0.01f); // LRCLIB's own ranking is a useful tie breaker
+            sc += Math.max(0, 0.08f - i * 0.01f);
             if (sc < 0.45f) continue;
             Cand c = new Cand();
             c.title = r[0]; c.artist = r[1]; c.line = bl == null ? null : (String) bl[0]; c.score = Math.min(1.1f, sc); c.src = "lrclib";
@@ -171,7 +167,7 @@ public final class Nv105LyricsCore {
         return out;
     }
 
-    /** How much of the query is covered by the song title (sung chorus = title is common). */
+
     static float titleSim(List<String> qt, String title) {
         List<String> tt = tokens(title);
         if (tt.isEmpty() || qt.isEmpty()) return 0;
@@ -181,7 +177,7 @@ public final class Nv105LyricsCore {
         return tt.size() >= 2 && cover >= 0.75f ? 0.55f + 0.4f * cover * Math.min(1f, tt.size() / (float) qt.size() + 0.4f) : 0f;
     }
 
-    /** YouTube Music search hits for the transcript: rank-based score, boosted when the title overlaps the words. */
+
     public static Cand fromYtm(String title, String artist, int rank, String query) {
         Cand c = new Cand();
         c.title = title; c.artist = artist == null ? "" : artist; c.src = "ytm";
@@ -191,7 +187,7 @@ public final class Nv105LyricsCore {
         return c;
     }
 
-    /** Merge by song: best score per source, +bonus when LRCLIB and YouTube Music agree; best first. */
+
     public static List<Cand> merge(List<Cand> all, int max) {
         Map<String, Cand> m = new LinkedHashMap<String, Cand>();
         Map<String, Set<String>> srcs = new LinkedHashMap<String, Set<String>>();
@@ -225,10 +221,7 @@ public final class Nv105LyricsCore {
         return r.size() > max ? new ArrayList<Cand>(r.subList(0, max)) : r;
     }
 
-    /**
-     * LRCLIB full-text search needs every word to match, so one misheard word returns nothing.
-     * Variants: the whole phrase, then 4-word windows (start / middle / end) and a 3-word start.
-     */
+
     public static List<String> variants(String alt, boolean deep) {
         List<String> out = new ArrayList<String>();
         Set<String> seen = new HashSet<String>();
@@ -251,7 +244,7 @@ public final class Nv105LyricsCore {
 
     static void addV(List<String> out, Set<String> seen, String s) { if (seen.add(norm(s))) out.add(s); }
 
-    /** Distinct, non-empty speech alternatives (max 3), longest-first fallback kept in order. */
+
     public static List<String> alts(List<String> in) {
         List<String> out = new ArrayList<String>();
         Set<String> seen = new HashSet<String>();

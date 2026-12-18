@@ -12,24 +12,20 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.13 item 10: chat history stored ONLY on the phone (nv113chat.db). Firestore is just the mailbox:
- * the recipient downloads a message and deletes it from the server; the sender removes its own undelivered
- * messages after 30 days. No push: sync runs while the app is open.
- */
+
 final class Nv113Chat {
     private Nv113Chat() {}
 
-    static { Nv178Chat.init(); }   // r22 task 13: register ch178_* texts before any preview is built
+    static { Nv178Chat.init(); }
 
     static final String TAG = NvCtx.TAG;
     static final long KEEP_SERVER = 30L * 24 * 3600000L;
 
-    static final class Msg { String id, peer, text, song, reactMine, reactPeer; boolean mine; long at; boolean onServer; }   // r22 task 13: reactions
-    static final class Peer { String id, name, lastText; long last; int unread; boolean pinned; }   // r22 task 13: pin
+    static final class Msg { String id, peer, text, song, reactMine, reactPeer; boolean mine; long at; boolean onServer; }
+    static final class Peer { String id, name, lastText; long last; int unread; boolean pinned; }
 
     static final class Db extends SQLiteOpenHelper {
-        Db(Context c) { super(c, "nv113chat.db", null, 2); }   // r22 task 13: v2 reactions + pin + media chunks
+        Db(Context c) { super(c, "nv113chat.db", null, 2); }
         @Override public void onCreate(SQLiteDatabase d) {
             d.execSQL("CREATE TABLE msg(id TEXT PRIMARY KEY, peer TEXT, mine INTEGER, text TEXT, song TEXT, at INTEGER, srv INTEGER, rm TEXT, rp TEXT)");
             d.execSQL("CREATE INDEX msg_peer ON msg(peer, at)");
@@ -37,7 +33,7 @@ final class Nv113Chat {
             d.execSQL("CREATE TABLE chunk(mid TEXT, peer TEXT, idx INTEGER, n INTEGER, kind TEXT, mime TEXT, dur INTEGER, w INTEGER, h INTEGER, cap TEXT, at INTEGER, data TEXT, PRIMARY KEY(mid, idx))");
         }
         @Override public void onUpgrade(SQLiteDatabase d, int a, int b) {
-            // additive only: history, unread and pins survive; each step guarded for partial migrations
+
             String[] sql = {
                 "ALTER TABLE msg ADD COLUMN rm TEXT",
                 "ALTER TABLE msg ADD COLUMN rp TEXT",
@@ -54,12 +50,12 @@ final class Nv113Chat {
         return DB.getWritableDatabase();
     }
 
-    /** Listeners (open screens) re-render after a sync. */
+
     static final CopyOnWriteArrayList<Runnable> LISTENERS = new CopyOnWriteArrayList<Runnable>();
     static void changed() { for (Runnable r : LISTENERS) NvUtil.MAIN.post(r); }
 
     static String preview(String text, String song) {
-        String kind = Nv178ChatPure.envKind(song);   // r22 task 13: media/location envelope, not a song card
+        String kind = Nv178ChatPure.envKind(song);
         if (kind.length() > 0 && !"react".equals(kind) && !"chunk".equals(kind)) {
             String g = Nv178ChatPure.previewGlyph(kind);
             if (text != null && text.length() > 0) return g + text;
@@ -82,7 +78,7 @@ final class Nv113Chat {
         p.put("id", m.peer); p.put("name", nm == null ? "?" : nm);
         if (m.at >= last) { p.put("last", m.at); p.put("lastText", (m.mine ? "\u2713 " : "") + preview(m.text, m.song)); }
         p.put("unread", m.mine ? unread : unread + 1);
-        p.put("pinned", pinned);   // r22 task 13: REPLACE must not wipe the pin
+        p.put("pinned", pinned);
         d.insertWithOnConflict("peer", null, p, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
@@ -116,7 +112,7 @@ final class Nv113Chat {
         db().update("peer", v, "id=?", new String[]{peer});
     }
 
-    /** r22 task 13: pin/unpin a chat (local only, pinned chats sort first). Returns the new state. */
+
     static synchronized boolean togglePin(String peer) {
         boolean now = !isPinned(peer);
         ContentValues v = new ContentValues(); v.put("pinned", now ? 1 : 0);
@@ -158,14 +154,13 @@ final class Nv113Chat {
         changed();
     }
 
-    // ------------------------------------------------------------------ network (background thread)
-    /** Downloads my mailbox, stores locally, deletes each message from the server. Returns number of new messages. */
+
     static int sync() {
         int n = 0;
         try {
             String me = Nv112Friends.me();
             Nv113Social.Graph g = Nv113Social.LAST;
-            for (int round = 0; round < 3; round++) {   // r22 task 13: a media message is up to 48 mail docs; drain pages
+            for (int round = 0; round < 3; round++) {
                 List<Nv113Social.Mail> box = Nv113Social.inbox();
                 if (box.isEmpty()) break;
                 List<Nv113Social.Mail> reacts = new ArrayList<Nv113Social.Mail>();
@@ -174,7 +169,7 @@ final class Nv113Chat {
                     if (m.from != null && !blocked) {
                         String kind = Nv178ChatPure.envKind(m.song);
                         if ("del".equals(m.type)) { if (m.ref != null) { removeLocal(m.from, m.ref); dropChunks(m.ref); Nv178Chat.dropMedia(NvCtx.ctx(), m.ref); } }
-                        else if ("react".equals(kind)) reacts.add(m);   // applied after the messages they point at
+                        else if ("react".equals(kind)) reacts.add(m);
                         else if ("chunk".equals(kind)) { if (storeChunk(m)) n++; }
                         else {
                             Msg x = new Msg();
@@ -183,7 +178,7 @@ final class Nv113Chat {
                             n++;
                         }
                     }
-                    Nv113Social.deleteMail(me, m.id);   // delivered -> deleted from Firestore, as before
+                    Nv113Social.deleteMail(me, m.id);
                 }
                 for (Nv113Social.Mail m : reacts) if (applyReaction(m.from, m.ref, reactionOf(m), false)) n++;
                 if (box.size() < 100) break;
@@ -199,14 +194,14 @@ final class Nv113Chat {
         try { return new JSONObject(m.song).optString("e"); } catch (Throwable t) { return m.text; }
     }
 
-    /** Store one media chunk; when the set is complete, assemble the file + message. True = new message shown. */
+
     static synchronized boolean storeChunk(Nv113Social.Mail m) {
         try {
             JSONObject e = new JSONObject(m.song);
             String mid = e.optString("mid"), kind = e.optString("kind"), mime = e.optString("mime");
             int idx = e.optInt("idx", -1), cnt = e.optInt("n", 0);
             String cap = e.optString("cap");
-            if (!Nv178ChatPure.chunkOk(mid, kind, mime, idx, cnt, m.text, cap)) return false;   // malformed/abusive: drop
+            if (!Nv178ChatPure.chunkOk(mid, kind, mime, idx, cnt, m.text, cap)) return false;
             ContentValues v = new ContentValues();
             v.put("mid", mid); v.put("peer", m.from); v.put("idx", idx); v.put("n", cnt);
             v.put("kind", kind); v.put("mime", mime); v.put("dur", e.optInt("dur")); v.put("w", e.optInt("w")); v.put("h", e.optInt("h"));
@@ -218,7 +213,7 @@ final class Nv113Chat {
             String k2 = kind, mime2 = mime, cap2 = cap; int dur = 0, w = 0, h = 0; long at = 0; int got = 0;
             try {
                 while (c.moveToNext()) {
-                    if (c.getInt(0) != got) return false;   // a chunk is still missing
+                    if (c.getInt(0) != got) return false;
                     b64.append(c.getString(1)); k2 = c.getString(2); mime2 = c.getString(3);
                     dur = c.getInt(4); w = c.getInt(5); h = c.getInt(6); cap2 = c.getString(7); at = c.getLong(8);
                     got++;
@@ -242,7 +237,7 @@ final class Nv113Chat {
         try { db().delete("chunk", "mid=?", new String[]{mid}); } catch (Throwable ignored) {}
     }
 
-    /** Incomplete media (sender gave up / never finished) is dropped locally after 30 days. */
+
     static synchronized void purgeOldChunks() {
         try { db().delete("chunk", "at < ?", new String[]{String.valueOf(System.currentTimeMillis() - KEEP_SERVER)}); }
         catch (Throwable ignored) {}
@@ -256,7 +251,7 @@ final class Nv113Chat {
         return "";
     }
 
-    /** Apply a reaction to a local message. mine=true is my own reaction, false is the peer's. */
+
     static synchronized boolean applyReaction(String peer, String msgId, String emoji, boolean mine) {
         if (peer == null || msgId == null || !Nv178ChatPure.reactionOk(emoji)) return false;
         ContentValues v = new ContentValues();
@@ -266,7 +261,7 @@ final class Nv113Chat {
 
     static long lastCleanup;
 
-    /** Sender side: my undelivered messages older than 30 days are deleted from the friend's mailbox. */
+
     static void cleanupSent() {
         long now = System.currentTimeMillis();
         if (now - lastCleanup < 3600000L) return;
@@ -278,33 +273,33 @@ final class Nv113Chat {
         }
         for (String[] o : old) {
             boolean gone = true;
-            for (String cid : chunkMailIds(o[0], o[2])) gone &= Nv113Social.deleteMail(o[1], cid);   // r22 task 13: every chunk doc
+            for (String cid : chunkMailIds(o[0], o[2])) gone &= Nv113Social.deleteMail(o[1], cid);
             if (gone) {
                 synchronized (Nv113Chat.class) { ContentValues v = new ContentValues(); v.put("srv", 0); db().update("msg", v, "id=?", new String[]{o[0]}); }
             }
         }
     }
 
-    /** Returns null when sent, otherwise a translation key for the error. */
+
     static String send(String peer, String peerName, String text, String song) {
-        String am157 = Nv157Am.block(); if (am157 != null) return am157;   // r6-am: muted (text, shown as-is by t())
+        String am157 = Nv157Am.block(); if (am157 != null) return am157;
         try {
             String id = Nv113Social.send(peer, text, song, "msg", null);
-            if (id == null) return Nv157Am.denied("ch113_fail");   // r6-am: refused by the server -> maybe muted
+            if (id == null) return Nv157Am.denied("ch113_fail");
             Msg m = new Msg();
             m.id = id; m.peer = peer; m.mine = true; m.text = text; m.song = song; m.at = System.currentTimeMillis(); m.onServer = true;
             put(m, peerName);
             changed();
             return null;
         } catch (Nv112Friends.NotReady n) {
-            return n.code == 403 ? Nv157Am.denied("ch113_denied") : "ch113_fail";   // r6-am
+            return n.code == 403 ? Nv157Am.denied("ch113_denied") : "ch113_fail";
         } catch (Throwable t) { Log.w(TAG, "113 send", t); return "ch113_fail"; }
     }
 
-    /** Delete my message: from the server if still there, plus a "del" note so a delivered copy disappears too. */
+
     static void deleteMine(Msg m) {
         try {
-            for (String cid : chunkMailIds(m.id, m.song)) Nv113Social.deleteMail(m.peer, cid);   // r22 task 13: media chunks too
+            for (String cid : chunkMailIds(m.id, m.song)) Nv113Social.deleteMail(m.peer, cid);
             try { Nv113Social.send(m.peer, "", "", "del", m.id); } catch (Throwable ignored) {}
         } catch (Throwable t) { Log.w(TAG, "113 del", t); }
         Nv178Chat.dropMedia(NvCtx.ctx(), m.id);
@@ -312,7 +307,7 @@ final class Nv113Chat {
         changed();
     }
 
-    /** Mail doc ids to delete for one of my messages: the chunk ids for media, else the message id itself. */
+
     static List<String> chunkMailIds(String id, String song) {
         List<String> out = new ArrayList<String>();
         try {
@@ -327,13 +322,7 @@ final class Nv113Chat {
         return Long.toString(System.currentTimeMillis(), 36) + Long.toHexString(Double.doubleToLongBits(Math.random())).substring(0, 8);
     }
 
-    /**
-     * r22 task 13: send photo/video/voice as base64 chunks over the existing mailbox
-     * (rules 1.27: text<=2000, song<=2000, type msg/del — no rules change, no new path).
-     * The local message appears only after every chunk was accepted; chunk mail ids are
-     * kept in the local envelope so the 30-day cleanup and delete-for-everyone still work.
-     * Returns null when sent, otherwise a translation key.
-     */
+
     static String sendMedia(String peer, String peerName, String kind, String mime, byte[] data, int durSec, int w, int h, String caption) {
         return sendMedia(peer, peerName, kind, mime, data, durSec, w, h, caption, null);
     }
@@ -365,8 +354,8 @@ final class Nv113Chat {
             JSONObject env = new JSONObject(Nv178Chat.envelope(kind, mime, durSec, w, h, labelFor(kind)));
             StringBuilder sb = new StringBuilder();
             for (String c : cids) { if (sb.length() > 0) sb.append(','); sb.append(c); }
-            env.put("cids", sb.toString());   // local only, never sent
-            if (localPath != null) env.put("lp", localPath);   // r23: sender's local original video, never sent
+            env.put("cids", sb.toString());
+            if (localPath != null) env.put("lp", localPath);
             m.song = env.toString();
         } catch (Throwable t) { m.song = Nv178Chat.envelope(kind, mime, durSec, w, h, labelFor(kind)); }
         put(m, peerName);
@@ -374,7 +363,7 @@ final class Nv113Chat {
         return null;
     }
 
-    /** r22 task 13: emoji reaction on a message, synced through the same mailbox (ref = message id). */
+
     static String sendReaction(String peer, String msgId, String emoji) {
         String am157 = Nv157Am.block(); if (am157 != null) return am157;
         if (!Nv178ChatPure.reactionOk(emoji) || msgId == null) return "ch113_fail";
@@ -389,7 +378,7 @@ final class Nv113Chat {
         } catch (Throwable t) { Log.w(TAG, "178 react", t); return "ch113_fail"; }
     }
 
-    /** r22 task 13: location card. Only ever called from the explicit Send tap in the location sheet. */
+
     static String sendLocation(String peer, String peerName, double lat, double lng, String label) {
         String am157 = Nv157Am.block(); if (am157 != null) return am157;
         String lab = label == null ? "" : label.trim();
@@ -416,9 +405,8 @@ final class Nv113Chat {
     }
 
     static void play(final String song) {
-        // r23 task 11: was NvUtil.play -> PlayerConnection of the CURRENT activity (chat act
-        // is not MainActivity) -> "Pemutar belum siap". Play via pc, else MusicService
-        // directly (Nv142Ai.pcLess path), else bring MainActivity front and retry.
+
+
         try {
             JSONObject s = new JSONObject(song);
             NvYtm.Item it = new NvYtm.Item();
@@ -441,7 +429,7 @@ final class Nv113Chat {
         } catch (Throwable t) { Log.w(TAG, "113 play", t); }
     }
 
-    /** The song playing now as a song card, or null. */
+
     static String currentSongJson() {
         try {
             String[] s = NvFb.currentSong();

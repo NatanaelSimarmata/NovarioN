@@ -43,16 +43,12 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 
-/**
- * NovarioN 1.10 item 5 (Nova 08:50): new Tentang screen like tasks/tugas110-tentang-mockup.jpg.
- * Background = the existing Nanami video (res/raw/dev_banner), looping, muted, darkened.
- * "Traktir Kopi" opens the existing QRIS dialog (SupportDialog) unchanged.
- */
+
 public final class Nv110About {
     private Nv110About() {}
 
-    static String VER() { return Nv135Ver.name(); } // 1.02 vc39: real versionName (was hardcoded "1.00")
-    static final int RAW_BANNER = 0x7f100001; // R.raw.dev_banner
+    static String VER() { return Nv135Ver.name(); }
+    static final int RAW_BANNER = 0x7f100001;
     static final String WA = "https://wa.me/62882017090938";
     static final String TT = "https://www.tiktok.com/@novarion.cosmos6";
     static final String GH = "https://github.com/NatanaelSimarmata/NovarioN";
@@ -72,7 +68,7 @@ public final class Nv110About {
         Nv105T.p("ab110_coffee", "Buy a coffee", "Traktir Kopi", "Offrir un café", "Meghívsz egy kávéra", "コーヒーをおごる", "請喝咖啡");
         Nv105T.p("ab110_made", "NovarioN \u2022 You say I AM? I AM {\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u0489\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u0322\u0321\u031b\u031b\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031a\u031a\u0358\u035c\u035f\u035d\u035e\u0489\u0337\u0338\u0334\u0335\u0336\u0322\u0321\u031b\u031b\u034d\u034e\u0353\u035a\u0359\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u0489\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361}", "NovarioN \u2022 You say I AM? I AM {\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u0489\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u0322\u0321\u031b\u031b\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031a\u031a\u0358\u035c\u035f\u035d\u035e\u0489\u0337\u0338\u0334\u0335\u0336\u0322\u0321\u031b\u031b\u034d\u034e\u0353\u035a\u0359\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u0489\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361}", "NovarioN \u2022 You say I AM? I AM {\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u0489\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u0322\u0321\u031b\u031b\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031a\u031a\u0358\u035c\u035f\u035d\u035e\u0489\u0337\u0338\u0334\u0335\u0336\u0322\u0321\u031b\u031b\u034d\u034e\u0353\u035a\u0359\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u0489\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361}", "NovarioN \u2022 You say I AM? I AM {\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u0489\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u0322\u0321\u031b\u031b\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031a\u031a\u0358\u035c\u035f\u035d\u035e\u0489\u0337\u0338\u0334\u0335\u0336\u0322\u0321\u031b\u031b\u034d\u034e\u0353\u035a\u0359\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u0489\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361}", "NovarioN \u2022 You say I AM? I AM {\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u0489\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u0322\u0321\u031b\u031b\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031a\u031a\u0358\u035c\u035f\u035d\u035e\u0489\u0337\u0338\u0334\u0335\u0336\u0322\u0321\u031b\u031b\u034d\u034e\u0353\u035a\u0359\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u0489\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361}", "NovarioN \u2022 You say I AM? I AM {\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0334\u0335\u0336\u0337\u0338\u0322\u0321\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u0489\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u0322\u0321\u031b\u031b\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u031a\u031a\u0358\u035c\u035f\u035d\u035e\u0489\u0337\u0338\u0334\u0335\u0336\u0322\u0321\u031b\u031b\u034d\u034e\u0353\u035a\u0359\u035b\u035c\u035f\u035d\u035e\u27c1\u0338\u0337\u0336\u0335\u0334\u0322\u0321\u031b\u031b\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326\u032a\u032b\u032c\u0316\u0317\u0318\u0319\u0489\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361\u27c1\u0338\u0334\u0335\u0336\u0337\u0338\u0321\u0322\u031b\u031b\u0330\u0331\u0332\u0333\u0339\u033a\u033b\u034d\u034e\u0353\u035a\u035b\u035c\u035f\u035d\u035e\u27df\u0337\u0322\u031b\u0330\u0316\u0318\u0319\u031e\u031f\u0320\u0324\u0325\u0326\u031c\u0339\u033a\u033b\u032a\u032b\u032c\u031d\u031a\u0358\u035d\u0360\u0361}");
         Nv105T.p("ab110_ver", "Version", "Versi", "Version", "Verzió", "バージョン", "版本");
-        Nv105T.p("ab157_lic", "Licences", "Lisensi", "Licences", "Licencek", "ライセンス", "授權");   // r6-co: small bottom link (item 6)
+        Nv105T.p("ab157_lic", "Licences", "Lisensi", "Licences", "Licencek", "ライセンス", "授權");
         Nv105T.p("ab112_lic", "Open-source licenses", "Lisensi open-source", "Licences open source", "Nyílt forráskódú licencek", "オープンソースライセンス", "開源授權");
         Nv105T.p("ab112_close", "Close", "Tutup", "Fermer", "Bezárás", "閉じる", "關閉");
         Nv105T.p("ab110_credit", "Based on the open-source Metrolist project (adrielGGmotion, nyxiereal)", "Berbasis proyek open-source Metrolist (adrielGGmotion, nyxiereal)", "Basé sur le projet open source Metrolist (adrielGGmotion, nyxiereal)", "A nyílt forráskódú Metrolist projektre épül (adrielGGmotion, nyxiereal)", "オープンソースの Metrolist をベースにしています (adrielGGmotion, nyxiereal)", "基於開源專案 Metrolist (adrielGGmotion, nyxiereal)");
@@ -92,7 +88,7 @@ public final class Nv110About {
     static final Function1 UPDATE = new Function1() { public Object invoke(Object o) { return Unit.INSTANCE; } };
     static final Function0 DISMISS = new Function0() { public Object invoke() { sup().setValue(Boolean.FALSE); return Unit.INSTANCE; } };
 
-    /** Replaces the body of AboutScreenKt.AboutScreen(NavHostController, Composer, int). */
+
     public static void screen(NavHostController nav, Composer composer, int flags) {
         NAV = new WeakReference<NavHostController>(nav);
         GapComposer g = (GapComposer) composer;
@@ -100,7 +96,7 @@ public final class Nv110About {
         AndroidView_androidKt.AndroidView(FACTORY, SizeKt.fillMaxSize(androidx.compose.ui.Modifier$Companion.$$INSTANCE, 1.0f), UPDATE, composer, 0, 0);
         if (Boolean.TRUE.equals(sup().getValue())) {
             g.startReplaceGroup(0x4e563131);
-            // 1.20 task 3: themed QR sheet instead of Metrolist's plain-white SupportDialog
+
             sup().setValue(Boolean.FALSE);
             NvUtil.MAIN.post(new Runnable() { public void run() { Nv120Ui.supportQr(NvCtx.activity()); } });
         } else {
@@ -110,7 +106,7 @@ public final class Nv110About {
         g.end(false);
     }
 
-    // ------------------------------------------------------------------ view
+
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
     static TextView tv(Context c, String s, float sp, int col, boolean bold) {
@@ -141,7 +137,7 @@ public final class Nv110About {
     static View build(final Context c) {
         FrameLayout root = new FrameLayout(c);
         root.setBackgroundColor(0xFF05060F);
-        // looping muted video
+
         root.addView(new Video(c), new FrameLayout.LayoutParams(-1, -1));
         View shade = new View(c);
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x99050612, 0xCC050612, 0xEE050612}));
@@ -164,7 +160,7 @@ public final class Nv110About {
             }
         });
 
-        // top bar: back + title
+
         LinearLayout bar = new LinearLayout(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = tv(c, "\u2039", 34f, 0xFFFFFFFF, false);
@@ -176,7 +172,7 @@ public final class Nv110About {
         bar.addView(tv(c, t("ab110_title"), 26f, 0xFFFFFFFF, true));
         col.addView(bar, new LinearLayout.LayoutParams(-1, dp(c, 60)));
 
-        // header: icon + name + version
+
         LinearLayout head = new LinearLayout(c);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(c, 10), dp(c, 14), 0, dp(c, 6));
@@ -186,7 +182,7 @@ public final class Nv110About {
         LinearLayout hn = new LinearLayout(c);
         hn.setOrientation(LinearLayout.VERTICAL);
         hn.addView(tv(c, "Novarion", 36f, 0xFFFFFFFF, true));
-        TextView hverLine = tv(c, VER(), 17f, 0xFFD6D8F0, false);   // r6-co: long-press opens Lisensi & kredit
+        TextView hverLine = tv(c, VER(), 17f, 0xFFD6D8F0, false);
         hn.addView(hverLine);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(0, -2, 1f);
         hlp.leftMargin = dp(c, 18);
@@ -199,7 +195,7 @@ public final class Nv110About {
         tlp.topMargin = dp(c, 10); tlp.bottomMargin = dp(c, 22);
         col.addView(tag, tlp);
 
-        // "Dibuat oleh" card
+
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(c, 18), dp(c, 14), dp(c, 18), dp(c, 18));
@@ -225,16 +221,16 @@ public final class Nv110About {
         card.addView(who, whlp);
         col.addView(card);
 
-        // Hubungi Kami
+
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
         sl.topMargin = dp(c, 24); sl.bottomMargin = dp(c, 8);
         col.addView(section(c, "\u25CF\u25CF", t("ab110_contact")), sl);
         col.addView(link(c, 0, "WhatsApp", t("ab110_wa"), WA));
         col.addView(link(c, 1, "TikTok", t("ab110_tt"), TT));
         col.addView(link(c, 2, "GitHub", t("ab110_gh"), GH));
-        col.addView(Nv158Set.reportRow(c));   // r7-set #15: Laporkan masalah (mail, version + phone prefilled)
+        col.addView(Nv158Set.reportRow(c));
 
-        // support card (1.12: button under the text so "Pengembangan" is never split; no hyphenation)
+
         LinearLayout supw = new LinearLayout(c);
         supw.setOrientation(LinearLayout.VERTICAL);
         supw.setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16));
@@ -265,7 +261,7 @@ public final class Nv110About {
         LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-1, -2);
         kl.topMargin = dp(c, 14);
         supw.addView(kopi, kl);
-        // 1.13 (6): supporter code + Saweria / Ko-fi (QRIS stays on the button above)
+
         try {
             LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(-1, -2);
             xl.topMargin = dp(c, 14);
@@ -275,7 +271,7 @@ public final class Nv110About {
         spl.topMargin = dp(c, 16);
         col.addView(supw, spl);
 
-        // footer (1.12): Nova's glitch text, marks shown in full -> tall padding inside the view, nothing clipped
+
         TextView made = tv(c, t("ab110_made"), 13f, 0xFFB8BCE8, false);
         made.setGravity(Gravity.CENTER);
         made.setIncludeFontPadding(true);
@@ -289,15 +285,15 @@ public final class Nv110About {
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(0, dp(c, 4), 0, 0);
         col.addView(ver);
-        // r7-set #1 (Truth Final): small "Lisensi" link removed too; the page itself stays (GPL/LGPL duty),
-        // opened ONLY by long-pressing the version number (footer + header).
+
+
         View.OnLongClickListener openLic = new View.OnLongClickListener() { public boolean onLongClick(View v) { openLicences(v.getContext()); return true; } };
         ver.setOnLongClickListener(openLic);
         try { hverLine.setOnLongClickListener(openLic); } catch (Throwable ignored) {}
         return root;
     }
 
-    /** 1.12: system navigation bar height (insets are often consumed by Compose before this AndroidView). */
+
     static int navBar(Context c) {
         try {
             int id = c.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
@@ -324,12 +320,12 @@ public final class Nv110About {
         finally { try { if (in != null) in.close(); } catch (Throwable ignored) {} }
     }
 
-    /** r6-co: themed "Lisensi & kredit" page (Nv144Lc), old dialog as fallback — same behaviour as the former row. */
+
     static void openLicences(Context c) {
         try { if (!Nv144Lc.show(c)) licenses(c); } catch (Throwable t) { Log.w(NvCtx.TAG, "157 lic", t); licenses(c); }
     }
 
-    /** Open-source licences (GPL-3.0 requirement for the Metrolist base). */
+
     static void licenses(Context c) {
         try {
             StringBuilder b = new StringBuilder();
@@ -337,7 +333,7 @@ public final class Nv110About {
              .append("Metrolist \u2014 GNU General Public License v3.0\nhttps://www.gnu.org/licenses/gpl-3.0.html\n")
              .append("Sebagian ide fitur terinspirasi BitChord Desktop Revived oleh Bntagaaa (fork BitChord oleh kushagrasinghx) \u2014 GNU GPL v3.0 \u2014 https://github.com/Bntagaaa/BitChord-Desktop-Revived\n")
              .append("NovarioN source: ").append(GH).append("\n");
-            String[] files = {"licenses/NOTICE-poster.txt", "licenses/PlusJakartaSans-OFL.txt", "nv131/README-AI.txt", "nv131/LICENSE-scnet.txt", "nv131/LICENSE-onnxruntime.txt", "nv131/LICENSE-mel-roformer.txt"};   // optional AI pack
+            String[] files = {"licenses/NOTICE-poster.txt", "licenses/PlusJakartaSans-OFL.txt", "nv131/README-AI.txt", "nv131/LICENSE-scnet.txt", "nv131/LICENSE-onnxruntime.txt", "nv131/LICENSE-mel-roformer.txt"};
             for (String f : files) {
                 String s = asset(c, f);
                 if (s != null) b.append("\n\u2014\u2014 ").append(f.substring(f.indexOf('/') + 1)).append(" \u2014\u2014\n").append(s.trim()).append("\n");
@@ -350,7 +346,7 @@ public final class Nv110About {
             tx.setPadding(dp(c, 20), dp(c, 12), dp(c, 20), dp(c, 12));
             android.text.util.Linkify.addLinks(tx, android.text.util.Linkify.WEB_URLS);
             sv.addView(tx);
-            try { tx.setTextColor(Nv120.th(c).fg); } catch (Throwable ignored) {}   // r7-set #10: themed, not plain white
+            try { tx.setTextColor(Nv120.th(c).fg); } catch (Throwable ignored) {}
             Nv158Set.showThemed(Nv158Set.builder(c).setTitle(t("ab112_lic")).setView(sv).setPositiveButton(t("ab112_close"), null).create(), c);
         } catch (Throwable e) { Log.w(NvCtx.TAG, "112 licenses", e); }
     }
@@ -391,8 +387,7 @@ public final class Nv110About {
         return r;
     }
 
-    /** 310 (Nova 2026-12-17 13:21): round avatar = dedicated Tentang photo (assets/nv310/about310.jpg,
-     *  Nova's image as-is) with a glowing ring. default_bg.jpg stays the theme background photo only. */
+
     static final class Avatar extends View {
         Bitmap bmp;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -402,7 +397,7 @@ public final class Nv110About {
             InputStream in = null;
             try {
                 BitmapFactory.Options o = new BitmapFactory.Options();
-                o.inSampleSize = 4; // 1080 -> 270 px, plenty for a 92 dp circle
+                o.inSampleSize = 4;
                 in = c.getAssets().open("nv310/about310.jpg");
                 bmp = BitmapFactory.decodeStream(in, null, o);
             } catch (Throwable t) { Log.w(NvCtx.TAG, "110 avatar", t); }
@@ -428,7 +423,7 @@ public final class Nv110About {
         }
     }
 
-    /** Simple drawn icons: 0 WhatsApp, 1 TikTok, 2 GitHub, 3 coffee cup. */
+
     static final class Glyph extends View {
         final int kind;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -444,7 +439,7 @@ public final class Nv110About {
                 Path tail = new Path();
                 tail.moveTo(cx - s * 0.2f, cy + s * 0.22f); tail.lineTo(cx - s * 0.3f, cy + s * 0.32f); tail.lineTo(cx - s * 0.08f, cy + s * 0.28f);
                 p.setStyle(Paint.Style.FILL); cv.drawPath(tail, p);
-                // handset
+
                 p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(s * 0.08f);
                 Path ph = new Path();
                 ph.moveTo(cx - s * 0.1f, cy - s * 0.12f);
@@ -506,7 +501,7 @@ public final class Nv110About {
         }
     }
 
-    /** Muted looping background video, centre-cropped. Released when the view / surface goes away. */
+
     static final class Video extends TextureView implements TextureView.SurfaceTextureListener {
         MediaPlayer mp;
         int vw, vh;

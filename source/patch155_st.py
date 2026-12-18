@@ -1,14 +1,5 @@
-# NovarioN 1.23 r4 (worker st) — 'Waktu habis' for made-for-kids songs (CQrDAtkTezQ "I Want a Hamburger"), also on TECNO.
-# exec'd from patch137.py after patch154_st.py (globals of patch105.py: rd/wr/smali/LOG).
-# Logic: java/com/novarion/app/nv/Nv155St.java (+ Nv155StPure). Evidence: qa155/st/*.out, NOTES-155-st.md.
-# (c) YouTubeClient.<clinit>: the ANDROID_PRODUCER constant (catalog slot "ANDROID_PRODUCER": EXPERIMENTAL, PROBE_ONLY,
-#     DIRECT, no PoToken, no signature timestamp; only used as a Nv151Yt rescue extra, where it returned LOGIN_REQUIRED)
-#     becomes the IOS_PRODUCER identity (client 92, 0.147.945, yt-dlp 2026.12.06 'ios_producer'), which returns direct,
-#     cipher-free, n-free audio for kids AND normal videos (VM-verified, HTTP 206). Manifest id stays "ANDROID_PRODUCER".
-#     Constructor mask 0x1ffdec0 -> 0x1ffdf00: deviceMake (0x40) + deviceModel (0x80) now taken from v11/v12,
-#     androidSdkVersion (0x100) -> default null. Platform bit 0x200 stays set (= null).
-# (m) InnerTubeXPlayer.extractForPlayback: Nv154St.main -> Nv155St.main (same signature/return contract; Nv155St falls
-#     back to Nv154St.main on any error / video requests / when the fast client is excluded for the song).
+
+
 
 def _st5_one(path, old, new, tag):
     s = rd(path)
@@ -18,7 +9,7 @@ def _st5_one(path, old, new, tag):
     wr(path, s.replace(old, new, 1))
     LOG.append('OK 155-st ' + tag)
 
-# (c) IOS_PRODUCER identity in the ANDROID_PRODUCER slot
+
 _yc = smali('com/metrolist/innertubex/models/YouTubeClient')
 _st5_one(_yc, '    const v20, 0x1ffdec0\n', '    const v20, 0x1ffdf00\n', 'ios_producer mask')
 _st5_one(_yc, '    const-string v5, "ANDROID_PRODUCER"\n', '    const-string v5, "IOS_PRODUCER"\n', 'ios_producer name')
@@ -40,7 +31,7 @@ for _o, _n in [('    const-string v9, "Android"\n', '    const-string v9, "iPhon
 wr(_yc, _s[:_i] + _blk + _s[_j:])
 LOG.append('OK 155-st ios_producer os/device')
 
-# (m) race main extraction with the direct IOS_PRODUCER path
+
 _p5 = smali('com/metrolist/music/utils/InnerTubeXPlayer')
 _st5_one(_p5,
 '''    invoke-static {v0, v4, v7, v12, v9}, Lcom/novarion/app/nv/Nv154St;->main(Lkotlin/jvm/functions/Function2;Ljava/lang/String;Ljava/lang/Object;Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

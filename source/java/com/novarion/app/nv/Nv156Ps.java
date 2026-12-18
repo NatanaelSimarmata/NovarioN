@@ -9,14 +9,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import java.util.List;
 
-/**
- * NovarioN 1.23 r5 (ps) — Poster song cards.
- * Item 6: "Atur bersama" (cards move / scale together, as before) / "Atur sendiri-sendiri" (tap a card on the preview, drag /
- *   pinch / rotate it; Card size slider = selected card). Group layout + Shuffle stay; per-card pose is an offset on the slot.
- * Item 12b: Template / Size switch keeps every choice the user made (Nv156PsPure.keep against the old template's defaults).
- * Item 12c: card colour + border (pinggiran) colour — all cards in Atur bersama, selected card in Atur sendiri-sendiri.
- * Item 12a (Klasik clipped) is fixed in Nv132Old / Nv132Cards.aspect.
- */
+
 final class Nv156Ps {
     static final String TAG = "NvPs156";
     private Nv156Ps() {}
@@ -42,7 +35,7 @@ final class Nv156Ps {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // =================================================================== model
+
     static Nv156PsCard find(Nv131PosterR.Ps p, String id) {
         if (id == null) return null;
         for (Nv156PsCard k : p.pcards) if (id.equals(k.id)) return k;
@@ -54,7 +47,7 @@ final class Nv156Ps {
         return k;
     }
 
-    /** Slot of card i after its own pose (Atur sendiri-sendiri only). Called while drawing (preview + export). */
+
     static Nv132Cards.Slot adjust(Nv131PosterR.Ps p, Nv131PosterR.PSong song, Nv132Cards.Slot s, int W, int H) {
         if (p.cmode != 1 || song == null || song.s == null) return s;
         Nv156PsCard k = find(p, song.s.id);
@@ -63,31 +56,31 @@ final class Nv156Ps {
         return new Nv132Cards.Slot(new RectF(q[0], q[1], q[2], q[3]), q[4]);
     }
 
-    /** Effective colours of this card into the renderer (0 = default look). */
+
     static void colours(Nv131PosterR R, Nv131PosterR.Ps p, Nv131PosterR.PSong song) {
         Nv156PsCard k = p.cmode == 1 && song != null && song.s != null ? find(p, song.s.id) : null;
         R.cBody = Nv156PsPure.eff(k == null ? 0 : k.body, p.cBody);
         R.cRim = Nv156PsPure.eff(k == null ? 0 : k.rim, p.cRim);
     }
 
-    // =================================================================== 12b: Template / Size switch keeps the user's choices
+
     static void switchTpl(Nv131Poster ed, int tpl, int ratio) {
         Nv131PosterR.Ps st = ed.st;
         try {
             int oldTpl = st.tpl, oldRatio = st.ratio;
             Nv131PosterR.Ps cur = st.copy();
-            st.ratio = oldRatio; ed.applyTpl(oldTpl);          // defaults of the template / size the user started from
+            st.ratio = oldRatio; ed.applyTpl(oldTpl);
             Nv131PosterR.Ps d0 = st.copy();
-            st.ratio = ratio; ed.applyTpl(tpl);                // defaults of the new one (st now holds them)
+            st.ratio = ratio; ed.applyTpl(tpl);
             Nv131PosterR.Ps d1 = st.copy();
             merge(st, cur, d0, d1);
         } catch (Throwable e) {
             Log.w(TAG, "switchTpl", e);
-            st.ratio = ratio; ed.applyTpl(tpl);                // never leave a half state
+            st.ratio = ratio; ed.applyTpl(tpl);
         }
     }
 
-    /** st holds d1 (new defaults); every value the user changed (cur != d0) is put back. Positions are fractions of W/H, so they re-fit to the new size. */
+
     static void merge(Nv131PosterR.Ps st, Nv131PosterR.Ps cur, Nv131PosterR.Ps d0, Nv131PosterR.Ps d1) {
         st.card = Nv156PsPure.keep(cur.card, d0.card, d1.card);
         st.cx = Nv156PsPure.keep(cur.cx, d0.cx, d1.cx); st.cy = Nv156PsPure.keep(cur.cy, d0.cy, d1.cy);
@@ -104,18 +97,18 @@ final class Nv156Ps {
             l.cx = Nv156PsPure.keep(c.cx, a.cx, b.cx); l.cy = Nv156PsPure.keep(c.cy, a.cy, b.cy);
             l.s = Nv156PsPure.keep(c.s, a.s, b.s); l.rot = Nv156PsPure.keep(c.rot, a.rot, b.rot);
         }
-        // card mode, colours and per-card settings are never touched by templates: copy them back as they were
+
         st.cmode = cur.cmode; st.cBody = cur.cBody; st.cRim = cur.cRim;
         st.pcards.clear(); for (Nv156PsCard k : cur.pcards) st.pcards.add(k.copy());
     }
 
-    /** ↻ Reset: back to the template look (normal group, default colours, no own poses). */
+
     static void reset(Nv131PosterR.Ps st) { st.cmode = 0; st.cBody = 0; st.cRim = 0; st.pcards.clear(); }
 
-    /** Shuffle / back to the normal column: a new arrangement, so the cards' own poses start fresh (colours stay). */
+
     static void onShuffle(Nv131PosterR.Ps st) { for (Nv156PsCard k : st.pcards) k.resetPose(); }
 
-    // =================================================================== touch (preview coordinates)
+
     static Object hit(Nv131Poster ed, float x, float y) {
         Nv131PosterR.Ps st = ed.st;
         if (st.cmode != 1 || st.card == Nv131PosterR.CARD_NONE || st.tpl == Nv131PosterR.T_STATS) return null;
@@ -145,8 +138,7 @@ final class Nv156Ps {
         return true;
     }
 
-    // =================================================================== panel (Kartu lagu tool)
-    /** Mode chips (only with > 1 card). */
+
     static void modeUi(final Nv131Poster ed, LinearLayout panel) {
         init();
         final Nv131PosterR.Ps st = ed.st;
@@ -168,7 +160,7 @@ final class Nv156Ps {
         }
     }
 
-    /** Card size slider: the selected card in Atur sendiri-sendiri, else all cards (as before). */
+
     static void sizeUi(final Nv131Poster ed, LinearLayout panel) {
         final Nv131PosterR.Ps st = ed.st;
         panel.addView(ed.ui.note(Nv131Poster.t("po131_csize")));
@@ -184,7 +176,7 @@ final class Nv156Ps {
 
     static final int[] COLS = {0xFFFFFFFF, 0xFF0A0A0A, 0xFF1A1030, 0xFF9B6BFF, 0xFF35F0C8, 0xFFB6D3EB, 0xFFFF5FA2, 0xFFFFC94A, 0xFFE53935, 0xFF1E88E5};
 
-    /** Card colour + border colour (presets, Bawaan, custom). */
+
     static void colourUi(final Nv131Poster ed, LinearLayout panel) {
         init();
         final Nv131PosterR.Ps st = ed.st;

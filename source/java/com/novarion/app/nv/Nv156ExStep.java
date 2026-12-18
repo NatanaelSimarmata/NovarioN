@@ -6,11 +6,7 @@ import android.graphics.Paint;
 import android.view.MotionEvent;
 import android.view.View;
 
-/**
- * NovarioN 1.23 r5 (worker ex, item 11): step slider of the export settings sheet. Track with one tick per option,
- * filled up to the selected step, a round thumb, labels underneath. Disabled steps (encoder can't do them) are faded
- * and never selectable; touching one reports it so the sheet can show the reason.
- */
+
 public final class Nv156ExStep extends View {
     public interface On { void sel(int i); void blocked(int i); }
 
@@ -76,7 +72,7 @@ public final class Nv156ExStep extends View {
             float tw = pText.measureText(s), tx = x;
             if (tx - tw / 2 < 0) tx = tw / 2; if (tx + tw / 2 > getWidth()) tx = getWidth() - tw / 2;
             c.drawText(s, tx, y + 26 * d, pText);
-            if (!ok(i)) {   // small strike so a faded option reads as "not available", not as "not selected"
+            if (!ok(i)) {
                 Paint st = new Paint(Paint.ANTI_ALIAS_FLAG); st.setStrokeWidth(1.2f * d); st.setColor(Nv120.alpha(fg2, 0x80));
                 c.drawLine(tx - tw / 2, y + 21.5f * d, tx + tw / 2, y + 21.5f * d, st);
             }

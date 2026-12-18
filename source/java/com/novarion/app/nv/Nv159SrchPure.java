@@ -10,20 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * r8 worker "srch" (#13 search accuracy). Pure ranking logic, no android.*.
- *
- * Root cause (evidence in NOTES-159-srch.md): upstream SearchRanking.arrange() never scores how well a
- * result matches the query. It keeps YouTube's order and only replaces the top song when it looks like a
- * medley / is suspiciously long. So "blinding lights" kept "Flashing Lights" (Kanye West) as Top result
- * and left slowed/acoustic covers above exact-title songs in Songs.
- *
- * Fix: score every result against the query and re-sort (stable). Exact title match wins; exact
- * title+artist (artist named in the query) wins over exact title alone; cover / slowed / sped up /
- * reverb / acoustic / remix / karaoke / instrumental / nightcore / tribute / mashup / medley / lofi / 8d
- * variants are demoted unless the user typed that word. Original order is the tie-break, so results that
- * match equally keep YouTube's ranking (popularity signal we cannot see).
- */
+
 public final class Nv159SrchPure {
     private Nv159SrchPure() {}
 
@@ -32,7 +19,7 @@ public final class Nv159SrchPure {
     public static final int KIND_ARTIST = 2;
     public static final int KIND_OTHER = 3;
 
-    /** Score at/above which a result counts as an exact match (eligible to become Top result). */
+
     public static final int EXACT = 9000;
 
     private static final Set<String> VARIANT_TOKENS = new HashSet<String>(Arrays.asList(
@@ -46,7 +33,7 @@ public final class Nv159SrchPure {
             "official", "video", "audio", "lyric", "lyrics", "visualizer", "mv", "hd", "4k",
             "remaster", "remastered"));
 
-    /** Lowercase, strip accents, "&" -> "and", apostrophes removed, punctuation -> single spaces. */
+
     public static String normalize(String s) {
         if (s == null) return "";
         String t = s.toLowerCase(Locale.ROOT).replace("&", " and ")
@@ -68,10 +55,7 @@ public final class Nv159SrchPure {
         return new ArrayList<String>(Arrays.asList(n.split(" ")));
     }
 
-    /**
-     * Title with the decorations removed: bracketed parts, " - suffix", feat./ft. tail and
-     * official/video/audio/lyrics filler words. "Blinding Lights (Acoustic)" -> "blinding lights".
-     */
+
     public static String coreTitle(String title) {
         if (title == null) return "";
         String t = title.replaceAll("\\([^)]*\\)", " ").replaceAll("\\[[^\\]]*\\]", " ")
@@ -91,7 +75,7 @@ public final class Nv159SrchPure {
         return b.toString();
     }
 
-    /** Demotion for variant words in the title that the user did not ask for. */
+
     public static int variantPenalty(String query, String title) {
         Set<String> q = new HashSet<String>(tokens(query));
         String full = normalize(title);
@@ -104,7 +88,7 @@ public final class Nv159SrchPure {
             if ((" " + full + " ").contains(" " + p + " ")) {
                 boolean asked = true;
                 for (String w : p.split(" ")) if (!q.contains(w)) asked = false;
-                // "sped up" is already counted via the "sped" token; phrases add the rest.
+
                 if (!asked && !p.startsWith("sped") && !p.startsWith("slowed")) penalty += 1600;
             }
         }
@@ -112,11 +96,7 @@ public final class Nv159SrchPure {
         return Math.min(penalty, 3400);
     }
 
-    /**
-     * Score one result. artists may be null/empty. knownArtists = normalized names of artists that the
-     * search page itself surfaced (Artists section / top artist row); a song/album by one of them gets a
-     * bonus, which helps the original beat a same-title cover by an unknown artist.
-     */
+
     public static int score(String query, String title, String[] artists, int kind,
                             Set<String> knownArtists) {
         List<String> qToks = tokens(query);
@@ -128,7 +108,7 @@ public final class Nv159SrchPure {
         Set<String> coreToks = new HashSet<String>(tokens(core));
         Set<String> fullToks = new HashSet<String>(tokens(title));
 
-        // Artist named in the query? Then the rest of the query is the title the user wants.
+
         List<String> titleQuery = new ArrayList<String>(qToks);
         boolean artistInQuery = false;
         int bestArtistTokens = 0;
@@ -153,7 +133,7 @@ public final class Nv159SrchPure {
         if (artistInQuery && !titleQueryNorm.isEmpty() && core.equals(titleQueryNorm)) s += 11000;
         else if (artistInQuery && !titleQueryNorm.isEmpty() && full.equals(titleQueryNorm)) s += 10500;
         if (s < EXACT && !artistToks.isEmpty()) {
-            // Partial artist name in query ("blinding lights weeknd"): query minus artist words = title.
+
             List<String> rest = new ArrayList<String>(qToks);
             rest.removeAll(artistToks);
             if (!rest.isEmpty() && rest.size() < qToks.size() && core.equals(join(rest))) s += 10000;
@@ -192,7 +172,7 @@ public final class Nv159SrchPure {
         return s;
     }
 
-    /** Indices sorted best-first; equal scores keep the original (YouTube) order. */
+
     public static int[] order(String query, String[] titles, String[][] artists, int[] kinds,
                               Set<String> knownArtists) {
         int n = titles == null ? 0 : titles.length;

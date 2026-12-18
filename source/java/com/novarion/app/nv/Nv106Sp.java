@@ -64,15 +64,7 @@ import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function3;
 
-/**
- * NovarioN 1.06 item 8: Explore search tabs "YouTube | Spotify".
- *  - Spotify tab = Spotify's OFFICIAL Web API (client-credentials flow) with a Client ID + Client Secret the user enters
- *    in Settings > Account > Spotify (stored only in app-private prefs on the phone, sent only to accounts.spotify.com).
- *  - Search is international: no market parameter is sent (worldwide catalog, not the content country).
- *  - Playback = matched YouTube Music track; items without a confident match are marked and never played.
- *  - Local (device) search moved to Library: the Library row opens the search screen in "library mode"
- *    (bound to that one navigation entry), which shows the original LocalSearchScreen without the tabs.
- */
+
 public final class Nv106Sp {
     private Nv106Sp() {}
 
@@ -82,7 +74,7 @@ public final class Nv106Sp {
     static final ExecutorService MATCH = Executors.newFixedThreadPool(3);
     static final int GREEN = 0xFF1DB954;
 
-    // =================================================================== texts (en/en-GB, id, fr, hu, ja, zh-HK)
+
     static {
         Nv105T.p("sp_tab_hint", "Search a worldwide music catalog: songs, albums, artists and playlists.", "Cari di katalog musik seluruh dunia: lagu, album, artis, dan playlist.", "Recherchez dans un catalogue musical mondial : titres, albums, artistes et playlists.", "Keress egy világméretű zenei katalógusban: dalok, albumok, előadók és lejátszási listák.", "世界中の音楽カタログを検索：曲、アルバム、アーティスト、プレイリスト。", "搜尋全球音樂曲庫：歌曲、專輯、藝人和播放清單。");
         Nv105T.p("sp_nokey_title", "Spotify search needs a key", "Pencarian Spotify butuh kunci", "La recherche Spotify nécessite une clé", "A Spotify-kereséshez kulcs kell", "Spotify検索にはキーが必要です", "Spotify 搜尋需要金鑰");
@@ -132,7 +124,7 @@ public final class Nv106Sp {
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
 
-    // =================================================================== key storage (app-private, phone only)
+
     static SharedPreferences kp() {
         Context c = NvCtx.ctx();
         return c.getSharedPreferences("nv106_spotify_key", Context.MODE_PRIVATE);
@@ -151,9 +143,9 @@ public final class Nv106Sp {
         RES.clear();
     }
 
-    // =================================================================== Web API
+
     static final class SpErr extends Exception {
-        final int kind; final int wait; // kind: 1 bad key, 2 network, 3 rate limited, 4 forbidden, 5 other, 6 no key, 7 server, 8 owner Premium inactive
+        final int kind; final int wait;
         SpErr(int kind, int wait, String m) { super(m); this.kind = kind; this.wait = wait; }
     }
 
@@ -169,7 +161,7 @@ public final class Nv106Sp {
         return new String(bo.toByteArray(), "UTF-8");
     }
 
-    /** Client-credentials token. Only place where the secret is used; it goes only to accounts.spotify.com. */
+
     static String fetchToken(String id, String secret) throws SpErr {
         HttpURLConnection h = null;
         try {
@@ -220,12 +212,11 @@ public final class Nv106Sp {
         return fetchToken(cid(), sec());
     }
 
-    /** GET https://api.spotify.com/v1/... ; refreshes the token once on 401, stops on 429 (Retry-After). */
-    /** 1.07: true when the Spotify tab can work without a user key (Nova's Cloudflare Worker proxy). */
-    public static boolean workerOn() { return Nv107Cfg.workerBase() != null; }
-    public static boolean usable() { return true; } // 1.07: Deezer public API, no key
 
-    /** 1.07: GET {worker}/v1/... with NO Authorization header; the worker adds the Spotify token. */
+    public static boolean workerOn() { return Nv107Cfg.workerBase() != null; }
+    public static boolean usable() { return true; }
+
+
     static JSONObject apiWorker(String pathAndQuery) throws SpErr {
         String base = Nv107Cfg.workerBase();
         if (base == null) throw new SpErr(6, 0, "no key");
@@ -241,7 +232,7 @@ public final class Nv106Sp {
             try { raw = readAll(h.getErrorStream()); } catch (Throwable ignored) {}
             try { err = new JSONObject(raw).optString("error", ""); } catch (Throwable ignored) {}
             if (code == 403 && premiumErr(raw)) throw new SpErr(8, 0, "worker 403 premium");
-            // server_not_configured (500), spotify_auth_failed (502), upstream 401 -> server-side problem
+
             if ("server_not_configured".equals(err) || "spotify_auth_failed".equals(err) || code == 401 || code >= 500) throw new SpErr(7, 0, "worker " + code + " " + err);
             if (code == 403 || code == 404) throw new SpErr(4, 0, "worker " + code);
             throw new SpErr(5, 0, "worker " + code);
@@ -292,7 +283,7 @@ public final class Nv106Sp {
         throw new SpErr(1, 0, "api 401");
     }
 
-    /** 1.07: Spotify dev-mode apps answer 403 "Active premium subscription required for the owner of the app". */
+
     static boolean premiumErr(String raw) {
         if (raw == null) return false;
         String l = raw.toLowerCase(java.util.Locale.ROOT);
@@ -301,9 +292,9 @@ public final class Nv106Sp {
 
     static String enc(String s) { try { return URLEncoder.encode(s, "UTF-8").replace("+", "%20"); } catch (Throwable e) { return s; } }
 
-    // =================================================================== model + parsing (pure Java, unit-tested offline)
+
     public static final class It {
-        public String kind;   // track | album | artist | playlist
+        public String kind;
         public String id, name, sub, img;
         public List<String> artists = new ArrayList<String>();
         public int durMs;
@@ -319,7 +310,7 @@ public final class Nv106Sp {
 
     static String img(JSONArray imgs, boolean small) {
         if (imgs == null || imgs.length() == 0) return null;
-        // Spotify lists images largest first; pick ~300px for rows
+
         String best = null; int bestD = Integer.MAX_VALUE;
         for (int i = 0; i < imgs.length(); i++) {
             JSONObject o = imgs.optJSONObject(i);
@@ -383,7 +374,7 @@ public final class Nv106Sp {
         }
         a = j.optJSONObject("playlists") != null ? j.optJSONObject("playlists").optJSONArray("items") : null;
         if (a != null) for (int i = 0; i < a.length(); i++) {
-            JSONObject o = a.optJSONObject(i); if (o == null || o.optString("id", "").length() == 0) continue; // Spotify returns null entries here
+            JSONObject o = a.optJSONObject(i); if (o == null || o.optString("id", "").length() == 0) continue;
             It t = new It(); t.kind = "playlist"; t.id = o.optString("id"); t.name = o.optString("name", "");
             t.img = img(o.optJSONArray("images"), true);
             JSONObject ow = o.optJSONObject("owner");
@@ -395,11 +386,11 @@ public final class Nv106Sp {
         return r;
     }
 
-    /** Tracks of a list response: album tracks (items = tracks) or playlist items (items[].item / items[].track). */
+
     public static List<It> parseTracks(JSONObject j, String albumImg, String albumName) {
         List<It> r = new ArrayList<It>();
         JSONArray a = j.optJSONArray("items");
-        if (a == null && j.optJSONArray("tracks") != null) a = j.optJSONArray("tracks"); // artist top-tracks
+        if (a == null && j.optJSONArray("tracks") != null) a = j.optJSONArray("tracks");
         if (a == null) return r;
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
@@ -415,11 +406,11 @@ public final class Nv106Sp {
         protected boolean removeEldestEntry(Map.Entry<String, Res> e) { return size() > 30; }
     };
 
-    // =================================================================== DEEZER_107: catalog from api.deezer.com (free, no key, no login)
+
     static final ExecutorService DZP = Executors.newFixedThreadPool(4);
     static final String DZ = "https://api.deezer.com/";
 
-    /** GET api.deezer.com; Deezer reports errors as HTTP 200 + {"error":{code,...}}. code 4 = quota (50 req / 5 s). */
+
     static JSONObject dz(String pathAndQuery) throws SpErr {
         long now = System.currentTimeMillis();
         if (now < blockedUntil) throw new SpErr(3, (int) ((blockedUntil - now + 999) / 1000), "blocked");
@@ -536,7 +527,7 @@ public final class Nv106Sp {
     static Res search(final String q) throws SpErr {
         String k = q.trim().toLowerCase();
         synchronized (RES) { Res c = RES.get(k); if (c != null) return c; }
-        // international: Deezer search has no country parameter here (worldwide catalog)
+
         final String e = enc(q.trim());
         final String[] paths = {"search?q=" + e + "&limit=25", "search/artist?q=" + e + "&limit=10", "search/album?q=" + e + "&limit=25", "search/playlist?q=" + e + "&limit=25"};
         final JSONObject[] out = new JSONObject[4];
@@ -561,7 +552,7 @@ public final class Nv106Sp {
 
     static final int MAX_LIST = 200;
 
-    /** Follows Deezer's "next" links (same host only) up to MAX_LIST tracks. */
+
     static List<It> dzPaged(String first, String img, String imgL, String albumName) throws SpErr {
         List<It> r = new ArrayList<It>();
         String path = first;
@@ -593,7 +584,7 @@ public final class Nv106Sp {
         return d;
     }
 
-    /** Tab label = the one string resource search_source_device (currently "Spotify"). */
+
     static String brand(Context c) {
         try { int r = c.getResources().getIdentifier("search_source_device", "string", c.getPackageName()); if (r != 0) return c.getString(r); } catch (Throwable ignored) {}
         return "Spotify";
@@ -606,7 +597,7 @@ public final class Nv106Sp {
         return a;
     }
 
-    // =================================================================== YouTube Music matching
+
     static final Map<String, NvYtm.Item> MATCHED = new HashMap<String, NvYtm.Item>();
     static final Set<String> UNMATCHED = new HashSet<String>();
 
@@ -618,7 +609,7 @@ public final class Nv106Sp {
         return x;
     }
 
-    /** Title without "(feat. …)", "[…]", " - Remastered 2011" etc. */
+
     public static String core(String s) {
         if (s == null) return "";
         String x = s.replaceAll("\\([^)]*\\)", " ").replaceAll("\\[[^\\]]*\\]", " ");
@@ -655,7 +646,7 @@ public final class Nv106Sp {
 
     static final double ACCEPT = 0.62;
 
-    /** Returns the matched YouTube Music song, or null (= never play something else). Runs on a worker thread. */
+
     static NvYtm.Item match(It sp) {
         synchronized (MATCHED) {
             NvYtm.Item m = MATCHED.get(sp.id);
@@ -683,12 +674,12 @@ public final class Nv106Sp {
         return best;
     }
 
-    // =================================================================== search screen hooks
+
     static volatile WeakReference<NavHostController> NAV = new WeakReference<NavHostController>(null);
     static volatile long libPendingAt;
     static volatile WeakReference<Object> libOwner = new WeakReference<Object>(null);
 
-    /** Patched into MainActivity.handleRecognitionIntent / SearchScreen.handleSearch: remember the NavHostController. */
+
     public static void nav(Object n) {
         try { if (n instanceof NavHostController) NAV = new WeakReference<NavHostController>((NavHostController) n); } catch (Throwable ignored) {}
     }
@@ -704,13 +695,13 @@ public final class Nv106Sp {
         return owner == libOwner.get();
     }
 
-    /** Replaces SearchSourceSwitch(...) in the search screen: hidden in library mode. */
+
     public static void sourceSwitch(List list, int idx, Function1 onSel, androidx.compose.ui.Modifier mod, Composer c, int flags) {
         if (isLib(c)) return;
         SearchSourceSwitchKt.SearchSourceSwitch(list, idx, onSel, mod, c, flags);
     }
 
-    /** Replaces searchSource.ordinal(): library mode always shows local (device) search. */
+
     public static int mode(Enum e, Composer c) {
         if (isLib(c)) return 0;
         return e.ordinal();
@@ -718,18 +709,15 @@ public final class Nv106Sp {
 
     static volatile String Q = "";
 
-    /** Replaces LocalSearchScreen(...) in the search screen: Spotify tab, or the real local search in library mode. */
+
     public static void content(String q, Function0 back, boolean z, Object vm, Composer c, int flags) {
         if (isLib(c)) {
             LocalSearchScreenKt.LocalSearchScreen(q, back, z, null, c, flags);
             return;
         }
         Q = q == null ? "" : q;
-        // r19 (NOTES-170): fresh update lambda per recomposition. The old
-        // static SP_UPDATE made AndroidView skip forever after first
-        // composition (skippable on factory/modifier/update identity), so
-        // typing on the Spotify tab never re-bound the query — only
-        // submit (onSubmit) searched. bind() itself debounces/dedupes.
+
+
         final String fq = Q;
         AndroidView_androidKt.AndroidView(SP_FACTORY, SizeKt.fillMaxSize(androidx.compose.ui.Modifier$Companion.$$INSTANCE, 1.0f),
                 new Function1() { public Object invoke(Object o) { try { ((SpView) o).bind(fq, false); } catch (Throwable ignored) {} return Unit.INSTANCE; } },
@@ -740,7 +728,7 @@ public final class Nv106Sp {
 
     static volatile WeakReference<SpView> CUR = new WeakReference<SpView>(null);
 
-    /** Patched at the top of SearchScreen.handleSearch: keyboard "search" on the Spotify tab searches Spotify instead of opening YouTube results. */
+
     public static boolean onSubmit(String q) {
         try {
             SpView v = CUR.get();
@@ -749,7 +737,7 @@ public final class Nv106Sp {
         return false;
     }
 
-    // =================================================================== Library row -> library search
+
     static final Function1 LIB_FACTORY = new Function1() { public Object invoke(Object o) { return libRow((Context) o); } };
     static final Function1 LIB_UPDATE = new Function1() { public Object invoke(Object o) { return Unit.INSTANCE; } };
     public static final ComposableLambdaImpl LIB = new ComposableLambdaImpl(true, 0x4e5d1061, new Function3() {
@@ -760,8 +748,8 @@ public final class Nv106Sp {
     });
 
     static boolean dark(Context c) {
-        if (Nv163Search.isSearchMode()) return true;   // r12: Search menu is black regardless of theme
-        try { return Nv160Set.effDark(NvUtil.dark(c)); } catch (Throwable e) { return NvUtil.dark(c); }   // r9-set
+        if (Nv163Search.isSearchMode()) return true;
+        try { return Nv160Set.effDark(NvUtil.dark(c)); } catch (Throwable e) { return NvUtil.dark(c); }
     }
     static int fg(Context c) { return dark(c) ? 0xFFFFFFFF : 0xFF1A1C20; }
     static int fg2(Context c) { return dark(c) ? 0xB3FFFFFF : 0x99141820; }
@@ -803,7 +791,7 @@ public final class Nv106Sp {
         if (n == null) { Toast.makeText(NvCtx.ctx(), t("sp_fail"), Toast.LENGTH_SHORT).show(); return; }
         try {
             libPendingAt = System.currentTimeMillis();
-            Nv163Search.arm(Nv163SearchPure.SRC_LIBRARY, false);   // r12: Perpustakaan in the Search menu
+            Nv163Search.arm(Nv163SearchPure.SRC_LIBRARY, false);
             NavHostController.navigate$default(n, "search_input", null, 6);
         } catch (Throwable e) {
             libPendingAt = 0;
@@ -811,13 +799,13 @@ public final class Nv106Sp {
         }
     }
 
-    // =================================================================== Settings > Account > Spotify: key card
+
     static final Function1 KEY_FACTORY = new Function1() { public Object invoke(Object o) { return keyCardView((Context) o); } };
     static final Function1 KEY_UPDATE = new Function1() { public Object invoke(Object o) { try { refreshKeyCard((View) o); } catch (Throwable ignored) {} return Unit.INSTANCE; } };
 
-    /** Inserted at the end of SpotifyConnectContent's column. */
+
     public static void keyCard(Composer c) {
-        if (true) return; // 1.07: tab uses Deezer, no Spotify key card
+        if (true) return;
         try {
             AndroidView_androidKt.AndroidView(KEY_FACTORY, SizeKt.fillMaxWidth(androidx.compose.ui.Modifier$Companion.$$INSTANCE, 1.0f), KEY_UPDATE, c, 0, 0);
         } catch (Throwable e) { Log.w(TAG, "key card", e); }
@@ -985,7 +973,7 @@ public final class Nv106Sp {
     }
     static volatile WeakReference<View> KEYROOT = new WeakReference<View>(null);
 
-    /** Test = get a token with the typed key and run one tiny search (does not touch the saved key). */
+
     static void probe(String id, String secret) throws SpErr {
         String saveTok = token; long saveExp = tokenExp;
         String tk = fetchToken(id, secret);
@@ -1030,11 +1018,11 @@ public final class Nv106Sp {
         return e;
     }
 
-    // =================================================================== Spotify tab view
+
     static final class SpView extends FrameLayout {
         final ScrollView sv;
         final LinearLayout list;
-        String shown = null;     // query whose results are on screen
+        String shown = null;
         String want = "";
         final AtomicInteger gen = new AtomicInteger();
         boolean pending;
@@ -1109,7 +1097,7 @@ public final class Nv106Sp {
         }
 
         void showHint() {
-            try { Nv108Browse.show(this); return; } catch (Throwable e) { Log.w(TAG, "browse108", e); } // 1.08: global browse page
+            try { Nv108Browse.show(this); return; } catch (Throwable e) { Log.w(TAG, "browse108", e); }
             clear("#hint");
             Context c = getContext();
             LinearLayout b = center();
@@ -1183,7 +1171,7 @@ public final class Nv106Sp {
         }
     }
 
-    /** One result row (Spotify's own name + artwork). Tracks play via their matched YouTube Music song. */
+
     static View row(final Context c, final List<It> items, final int i, final ListCtl ctl) {
         final It it = items.get(i);
         LinearLayout r = new LinearLayout(c);
@@ -1257,13 +1245,13 @@ public final class Nv106Sp {
         }});
     }
 
-    // =================================================================== album / artist / playlist screen
+
     static final class ListCtl {
         final Context c; final It src; final List<It> tracks; final LinearLayout box; final TextView status;
         boolean busy;
         ListCtl(Context c, It src, List<It> tracks, LinearLayout box, TextView status) { this.c = c; this.src = src; this.tracks = tracks; this.box = box; this.status = status; }
 
-        /** Match the whole list (max 50, 3 at a time), then play from the tapped song; unmatched songs are marked and skipped. */
+
         void play(final int from) {
             if (busy) return;
             busy = true;
@@ -1275,7 +1263,7 @@ public final class Nv106Sp {
             status.setVisibility(View.VISIBLE);
             final int total = n - base;
             status.setText(f("sp_matching_n", 0, total));
-            // the tapped song first, so a single miss is reported quickly
+
             final List<Integer> order = new ArrayList<Integer>();
             if (from >= 0) order.add(from);
             for (int k = base; k < n; k++) if (k != from) order.add(k);

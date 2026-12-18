@@ -17,13 +17,7 @@ import java.util.Locale;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 1.22c (vc29): sound for project moments/songs.
- *  - task 7: per moment "Gaya suara" (tempo, pitch, the 10 player Sound Style presets, volume, the player's 5-band EQ),
- *    rendered offline (resample + WSOLA + biquads), so preview and export sound the same.
- *  - task 8+9: "Lanjutkan instrumental (Trimmer 2)" — an instrumental bed that starts at the same second as the sung part.
- *  - task 4+5: the original sound of picked videos, mixed into the export.
- */
+
 final class Nv122Snd {
     static final String TAG = "Nv122Snd";
     private Nv122Snd() {}
@@ -90,22 +84,21 @@ final class Nv122Snd {
     static final int RATE = Nv122.RATE;
     static final String[] F5_L = {"60Hz", "230Hz", "910Hz", "3.6kHz", "14kHz"};
 
-    // =================================================================== models
-    /** Gaya suara of one moment / song. */
+
     static final class Snd {
-        float tempo = 1f;          // 0.30 .. 3.00
-        int semi = 0;              // -7 .. +7
-        int style = 0;             // Nv119Fx style index (names in Nv119Menu.ST_T)
-        int vol = 100;             // 0 .. 150 %
-        final float[] eq = new float[5];   // dB, the player's 5 bands (NvSound.F5)
-        int eqPreset = -1;         // index into NvSound.PRESET_KEYS, -1 = none / own
-        boolean open;              // section expanded (UI only)
-        // r7-aud: "Nyanyian dulu, musik menyusul" (saved in snd JSON; old projects = off / 15 s)
+        float tempo = 1f;
+        int semi = 0;
+        int style = 0;
+        int vol = 100;
+        final float[] eq = new float[5];
+        int eqPreset = -1;
+        boolean open;
+
         boolean vf; int vfSec = 15;
-        transient volatile File vfInst; transient volatile boolean vfBusy;   // r7-aud: stem runtime (never saved)
-        transient volatile int vfSrc = -1, vfAiPct = -1, vfGen;              // r7-aud: Nv158AudPure SRC_*
-        transient final AtomicBoolean vfStop = new AtomicBoolean();          // r7-aud
-        transient volatile TextView vfView;                                  // r7-aud
+        transient volatile File vfInst; transient volatile boolean vfBusy;
+        transient volatile int vfSrc = -1, vfAiPct = -1, vfGen;
+        transient final AtomicBoolean vfStop = new AtomicBoolean();
+        transient volatile TextView vfView;
 
         float styleK() { return style >= 0 && style < Nv119Menu.ST_SPEED.length ? Nv119Menu.ST_SPEED[style] : 1f; }
         float speed() { return tempo * styleK(); }
@@ -115,29 +108,29 @@ final class Nv122Snd {
             StringBuilder b = new StringBuilder();
             b.append(Math.round(tempo * 100)).append('/').append(semi).append('/').append(style).append('/').append(vol);
             for (float v : eq) b.append('/').append(Math.round(v * 10));
-            if (vf) b.append("/vf").append(vfSec);   // r7-aud
+            if (vf) b.append("/vf").append(vfSec);
             return b.toString();
         }
         void reset() { tempo = 1f; semi = 0; style = 0; vol = 100; for (int i = 0; i < 5; i++) eq[i] = 0; eqPreset = -1; }
     }
 
-    /** Instrumental bed of one moment / song (Trimmer 2). */
+
     static final class Bed {
         boolean on;
-        long len;                  // source ms from clip.start (covers the sung part and the continuation)
-        int mode;                  // 1.22 vc30: 0 = full volume always (default, no ducking), 1 = mute while singing
-        int vol = 80;              // %
+        long len;
+        int mode;
+        int vol = 80;
         boolean fade = true;
-        volatile File audio;       // instrumental file (YTM) or the song itself (on-device removal)
-        volatile boolean centre;   // true = on-device vocal removal
+        volatile File audio;
+        volatile boolean centre;
         volatile boolean busy;
         volatile String name;
         volatile int gen;
-        volatile long shift;       // 1.22 vc30: instrumental time = original time + shift (auto-aligned)
-        volatile int src;          // SRC_OFFICIAL / SRC_SYNC / SRC_AI / SRC_DEV
-        volatile int aiPct = -1;   // 1.22 vc31 task 1: AI separation running (0..99), -1 = not running
+        volatile long shift;
+        volatile int src;
+        volatile int aiPct = -1;
         final AtomicBoolean aiStop = new AtomicBoolean();
-        volatile TextView srcView; // the card's source line (progress updates without rebuilding the cards)
+        volatile TextView srcView;
         String key() { return on ? "B" + len + "/" + mode + "/" + vol + "/" + fade + "/" + centre + "/" + shift + "/" + (audio == null ? "-" : audio.getName()) : ""; }
         boolean ready() { return !on || (audio != null && !busy); }
     }
@@ -151,7 +144,7 @@ final class Nv122Snd {
     }
     static long bedOut(Nv122.Clip c) { return Math.round(bedLen(c) / c.snd.speed()); }
 
-    /** End (timeline ms) of clip i's bed: its own end, or when a later moment's bed takes over. */
+
     static long bedEnd(List<Nv122.Clip> l, int i) {
         Nv122.Clip c = l.get(i);
         long end = Nv122.offset(l, i) + bedOut(c);
@@ -161,7 +154,7 @@ final class Nv122Snd {
 
     static boolean bedsReady(List<Nv122.Clip> l) { for (Nv122.Clip c : l) if (!c.bed.ready()) return false; return true; }
 
-    // =================================================================== DSP
+
     static short[] process(short[] in, Snd s, boolean full, long wantFrames) {
         int n = in.length / 2;
         double pf = s.pitch(), sp = s.speed();
@@ -172,20 +165,16 @@ final class Nv122Snd {
         boolean clip = full && (g > 1.001f || s.eqOn() || s.style != 0);
         boolean styleFxOn = full && s.style != Nv119Fx.NORMAL && s.style != Nv119Fx.NIGHTCORE && s.style != Nv119Fx.DAYCORE;
         int m = wantFrames > 0 ? Nv300MixPure.clampFrames(wantFrames) : n;
-        // 300: tanpa tempo/pitch/style/EQ/volume/clip = identitas. Cara lama
-        // tetap membuat float L/R penuh (~106 MB untuk 5 menit) + salinan out;
-        // sekarang array yang sama dipakai (pemanggil mengganti referensinya,
-        // isi lama tidak dipakai lagi), dipotong/dipad hanya bila perlu.
+
+
         if (!pitchFx && !tempoFx && !styleFxOn && !(full && s.eqOn()) && g == 1f && !clip) {
             if (m == n) return in;
             short[] o = new short[m * 2];
             System.arraycopy(in, 0, o, 0, Math.min(in.length, m * 2));
             return o;
         }
-        // 300: style/EQ/volume saja (tempo/pitch tetap) diproses per chunk
-        // 1 detik dengan state filter/reverb/echo yang sama persis urutannya,
-        // jadi tidak ada float L/R penuh. Bila m == n ditulis di tempat
-        // (chunk dibaca habis ke float dulu sebelum ditulis kembali).
+
+
         if (!pitchFx && !tempoFx) {
             short[] o = m == n ? in : new short[m * 2];
             StyleFx fx = styleFxOn ? new StyleFx(s.style) : null;
@@ -210,9 +199,8 @@ final class Nv122Snd {
             }
             return o;
         }
-        // tempo/pitch: float penuh tetap perlu (WSOLA/resample global), tapi
-        // salinan dikurangi: resample k>=1 di tempat, WSOLA tanpa array mono
-        // dan tanpa salinan akhir (lihat wsola).
+
+
         float[] L = new float[n], R = new float[n];
         for (int i = 0; i < n; i++) { L[i] = in[2 * i] / 32768f; R[i] = in[2 * i + 1] / 32768f; }
         int cur = n;
@@ -234,7 +222,7 @@ final class Nv122Snd {
         return o;
     }
 
-    /** 300: resample k>=1 di tempat (tulis selalu di belakang baca), hasil = jumlah frame baru. */
+
     static int resampleInPlace(float[] L, float[] R, int n, double k) {
         int m = (int) Math.max(1, Math.floor((n - 1) / k));
         for (int i = 0; i < m; i++) {
@@ -246,7 +234,7 @@ final class Nv122Snd {
         return m;
     }
 
-    /** Plays the audio k times faster (speed and pitch both x k), linear interpolation. */
+
     static float[][] resample(float[] L, float[] R, double k) {
         int n = L.length, m = (int) Math.max(1, Math.floor((n - 1) / k));
         float[] a = new float[m], b = new float[m];
@@ -259,10 +247,7 @@ final class Nv122Snd {
         return new float[][]{a, b};
     }
 
-    /** WSOLA time stretch: rate r > 1 = shorter (faster) without changing pitch.
-     *  300: mono korelasi dihitung langsung dari L/R (tanpa array M penuh) dan
-     *  keluaran tepat outN (tanpa salinan a/b di akhir) — 3 array float penuh
-     *  lebih sedikit untuk bagian 5 menit. Matematika sama. */
+
     static float[][] wsola(float[] L, float[] R, int n, double r) {
         final int W = 2048, HS = W / 2, S = 400;
         int outN = (int) (n / r);
@@ -296,14 +281,12 @@ final class Nv122Snd {
             for (int j = 0; j < lim; j++) { oL[op + j] += L[best + j] * win[j]; oR[op + j] += R[best + j] * win[j]; }
             prev = best;
         }
-        // the first half window has no partner: undo the fade-in
+
         for (int j = 0; j < HS && j < outN; j++) { float w = Math.max(0.05f, win[j]); oL[j] /= w; oR[j] /= w; }
         return new float[][]{oL, oR};
     }
 
-    /** The player's Sound Style effects (same building blocks and values as Nv119Fx), offline.
-     *  300: stateful supaya process() bisa jalan per chunk tanpa float penuh;
-     *  urutan sampel/filter/random sama persis dengan versi sekali jalan. */
+
     static final class StyleFx {
         final int s;
         final Nv119Fx.Bq[] f1 = new Nv119Fx.Bq[2], f2 = new Nv119Fx.Bq[2], f3 = new Nv119Fx.Bq[2];
@@ -380,10 +363,7 @@ final class Nv122Snd {
         }
     }
 
-    /** The player's 5 EQ bands (NvSound.F5) as peaking biquads.
-     *  300: stateful per chunk. Urutan lama per band atas seluruh lagu;
-     *  per chunk band tetap berurutan dalam chunk, state biquad sama,
-     *  hasil per sampel sama. */
+
     static final class EqFx {
         final Nv119Fx.Bq[] x = new Nv119Fx.Bq[5], y = new Nv119Fx.Bq[5];
         EqFx(float[] db) {
@@ -402,7 +382,7 @@ final class Nv122Snd {
         }
     }
 
-    /** On-device vocal removal: mid/side centre cancellation, keeping the bass (< ~150 Hz) and the stereo sides. */
+
     static void removeCentre(short[] s) {
         int n = s.length / 2;
         Nv119Fx.Bq a = Nv119Fx.Bq.lp(RATE, 150, 0.707), b = Nv119Fx.Bq.lp(RATE, 150, 0.707);
@@ -416,8 +396,8 @@ final class Nv122Snd {
         }
     }
 
-    // =================================================================== beds in the mix
-    static void addBeds(short[] acc, int frames, List<Nv122.Clip> l, AtomicBoolean cancel) throws Exception {   // 300: akumulator short saturasi
+
+    static void addBeds(short[] acc, int frames, List<Nv122.Clip> l, AtomicBoolean cancel) throws Exception {
         long xf = Nv122.XF;
         for (int i = 0; i < l.size(); i++) {
             if (cancel.get()) throw new InterruptedException("cancel");
@@ -430,22 +410,22 @@ final class Nv122Snd {
             long ramp = bd.fade ? 1500 : xf;
             long fadeOut = takeover ? xf : (bd.fade ? 2500 : 300);
             if (end <= b0 + own) continue;
-            long sh = bd.centre ? 0 : bd.shift;   // 1.22 vc30: auto-aligned instrumental
+            long sh = bd.centre ? 0 : bd.shift;
             long src0 = c.start + sh, src1 = c.start + bedLen(c) + sh;
             short[] s;
             try {
-                // 300: pad hening langsung di buffer seg, tanpa salinan kedua
+
                 int padF = Nv300MixPure.framesForMs(Math.max(0, -src0), RATE);
                 s = Nv122.seg(f, Math.max(0, src0), Math.max(1, src1), cancel, padF);
             }
             catch (Throwable e) {
-                // 300: OOM diteruskan agar pemanggil memberi pesan jujur,
-                // bukan bed hilang diam-diam dari hasil ekspor
+
+
                 if (cancel.get() || e instanceof OutOfMemoryError) throw e;
                 Log.w(TAG, "bed seg", e); continue;
             }
             if (bd.centre) removeCentre(s);
-            Snd tp = new Snd(); tp.tempo = c.snd.tempo; tp.semi = c.snd.semi; tp.style = c.snd.style;   // same tempo/pitch only -> stays in sync
+            Snd tp = new Snd(); tp.tempo = c.snd.tempo; tp.semi = c.snd.semi; tp.style = c.snd.style;
             s = process(s, tp, false, bedOut(c) * RATE / 1000L);
             float vol = bd.vol / 100f; final boolean muteSing = bd.mode == 1;
             int off = (int) (b0 * RATE / 1000L), n = s.length / 2;
@@ -454,11 +434,11 @@ final class Nv122Snd {
                 if (dst >= frames) break;
                 long t = b0 + (long) k * 1000L / RATE;
                 if (t >= end) break;
-                // silent under its own sung part, rising as the singing fades out
+
                 float g;
                 long rs = b0 + own - ramp;
                 if (t < rs) g = 0f; else if (t < b0 + own) g = (t - rs) / (float) ramp; else g = 1f;
-                // later sung parts: optional "Matikan saat bernyanyi" (no ducking otherwise)
+
                 if (muteSing) for (int j = i + 1; j < l.size(); j++) {
                     long j0 = Nv122.offset(l, j), j1 = j0 + l.get(j).out();
                     if (t < j0 - 400 || t > j1 + 400) continue;
@@ -475,7 +455,7 @@ final class Nv122Snd {
         }
     }
 
-    // =================================================================== instrumental source
+
     static String core(String s) {
         if (s == null) return "";
         String x = s.replaceAll("\\(.*?\\)|\\[.*?\\]", " ");
@@ -491,8 +471,7 @@ final class Nv122Snd {
 
     static String artistOf(Nv122.Song s) { return s.artist == null ? "" : s.artist.split(",|&| feat| x ")[0].trim(); }
 
-    /** 1.22 vc30 task 5A: candidate instrumentals, official ones (same artist, same length) first, then other channels'
-     *  instrumental / karaoke / off vocal / backing track uploads (songs + videos) with a length close to the original. */
+
     static List<NvYtm.Item>[] candidates(Nv122.Song s) {
         @SuppressWarnings("unchecked") List<NvYtm.Item>[] out = new List[]{new ArrayList<NvYtm.Item>(), new ArrayList<NvYtm.Item>()};
         String base = core(s.title);
@@ -517,7 +496,7 @@ final class Nv122Snd {
                     boolean sameArtist = an.length() > 0 && (ia.contains(an) || norm(it.title).contains(an));
                     long dd = s.dur > 0 && it.duration > 0 ? Math.abs(it.duration - s.dur) : -1;
                     if (pass == 0 && sameArtist && dd >= 0 && dd <= 4) { out[0].add(it); seen.add(it.id); continue; }
-                    // other uploads: length close to the original (or unknown); alignment decides
+
                     long lim = s.dur > 0 ? Math.max(12, s.dur / 12) : 30;
                     if (dd > lim) continue;
                     out[1].add(it); seen.add(it.id);
@@ -527,25 +506,25 @@ final class Nv122Snd {
         }
         return out;
     }
-    static final String F_VIDEOS = "EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D";   // YouTube Music search filter: videos
+    static final String F_VIDEOS = "EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D";
 
-    // ------------------------------------------------------------------ audio matching (task 5A auto-align)
-    static final int ER = 50;   // envelope frames per second (20 ms)
 
-    /** Onset envelope (spectral-flux-like, 3 bands) of [fromMs, toMs) at ER frames per second. */
+    static final int ER = 50;
+
+
     static float[] onsets(File f, long fromMs, long toMs, final AtomicBoolean cancel) throws Exception {
         final int maxN = (int) ((toMs - fromMs) * ER / 1000L) + 2;
         final float[] e0 = new float[maxN], e1 = new float[maxN], e2 = new float[maxN];
-        final int[] st = {0, 0, 0};   // frame index, samples in frame, hop
-        final float[] fz = new float[4];   // filter state
+        final int[] st = {0, 0, 0};
+        final float[] fz = new float[4];
         Nv121Audio.decode(f, fromMs * 1000L, toMs * 1000L, cancel, new Nv121Audio.Sink() { public void pcm(short[] b, int n, int rate, int ch, long pts) {
             int hop = Math.max(1, rate / ER); ch = Math.max(1, ch);
             float aL = (float) (1 - Math.exp(-2 * Math.PI * 200.0 / rate)), aH = (float) (1 - Math.exp(-2 * Math.PI * 3000.0 / rate));
             for (int i = 0; i + ch - 1 < n; i += ch) {
                 if (st[0] >= maxN) return;
                 float x = ch > 1 ? (b[i] + b[i + 1]) * (0.5f / 32768f) : b[i] / 32768f;
-                fz[0] += aL * (x - fz[0]);            // < 200 Hz
-                fz[1] += aH * (x - fz[1]);            // < 3 kHz
+                fz[0] += aL * (x - fz[0]);
+                fz[1] += aH * (x - fz[1]);
                 float lo = fz[0], mid = fz[1] - fz[0], hi = x - fz[1];
                 e0[st[0]] += lo * lo; e1[st[0]] += mid * mid; e2[st[0]] += hi * hi;
                 if (++st[1] >= hop) { st[1] = 0; st[0]++; }
@@ -560,7 +539,7 @@ final class Nv122Snd {
             if (i > 0) o[i] = Math.max(0, l0 - p0) + Math.max(0, l1 - p1) + 1.3f * Math.max(0, l2 - p2);
             p0 = l0; p1 = l1; p2 = l2;
         }
-        // remove the slow trend (local mean over 0.5 s) so only rhythmic events correlate
+
         float[] m = new float[n]; int w = ER / 4; double acc = 0;
         for (int i = 0; i < n + w; i++) {
             if (i < n) acc += o[i];
@@ -571,7 +550,7 @@ final class Nv122Snd {
         return o;
     }
 
-    /** Pearson correlation of a[a0..a0+len) with b[b0..), b0 may be out of range (treated as 0). */
+
     static float corr(float[] a, int a0, int len, float[] b, int b0) {
         double sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0; int n = 0;
         for (int i = 0; i < len; i++) {
@@ -585,7 +564,7 @@ final class Nv122Snd {
         return (float) (cv / Math.sqrt(va * vb));
     }
 
-    /** Best lag (frames) of a[a0..a0+len) inside b, searching [lo, hi]; r[0] = lag (sub-frame), r[1] = peak, r[2] = 2nd peak. */
+
     static float[] bestLag(float[] a, int a0, int len, float[] b, int lo, int hi, AtomicBoolean cancel) {
         int nl = hi - lo + 1; float[] cs = new float[nl];
         int best = -1;
@@ -605,7 +584,7 @@ final class Nv122Snd {
         return new float[]{lo + best + d, cs[best], second};
     }
 
-    /** Offset in ms (candidate time = original time + shift) or Long.MIN_VALUE when the match is not trustworthy. */
+
     static long align(File orig, File cand, Nv122.Clip c, AtomicBoolean cancel) {
         try {
             int dur = c.durMs();
@@ -613,15 +592,15 @@ final class Nv122Snd {
             if (dur > 0) o1 = Math.min(o1, dur);
             if (o1 - o0 > 70000) o1 = o0 + 70000;
             if (o1 - o0 < 12000) { o0 = Math.max(0, o1 - 12000); }
-            long SR = 20000;   // search range +-20 s
+            long SR = 20000;
             long c0 = Math.max(0, o0 - SR), c1 = o1 + SR;
             float[] a = onsets(orig, o0, o1, cancel), b = onsets(cand, c0, c1, cancel);
             if (a.length < ER * 8 || b.length < ER * 8 || cancel.get()) return Long.MIN_VALUE;
-            int base = (int) ((o0 - c0) * ER / 1000L);   // frame of o0 inside b when shift = 0
+            int base = (int) ((o0 - c0) * ER / 1000L);
             int R = (int) (SR * ER / 1000L);
             float[] g = bestLag(a, 0, a.length, b, base - R, base + R, cancel);
             if (g == null) return Long.MIN_VALUE;
-            // confidence: clear single peak, and both halves agree (same tempo, no drift)
+
             int h = a.length / 2;
             float[] g1 = bestLag(a, 0, h, b, Math.round(g[0]) - ER, Math.round(g[0]) + ER, cancel);
             float[] g2 = bestLag(a, h, a.length - h, b, Math.round(g[0]) + h - ER, Math.round(g[0]) + h + ER, cancel);
@@ -644,7 +623,7 @@ final class Nv122Snd {
             File f = null; String nm = null; long sh = 0; int src = SRC_DEV;
             try {
                 List<NvYtm.Item>[] cs = candidates(c.s);
-                // the original song is needed for matching
+
                 while (c.audio == null && !c.failed && !ed.cancel.get()) { try { Thread.sleep(400); } catch (Throwable ignored) { break; } }
                 int tried = 0;
                 for (int pass = 0; pass < 2 && f == null; pass++) {
@@ -656,17 +635,17 @@ final class Nv122Snd {
                         if (cf == null) continue;
                         long a = c.audio != null ? align(c.audio, cf, c, ed.cancel) : Long.MIN_VALUE;
                         if (a != Long.MIN_VALUE) { f = cf; sh = a; nm = it.title; src = pass == 0 && Math.abs(a) <= 300 ? SRC_OFFICIAL : SRC_SYNC; break; }
-                        if (pass == 0 && c.audio == null) { f = cf; sh = 0; nm = it.title; src = SRC_OFFICIAL; break; }   // song itself failed: trust the official one as before
+                        if (pass == 0 && c.audio == null) { f = cf; sh = 0; nm = it.title; src = SRC_OFFICIAL; break; }
                         Log.i(TAG, "instrumental rejected (no reliable match): " + it.title);
                     }
                 }
             } catch (Throwable e) { Log.w(TAG, "instrumental", e); f = null; }
             while (f == null && c.audio == null && !c.failed && !ed.cancel.get()) { try { Thread.sleep(400); } catch (Throwable ignored) { break; } }
-            // B) 1.22 vc31 task 1: on-device AI separation (own process; any failure -> C, the old centre cancellation, labelled)
+
             if (f == null && c.audio != null && !ed.cancel.get() && bd.gen == g) {
                 bd.aiStop.set(false);
                 bd.aiPct = 0;
-                NvUtil.MAIN.post(new Runnable() { public void run() { if (!ed.closed && bd.gen == g) ed.rebuildClips(); } });   // shows the progress + "Batalkan AI"
+                NvUtil.MAIN.post(new Runnable() { public void run() { if (!ed.closed && bd.gen == g) ed.rebuildClips(); } });
                 File ai = null;
                 try {
                     ai = Nv131Ai.separate(ac, c.audio, c.s.dur, new Nv131Ai.Cb() { public void progress(int pct) { bd.aiPct = pct; aiLabel(bd); } },
@@ -687,7 +666,7 @@ final class Nv122Snd {
     }
     static final int SRC_OFFICIAL = 0, SRC_SYNC = 1, SRC_AI = 2, SRC_DEV = 3;
 
-    /** 1.22 vc31 task 1: AI progress on the card's source line; first update rebuilds once so the "Batalkan" chip appears. */
+
     static void aiLabel(final Bed bd) {
         NvUtil.MAIN.post(new Runnable() { public void run() {
             TextView v = bd.srcView;
@@ -695,13 +674,10 @@ final class Nv122Snd {
         }});
     }
 
-    // =================================================================== video sound (task 4+5)
+
     static final class VA { Uri u; int vol; VA(Uri u, int vol) { this.u = u; this.vol = vol; } }
 
-    /** Decode the video's sound to 44.1 kHz stereo (max maxMs), or null when it has none.
-     *  300: streaming ke satu buffer yang tumbuh bertahap (cara lama: blok +
-     *  float L/R penuh + salinan out, ~4x ukuran suara video). Panjang hasil
-     *  = frame tertulis (loop di withVideos sama seperti sebelumnya). */
+
     static short[] videoPcm(Context c, Uri u, long maxMs, AtomicBoolean cancel) throws Exception {
         int cap = Nv300MixPure.framesForMs(maxMs, RATE);
         final Nv300MixPure.StreamPcm sp = new Nv300MixPure.StreamPcm(RATE, 0, cap, false);
@@ -714,11 +690,7 @@ final class Nv122Snd {
         return sp.finish();
     }
 
-    /** New PCM = mix + each unmuted video's sound, looped from 0 like the picture.
-     *  300: tanpa akumulator float penuh. Hasil disalin sekali (cache pratinjau
-     *  pemanggil tidak boleh ikut berubah / dobel saat ekspor ulang), suara
-     *  video ditambah saturasi, soft-clip sekali di akhir per chunk seperti
-     *  cara lama. OOM diteruskan jujur, bukan video diam-diam tanpa suara. */
+
     static Nv121Audio.Pcm withVideos(Context ac, Nv121Audio.Pcm p, List<VA> vs, AtomicBoolean cancel) throws Exception {
         if (vs == null || vs.isEmpty()) return p;
         int frames = p.data.length / 2;
@@ -749,9 +721,9 @@ final class Nv122Snd {
         return o;
     }
 
-    /** 300: soft-clip akhir di tempat, per chunk (cek batal di antaranya). */
+
     static void softPass(short[] acc, AtomicBoolean cancel) throws Exception {
-        final int CH = RATE * 2;   // 1 detik stereo
+        final int CH = RATE * 2;
         for (int a = 0; a < acc.length; a = Nv300MixPure.chunkEnd(a, acc.length, CH)) {
             if (cancel != null && cancel.get()) throw new InterruptedException("cancel");
             int b = Nv300MixPure.chunkEnd(a, acc.length, CH);
@@ -760,7 +732,7 @@ final class Nv122Snd {
         }
     }
 
-    /** "Bisukan suara video?" Ya / Tidak. cb gets true = mute. */
+
     static void askMute(android.app.Activity a, Nv120.Th th, final Nv120List.Cb<Boolean> cb) {
         LinearLayout col = Nv120Pl.col(a);
         col.setPadding(0, Nv120.dp(a, 18), 0, Nv120.dp(a, 18));
@@ -777,12 +749,12 @@ final class Nv122Snd {
         }}, true));
         d[0] = Nv120Pl.sheet(a, th, col);
         d[0].setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface x) {
-            if (!done[0]) { done[0] = true; cb.on(true); }   // closed without choosing = muted, as before
+            if (!done[0]) { done[0] = true; cb.on(true); }
         }});
         d[0].show();
     }
 
-    // =================================================================== card UI (inside each moment / song card)
+
     static String tempoS(float t) { return String.format(Locale.ROOT, "%.2f", t); }
     static String semiS(int s) { return s > 0 ? "+" + s : String.valueOf(s); }
 
@@ -795,7 +767,7 @@ final class Nv122Snd {
         final Nv120.Th th = ed.th;
         final android.app.Activity a = ed.a;
         final int fg = Nv120.on(th.card), fg2 = Nv120.on2(th.card);
-        // ---- Gaya suara (collapsible)
+
         final Snd s = c.snd;
         TextView hd = Nv120.tv(a, (s.open ? "\u25BE  " : "\u25B8  ") + t("sn122_sec") + (s.open ? "" : summary(s)), 14, fg, true);
         hd.setPadding(0, ed.dp(10), 0, ed.dp(6));
@@ -829,7 +801,7 @@ final class Nv122Snd {
             in.addView(ui.seek(Math.round(s.vol / 150f * 100), new Nv120List.Cb<Integer>() { public void on(Integer v) {
                 s.vol = Math.round(v * 1.5f); vl.setText(f("sn122_vol", s.vol)); changed.run();
             }}), new LinearLayout.LayoutParams(-1, ed.dp(36)));
-            // equalizer: the player's presets + 5 bands
+
             in.addView(note(ed, t("pm119_eq"), fg2));
             LinearLayout er = ui.row(in);
             String[] keys = NvSound.PRESET_KEYS;
@@ -850,7 +822,7 @@ final class Nv122Snd {
             LinearLayout rr = ui.row(in);
             ui.chip(rr, t("pm119_reset"), false, new View.OnClickListener() { public void onClick(View v) { s.reset(); s.open = true; changed.run(); ed.rebuildClips(); } });
         }
-        // ---- Trimmer 2 / Lanjutkan instrumental
+
         final Bed bd = c.bed;
         LinearLayout br = ui.row(box);
         ui.chip(br, (bd.on ? "\u2713 " : "") + t("bd122_t"), bd.on, new View.OnClickListener() { public void onClick(View v) {
@@ -862,11 +834,11 @@ final class Nv122Snd {
             }
             ed.timelineChanged(); ed.rebuildClips();
         }});
-        if (!bd.on) { Nv158Aud.vfCard(ed, box, c); return; }   // r7-aud: vocals-first under instrumental options
+        if (!bd.on) { Nv158Aud.vfCard(ed, box, c); return; }
         box.addView(note(ed, t("bd122_s"), fg2));
         String src = bd.busy && bd.aiPct >= 0 ? f("bd131_ai_p", bd.aiPct)
                 : bd.busy || bd.audio == null ? t("bd122_find") : bd.centre ? t("bd122_src_dev") : bd.src == SRC_AI ? t("bd131_src_ai")
-                : f(bd.src == SRC_SYNC ? "bd122_src_sync" : "bd122_src_yt", bd.name == null ? "" : bd.name);   // 1.22 vc30 task 5 / vc31 task 1
+                : f(bd.src == SRC_SYNC ? "bd122_src_sync" : "bd122_src_yt", bd.name == null ? "" : bd.name);
         TextView sv = note(ed, src, fg);
         bd.srcView = sv;
         box.addView(sv);
@@ -874,8 +846,8 @@ final class Nv122Snd {
             LinearLayout ar = ui.row(box);
             ui.chip(ar, t("bd131_ai_stop"), false, new View.OnClickListener() { public void onClick(View v) { bd.aiStop.set(true); } });
         }
-        // 262: status only here — download/delete/choose models live in Penyimpanan > Alat AI;
-        // the chip opens that one page and re-runs the removal when a model became ready there.
+
+
         if (Nv132Pack.supported()) {
             LinearLayout mp = ui.row(box);
             String label = Nv132Pack.busy ? f("ai132_p", Math.max(0, Nv132Pack.pct))
@@ -902,14 +874,14 @@ final class Nv122Snd {
         box.addView(bw, wl);
         box.addView(ll);
         LinearLayout mr = ui.row(box);
-        ui.chip(mr, (bd.mode == 1 ? "\u2713 " : "") + t("bd122_mute"), bd.mode == 1, new View.OnClickListener() { public void onClick(View v) { bd.mode = bd.mode == 1 ? 0 : 1; ed.timelineChanged(); ed.rebuildClips(); } });   // 1.22 vc30: toggle, "Turun pelan" removed
+        ui.chip(mr, (bd.mode == 1 ? "\u2713 " : "") + t("bd122_mute"), bd.mode == 1, new View.OnClickListener() { public void onClick(View v) { bd.mode = bd.mode == 1 ? 0 : 1; ed.timelineChanged(); ed.rebuildClips(); } });
         ui.chip(mr, (bd.fade ? "\u2713 " : "") + t("bd122_fade"), bd.fade, new View.OnClickListener() { public void onClick(View v) { bd.fade = !bd.fade; ed.timelineChanged(); ed.rebuildClips(); } });
         final TextView vl = note(ed, f("bd122_vol", bd.vol), fg2);
         box.addView(vl);
         box.addView(ui.seek(bd.vol, new Nv120List.Cb<Integer>() { public void on(Integer v) {
             bd.vol = v; vl.setText(f("bd122_vol", bd.vol)); ed.timelineChanged();
         }}), new LinearLayout.LayoutParams(-1, ed.dp(36)));
-        Nv158Aud.vfCard(ed, box, c);   // r7-aud: vocals-first under instrumental options
+        Nv158Aud.vfCard(ed, box, c);
     }
 
     static String db(float v) { return (v > 0 ? "+" : "") + Math.round(v) + " dB"; }
@@ -930,7 +902,7 @@ final class Nv122Snd {
         return v;
     }
 
-    /** Trimmer 2: the instrumental's length. Left edge is locked to the sung start; drag to move the end. */
+
     static final class BedWave extends View {
         final Nv122Ed ed; final Nv122.Clip c; final Runnable changed;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

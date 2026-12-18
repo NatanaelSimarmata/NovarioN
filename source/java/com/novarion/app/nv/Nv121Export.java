@@ -39,26 +39,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 1.21: MP4 export of the lyric video, all on the phone.
- * Video: H.264 from the encoder's input Surface via EGL/GLES (background video frames decoded to a SurfaceTexture,
- * the Canvas overlay uploaded as a texture). Audio: the song segment decoded to PCM and encoded to AAC.
- */
+
 final class Nv121Export {
     static final String TAG = "Nv121Export";
-    static final int FPS = 30;   // pre-r5 default (still used when an export runs without a chosen setting)
-    // r5-ex: frame rate of the export running on this thread (frame code reads it via fps())
+    static final int FPS = 30;
+
     static final ThreadLocal<int[]> ACT = new ThreadLocal<int[]>();
-    /** r5-ex: fps of the export currently running on this thread (30 outside an export). */
+
     public static int fps() { int[] v = ACT.get(); return v != null && v[0] > 0 ? v[0] : FPS; }
 
-    interface Frame { /** Draws frame (relative ms) into the bitmap; drawBg=false when a video background is underneath. */
+    interface Frame {
         void draw(Canvas c, Bitmap b, long relMs, boolean drawBg); }
     interface Prog { void on(int pct); }
-    /** 1.22c: a frame that also wants the composed background (video + video layers), downscaled and upright. */
+
     interface GrabFrame extends Frame { boolean want(int frameNo); void got(Bitmap small); }
 
-    // ------------------------------------------------------------------ GL helpers
+
     static final String VS = "attribute vec4 aPos; attribute vec4 aTex; uniform mat4 uTex; varying vec2 v;\n"
             + "void main(){ gl_Position = aPos; v = (uTex * aTex).xy; }";
     static final String FS_2D = "precision mediump float; varying vec2 v; uniform sampler2D s;\nvoid main(){ gl_FragColor = texture2D(s, v); }";
@@ -89,7 +85,7 @@ final class Nv121Export {
 
     static void quad(int prog, int target, int tex, float[] texCoords, float[] mtx) { quadP(prog, target, tex, POS, texCoords, mtx); }
 
-    /** 1.22: quad at given NDC corners (bottom-left, bottom-right, top-left, top-right). */
+
     static void quadP(int prog, int target, int tex, FloatBuffer pos, float[] texCoords, float[] mtx) {
         GLES20.glUseProgram(prog);
         int aPos = GLES20.glGetAttribLocation(prog, "aPos"), aTex = GLES20.glGetAttribLocation(prog, "aTex");
@@ -106,13 +102,13 @@ final class Nv121Export {
 
     static float[] ident() { float[] m = new float[16]; android.opengl.Matrix.setIdentityM(m, 0); return m; }
 
-    // ------------------------------------------------------------------ background video decoder (to a SurfaceTexture)
+
     static final class Vid implements SurfaceTexture.OnFrameAvailableListener {
         MediaExtractor ex; MediaCodec dec; SurfaceTexture st; Surface sf; HandlerThread ht;
         int tex; long durUs; long loopBase; long lastPts = -1; boolean inEos;
         final Object lock = new Object(); boolean avail;
         float vw = 1, vh = 1;
-        int fps = FPS;   // r5-ex: export frame rate (frame tolerance when stepping the clip)
+        int fps = FPS;
         final MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
 
         Vid(Context c, Uri u) throws Exception {
@@ -154,10 +150,10 @@ final class Nv121Export {
             }
         }
 
-        /** Advance the decoder until the frame shown at time tUs (looping the clip) is on the texture. */
+
         void seekTo(long tUs, AtomicBoolean cancel) throws Exception {
             long target = tUs;
-            long frame = 1000000L / Math.max(1, fps);   // r5-ex
+            long frame = 1000000L / Math.max(1, fps);
             int guard = 0;
             while (lastPts < target - frame / 2) {
                 if (cancel.get()) throw new InterruptedException("cancel");
@@ -178,7 +174,7 @@ final class Nv121Export {
                     dec.releaseOutputBuffer(oi, show);
                     if (show) { awaitFrame(); lastPts = pts; }
                     if (eos) {
-                        // loop the clip
+
                         long d = durUs > 0 ? durUs : Math.max(frame, bi.presentationTimeUs + frame);
                         loopBase += d;
                         ex.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
@@ -189,7 +185,7 @@ final class Nv121Export {
             }
         }
 
-        /** Texture coords for a centre crop into W x H. */
+
         float[] coords(int W, int H) {
             float a = vw / vh, b = W / (float) H, x0 = 0, x1 = 1, y0 = 0, y1 = 1;
             if (a > b) { float k = b / a; x0 = (1 - k) / 2; x1 = 1 - x0; } else { float k = a / b; y0 = (1 - k) / 2; y1 = 1 - y0; }
@@ -205,46 +201,43 @@ final class Nv121Export {
         }
     }
 
-    // ------------------------------------------------------------------ export
+
     static final class Sample { ByteBuffer buf; MediaCodec.BufferInfo info; }
 
-    /** Worker thread. Writes an MP4 to out. */
+
     static void run(Context c, File out, int W, int H, long lenMs, Nv121Audio.Pcm pcm, Uri video, Frame frame,
                     AtomicBoolean cancel, Prog prog) throws Exception {
         run(c, out, W, H, lenMs, pcm, video, null, null, frame, cancel, prog);
     }
 
-    /** 1.22: a video drawn as a layer, corners in output pixels (image top-left, top-right, bottom-left, bottom-right). */
+
     static final class VL {
         Uri u; float[] px = new float[8];
-        // 1.22 vc31 task 5: optional layer animation (corners + alpha recomputed per frame)
+
         Nv131Anim.Set an; int seed; float pcx, pcy, U; long tot;
     }
 
-    /**
-     * 1.22: layered export. Order per frame: under (background canvas, only when there is no background video) →
-     * background video → video layers → frame (overlay canvas).
-     */
+
     static void run(Context c, File out, int W, int H, long lenMs, Nv121Audio.Pcm pcm, Uri video, List<VL> layers, Frame under, Frame frame,
                     AtomicBoolean cancel, Prog prog) throws Exception {
-        // ---- audio first (AAC, kept in memory: <= 60 s is ~1.5 MB)
+
         List<Sample> aac = new ArrayList<Sample>();
         MediaFormat aFmt = pcm == null ? null : encodeAudio(pcm, aac, cancel);
         if (prog != null) prog.on(3);
 
-        // r5-ex: chosen setting (Nv156Ex sheet) or the pre-r5 defaults
+
         Nv156Ex.Pick pick = Nv156Ex.take();
         Nv156ExPure.Sel want = pick != null ? pick.sel.copy() : null, used = want == null ? null : want.copy();
         int FR = pick != null ? pick.fps : FPS;
         int BR = pick != null ? pick.bps : Nv156ExPure.legacyBps(W, H);
-        int EW = W, EH = H;   // encoder size; frames are still drawn at W x H and scaled by GL if a fallback lowers it
+        int EW = W, EH = H;
         MediaCodec enc = null; EGLDisplay dpy = EGL14.EGL_NO_DISPLAY; EGLContext ctx = EGL14.EGL_NO_CONTEXT; EGLSurface surf = EGL14.EGL_NO_SURFACE;
         Surface in = null; MediaMuxer mux = null; Vid vid = null; Bitmap bmp = null; List<Vid> vids = null;
         ByteBuffer grabBuf = null; Bitmap grabFull = null;
         boolean muxStarted = false;
-        ACT.set(new int[]{FR});   // r5-ex
+        ACT.set(new int[]{FR});
         try {
-            // r5-ex: W/H/FPS/bitrate are parameters; if the encoder refuses, step down to the nearest lower setting
+
             while (true) {
                 try {
                     MediaFormat f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, EW, EH);
@@ -268,19 +261,19 @@ final class Nv121Export {
                     enc = null;
                     Nv156ExPure.Sel nx = used == null ? null : Nv156ExPure.next(used);
                     if (nx == null) throw e;
-                    // 304: preset ukuran eksak (WA/IG) diskala proporsional dari ukuran
-                    // eksaknya, bukan aspek proyek, supaya fallback tidak meregangkan gambar
+
+
                     int[] wh;
                     if (pick.exact) {
                         int sh = Nv156ExPure.RES[nx.r];
                         int lg = Math.max(2, (int) Math.round(sh * (double) Math.max(pick.w, pick.h) / Math.min(pick.w, pick.h)) / 2 * 2);
                         wh = pick.w <= pick.h ? new int[]{sh, lg} : new int[]{lg, sh};
                     } else wh = Nv156ExPure.size(pick.baseW, pick.baseH, Nv156ExPure.RES[nx.r], 2);
-                    // r32: square template chosen >=1080 never drops below 1080x1080
-                    // silently (fps/bitrate already dropped first in next()).
+
+
                     int floor = Nv188Pure.exportFloor(W, H);
                     if (floor > 0 && Math.min(wh[0], wh[1]) < floor) {
-                        // skip the resolution drop: try lower bitrate/fps at 1080 instead
+
                         Nv156ExPure.Sel alt = used.copy();
                         if (alt.b > 0) alt.b--; else if (alt.f > 0) alt.f--; else throw e;
                         nx = alt;
@@ -298,7 +291,7 @@ final class Nv121Export {
             int[] ver = new int[2];
             if (!EGL14.eglInitialize(dpy, ver, 0, ver, 1)) throw new Exception("EGL init");
             int[] attr = {EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
-                    EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, 0x3142 /* EGL_RECORDABLE_ANDROID */, 1, EGL14.EGL_NONE};
+                    EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, 0x3142 , 1, EGL14.EGL_NONE};
             EGLConfig[] cfg = new EGLConfig[1]; int[] num = new int[1];
             if (!EGL14.eglChooseConfig(dpy, attr, 0, cfg, 0, 1, num, 0) || num[0] < 1) throw new Exception("EGL config");
             ctx = EGL14.eglCreateContext(dpy, cfg[0], EGL14.EGL_NO_CONTEXT, new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
@@ -318,16 +311,16 @@ final class Nv121Export {
             bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
             GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bmp, 0);
             Canvas cv = new Canvas(bmp);
-            if (video != null) { vid = new Vid(c, video); vid.fps = FR; }   // r5-ex
+            if (video != null) { vid = new Vid(c, video); vid.fps = FR; }
             List<Vid> lv = new ArrayList<Vid>();
             List<FloatBuffer> lpos = new ArrayList<FloatBuffer>();
             final List<VL> lvl = new ArrayList<VL>();
             if (layers != null) for (VL l : layers) {
                 try {
-                    Vid lvx = new Vid(c, l.u); lvx.fps = FR; lv.add(lvx);   // r5-ex
+                    Vid lvx = new Vid(c, l.u); lvx.fps = FR; lv.add(lvx);
                     lvl.add(l);
                     float[] q = l.px, n = new float[8];
-                    // ndc order BL, BR, TL, TR  <-  pixel corners TL, TR, BL, BR
+
                     int[] map = {4, 6, 0, 2};
                     for (int k = 0; k < 4; k++) { n[2 * k] = q[map[k]] / W * 2f - 1f; n[2 * k + 1] = 1f - q[map[k] + 1] / H * 2f; }
                     lpos.add(fb(n));
@@ -335,21 +328,21 @@ final class Nv121Export {
             }
             vids = lv;
             float[] lfull = {0, 0, 1, 0, 0, 1, 1, 1};
-            float[] full = {0, 1, 1, 1, 0, 0, 1, 0};   // bitmap row 0 is the top
+            float[] full = {0, 1, 1, 1, 0, 0, 1, 0};
             float[] I = ident(), stM = new float[16];
 
             mux = new MediaMuxer(out.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
             int vTrack = -1;
             MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
-            int frames = Nv156ExPure.frames(lenMs, FR);   // r5-ex
-            GLES20.glViewport(0, 0, EW, EH);   // r5-ex: encoder size (== W x H unless a fallback lowered it)
-            final Nv156FxGl fxg = Nv156FxGl.take(EW, EH);   // r5-fx: whole-frame effects of this export (null = none)
+            int frames = Nv156ExPure.frames(lenMs, FR);
+            GLES20.glViewport(0, 0, EW, EH);
+            final Nv156FxGl fxg = Nv156FxGl.take(EW, EH);
             for (int i = 0; i <= frames; i++) {
                 if (cancel.get()) throw new InterruptedException("cancel");
                 boolean last = i == frames;
                 if (!last) {
-                    long rel = Nv156ExPure.relMs(i, FR), relUs = Nv156ExPure.ptsUs(i, FR);   // r5-ex: exact at any fps
-                    if (fxg != null) fxg.begin();   // r5-fx: the frame is composed into the effects target
+                    long rel = Nv156ExPure.relMs(i, FR), relUs = Nv156ExPure.ptsUs(i, FR);
+                    if (fxg != null) fxg.begin();
                     GLES20.glClearColor(0, 0, 0, 1);
                     GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
                     if (under != null && vid == null) {
@@ -364,7 +357,7 @@ final class Nv121Export {
                         vid.seekTo(relUs, cancel);
                         vid.st.getTransformMatrix(stM);
                         GLES20.glDisable(GLES20.GL_BLEND);
-                        // SurfaceTexture coords: origin bottom-left, same order as POS; centre crop is symmetric
+
                         quad(pOes, GLES11Ext.GL_TEXTURE_EXTERNAL_OES, vid.tex, vid.coords(W, H), stM);
                     }
                     for (int k = 0; k < lv.size(); k++) {
@@ -392,7 +385,7 @@ final class Nv121Export {
                     }
                     if (frame instanceof GrabFrame && (vid != null || !lv.isEmpty()) && ((GrabFrame) frame).want(i)) {
                         try {
-                            if (grabBuf == null) { grabBuf = ByteBuffer.allocateDirect(EW * EH * 4).order(ByteOrder.nativeOrder()); grabFull = Bitmap.createBitmap(EW, EH, Bitmap.Config.ARGB_8888); }   // r5-ex: EW/EH
+                            if (grabBuf == null) { grabBuf = ByteBuffer.allocateDirect(EW * EH * 4).order(ByteOrder.nativeOrder()); grabFull = Bitmap.createBitmap(EW, EH, Bitmap.Config.ARGB_8888); }
                             grabBuf.clear();
                             GLES20.glReadPixels(0, 0, EW, EH, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, grabBuf);
                             grabBuf.rewind();
@@ -400,7 +393,7 @@ final class Nv121Export {
                             int sw = Math.max(16, W / 3), sh = Math.max(16, H / 3);
                             Bitmap small = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
                             Canvas gc = new Canvas(small);
-                            gc.scale(1, -1, sw / 2f, sh / 2f);   // GL rows start at the bottom
+                            gc.scale(1, -1, sw / 2f, sh / 2f);
                             gc.drawBitmap(grabFull, null, new android.graphics.RectF(0, 0, sw, sh), new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
                             ((GrabFrame) frame).got(small);
                         } catch (Throwable e) { Log.w(TAG, "grab", e); }
@@ -412,11 +405,11 @@ final class Nv121Export {
                     GLES20.glEnable(GLES20.GL_BLEND);
                     GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
                     quad(p2d, GLES20.GL_TEXTURE_2D, ovl, full, I);
-                    if (fxg != null) fxg.end(rel);   // r5-fx: effects -> encoder surface
-                    EGLExt.eglPresentationTimeANDROID(dpy, surf, Nv156ExPure.ptsNs(i, FR));   // r5-ex
+                    if (fxg != null) fxg.end(rel);
+                    EGLExt.eglPresentationTimeANDROID(dpy, surf, Nv156ExPure.ptsNs(i, FR));
                     EGL14.eglSwapBuffers(dpy, surf);
                 } else enc.signalEndOfInputStream();
-                // drain
+
                 while (true) {
                     int oi = enc.dequeueOutputBuffer(bi, last ? 10000 : 0);
                     if (oi == MediaCodec.INFO_TRY_AGAIN_LATER) { if (!last) break; else continue; }
@@ -438,7 +431,7 @@ final class Nv121Export {
                 if (prog != null && i % 6 == 0) prog.on(3 + (int) (95L * i / frames));
             }
         } finally {
-            ACT.remove();   // r5-ex
+            ACT.remove();
             try { if (vid != null) vid.release(); } catch (Throwable ignored) {}
             if (vids != null) for (Vid x : vids) try { x.release(); } catch (Throwable ignored) {}
             try { if (enc != null) { enc.stop(); enc.release(); } } catch (Throwable ignored) {}
@@ -507,8 +500,7 @@ final class Nv121Export {
         return outFmt;
     }
 
-    // ------------------------------------------------------------------ save to Movies/NovarioN
-    /** Returns a content Uri (Android 10+) or file Uri of the saved video. */
+
     static Uri save(Context c, File mp4, String name) throws Exception {
         String disp = Nv105Dl.clean(name);
         if (disp.length() > 90) disp = disp.substring(0, 90).trim();
@@ -531,7 +523,7 @@ final class Nv121Export {
                 return u;
             } catch (Exception e) { try { cr.delete(u, null, null); } catch (Throwable ignored) {} throw e; }
         }
-        // Android 8–9: public Movies/NovarioN when storage access was granted, else the app's own Movies folder
+
         File dir;
         if (c.checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE") == android.content.pm.PackageManager.PERMISSION_GRANTED)
             dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "NovarioN");

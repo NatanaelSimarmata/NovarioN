@@ -14,39 +14,29 @@ import android.util.Log;
 import android.view.View;
 import java.io.File;
 
-/**
- * NovarioN 1.23 r22 task 10: the YouTube layer gets the FULL app theme imagery, not only its main
- * colour — the same per-theme art as the Music layer (photo cards with leaf / CD / radio etc, deco
- * swirls + sparkles, bottom wave), the gallery photo, or a live theme's poster still.
- *
- * Perf: bitmaps come from the existing caches (Nv110Bg.art, Nv147ThLive.poster, NvBg.bmp) and are
- * decoded at most once per theme; a fresh lightweight Drawable per view only shares those bitmaps
- * (a shared Drawable instance would fight over bounds). draw() allocates nothing. A theme-colour
- * scrim (Nv177ThemePure.scrimAlpha) keeps dense YouTube text readable over the imagery.
- * Any failure falls back to the previous solid theme colour. No new permissions.
- */
+
 public final class Nv177YtTheme {
     private Nv177YtTheme() {}
 
-    /** Set view's background to the themed imagery (or solid bg when the theme has no imagery). */
+
     public static void apply(View v, int bg, boolean dark) {
         if (v == null) return;
         try { v.setBackground(background(v.getContext(), bg, dark)); }
         catch (Throwable t) { try { v.setBackgroundColor(bg); } catch (Throwable ignored) {} }
     }
 
-    /** Themed background drawable for a window/root; never null. */
+
     public static Drawable background(Context c, int bg, boolean dark) {
         try {
             if (c == null) return new ColorDrawable(bg);
             int mode = Nv160Set.effMode();
             int live = 0;
             try { live = Nv145Th.live(); } catch (Throwable ignored) {}
-            // Efisien substitutes Blue Frost for live/video (effMode), so live art only when really live
+
             int kind = Nv177ThemePure.artKind(Nv105Theme.configured(), mode, mode == Nv105Theme.M_BLACK ? live : 0);
             switch (kind) {
                 case Nv177ThemePure.ART_COLOUR: {
-                    Bitmap[] b = Nv110Bg.art(c, mode);   // cached decode, shared bitmaps
+                    Bitmap[] b = Nv110Bg.art(c, mode);
                     if (b == null || (b[0] == null && b[1] == null && b[2] == null)) break;
                     Drawable art = new Nv110Bg.Art(bg, Nv105Theme.isDarkMode(mode) && Nv110Bg.KEY111[mode] == null, b);
                     return new Scrim(art, bg, dark);
@@ -54,8 +44,8 @@ public final class Nv177YtTheme {
                 case Nv177ThemePure.ART_LIVE: {
                     Bitmap bmp = Nv147ThLive.poster(c, live, false);
                     if (bmp == null || bmp.isRecycled()) break;
-                    // r23 task 8: live theme actually moves in the YouTube layer (animated
-                    // pan/zoom + light sweep over the poster; pauses when not visible/Efisien)
+
+
                     boolean anim = true;
                     try { anim = Nv159SetPure.heavyThemeAllowed(Nv157Mode.mode()) && !Nv145ThLive.reducedMotion(c); } catch (Throwable ignored) {}
                     return new Scrim(new Nv179Live(bg, bmp, anim), bg, dark);
@@ -74,8 +64,7 @@ public final class Nv177YtTheme {
         return new ColorDrawable(bg);
     }
 
-    // gallery photo: prefer the already-decoded NvBg bitmap; else decode the file once, downsampled,
-    // cached by (path,lastModified,length) so a new pick is seen and scrolling never decodes.
+
     private static volatile Bitmap galBmp;
     private static volatile String galKey;
 
@@ -103,7 +92,7 @@ public final class Nv177YtTheme {
         }
     }
 
-    /** Centre-crop cover bitmap over the solid theme colour (gallery / live poster). */
+
     static final class Cover extends Drawable {
         final int bg;
         final Bitmap bmp;
@@ -130,16 +119,14 @@ public final class Nv177YtTheme {
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
 
-    /** Imagery + theme-colour scrim. r24 task 6 ROOT CAUSE: inner animated drawable
-     *  never got a Callback (only the Scrim did), so scheduleSelf/invalidateSelf were
-     *  no-ops and the live theme froze as a poster. Forward callback + visibility. */
+
     static final class Scrim extends Drawable implements Drawable.Callback {
         final Drawable art;
         final Paint p = new Paint();
 
         Scrim(Drawable art, int bg, boolean dark) {
             this.art = art;
-            art.setCallback(this);   // r24: Drawable.setCallback is final; wire inner here
+            art.setCallback(this);
             p.setColor((Nv177ThemePure.scrimColor(bg, dark) & 0x00FFFFFF) | (Nv177ThemePure.scrimAlpha(dark) << 24));
         }
 

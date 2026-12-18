@@ -55,21 +55,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function3;
 
-/**
- * 274 P0-1..3 (NOTES-273): Quick Search overlay sentuh, mini-player bisa
- * scrub, header antrean Playing From + toggle AutoPlay. Ide terinspirasi
- * BitChord Desktop Revived (GPL-3.0, kredit di Lisensi & kredit, lihat
- * Nv144Lc); seluruh kode ditulis ulang untuk NovarioN, tidak ada kode
- * BitChord disalin. Back/Api Petir/Amura/nav/login tidak disentuh:
- * overlay = Dialog biasa (Back menutup dialog), scrub = strip decor di
- * atas pita progress mini, header = item pertama LazyColumn antrean.
- *
- * 278 (tes Nova 1.18: Quick Search "animasinya tidak ada"): overlay kini
- * beranimasi buka/tutup (scrim + kartu fade/scale/geser dari arah FAB,
- * hasil bertahap) lewat QuickDialog/Quick.enter/requestDismiss;
- * Rendah/Efisien/Animasi Mati/skala sistem 0 = instan seperti lama.
- * Lihat NOTES-278.md.
- */
+
 public final class Nv274 {
     private Nv274() {}
 
@@ -93,18 +79,12 @@ public final class Nv274 {
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    /** 0 Tinggi, 1 Normal, 2 Rendah/Efisien (solid, tanpa efek kaca). */
+
     static int amt() {
         try { return Nv269Glass.amt(); } catch (Throwable e) { return 1; }
     }
 
-    /**
-     * 278: tingkat animasi overlay Quick Search (Nv274Pure.animTier).
-     * Rendah/Efisien, Animasi antarmuka Mati, atau skala animator sistem
-     * 0 = instan persis perilaku lama; Dikurangi = gerak kecil singkat;
-     * selebihnya penuh. Dibaca sekali saat overlay dibuka agar buka dan
-     * tutup selalu sepasang.
-     */
+
     static int animTier(Context c) {
         int motion = 0;
         try { motion = Nv174Ui.motionMode(); } catch (Throwable ignored) {}
@@ -124,7 +104,7 @@ public final class Nv274 {
         GradientDrawable g = new Nv225Gd();
         boolean d = dark(c);
         int a = amt();
-        // Tinggi: bening; Normal: semi; Rendah/Efisien: solid penuh.
+
         int alpha = a == 0 ? 0xB8 : a == 1 ? 0xE6 : 0xFF;
         g.setColor((alpha << 24) | (d ? 0x14161E : 0xF4F5F8));
         g.setCornerRadius(dp(c, radiusDp));
@@ -144,14 +124,10 @@ public final class Nv274 {
         return v;
     }
 
-    // ============================================================ P0-1 Quick Search
+
     private static Dialog quickDlg;
 
-    /**
-     * Ketuk ikon cari (FAB) -> overlay kaca ringkas di atas layar sekarang,
-     * tanpa pindah tab. false = tidak bisa dibuka, pemanggil membuka
-     * pencarian penuh seperti sebelumnya (tidak ada yang hilang).
-     */
+
     public static boolean quick(final Activity a) {
         if (a == null || a.isFinishing()) return false;
         try {
@@ -162,11 +138,8 @@ public final class Nv274 {
             d.setContentView(q.root);
             Window w = d.getWindow();
             if (w != null) {
-                // 278: animasi buka/tutup milik kita (view), bukan default
-                // tema. Sebelumnya tidak ada setWindowAnimations dan tidak
-                // ada animasi view sama sekali, jadi overlay muncul/hilang
-                // seketika (tes Nova 1.18: "animasinya tidak ada"). Matikan
-                // animasi jendela agar tidak dobel/bertabrakan dengan view.
+
+
                 try { w.setWindowAnimations(0); } catch (Throwable ignored) {}
                 w.setBackgroundDrawable(q.scrim);
                 w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
@@ -176,7 +149,7 @@ public final class Nv274 {
             d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
                 public void onDismiss(android.content.DialogInterface x) {
                     q.closed = true;
-                    q.revision++; // respons yang masih terbang tidak menimpa apa pun
+                    q.revision++;
                     MAIN.removeCallbacks(q.debounce);
                     MAIN.removeCallbacks(q.forceDismiss);
                     if (q.scrimAnim != null) q.scrimAnim.cancel();
@@ -195,15 +168,7 @@ public final class Nv274 {
         }
     }
 
-    /**
-     * Dialog Quick Search yang menunda dismiss sungguhan sampai animasi
-     * tutup selesai (278). Semua jalur tutup bermuara ke dismiss():
-     * ✕, ketuk area gelap, Esc, ketuk lagu, "Lihat semua", dan Back
-     * (Dialog.onBackPressed -> cancel -> dismiss) — jadi semuanya
-     * beranimasi tanpa menyentuh jalur Back global (Nv201Back).
-     * dismissNow() = dismiss asli, dipanggil Quick saat animasi selesai,
-     * saat animasi mati, atau saat activity sudah finishing/destroyed.
-     */
+
     static final class QuickDialog extends Dialog {
         final Quick q;
 
@@ -229,14 +194,14 @@ public final class Nv274 {
         final TextView status;
         final TextView seeAll;
         final Runnable debounce;
-        /** 278: latar gelap jendela; alpha-nya dianimasikan bersama kartu. */
+
         final ColorDrawable scrim;
-        /** 278: tingkat animasi + Jumlah kaca, dibaca sekali saat dibuka. */
+
         final int tier;
         final int glass;
         Dialog dlg;
         boolean closed;
-        /** 278: animasi tutup sedang jalan — ketukan/ketikan diabaikan. */
+
         boolean closing;
         boolean dismissed;
         Runnable pendingAfter;
@@ -251,22 +216,22 @@ public final class Nv274 {
             this.a = a;
             glass = amt();
             tier = animTier(a);
-            // Beranimasi: mulai bening (enter() menaikkan); mati: langsung
-            // gelap persis seperti sebelumnya.
+
+
             scrim = new ColorDrawable(tier == Nv274Pure.ANIM_OFF ? 0x66000000 : 0x00000000);
             root = new LinearLayout(a);
             root.setOrientation(LinearLayout.VERTICAL);
             root.setPadding(dp(a, 14), dp(a, 28), dp(a, 14), dp(a, 14));
             root.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { close(); } // ketuk area gelap = tutup, layar asal utuh
+                public void onClick(View v) { close(); }
             });
 
             card = new LinearLayout(a);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setBackground(panel(a, 24));
             card.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 10));
-            card.setClickable(true); // ketukan di kartu tidak menutup
-            if (tier != Nv274Pure.ANIM_OFF) card.setAlpha(0f); // sebelum show: tidak ada kilat frame pertama
+            card.setClickable(true);
+            if (tier != Nv274Pure.ANIM_OFF) card.setAlpha(0f);
             root.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
             LinearLayout head = new LinearLayout(a);
@@ -323,14 +288,14 @@ public final class Nv274 {
                 public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
                 public void onTextChanged(CharSequence s, int st, int b, int c) {}
                 public void afterTextChanged(Editable s) {
-                    if (closing) return; // 278: sedang menutup, abaikan ketikan
+                    if (closing) return;
                     query = Nv274Pure.normQuery(s == null ? "" : s.toString());
-                    revision++; // ketikan baru membatalkan respons lama
+                    revision++;
                     MAIN.removeCallbacks(debounce);
                     boolean allVis = Nv274Pure.seeAllVisible(query);
                     if (allVis && seeAll.getVisibility() != View.VISIBLE
                             && tier != Nv274Pure.ANIM_OFF) {
-                        // 278: hanya saat pertama muncul, bukan tiap ketikan.
+
                         seeAll.setAlpha(0f);
                         seeAll.animate().alpha(1f)
                                 .setDuration(Nv274Pure.rowMs(tier)).start();
@@ -355,7 +320,7 @@ public final class Nv274 {
                     return false;
                 }
             });
-            // Keyboard fisik: Esc menutup satu lapis (overlay saja).
+
             input.setOnKeyListener(new View.OnKeyListener() {
                 public boolean onKey(View v, int code, KeyEvent ev) {
                     if (code == KeyEvent.KEYCODE_ESCAPE && ev.getAction() == KeyEvent.ACTION_DOWN) {
@@ -371,13 +336,7 @@ public final class Nv274 {
             try { if (dlg != null) dlg.dismiss(); } catch (Throwable ignored) {}
         }
 
-        /**
-         * 278 animasi buka: scrim menggelap + kartu memudar, membesar dan
-         * naik dari arah FAB cari (kanan bawah: pivot di dekat posisi FAB,
-         * skala kecil + geser ke kanan-bawah di awal). Tingkat mati =
-         * langsung tampil persis perilaku lama. Dipanggil sesudah show();
-         * kartu sudah alpha 0 sejak konstruktor jadi tidak ada kilat.
-         */
+
         void enter() {
             if (tier == Nv274Pure.ANIM_OFF) {
                 card.setAlpha(1f);
@@ -386,16 +345,14 @@ public final class Nv274 {
             }
             final long ms = Nv274Pure.enterMs(tier, glass);
             scrimTo(0x66, ms);
-            // Tunggu layout agar pivot FAB bisa dihitung dari ukuran kartu.
+
             card.post(new Runnable() {
                 public void run() {
                     if (closing || closed) return;
                     float w = card.getWidth(), h = card.getHeight();
                     if (w <= 0 || h <= 0) { card.setAlpha(1f); return; }
-                    // FAB: 56dp, margin kanan 16dp, bawah ~156dp dari dasar
-                    // konten (Nv163SearchPure); kartu mulai 28dp dari atas
-                    // dengan padding root 14dp. Pivot ditaruh di titik FAB
-                    // relatif kartu, dijepit agar geraknya tidak berlebihan.
+
+
                     float screenH = a.getResources().getDisplayMetrics().heightPixels;
                     float pivotX = Math.max(w * 0.55f, w - dp(a, 30));
                     float pivotY = screenH - dp(a, 184) - dp(a, 28);
@@ -416,7 +373,7 @@ public final class Nv274 {
             });
         }
 
-        /** Animasikan alpha scrim jendela dari nilai sekarang ke tujuan. */
+
         void scrimTo(int targetAlpha, long ms) {
             if (scrimAnim != null) scrimAnim.cancel();
             if (ms <= 0) { scrim.setAlpha(targetAlpha); return; }
@@ -431,18 +388,11 @@ public final class Nv274 {
             scrimAnim.start();
         }
 
-        /**
-         * 278 animasi tutup, satu pintu untuk semua jalur (QuickDialog.
-         * dismiss). after (mis. navigasi "Lihat semua") jalan sesudah
-         * dialog benar-benar tertutup; tingkat mati/activity finishing =
-         * tutup instan lalu after, persis urutan lama. Cadangan
-         * forceDismiss memastikan dialog tidak pernah tertinggal bila
-         * animator dibatalkan view terlepas.
-         */
+
         void requestDismiss(Runnable after) {
             if (dismissed) { runAfter(after); return; }
             if (after != null) pendingAfter = after;
-            if (closing) return; // animasi tutup sudah jalan; after diantrekan di atas
+            if (closing) return;
             boolean gone = a.isFinishing()
                     || (Build.VERSION.SDK_INT >= 17 && a.isDestroyed());
             if (tier == Nv274Pure.ANIM_OFF || gone || dlg == null || !dlg.isShowing()) {
@@ -450,10 +400,10 @@ public final class Nv274 {
                 return;
             }
             closing = true;
-            closed = true; // respons pencarian yang masih terbang dibuang
+            closed = true;
             revision++;
             MAIN.removeCallbacks(debounce);
-            try { // keyboard ikut turun bersama kartu, bukan tertinggal
+            try {
                 InputMethodManager imm = (InputMethodManager)
                         a.getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (imm != null && input.getWindowToken() != null)
@@ -461,7 +411,7 @@ public final class Nv274 {
             } catch (Throwable ignored) {}
             final long ms = Nv274Pure.exitMs(tier);
             scrimTo(0, ms);
-            card.animate().cancel(); // putus animasi buka di tengah: lanjut dari posisi sekarang
+            card.animate().cancel();
             float sc = Nv274Pure.exitScale(tier);
             card.animate().alpha(0f).scaleX(sc).scaleY(sc)
                     .translationX(dp(a, tier == Nv274Pure.ANIM_REDUCED ? 4 : 10))
@@ -475,7 +425,7 @@ public final class Nv274 {
             MAIN.postDelayed(forceDismiss, ms + 120);
         }
 
-        /** Dismiss sungguhan (sekali saja) + jalankan antrean after. */
+
         void dismissNow() {
             if (dismissed) return;
             dismissed = true;
@@ -510,7 +460,7 @@ public final class Nv274 {
                         final boolean f = failed;
                         MAIN.post(new Runnable() {
                             public void run() {
-                                if (closed || !Nv274Pure.accept(rev, revision)) return; // basi: buang
+                                if (closed || !Nv274Pure.accept(rev, revision)) return;
                                 render(items, f);
                             }
                         });
@@ -552,9 +502,8 @@ public final class Nv274 {
             for (int i = 0; i < items.size(); i++) {
                 View r = row(items.get(i));
                 list.addView(r);
-                // 278: hasil muncul bertahap halus (fade + naik sedikit,
-                // jeda per baris dibatasi Nv274Pure.rowDelayMs). Tingkat
-                // mati/Rendah/Efisien: baris langsung tampil utuh.
+
+
                 if (tier != Nv274Pure.ANIM_OFF) {
                     r.setAlpha(0f);
                     r.setTranslationY(dp(a, tier == Nv274Pure.ANIM_REDUCED ? 6 : 14));
@@ -567,7 +516,7 @@ public final class Nv274 {
             }
         }
 
-        /** Pesan status hasil (gagal/kosong) ikut memudar masuk, bukan "Mencari…". */
+
         void showStatus(String s) {
             status.setText(s);
             status.setVisibility(View.VISIBLE);
@@ -619,14 +568,14 @@ public final class Nv274 {
             r.addView(tx, tlp);
             r.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
-                    if (closing) return; // 278: sudah menutup, jangan putar dobel
-                    if (play(it)) close(); // putar langsung + tutup beranimasi
+                    if (closing) return;
+                    if (play(it)) close();
                 }
             });
             return r;
         }
 
-        /** Lagu + radionya, jalur yang sama seperti ketuk lagu/AI playSong. */
+
         boolean play(NvYtm.Item it) {
             try {
                 PlayerConnection pc = Nv120.pc();
@@ -642,12 +591,7 @@ public final class Nv274 {
             }
         }
 
-        /**
-         * "Lihat semua": hasil pencarian penuh dengan query yang sama.
-         * 278: navigasi menunggu animasi tutup selesai (tingkat mati =
-         * langsung, urutan lama), agar layar hasil tidak muncul di
-         * belakang overlay yang masih memudar.
-         */
+
         void openAll() {
             if (closing || !Nv274Pure.queryOk(query)) return;
             final String q = query;
@@ -668,13 +612,7 @@ public final class Nv274 {
         }
     }
 
-    // ============================================================ P0-2 mini scrub
-    /**
-     * Modifier pita progress mini (Box 2dp di tepi atas NewMiniPlayer,
-     * patch274): tambah onGloballyPositioned agar strip sentuh decor
-     * selalu persis di atas pita itu, tanpa mengubah layout Compose.
-     * Gagal apa pun = modifier asli utuh.
-     */
+
     public static Modifier miniMod(Modifier mod) {
         if (mod == null) return null;
         try {
@@ -697,10 +635,8 @@ public final class Nv274 {
 
     private static WeakReference<ScrubStrip> stripRef = new WeakReference<ScrubStrip>(null);
     private static volatile long boundsAt;
-    // 279: callback ini berdenyut tiap frame selama sheet bergerak —
-    // termasuk collapse Back — dan tiap post menjalankan placeStrip +
-    // layout decor di main thread, bersaing dengan spring/follow Back.
-    // Gabung: simpan bounds terakhir, post maks sekali per 120 ms.
+
+
     private static int pendX, pendY, pendW;
     private static boolean boundsPending;
     private static long boundsPostAt;
@@ -716,10 +652,10 @@ public final class Nv274 {
 
     static void onMiniBounds(LayoutCoordinates lc) {
         if (lc == null || !lc.isAttached$1()) return;
-        long pos = lc.localToWindow_MK_Hz9U(0L); // Offset terpaket: x<<32 | y
+        long pos = lc.localToWindow_MK_Hz9U(0L);
         float x = Float.intBitsToFloat((int) (pos >> 32));
         float y = Float.intBitsToFloat((int) pos);
-        long size = lc.getSize_YbymL2g(); // IntSize terpaket: w<<32 | h
+        long size = lc.getSize_YbymL2g();
         int w = (int) (size >> 32);
         if (w <= 0) return;
         boundsAt = System.currentTimeMillis();
@@ -727,10 +663,10 @@ public final class Nv274 {
         long delay;
         synchronized (Nv274.class) {
             pendX = Math.round(x); pendY = Math.round(y); pendW = w;
-            if (boundsPending) return;   // nilai terakhir ikut post yang menunggu
+            if (boundsPending) return;
             boundsPending = true;
-            // Segera bila jeda cukup; bila tidak, tunda sisanya agar
-            // posisi akhir sesudah sheet berhenti tetap terpasang.
+
+
             delay = Nv279BackPure.boundsPostDue(boundsPostAt, now, false)
                     ? 0L : Math.max(1L, boundsPostAt + Nv279BackPure.BOUNDS_POST_MS - now);
             boundsPostAt = now + delay;
@@ -752,18 +688,15 @@ public final class Nv274 {
                 stripRef = new WeakReference<ScrubStrip>(s);
                 decor.addView(s, new FrameLayout.LayoutParams(w, dp(a, 28)));
             }
-            // 279: player/antrean mengembang atau sedang collapse —
-            // cukup sembunyikan; mengubah layout decor tiap frame di
-            // tengah spring Back hanya menambah kerja main thread.
-            // Posisi dipasang lagi oleh callback bounds/tick berikutnya
-            // sesudah sheet menetap di mini.
+
+
             if (!s.dragging && Nv163Search.fabSheetBlocks()) {
                 if (s.getVisibility() != View.GONE) s.setVisibility(View.GONE);
                 return;
             }
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) s.getLayoutParams();
             int h = dp(a, 28);
-            // Pita sentuh 28dp berpusat di garis progress 2dp (tepi atas mini).
+
             int top = Math.max(0, y - h / 2 + dp(a, 1));
             if (lp.width != w || lp.height != h || lp.leftMargin != x || lp.topMargin != top) {
                 lp.width = w; lp.height = h; lp.leftMargin = x; lp.topMargin = top;
@@ -776,7 +709,7 @@ public final class Nv274 {
         }
     }
 
-    /** Strip transparan di atas pita progress; saat diseret mengembang. */
+
     static final class ScrubStrip extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         boolean dragging, cancelled;
@@ -808,16 +741,12 @@ public final class Nv274 {
             super.onDetachedFromWindow();
         }
 
-        /** Sembunyi saat player/queue mengembang, mini hilang, atau tak ada lagu. */
+
         void refreshVisibility() {
             boolean show = false;
             try {
-                // boundsAt hanya penanda "pernah terpasang": callback posisi
-                // tidak berdenyut saat mini diam, jadi umur bounds tidak
-                // boleh menyembunyikan strip. Mini yang digeser pergi/
-                // mengembang menggerakkan bounds (callback ikut), player
-                // mengembang ditutup fabSheetBlocks, lagu habis/dibuang
-                // membuat duration <= 0.
+
+
                 show = boundsAt > 0
                         && !Nv163Search.fabSheetBlocks()
                         && player() != null
@@ -825,8 +754,8 @@ public final class Nv274 {
                         && getContext() instanceof Activity
                         && ((Activity) getContext()).hasWindowFocus();
             } catch (Throwable ignored) {}
-            // 279: hanya ubah bila berubah — tick 600 ms tidak boleh
-            // memicu layout decor berulang di main thread.
+
+
             if (!dragging) {
                 int want = show ? View.VISIBLE : View.GONE;
                 if (getVisibility() != want) setVisibility(want);
@@ -880,7 +809,7 @@ public final class Nv274 {
                     if (Nv274Pure.shouldSeek(cancelled, targetMs)) {
                         try {
                             androidx.media3.exoplayer.ExoPlayerImpl pl = player();
-                            if (pl != null) pl.seekTo(targetMs); // seek sekali saat lepas
+                            if (pl != null) pl.seekTo(targetMs);
                         } catch (Throwable e) { Log.w(TAG, "mini seek", e); }
                     }
                     cancelled = false;
@@ -898,7 +827,7 @@ public final class Nv274 {
             }
         }
 
-        /** Artwork lagu ini untuk latar blur saat scrub (dimuat sekali per lagu). */
+
         void loadArt() {
             try {
                 PlayerConnection pc = Nv120.pc();
@@ -913,7 +842,7 @@ public final class Nv274 {
                 if (url == null || url.length() == 0) return;
                 final ImageView probe = new ImageView(getContext());
                 NvUtil.image(probe, url, dp(getContext(), 160));
-                // NvUtil.image memasang bitmap async ke ImageView; ambil saat siap.
+
                 MAIN.postDelayed(new Runnable() {
                     public void run() {
                         try {
@@ -927,12 +856,12 @@ public final class Nv274 {
         }
 
         protected void onDraw(Canvas cv) {
-            if (!dragging) return; // diam = transparan, progress Compose yang tampil
+            if (!dragging) return;
             Context c = getContext();
             float w = getWidth(), h = getHeight();
             float cy = h / 2f;
-            // Latar: artwork diperbesar + gelap (blur semu murah); Rendah/
-            // Efisien = solid tanpa artwork/efek.
+
+
             if (amt() != 2 && art != null && !art.isRecycled()) {
                 p.setAlpha(cancelled ? 90 : 170);
                 RectF dst = new RectF(0, cy - dp(c, 26), w, cy + dp(c, 26));
@@ -947,7 +876,7 @@ public final class Nv274 {
                 p.setColor(dark(c) ? 0xE614161E : 0xE6F4F5F8);
                 cv.drawRect(0, 0, w, h, p);
             }
-            // Pita mengembang: trek + isian + knob.
+
             float trackH = dp(c, 6);
             p.setColor(0x55FFFFFF);
             cv.drawRoundRect(new RectF(dp(c, 12), cy - trackH / 2, w - dp(c, 12), cy + trackH / 2),
@@ -957,7 +886,7 @@ public final class Nv274 {
             cv.drawRoundRect(new RectF(dp(c, 12), cy - trackH / 2, Math.max(dp(c, 12), fx), cy + trackH / 2),
                     trackH / 2, trackH / 2, p);
             cv.drawCircle(fx, cy, dp(c, 9), p);
-            // Timestamp posisi tujuan / durasi (+ petunjuk batal).
+
             p.setColor(0xFFFFFFFF);
             p.setTextSize(dp(c, 12));
             p.setTypeface(Typeface.DEFAULT_BOLD);
@@ -971,12 +900,7 @@ public final class Nv274 {
         }
     }
 
-    // ============================================================ P0-3 header antrean
-    /**
-     * Item pertama LazyColumn antrean (patch274 menyisipkannya sesudah
-     * queue_top_spacer): "Diputar dari <sumber>" bila datanya ada +
-     * toggle AutoPlay. Satu antrean yang sama untuk mini/fullscreen.
-     */
+
     public static final ComposableLambdaImpl QUEUE_HEAD = new ComposableLambdaImpl(true, 0x4e763274,
             new Function3() {
                 public Object invoke(Object scope, Object composer, Object flags) {
@@ -997,7 +921,7 @@ public final class Nv274 {
         public Object invoke(Object o) { return new QueueHead((Context) o); }
     };
 
-    /** Sumber putar sekarang: judul antrean, else album; null = tidak ada. */
+
     static String playingFrom() {
         String queueTitle = null, album = null;
         try {
@@ -1016,7 +940,7 @@ public final class Nv274 {
         return Nv274Pure.playingFrom(queueTitle, album);
     }
 
-    /** Pref AutoPlay yang sama dengan pengaturan lama (DataStore "autoplay"). */
+
     static boolean autoplayOn(Context c) {
         Boolean stored = null;
         try { stored = NvPrefs.bool(c, "autoplay"); } catch (Throwable ignored) {}
@@ -1025,9 +949,8 @@ public final class Nv274 {
 
     static void setAutoplay(final boolean on) {
         try {
-            // Tulis ke DataStore yang sama; MusicService membaca pref ini
-            // untuk kelanjutan radio saat antrean habis. Kunci paksa-ON
-            // lama di Nv109.lock dilepas di 274 agar pilihan ini dihormati.
+
+
             NvDs.putAsync("autoplay", Boolean.valueOf(on), new Runnable() {
                 public void run() { try { NvPrefs.invalidate(); } catch (Throwable ignored) {} }
             });
@@ -1045,7 +968,7 @@ public final class Nv274 {
             super(c);
             setOrientation(VERTICAL);
             setPadding(dp(c, 20), dp(c, 6), dp(c, 20), dp(c, 10));
-            // Antrean selalu gelap Kabut Batu (Nv138Queue): teks terang tetap.
+
             from = tv(c, "", 13f, 0xFFC3CEDA, false);
             from.setSingleLine(true);
             from.setEllipsize(android.text.TextUtils.TruncateAt.END);

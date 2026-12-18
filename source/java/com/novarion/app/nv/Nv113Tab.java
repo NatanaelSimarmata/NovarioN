@@ -2,7 +2,7 @@ package com.novarion.app.nv;
 
 import android.content.Context;
 
-/** NovarioN 1.13 item 10: bottom-nav tab "Obrolan" (route "obrolan"); resources added by patch113 (res/drawable + values-*). */
+
 public final class Nv113Tab extends com.metrolist.music.ui.screens.Screens {
     static final int TITLE, OUT, FILL, OUT_DOT, FILL_DOT;
     static {

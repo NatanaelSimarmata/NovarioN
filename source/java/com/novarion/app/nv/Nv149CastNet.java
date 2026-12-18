@@ -13,17 +13,7 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.12 vc49 task 11 (worker cast) — one CASTV2 channel to a Cast device (TLS, port 8009).
- * Cast devices use self-signed certificates (no public CA). 285 (1.22): the device certificate fingerprint is
- * pinned TOFU (Nv285Pin, keyed by the mDNS device id) — first connect stores it, a changed certificate is
- * rejected until the user taps the device again. 259-audit: this path is LAN-only in code, not just by
- * mDNS convention — connect() resolves the host, refuses unless EVERY address is loopback/private/link-local
- * (Nv149LmPure.privateIp) and connects to a validated address (no DNS-rebinding gap), so a public host can never be
- * reached through this trust-all path even if a bogus discovery result supplied one.
- * Threads: one reader thread (blocking reads -> Listener callbacks, off the main thread), writes are synchronized,
- * heartbeat PING every 5 s; no message for 20 s = dead.
- */
+
 final class Nv149CastNet {
     static final String TAG = "Nv149Cast";
 
@@ -34,7 +24,7 @@ final class Nv149CastNet {
 
     final String host;
     final int port;
-    final String pinId;   // 285: identitas pin stabil (id mDNS perangkat; kosong = host:port)
+    final String pinId;
     final Listener l;
     volatile boolean pinMismatch;
     volatile SSLSocket sock;
@@ -47,7 +37,7 @@ final class Nv149CastNet {
         this.host = host; this.port = port; this.pinId = pinId; this.l = l;
     }
 
-    /** 285: TLS dengan pin sidik jari sertifikat perangkat (TOFU), bukan trust-all kosong. */
+
     SSLContext pinned() throws Exception {
         String id = pinId != null && pinId.length() > 0 ? "id:" + pinId : host + ":" + port;
         SSLContext c = SSLContext.getInstance("TLS");
@@ -55,7 +45,7 @@ final class Nv149CastNet {
         return c;
     }
 
-    /** Blocking connect (call off the main thread). LAN-only: see class doc (259-audit). */
+
     void connect() throws Exception {
         InetAddress[] addrs = InetAddress.getAllByName(host);
         if (addrs.length == 0) throw new IOException("cast: no host");
@@ -64,7 +54,7 @@ final class Nv149CastNet {
                 throw new IOException("cast = local/LAN only");
         Socket raw = null;
         IOException last = null;
-        for (InetAddress a : addrs) {   // try each validated address (dual-stack device), bounded total wait
+        for (InetAddress a : addrs) {
             Socket c = new Socket();
             try { c.connect(new InetSocketAddress(a, port), 6000); raw = c; break; }
             catch (IOException e) { last = e; try { c.close(); } catch (Throwable ignored) {} }
@@ -86,7 +76,7 @@ final class Nv149CastNet {
         hb.start();
     }
 
-    /** Local address of this socket = the phone's address on the network the Cast device is in (for the proxy URL). */
+
     InetAddress local() { SSLSocket s = sock; return s == null ? null : s.getLocalAddress(); }
 
     synchronized int nextId() { return reqId++; }

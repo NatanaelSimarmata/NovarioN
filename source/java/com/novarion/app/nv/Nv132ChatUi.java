@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Set;
 import org.json.JSONObject;
 
-/** NovarioN 1.22 vc32 task 7: the Dengar Bersama room chat screen (full-screen dialog; no new Activity → no manifest change). */
+
 final class Nv132ChatUi {
     static String t(String k) { return Nv105T.t(k); }
 
@@ -38,7 +38,7 @@ final class Nv132ChatUi {
         Activity a = Nv112.act(c0);
         if (a == null) a = NvCtx.activity();
         if (a == null) return;
-        if (Nv137Guest.block(a, Nv137Guest.lt())) return;   // 1.00 vc37 guest
+        if (Nv137Guest.block(a, Nv137Guest.lt())) return;
         String room = Nv132Chat.roomLoose();
         if (room == null) { Toast.makeText(a, t("lt113_noroom"), Toast.LENGTH_SHORT).show(); return; }
         if (OPEN != null) return;
@@ -59,12 +59,12 @@ final class Nv132ChatUi {
     final int page, card, fg, fg2, acc;
     final List<Nv132Chat.Msg> msgs = new ArrayList<Nv132Chat.Msg>();
     final Set<String> ids = new HashSet<String>();
-    String since;          // last server timestamp seen
+    String since;
     boolean joined, busy, closed;
     long lastNew = System.currentTimeMillis(), lastPrune;
-    String err;            // text key shown in the status line
+    String err;
 
-    static final int FACE_W = 52, FACE_H = 40;   // 1.02 vc39 social: photo slot (room for the gold frame)
+    static final int FACE_W = 52, FACE_H = 40;
 
     int dp(float v) { return Math.round(v * a.getResources().getDisplayMetrics().density); }
 
@@ -158,7 +158,7 @@ final class Nv132ChatUi {
         send.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sendText(); } });
         in.addView(send, new LinearLayout.LayoutParams(dp(44), dp(44)));
         root.addView(in);
-        Nv157Am.guard(a, root, in);   // r33-D 7: muted -> notice instead of the composer (room join unaffected)
+        Nv157Am.guard(a, root, in);
         return root;
     }
 
@@ -168,7 +168,7 @@ final class Nv132ChatUi {
         return b;
     }
 
-    // ------------------------------------------------------------------ polling (3 s, 6 s after 1 min quiet)
+
     final Runnable poll = new Runnable() { public void run() {
         NvUtil.MAIN.removeCallbacks(this);
         if (closed) return;
@@ -207,7 +207,7 @@ final class Nv132ChatUi {
 
     void add(List<Nv132Chat.Msg> got) {
         boolean any = false;
-        for (Nv132Chat.Msg m : got) {   // oldest first: the last one is the newest server time
+        for (Nv132Chat.Msg m : got) {
             if (m.at != null && m.at.length() > 0) since = m.at;
             if (ids.add(m.id)) { msgs.add(m); any = true; }
         }
@@ -230,8 +230,8 @@ final class Nv132ChatUi {
         }
         String prev = null;
         for (final Nv132Chat.Msg m : msgs) {
-            // 1.02 vc39 social: WhatsApp style - other senders get their round profile photo (left) + name above the
-            // bubble, only on the first message of a run from the same sender; own messages stay right, no photo.
+
+
             boolean first = !m.mine && (prev == null || !prev.equals(m.from));
             prev = m.mine ? null : m.from;
             View b = bubble(m);
@@ -246,10 +246,10 @@ final class Nv132ChatUi {
                 View face;
                 if (first) {
                     face = Nv139Peer.chatFace(a, m.from, m.name);
-                    final String pid153 = m.from, pn153 = m.name;   // 1.23 r2 acct: tap face -> profile
+                    final String pid153 = m.from, pn153 = m.name;
                     face.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Nv153AcctProf.open(v.getContext(), pid153, pn153); } });
                     face.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                } else face = new View(a);   // same indent, no photo
+                } else face = new View(a);
                 LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(dp(FACE_W), dp(FACE_H));
                 fl.gravity = Gravity.TOP;
                 row.addView(face, fl);
@@ -340,7 +340,7 @@ final class Nv132ChatUi {
                 }).show();
     }
 
-    // ------------------------------------------------------------------ send
+
     void sendText() {
         final String s = input.getText().toString().trim();
         if (s.length() == 0) return;

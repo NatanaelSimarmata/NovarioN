@@ -1,7 +1,6 @@
-/* NovarioN 1.22 (vc22) — libnvusb isochronous engine on Linux usbdevfs (the fd of Android's UsbDeviceConnection).
- * Java (Nv151Usb) owns the connection: claims the AudioControl + AudioStreaming interfaces (force = kernel driver detached =
- * exclusive), selects the alt setting and sets the sample rate. This file only streams: OUT iso URBs from a ring buffer, explicit
- * feedback IN URBs (async DACs), watchdog, pause, flush. No root: usbfs ioctls on an fd the app already owns. */
+
+
+
 #include "nvusb_iso.h"
 #include <errno.h>
 #include <poll.h>
@@ -25,15 +24,15 @@ struct nv_dev {
     nv_params p;
     nv_ring ring;
     nv_sched sched;
-    int hs, units;                 /* units = (micro)frames per packet */
+    int hs, units;
     uint32_t nominal, fb_q16; int fb_shift;
     int frame_bytes; size_t prime_bytes;
     volatile int stopping, paused;
     int priming; int64_t prime_since;
-    int err;                       /* positive errno once failed */
+    int err;
     struct usbdevfs_urb *urb[NURB]; int npk; int nurb;
     struct usbdevfs_urb *fb[NFB]; int nfb;
-    int sub[NURB + NFB];           /* submitted flags */
+    int sub[NURB + NFB];
     int inflight;
     int64_t last_done;
     uint32_t underruns, fb_count;
@@ -58,7 +57,7 @@ nv_dev *nv_open(int fd) {
 int nv_speed(nv_dev *d) {
     if (!d) return -1;
     int r = ioctl(d->fd, USBDEVFS_GET_SPEED);
-    return r < 0 ? -errno : r;   /* 1 low, 2 full, 3 high, 4 wireless, 5 super, 6 super+ */
+    return r < 0 ? -errno : r;
 }
 
 static void set_err(nv_dev *d, int e) { if (!d->err) d->err = e > 0 ? e : EIO; d->stopping = 1; }
@@ -68,7 +67,7 @@ static void fill_silence(nv_dev *d, uint8_t *o, size_t frames) {
     else memset(o, 0, frames * d->frame_bytes);
 }
 
-/* called with mu held */
+
 static void fill_urb(nv_dev *d, struct usbdevfs_urb *u) {
     uint8_t *buf = (uint8_t *)u->buffer;
     size_t off = 0;
@@ -147,7 +146,7 @@ static void on_done(nv_dev *d, struct usbdevfs_urb *u) {
     int st = u->status;
     if (st == -ENODEV || st == -ESHUTDOWN) { set_err(d, ENODEV); return; }
     if (d->stopping) return;
-    if (i >= NURB) {   /* feedback */
+    if (i >= NURB) {
         if (st == 0 && u->number_of_packets > 0 && u->iso_frame_desc[0].status == 0) {
             int len = (int)u->iso_frame_desc[0].actual_length;
             uint32_t f = nv_fb_parse((const uint8_t *)u->buffer, len, d->hs, d->nominal, &d->fb_shift);
@@ -164,14 +163,14 @@ static void on_done(nv_dev *d, struct usbdevfs_urb *u) {
         return;
     }
     fill_urb(d, u);
-    pthread_cond_broadcast(&d->cv);   /* ring has room again */
+    pthread_cond_broadcast(&d->cv);
     int e = submit(d, u, i);
     if (e) set_err(d, e);
 }
 
 static void *run(void *arg) {
     nv_dev *d = (nv_dev *)arg;
-    setpriority(PRIO_PROCESS, (id_t)syscall(SYS_gettid), -19);   /* like THREAD_PRIORITY_URGENT_AUDIO; ignored if refused */
+    setpriority(PRIO_PROCESS, (id_t)syscall(SYS_gettid), -19);
     pthread_mutex_lock(&d->mu);
     d->last_done = now_ns();
     int discarded = 0;
@@ -190,9 +189,9 @@ static void *run(void *arg) {
             if (errno == ENODEV || errno == ESHUTDOWN) gone = 1;
             break;
         }
-        if (gone || (pf.revents & (POLLERR | POLLHUP))) { set_err(d, ENODEV); d->inflight = 0; break; }   /* unplugged: kernel freed the URBs */
-        if (!d->stopping && now_ns() - d->last_done > 1000000000LL) set_err(d, ETIMEDOUT);   /* DAC stopped completing */
-        if (d->stopping && discarded && now_ns() - d->last_done > 1500000000LL) { d->inflight = 0; break; }   /* never hang on stop */
+        if (gone || (pf.revents & (POLLERR | POLLHUP))) { set_err(d, ENODEV); d->inflight = 0; break; }
+        if (!d->stopping && now_ns() - d->last_done > 1000000000LL) set_err(d, ETIMEDOUT);
+        if (d->stopping && discarded && now_ns() - d->last_done > 1500000000LL) { d->inflight = 0; break; }
     }
     d->stopping = 1;
     pthread_cond_broadcast(&d->cv);
@@ -211,7 +210,7 @@ int nv_start(nv_dev *d, const nv_params *p) {
     if (d->frame_bytes <= 0) return -EINVAL;
     uint32_t maxf = (uint32_t)(p->max_packet / d->frame_bytes);
     nv_sched_init(&d->sched, p->rate, p->interval_us, maxf);
-    if ((d->sched.fpp_q16 + 0xFFFFu) >> 16 > maxf) return -E2BIG;   /* alt setting can't carry this rate */
+    if ((d->sched.fpp_q16 + 0xFFFFu) >> 16 > maxf) return -E2BIG;
     d->nominal = nv_nominal_q16(p->rate, p->hs);
     d->fb_q16 = 0; d->fb_shift = 0;
     int ring_ms = p->ring_ms > 50 ? p->ring_ms : 400;
@@ -237,20 +236,20 @@ int nv_start(nv_dev *d, const nv_params *p) {
             if (!d->fb[i]) break;
             d->nfb++;
             d->fb[i]->flags = USBDEVFS_URB_ISO_ASAP;
-            if (submit(d, d->fb[i], NURB + i) != 0) break;   /* feedback is optional: nominal rate if it fails */
+            if (submit(d, d->fb[i], NURB + i) != 0) break;
         }
     }
     if (e) {
         d->stopping = 1;
         discard_all(d);
         pthread_mutex_unlock(&d->mu);
-        /* reap what was submitted */
+
         for (int k = 0; k < 40 && d->inflight > 0; k++) {
             struct usbdevfs_urb *u = NULL;
             if (ioctl(d->fd, USBDEVFS_REAPURBNDELAY, &u) == 0) { pthread_mutex_lock(&d->mu); on_done(d, u); pthread_mutex_unlock(&d->mu); }
             else if (errno == EAGAIN) usleep(10000); else break;
         }
-        d->started = 1;   /* so nv_stop frees */
+        d->started = 1;
         d->th_started = 0;
         return -e;
     }
@@ -292,7 +291,7 @@ static int write_common(nv_dev *d, const uint8_t *in, int len, int wait_ms, int 
             if (!t) { pthread_mutex_unlock(&d->mu); return -ENOMEM; }
             d->tmp = t; d->tmp_cap = need;
         }
-        static uint8_t marker = 0x05;   /* producer-side DoP marker (single producer) */
+        static uint8_t marker = 0x05;
         if (dop) nv_dop_pack(in + done * ib, n, d->p.fmt.dac_ch, d->p.fmt.subslot, &marker, d->tmp);
         else { nv_fmt f = d->p.fmt; nv_pack(&f, in + done * ib, n, d->tmp); }
         nv_ring_write(&d->ring, d->tmp, need);
@@ -320,14 +319,14 @@ int nv_drain(nv_dev *d, int wait_ms) {
     if (!d || !d->started) return 0;
     int64_t deadline = now_ns() + (int64_t)wait_ms * 1000000LL;
     pthread_mutex_lock(&d->mu);
-    d->priming = 0;   /* play the tail even if shorter than the prime level */
+    d->priming = 0;
     while (d->ring.fill > 0 && !d->err && !d->stopping && !d->paused && now_ns() < deadline) {
         struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
         ts.tv_nsec += 10000000L; while (ts.tv_nsec >= 1000000000L) { ts.tv_nsec -= 1000000000L; ts.tv_sec++; }
         pthread_cond_timedwait(&d->cv, &d->mu, &ts);
     }
     size_t left = d->ring.fill;
-    int queued_us = d->nurb * d->npk * d->p.interval_us;   /* URBs already filled with the tail are still on the bus */
+    int queued_us = d->nurb * d->npk * d->p.interval_us;
     pthread_mutex_unlock(&d->mu);
     if (left == 0) {
         int64_t rest = deadline - now_ns(), w = (int64_t)(queued_us + 5000) * 1000LL;
@@ -373,5 +372,5 @@ void nv_close(nv_dev *d) {
     free(d->tmp);
     pthread_mutex_destroy(&d->mu);
     pthread_cond_destroy(&d->cv);
-    free(d);   /* the fd belongs to Java's UsbDeviceConnection: never closed here */
+    free(d);
 }

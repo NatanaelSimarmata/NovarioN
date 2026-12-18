@@ -1,17 +1,6 @@
-/* Copyright 2015 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
+
 #include <sys/types.h>
 #include <cassert>
 #include <android/log.h>
@@ -28,15 +17,15 @@ using namespace oboe;
 
 AudioStreamOpenSLES::AudioStreamOpenSLES(const AudioStreamBuilder &builder)
     : AudioStreamBuffered(builder) {
-    // OpenSL ES does not support device IDs. So overwrite value from builder.
+
     mDeviceIds.clear();
-    // OpenSL ES does not support session IDs. So overwrite value from builder.
+
     mSessionId = SessionId::None;
 }
 
-static constexpr int32_t   kHighLatencyBufferSizeMillis = 20; // typical Android period
-static constexpr SLuint32  kAudioChannelCountMax = 30; // TODO Why 30?
-static constexpr SLuint32  SL_ANDROID_UNKNOWN_CHANNELMASK  = 0; // Matches name used internally.
+static constexpr int32_t   kHighLatencyBufferSizeMillis = 20;
+static constexpr SLuint32  kAudioChannelCountMax = 30;
+static constexpr SLuint32  SL_ANDROID_UNKNOWN_CHANNELMASK  = 0;
 
 SLuint32 AudioStreamOpenSLES::channelCountToChannelMaskDefault(int channelCount) const {
     if (channelCount > kAudioChannelCountMax) {
@@ -45,19 +34,18 @@ SLuint32 AudioStreamOpenSLES::channelCountToChannelMaskDefault(int channelCount)
 
     SLuint32 bitfield = (1 << channelCount) - 1;
 
-    // Check for OS at run-time.
+
     if(getSdkVersion() >= __ANDROID_API_N__) {
         return SL_ANDROID_MAKE_INDEXED_CHANNEL_MASK(bitfield);
     }
 
-    // Indexed channels masks were added in N.
-    // For before N, the best we can do is use a positional channel mask.
+
     return bitfield;
 }
 
 static bool s_isLittleEndian() {
     static uint32_t value = 1;
-    return (*reinterpret_cast<uint8_t *>(&value) == 1);  // Does address point to LSB?
+    return (*reinterpret_cast<uint8_t *>(&value) == 1);
 }
 
 SLuint32 AudioStreamOpenSLES::getDefaultByteOrder() {
@@ -69,7 +57,7 @@ Result AudioStreamOpenSLES::open() {
     LOGI("AudioStreamOpenSLES::open() chans=%d, rate=%d", mChannelCount, mSampleRate);
 #endif
 
-    // OpenSL ES only supports I16 and Float
+
     if (mFormat != AudioFormat::I16 && mFormat != AudioFormat::Float) {
         LOGW("%s() Android's OpenSL ES implementation only supports I16 and Float. Format: %s",
              __func__, oboe::convertToText(mFormat));
@@ -86,7 +74,7 @@ Result AudioStreamOpenSLES::open() {
         EngineOpenSLES::getInstance().close();
         return oboeResult;
     }
-    // Convert to defaults if UNSPECIFIED
+
     if (mSampleRate == kUnspecified) {
         mSampleRate = DefaultStreamValues::SampleRate;
     }
@@ -107,11 +95,11 @@ Result AudioStreamOpenSLES::open() {
 
 
 SLresult AudioStreamOpenSLES::finishCommonOpen(SLAndroidConfigurationItf configItf) {
-    // Setting privacy sensitive mode and allowed capture policy are not supported for OpenSL ES.
+
     mPrivacySensitiveMode = PrivacySensitiveMode::Unspecified;
     mAllowedCapturePolicy = AllowedCapturePolicy::Unspecified;
 
-    // Spatialization Behavior is not supported for OpenSL ES.
+
     mSpatializationBehavior = SpatializationBehavior::Never;
 
     SLresult result = registerBufferQueueCallback();
@@ -143,44 +131,39 @@ static int32_t roundUpDivideByN(int32_t x, int32_t n) {
 int32_t AudioStreamOpenSLES::calculateOptimalBufferQueueLength() {
     int32_t queueLength = kBufferQueueLengthDefault;
     int32_t likelyFramesPerBurst = estimateNativeFramesPerBurst();
-    int32_t minCapacity = mBufferCapacityInFrames; // specified by app or zero
-    // The buffer capacity needs to be at least twice the size of the requested callbackSize
-    // so that we can have double buffering.
+    int32_t minCapacity = mBufferCapacityInFrames;
+
+
     minCapacity = std::max(minCapacity, kDoubleBufferCount * mFramesPerCallback);
     if (minCapacity > 0) {
         int32_t queueLengthFromCapacity = roundUpDivideByN(minCapacity, likelyFramesPerBurst);
         queueLength = std::max(queueLength, queueLengthFromCapacity);
     }
-    queueLength = std::min(queueLength, kBufferQueueLengthMax); // clip to max
-    // TODO Investigate the effect of queueLength on latency for normal streams. (not low latency)
+    queueLength = std::min(queueLength, kBufferQueueLengthMax);
+
     return queueLength;
 }
 
-/**
- * The best information we have is if DefaultStreamValues::FramesPerBurst
- * was set by the app based on AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER.
- * Without that we just have to guess.
- * @return
- */
+
 int32_t AudioStreamOpenSLES::estimateNativeFramesPerBurst() {
     int32_t framesPerBurst = DefaultStreamValues::FramesPerBurst;
     LOGD("AudioStreamOpenSLES:%s() DefaultStreamValues::FramesPerBurst = %d",
             __func__, DefaultStreamValues::FramesPerBurst);
     framesPerBurst = std::max(framesPerBurst, 16);
-    // Calculate the size of a fixed duration high latency buffer based on sample rate.
-    // Estimate sample based on default options in order of priority.
+
+
     int32_t sampleRate = 48000;
     sampleRate = (DefaultStreamValues::SampleRate > 0)
             ? DefaultStreamValues::SampleRate : sampleRate;
     sampleRate = (mSampleRate > 0) ? mSampleRate : sampleRate;
     int32_t framesPerHighLatencyBuffer =
             (kHighLatencyBufferSizeMillis * sampleRate) / kMillisPerSecond;
-    // For high latency streams, use a larger buffer size.
-    // Performance Mode support was added in N_MR1 (7.1)
+
+
     if (getSdkVersion() >= __ANDROID_API_N_MR1__
             && mPerformanceMode != PerformanceMode::LowLatency
             && framesPerBurst < framesPerHighLatencyBuffer) {
-        // Find a multiple of framesPerBurst >= framesPerHighLatencyBuffer.
+
         int32_t numBursts = roundUpDivideByN(framesPerHighLatencyBuffer, framesPerBurst);
         framesPerBurst *= numBursts;
         LOGD("AudioStreamOpenSLES:%s() NOT low latency, numBursts = %d, mSampleRate = %d, set framesPerBurst = %d",
@@ -201,7 +184,7 @@ Result AudioStreamOpenSLES::configureBufferSizes(int32_t sampleRate) {
     if (mBytesPerCallback <= 0) {
         LOGE("AudioStreamOpenSLES::open() bytesPerCallback < 0 = %d, bad format?",
              mBytesPerCallback);
-        return Result::ErrorInvalidFormat; // causing bytesPerFrame == 0
+        return Result::ErrorInvalidFormat;
     }
 
     for (int i = 0; i < mBufferQueueLength; ++i) {
@@ -210,7 +193,7 @@ Result AudioStreamOpenSLES::configureBufferSizes(int32_t sampleRate) {
 
     if (!usingFIFO()) {
         mBufferCapacityInFrames = mFramesPerBurst * mBufferQueueLength;
-        // Check for overflow.
+
         if (mBufferCapacityInFrames <= 0) {
             mBufferCapacityInFrames = 0;
             LOGE("AudioStreamOpenSLES::open() numeric overflow because mFramesPerBurst = %d",
@@ -261,44 +244,42 @@ PerformanceMode AudioStreamOpenSLES::convertPerformanceMode(SLuint32 openslMode)
 }
 
 void AudioStreamOpenSLES::logUnsupportedAttributes() {
-    // Log unsupported attributes
-    // only report if changed from the default
 
-    // Device ID
+
     if (!mDeviceIds.empty()) {
         LOGW("Device ID [AudioStreamBuilder::setDeviceId()] "
              "is not supported on OpenSLES streams.");
     }
-    // Sharing Mode
+
     if (mSharingMode != SharingMode::Shared) {
         LOGW("SharingMode [AudioStreamBuilder::setSharingMode()] "
              "is not supported on OpenSLES streams.");
     }
-    // Performance Mode
+
     int sdkVersion = getSdkVersion();
     if (mPerformanceMode != PerformanceMode::None && sdkVersion < __ANDROID_API_N_MR1__) {
         LOGW("PerformanceMode [AudioStreamBuilder::setPerformanceMode()] "
              "is not supported on OpenSLES streams running on pre-Android N-MR1 versions.");
     }
-    // Content Type
+
     if (static_cast<const int32_t>(mContentType) != kUnspecified) {
         LOGW("ContentType [AudioStreamBuilder::setContentType()] "
              "is not supported on OpenSLES streams.");
     }
 
-    // Session Id
+
     if (mSessionId != SessionId::None) {
         LOGW("SessionId [AudioStreamBuilder::setSessionId()] "
              "is not supported on OpenSLES streams.");
     }
 
-    // Privacy Sensitive Mode
+
     if (mPrivacySensitiveMode != PrivacySensitiveMode::Unspecified) {
         LOGW("PrivacySensitiveMode [AudioStreamBuilder::setPrivacySensitiveMode()] "
              "is not supported on OpenSLES streams.");
     }
 
-    // Spatialization Behavior
+
     if (mSpatializationBehavior != SpatializationBehavior::Unspecified) {
         LOGW("SpatializationBehavior [AudioStreamBuilder::setSpatializationBehavior()] "
              "is not supported on OpenSLES streams.");
@@ -309,19 +290,19 @@ void AudioStreamOpenSLES::logUnsupportedAttributes() {
              "is not supported on OpenSLES streams.");
     }
 
-    // Allowed Capture Policy
+
     if (mAllowedCapturePolicy != AllowedCapturePolicy::Unspecified) {
         LOGW("AllowedCapturePolicy [AudioStreamBuilder::setAllowedCapturePolicy()] "
              "is not supported on OpenSLES streams.");
     }
 
-    // Package Name
+
     if (!mPackageName.empty()) {
         LOGW("PackageName [AudioStreamBuilder::setPackageName()] "
              "is not supported on OpenSLES streams.");
     }
 
-    // Attribution Tag
+
     if (!mAttributionTag.empty()) {
         LOGW("AttributionTag [AudioStreamBuilder::setAttributionTag()] "
              "is not supported on OpenSLES streams.");
@@ -361,24 +342,24 @@ SLresult AudioStreamOpenSLES::updateStreamParameters(SLAndroidConfigurationItf c
         SLuint32 performanceModeSize = sizeof(performanceMode);
         result = (*configItf)->GetConfiguration(configItf, SL_ANDROID_KEY_PERFORMANCE_MODE,
                                                 &performanceModeSize, &performanceMode);
-        // A bug in GetConfiguration() before P caused a wrong result code to be returned.
+
         if (getSdkVersion() <= __ANDROID_API_O_MR1__) {
-            result = SL_RESULT_SUCCESS; // Ignore actual result before P.
+            result = SL_RESULT_SUCCESS;
         }
 
         if (SL_RESULT_SUCCESS != result) {
             LOGW("GetConfiguration(SL_ANDROID_KEY_PERFORMANCE_MODE) returned %d", result);
-            mPerformanceMode = PerformanceMode::None; // If we can't query it then assume None.
+            mPerformanceMode = PerformanceMode::None;
         } else {
-            mPerformanceMode = convertPerformanceMode(performanceMode); // convert SL to Oboe mode
+            mPerformanceMode = convertPerformanceMode(performanceMode);
         }
     } else {
-        mPerformanceMode = PerformanceMode::None; // If we can't query it then assume None.
+        mPerformanceMode = PerformanceMode::None;
     }
     return result;
 }
 
-// This is called under mLock.
+
 Result AudioStreamOpenSLES::close_l() {
     LOGD("AudioOutputStreamOpenSLES::%s() called", __func__);
     if (mState == StreamState::Closed) {
@@ -389,16 +370,15 @@ Result AudioStreamOpenSLES::close_l() {
 
     onBeforeDestroy();
 
-    // Mark as CLOSED before we unlock for the join.
-    // This will prevent other threads from trying to close().
+
     setState(StreamState::Closed);
 
     SLObjectItf  tempObjectInterface = mObjectInterface;
     mObjectInterface = nullptr;
     if (tempObjectInterface != nullptr) {
-        // Temporarily unlock so we can join() the callback thread.
+
         mLock.unlock();
-        (*tempObjectInterface)->Destroy(tempObjectInterface); // Will join the callback!
+        (*tempObjectInterface)->Destroy(tempObjectInterface);
         mLock.lock();
     }
 
@@ -425,17 +405,17 @@ int32_t AudioStreamOpenSLES::getBufferDepth(SLAndroidSimpleBufferQueueItf bq) {
 
 bool AudioStreamOpenSLES::processBufferCallback(SLAndroidSimpleBufferQueueItf bq) {
     bool shouldStopStream = false;
-    // Ask the app callback to process the buffer.
+
     DataCallbackResult result =
             fireDataCallback(mCallbackBuffer[mCallbackBufferIndex].get(), mFramesPerCallback);
     if (result == DataCallbackResult::Continue) {
-        // Pass the buffer to OpenSLES.
+
         SLresult enqueueResult = enqueueCallbackBuffer(bq);
         if (enqueueResult != SL_RESULT_SUCCESS) {
             LOGE("%s() returned %d", __func__, enqueueResult);
             shouldStopStream = true;
         }
-        // Update Oboe client position with frames handled by the callback.
+
         if (getDirection() == Direction::Input) {
             mFramesRead += mFramesPerCallback;
         } else {
@@ -454,7 +434,7 @@ bool AudioStreamOpenSLES::processBufferCallback(SLAndroidSimpleBufferQueueItf bq
     return shouldStopStream;
 }
 
-// This callback handler is called every time a buffer has been processed by OpenSL ES.
+
 static void bqCallbackGlue(SLAndroidSimpleBufferQueueItf bq, void *context) {
     bool shouldStopStream = (reinterpret_cast<AudioStreamOpenSLES *>(context))
             ->processBufferCallback(bq);
@@ -464,7 +444,7 @@ static void bqCallbackGlue(SLAndroidSimpleBufferQueueItf bq, void *context) {
 }
 
 SLresult AudioStreamOpenSLES::registerBufferQueueCallback() {
-    // The BufferQueue
+
     SLresult result = (*mObjectInterface)->GetInterface(mObjectInterface,
             EngineOpenSLES::getInstance().getIidAndroidSimpleBufferQueue(),
             &mSimpleBufferQueueInterface);
@@ -473,7 +453,7 @@ SLresult AudioStreamOpenSLES::registerBufferQueueCallback() {
              mSimpleBufferQueueInterface,
              getSLErrStr(result));
     } else {
-        // Register the BufferQueue callback
+
         result = (*mSimpleBufferQueueInterface)->RegisterCallback(mSimpleBufferQueueInterface,
                                                                   bqCallbackGlue, this);
         if (SL_RESULT_SUCCESS != result) {
@@ -494,20 +474,20 @@ Result AudioStreamOpenSLES::waitForStateChange(StreamState currentState,
                                                      StreamState *nextState,
                                                      int64_t timeoutNanoseconds) {
     Result oboeResult = Result::ErrorTimeout;
-    int64_t sleepTimeNanos = 20 * kNanosPerMillisecond; // arbitrary
+    int64_t sleepTimeNanos = 20 * kNanosPerMillisecond;
     int64_t timeLeftNanos = timeoutNanoseconds;
 
     while (true) {
-        const StreamState state = getState(); // this does not require a lock
+        const StreamState state = getState();
         if (nextState != nullptr) {
             *nextState = state;
         }
-        if (currentState != state) { // state changed?
+        if (currentState != state) {
             oboeResult = Result::OK;
             break;
         }
 
-        // Did we timeout or did user ask for non-blocking?
+
         if (timeLeftNanos <= 0) {
             break;
         }

@@ -17,13 +17,7 @@ import android.graphics.drawable.ColorDrawable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
-/**
- * r23 task 7 + r24 task 5: 🌙 = proper sleep-timer setting. Uses the app's native
- * SleepTimer (MusicService.sleepTimer: start(min, pauseWhenSongEnd, fadeOut)) so
- * fade-out / stop-after-song / volume multiplier behave like the settings page;
- * own handler only as fallback. Options: minutes, custom, end of this song,
- * toggles Berhenti di akhir lagu + Redupkan volume, status + Mati.
- */
+
 public final class Nv179Sleep {
     private Nv179Sleep() {}
     static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -55,7 +49,7 @@ public final class Nv179Sleep {
     static boolean opt(String k, boolean def) { try { return sp().getBoolean(k, def); } catch (Throwable e) { return def; } }
     static int dp(Activity a, float v) { return Math.round(v * a.getResources().getDisplayMetrics().density); }
 
-    /** Native SleepTimer object via MusicService.sleepTimer, or null. */
+
     static Object nativeTimer() {
         try {
             Object svc = Nv119Menu.service();
@@ -86,8 +80,8 @@ public final class Nv179Sleep {
         if (a == null) return;
         final Nv120.Th th = Nv120.th(a);
         LinearLayout col = new LinearLayout(a);
-        // 236 Nova 19:49: bukan putih polos — gradien gelap tema/aplikasi,
-        // kartu kaca (Nv120.box ikut Jumlah kaca), chip bercahaya aksen
+
+
         GradientDrawable bg236 = new Nv225Gd();
         bg236.setOrientation(GradientDrawable.Orientation.TL_BR);
         bg236.setColors(new int[]{th.bg, th.card, th.bg});
@@ -106,7 +100,7 @@ public final class Nv179Sleep {
         final AlertDialog[] dlg = new AlertDialog[1];
         final Switch swEnd = toggle(a, th, col, "sl180_stop_end", "sl180_stop_end_d", opt("sl180_end", true));
         final Switch swFade = toggle(a, th, col, "sl180_fade", "sl180_fade_d", opt("sl180_fade", true));
-        // minute chips: 5 10 15 30 / 45 60 90 Akhir lagu
+
         int[] opts = {5, 10, 15, 30, 45, 60, 90, -1};
         for (int r = 0; r < 2; r++) {
             LinearLayout row = new LinearLayout(a);
@@ -132,7 +126,7 @@ public final class Nv179Sleep {
             }
             col.addView(row, rl);
         }
-        // custom minutes + set
+
         LinearLayout crow = new LinearLayout(a);
         crow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams crl = new LinearLayout.LayoutParams(-1, -2);
@@ -196,7 +190,7 @@ public final class Nv179Sleep {
         catch (Throwable ignored) {}
     }
 
-    /** min > 0 minutes; min < 0 end of this song; 0 off. */
+
     public static void set(int min, boolean pauseWhenSongEnd, boolean fade) {
         MAIN.removeCallbacks(FIRE);
         endOfSong = Nv180Pure.sleepEndOfSong(min);
@@ -207,7 +201,7 @@ public final class Nv179Sleep {
         }
         if (endOfSong) {
             endAt = 0;
-            // native: 0 minutes + pauseWhenSongEnd pauses at song end; fallback flag only
+
             if (!nativeStart(0, true, fade)) {
                 try { NvUtil.toast(Nv105T.t("sl180_active_eos")); } catch (Throwable ignored) {}
             } else {
@@ -217,7 +211,7 @@ public final class Nv179Sleep {
         }
         endAt = Nv179Pure.sleepEnd(System.currentTimeMillis(), min);
         boolean ok = nativeStart(min, pauseWhenSongEnd, fade);
-        if (!ok) MAIN.postDelayed(FIRE, min * 60000L);   // fallback only when native unavailable
+        if (!ok) MAIN.postDelayed(FIRE, min * 60000L);
         try { NvUtil.toast(Nv105T.f("sl179_set", min)); } catch (Throwable ignored) {}
     }
     public static void set(int min) { set(min, opt("sl180_end", true), opt("sl180_fade", true)); }

@@ -1,10 +1,5 @@
-# NovarioN 1.23 r9 worker "ai" (A keyboard, B/C layer chips).
-# exec'd from patch137.py (globals: smali, rd, wr, rep, LOG, W, B, os, re).
-# Coordinator: add 'patch160_ai.py' to a _f160 list in patch137.py (after the _f159 block).
-#
-# Pure-Java worker (Nv160Ai/Nv160AiPure + hooks in Nv142AiUi, delegates in Nv159Ai):
-# no smali hook, no manifest change, no new permission. This file only asserts the
-# invariants the Java relies on, so it is idempotent: re-running it changes nothing.
+
+
 
 if globals().get('_AI160_DONE'):
     LOG.append('OK 160-ai already checked (idempotent skip)')
@@ -13,9 +8,9 @@ else:
     _s160 = rd(_mf160)
     assert _s160.count('<uses-permission') == 19, \
         '160-ai permission count %d (want 19, none added)' % _s160.count('<uses-permission')
-    # Host activities keep adjustResize in the manifest; the AI Dialog window sets its own
-    # ADJUST_PAN at runtime (Nv160Ai.kbFix) — the manifest must not be "fixed" for this.
-    assert _s160.count('MainActivity"') >= 1, '160-ai MainActivity anchor'  # pre-rebrand name at patch time
+
+
+    assert _s160.count('MainActivity"') >= 1, '160-ai MainActivity anchor'
     assert 'Nv160Ai' not in _s160, '160-ai manifest must stay untouched (no new component/permission)'
 
     _j160 = rd(os.path.join(B, 'java/com/novarion/app/nv/Nv160Ai.java'))

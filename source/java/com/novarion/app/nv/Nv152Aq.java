@@ -37,29 +37,14 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.23 vc23 C13/C14 (worker aq) — per-song source chain of "Kualitas audio".
- *
- *  High           : JioSaavn AAC 320 (strict match) -> YouTube best
- *  Ultra/Lossless : own lossless file (Musik lokal / WebDAV / SMB) -> third-party FLAC (GD Studio: Netease/JOOX,
- *                   1.23 r33 189-a, real fLaC + header-duration strict) -> Internet Archive FLAC/WAV -> JioSaavn 320 -> YouTube
- *  Medium         : YouTube only (best Opus, Nv146AqPure.choose)
- *
- * Smali hooks (patch152_aq.py), all public static, never throw, null/false = Metrolist's original path:
- *   outer(DataSpec)            DeviceAwareDataSource.open, first line : own lossless file -> local content:// / nvl: spec
- *   http(DataSpec, String id)  MusicService resolver, not-downloaded point (:cond_c) : Internet Archive / JioSaavn spec
- *   allFormats(Uri)            DeviceAwareExtractorsFactory.createExtractors : FLAC / WAV / … need the full extractor set
- * Downloads, offline downloaded songs, Musik lokal songs and Medium never touch this class (downloaded = before :cond_c).
- * One decision per mediaId and playback (Nv152AqPure.reuse) so a song never changes container in the middle.
- * Alt streams use the cache key "nvaq:<id>" (player cache keeps them apart from the YouTube bytes of the same song).
- */
+
 public final class Nv152Aq {
     private Nv152Aq() {}
 
     static final String TAG = "Nv152Aq";
     static final String KEY = "nvaq:";
-    static final long BUDGET_MS = 3800;           // longest wait at the start of a song (then YouTube, lookup continues)
-    static final long BUDGET_ULTRA_MS = 11000;    // 319: GD search+url+validate measured 7-11 s live; 7 s budget fell back to High (Nova ~35%)
+    static final long BUDGET_MS = 3800;
+    static final long BUDGET_ULTRA_MS = 11000;
     static final int T_CONNECT = 3500, T_READ = 3500;
     static final String UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
 
@@ -100,7 +85,7 @@ public final class Nv152Aq {
                 "未使用 Bit-perfect USB 時，Android 仍可能對輸出重新取樣。");
     }
 
-    static {   // 1.23 r2 (153-aq, phone test 14): honest per-song reasons
+    static {
         Nv105T.p("aq153_why_med_wifi", "Medium is in use (On Wi-Fi list): YouTube only", "Medium sedang dipakai (daftar Saat Wi-Fi): hanya YouTube",
                 "Medium utilisé (liste En Wi-Fi) : YouTube uniquement", "Medium van használatban (Wi-Fi-lista): csak YouTube",
                 "Medium を使用中（Wi-Fi 接続時）：YouTube のみ", "正在使用 Medium（使用 Wi-Fi 時）：僅 YouTube");
@@ -131,19 +116,18 @@ public final class Nv152Aq {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== state
+
     static final class Meta { String title; List<String> artists = new ArrayList<String>(); int dur; }
 
     static final ConcurrentHashMap<String, Nv152AqPure.Dec> DEC = new ConcurrentHashMap<String, Nv152AqPure.Dec>();
     static final ConcurrentHashMap<String, Meta> META = new ConcurrentHashMap<String, Meta>();
     static final ConcurrentHashMap<String, Future<Nv152AqPure.Dec>> PENDING = new ConcurrentHashMap<String, Future<Nv152AqPure.Dec>>();
-    static final ConcurrentHashMap<String, Long> CHECKED = new ConcurrentHashMap<String, Long>();   // url -> last validation ok
-    static final ConcurrentHashMap<String, long[]> CHECKED_INFO = new ConcurrentHashMap<String, long[]>();   // 189-a GD: url -> validate() result
+    static final ConcurrentHashMap<String, Long> CHECKED = new ConcurrentHashMap<String, Long>();
+    static final ConcurrentHashMap<String, long[]> CHECKED_INFO = new ConcurrentHashMap<String, long[]>();
     static final CopyOnWriteArrayList<Runnable> LISTENERS = new CopyOnWriteArrayList<Runnable>();
     static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    // 320: EXEC berprioritas — chain lagu kini (http) selalu di depan prefetch lagu berikutnya,
-    // jadi prefetch tidak pernah membuat lagu yang sedang mulai menunggu di antrean.
+
     static final class PriTask extends java.util.concurrent.FutureTask<Nv152AqPure.Dec>
             implements Comparable<PriTask> {
         final int prio; final long seq;
@@ -156,11 +140,7 @@ public final class Nv152Aq {
         public Thread newThread(Runnable r) { Thread t = new Thread(r, "nv152aq"); t.setDaemon(true); t.setPriority(Thread.NORM_PRIORITY - 1); return t; }
     });
 
-    // GD catalogue lookups run here, NOT on EXEC: chain() itself occupies an EXEC thread and
-    // prefetch can fill all 4 with chains waiting on their GD subtasks -> deadlock if shared.
-    // 320: pool dipisah — GD_EXEC hanya tugas katalog/cabang (search+polling), kandidat url+validate
-    // di CAND_EXEC sendiri (sebelumnya 8 thread bersama: kandidat belakang tak sempat diprobe),
-    // IA di IA_EXEC sendiri (dokumen berurutan tidak memakan thread GD).
+
     static final ExecutorService GD_EXEC = Executors.newFixedThreadPool(8, new ThreadFactory() {
         public Thread newThread(Runnable r) { Thread t = new Thread(r, "nv152aq-gd"); t.setDaemon(true); t.setPriority(Thread.NORM_PRIORITY - 1); return t; }
     });
@@ -175,33 +155,32 @@ public final class Nv152Aq {
     static volatile String curId;
     static volatile boolean bitExact;
     static volatile boolean lookingUp;
-    // 329: GD token bucket + cooldown + late upgrade state
+
     static final Object GD_LOCK = new Object();
     static long gdMilli = Nv152AqPure.GD_BUCKET_CAP * 1000L, gdLastMs = System.currentTimeMillis();
     static volatile long gdCooldownUntil, gdBlockedAt;
     static volatile String upgradedId;
 
-    // ================================================================== hook 1: DeviceAwareDataSource.open (before routing)
-    /** Own lossless file for this mediaId (Ultra only) -> spec pointing at the file; else spec unchanged. Loader thread. */
+
     public static DataSpec outer(DataSpec s) {
         try {
             if (s == null || s.key == null || s.uri == null) return s;
             String id = s.key;
             if (!remoteId(id, s.uri)) return s;
-            ensureListener();   // r9-pl: register even below Ultra (curId/badge/Kualitas audio track the song)
+            ensureListener();
             int tier = Nv146Aq.currentTier();
-            if (!Nv146AqPure.losslessTier(tier)) return s;   // 315 Ultra/Extreme/Impossible
+            if (!Nv146AqPure.losslessTier(tier)) return s;
             long now = System.currentTimeMillis();
             Nv152AqPure.Dec d = DEC.get(id);
             if (Nv152AqPure.reuse(d, now, s.position, tier)) {
                 d.touched = now;
                 return d.src == Nv152AqPure.SRC_LOCAL && !d.failed ? toLocal(s, id, d) : s;
             }
-            if (s.position > 0) return s;               // no lossless switch in the middle of a song
+            if (s.position > 0) return s;
             Meta m = meta(id);
             Nv152AqPure.Dec loc = m == null ? null : findLocal(m, tier);
-            // 320: file lokal tak-terbukti di Extreme/Impossible jangan short-circuit — chain http()
-            // membandingkan rank-nya dengan jaringan dan memilih yang terbukti tertinggi.
+
+
             if (loc != null && tier >= Nv146AqPure.EXTREME && !Nv146AqPure.tierProven(tier, loc.detail)) loc = null;
             if (loc != null) {
                 loc.tier = tier; loc.at = loc.touched = now;
@@ -228,12 +207,11 @@ public final class Nv152Aq {
         return b.build();
     }
 
-    // ================================================================== hook 2: resolver, not-downloaded point
-    /** Internet Archive / JioSaavn spec for this mediaId, or null (= YouTube as before). Loader thread, waits ≤ BUDGET_MS. */
+
     public static DataSpec http(DataSpec s, String id) {
         try {
             if (s == null || id == null || id.startsWith(KEY) || id.startsWith("LOCAL_") || id.startsWith("nvl:")) return null;
-            ensureListener();   // r9-pl: register even on Medium (was: Medium streams never set curId -> no badge)
+            ensureListener();
             int tier = Nv146Aq.currentTier();
             if (tier == Nv146AqPure.MEDIUM) { noteYt(id, tier, "aq152_yt_why_med"); return null; }
             long t0 = System.currentTimeMillis();
@@ -258,7 +236,7 @@ public final class Nv152Aq {
                 return null;
             } finally { lookingUp = false; }
             if (r == null) { noteYt(id, tier, "aq152_yt_why_none"); return null; }
-            if (r.src == Nv152AqPure.SRC_YT) { noteYt(id, tier, r.detail).provisional = r.provisional; return null; }   // 1.23 r2: real reason
+            if (r.src == Nv152AqPure.SRC_YT) { noteYt(id, tier, r.detail).provisional = r.provisional; return null; }
             Nv152AqPure.Dec nd = copy(r);
             nd.tier = tier; nd.at = nd.touched = System.currentTimeMillis();
             put(id, nd);
@@ -269,7 +247,7 @@ public final class Nv152Aq {
     static DataSpec alt(DataSpec s, String id, Nv152AqPure.Dec d) {
         if (d == null || d.failed || d.uri == null) return null;
         if (d.src != Nv152AqPure.SRC_JS && d.src != Nv152AqPure.SRC_IA && d.src != Nv152AqPure.SRC_GD
-                && d.src != Nv152AqPure.SRC_LOCAL) return null;   // 320 local hasil banding rank chain
+                && d.src != Nv152AqPure.SRC_LOCAL) return null;
         androidx.media3.datasource.DataSpec$Builder b = s.buildUpon();
         b.uri = Uri.parse(d.uri);
         b.key = KEY + id;
@@ -288,7 +266,7 @@ public final class Nv152Aq {
 
     static void put(String id, Nv152AqPure.Dec d) {
         DEC.put(id, d);
-        if (DEC.size() > 300) {                                   // session map stays small: drop entries untouched for 2 h
+        if (DEC.size() > 300) {
             long lim = System.currentTimeMillis() - 2L * 3600 * 1000;
             for (Map.Entry<String, Nv152AqPure.Dec> e : DEC.entrySet()) if (e.getValue().touched < lim && !e.getKey().equals(curId)) DEC.remove(e.getKey());
         }
@@ -301,8 +279,7 @@ public final class Nv152Aq {
         return d;
     }
 
-    // ================================================================== hook 3: extractor choice
-    /** true = this item currently plays a FLAC / WAV / … source -> use the full extractor set. */
+
     public static boolean allFormats(Uri u) {
         try {
             if (u == null || DEC.isEmpty()) return false;
@@ -326,10 +303,10 @@ public final class Nv152Aq {
         return null;
     }
 
-    // ================================================================== lookup (executor)
+
     static Future<Nv152AqPure.Dec> lookup(final String id, final Meta m, final int tier) { return lookup(id, m, tier, true); }
 
-    /** 320: prio=true lagu kini, false prefetch. Prefetch basi dibatalkan dari scan(). */
+
     static Future<Nv152AqPure.Dec> lookup(final String id, final Meta m, final int tier, boolean prio) {
         final String pk = id + "|" + tier;
         Future<Nv152AqPure.Dec> f = PENDING.get(pk);
@@ -352,15 +329,13 @@ public final class Nv152Aq {
         return task;
     }
 
-    /** 329 late upgrade: lookup finished after the song already started on a provisional
-     *  High/YouTube fallback and found proven lossless -> swap at the same position once.
-     *  DEC is replaced first so the reopen (position>0 reuse) picks the alt stream. */
+
     static void maybeLateUpgrade(final String id, final int tier, final Nv152AqPure.Dec r) {
         try {
             if (r == null || r.failed || r.uri == null || !Nv152AqPure.lossless(r.src)) return;
             if (!Nv146AqPure.losslessTier(tier) || !id.equals(curId)) return;
             Nv152AqPure.Dec cur = DEC.get(id);
-            if (cur != null && Nv152AqPure.lossless(cur.src) && !cur.failed) return;   // already lossless
+            if (cur != null && Nv152AqPure.lossless(cur.src) && !cur.failed) return;
             final boolean prov = cur == null || cur.provisional;
             MAIN.post(new Runnable() { public void run() {
                 try {
@@ -382,7 +357,7 @@ public final class Nv152Aq {
         } catch (Throwable ignored) {}
     }
 
-    /** 320: batalkan prefetch yang sudah tidak di jendela antrean (lagu kini tidak pernah dibatalkan). */
+
     static void cancelStalePrefetch(java.util.Set<String> keepIds) {
         for (String pk : new ArrayList<String>(PREFETCH)) {
             String id = pk.substring(0, pk.lastIndexOf('|'));
@@ -393,41 +368,36 @@ public final class Nv152Aq {
         }
     }
 
-    /**
-     * Network part of the chain (own files are handled in outer()). Returns an alternative, or a YouTube decision whose detail is
-     * the honest reason key (1.23 r2; Ultra reasons carry the "u:" prefix = "no lossless copy" first). Errors are provisional and
-     * never persisted, so the next fresh start tries again.
-     */
+
     static Nv152AqPure.Dec chain(String id, Meta m, int tier) {
-        boolean ultra = Nv146AqPure.losslessTier(tier);   // 315
+        boolean ultra = Nv146AqPure.losslessTier(tier);
         long now = System.currentTimeMillis();
-        long deadline = now + (ultra ? 10500 : 6000);   // 320 deadline konsisten seluruh chain
-        Nv152AqPure.Dec c = cacheGetShared(id, tier, now);   // 320 hasil terbukti dibagi antar tier
+        long deadline = now + (ultra ? 10500 : 6000);
+        Nv152AqPure.Dec c = cacheGetShared(id, tier, now);
         if (c != null) {
             if (c.src == Nv152AqPure.SRC_YT) return c;
             if (validate(c.uri, c.src) != null) return c;
             if (c.src == Nv152AqPure.SRC_GD) cacheClear(id, tier); else cachePut(id, tier, null, now);
         }
-        // 248 Sumber: tolerance + addon + JioSaavn toggle really drive this chain
+
         try {
             android.content.Context cx = Nv146Aq.app();
             int tol = Nv248Src.toleranceSec(cx);
             Nv152AqPure.DUR_TOL_S = tol; Nv152AqPure.DUR_TOL_WIDE_S = tol + 3;
         } catch (Throwable ignored) {}
         Nv152AqPure.Dec r = null;
-        java.util.concurrent.atomic.AtomicBoolean gdErr = new java.util.concurrent.atomic.AtomicBoolean(false);   // 319
+        java.util.concurrent.atomic.AtomicBoolean gdErr = new java.util.concurrent.atomic.AtomicBoolean(false);
         if (tier >= Nv146AqPure.EXTREME) {
-            // 317: jangan berhenti di hasil pertama yang belum terbukti. GD + Internet Archive + addon
-            // milik pengguna dicari PARALEL, lalu rank terbukti tertinggi yang dipilih (label tetap jujur).
+
+
             r = bestParallel(m, tier, gdErr, deadline);
         } else {
-            // 322: addon pilihan pengguna (manifest BitChord / addon lama) dicoba DULU di Ultra,
-            // seperti BitChord mencoba addon sebelum sumber bawaan. Addon auth yang menolak
-            // masuk cooldown 10 menit (Nv248Src) jadi tidak memperlambat lagu berikutnya.
+
+
             if (ultra) r = addon(m, tier);
-            if (r == null && ultra) r = gd(m, tier, gdErr, deadline);        // 189-a commercial FLAC
+            if (r == null && ultra) r = gd(m, tier, gdErr, deadline);
             if (r == null && ultra) r = ia(m, tier, deadline);
-            if (r == null && !ultra) r = addon(m, tier);   // 248 own addon server (Sumber)
+            if (r == null && !ultra) r = addon(m, tier);
         }
         String[] why = {null};
         if (r == null && Nv248Src.jioSaavnOn(Nv146Aq.app())) r = js(m, why);
@@ -436,10 +406,10 @@ public final class Nv152Aq {
             r.src = Nv152AqPure.SRC_YT;
             String w = why[0] == null ? Nv152AqPure.W_ABSENT : why[0];
             r.detail = (ultra ? Nv152AqPure.ULTRA_PREFIX : "") + w;
-            r.provisional = gdErr.get() || Nv152AqPure.W_ERR.equals(w) || Nv152AqPure.W_STREAM.equals(w);   // 319: GD down/slow is not "no lossless"
+            r.provisional = gdErr.get() || Nv152AqPure.W_ERR.equals(w) || Nv152AqPure.W_STREAM.equals(w);
         }
-        // 320: fallback tak-terbukti saat GD error/deadline terpotong = provisional, jangan dikunci;
-        // fallback tak-terbukti yang bersih tetap di-cache tapi TTL pendek (freshTier 45 menit).
+
+
         if (tier >= Nv146AqPure.EXTREME && !Nv146AqPure.tierProven(tier, r.detail)
                 && (gdErr.get() || System.currentTimeMillis() > deadline)) r.provisional = true;
         if (gdErr.get() && r.src == Nv152AqPure.SRC_JS && ultra) r.provisional = true;
@@ -448,8 +418,7 @@ public final class Nv152Aq {
         return r;
     }
 
-    /** 317/320: GD + IA + addon + file lokal paralel untuk Extreme/Impossible; berhenti cepat
-     *  hanya bila sudah terbukti. CompletionService: tidak ada polling sleep yang memblokir thread. */
+
     static Nv152AqPure.Dec bestParallel(final Meta m, final int tier, final java.util.concurrent.atomic.AtomicBoolean gdErr, long deadline) {
         java.util.concurrent.ExecutorCompletionService<Nv152AqPure.Dec> cs =
                 new java.util.concurrent.ExecutorCompletionService<Nv152AqPure.Dec>(GD_EXEC);
@@ -457,7 +426,7 @@ public final class Nv152Aq {
         cs.submit(new Callable<Nv152AqPure.Dec>() {
             public Nv152AqPure.Dec call() { try { return gd(m, tier, gdErr, deadline); } catch (Throwable t) { return null; } }
         }); branches++;
-        // 320: IA di pool sendiri, bukan GD_EXEC
+
         java.util.concurrent.ExecutorCompletionService<Nv152AqPure.Dec> iaCs =
                 new java.util.concurrent.ExecutorCompletionService<Nv152AqPure.Dec>(IA_EXEC);
         iaCs.submit(new Callable<Nv152AqPure.Dec>() {
@@ -468,7 +437,7 @@ public final class Nv152Aq {
         }); branches++;
         cs.submit(new Callable<Nv152AqPure.Dec>() {
             public Nv152AqPure.Dec call() { try { return findLocal(m, tier); } catch (Throwable t) { return null; } }
-        }); branches++;   // 320 lokal tak-terbukti dibandingkan rank, bukan short-circuit
+        }); branches++;
         Nv152AqPure.Dec best = null;
         int done = 0; boolean iaDone = false;
         while (System.currentTimeMillis() < deadline && (done < branches || !iaDone)) {
@@ -483,7 +452,7 @@ public final class Nv152Aq {
             if (best != null && Nv146AqPure.tierProven(tier, best.detail)) break;
         }
         if (best == null || !Nv146AqPure.tierProven(tier, best.detail)) {
-            if (done < branches || !iaDone) gdErr.set(true);   // 320 deadline terpotong = provisional
+            if (done < branches || !iaDone) gdErr.set(true);
         }
         return best;
     }
@@ -491,7 +460,7 @@ public final class Nv152Aq {
     static Nv152AqPure.Dec addon(Meta m, int tier) {
         try {
             String[] hit = Nv248Src.addonLookup(Nv146Aq.app(), m.title,
-                    m.artists.isEmpty() ? "" : m.artists.get(0), m.dur, tier);   // 322 tier -> quality= addon
+                    m.artists.isEmpty() ? "" : m.artists.get(0), m.dur, tier);
             if (hit == null) return null;
             long[] v = validate(hit[0], Nv152AqPure.SRC_IA);
             if (v == null) return null;
@@ -499,8 +468,8 @@ public final class Nv152Aq {
             d.src = Nv152AqPure.SRC_IA;
             d.uri = hit[0];
             String fmt = hit[1].length() > 0 ? hit[1].toUpperCase(java.util.Locale.ROOT) : "Audio";
-            // 317: bits/rate/DSD hanya dari header terbukti, bukan klaim addon
-            String srcName = hit.length > 2 && hit[2].length() > 0 ? " · Addon " + hit[2] : " · Addon";   // 322 nama addon dari manifest
+
+            String srcName = hit.length > 2 && hit[2].length() > 0 ? " · Addon " + hit[2] : " · Addon";
             if (v.length >= 4 && v[3] >= 2822400) d.detail = fmt + " · DSD " + Math.round(v[3] / 1000f) + " kHz" + srcName;
             else if (v.length >= 4 && v[2] > 0) d.detail = fmt + " " + v[2] + "-bit" + (v[3] >= 48000 ? " " + Math.round(v[3] / 1000f) + " kHz" : "") + srcName;
             else d.detail = fmt + srcName;
@@ -512,13 +481,13 @@ public final class Nv152Aq {
         String body = get(Nv152AqPure.jsSearchUrl(Nv152AqPure.jsQuery(m.title, m.artists), 15));
         if (body == null) { whyOut[0] = Nv152AqPure.W_ERR; return null; }
         List<Nv152AqPure.JsCand> l = Nv152AqPure.jsParse(body);
-        if (l.isEmpty() && !body.trim().startsWith("{")) { whyOut[0] = Nv152AqPure.W_ERR; return null; }   // HTML / block page
+        if (l.isEmpty() && !body.trim().startsWith("{")) { whyOut[0] = Nv152AqPure.W_ERR; return null; }
         List<String> why = new ArrayList<String>();
         int i = Nv152AqPure.jsPick(l, m.title, m.artists, m.dur, why);
         for (String w : why) Log.d(TAG, "js " + w);
         if (i < 0) { whyOut[0] = Nv152AqPure.jsMiss(l, m.title, m.artists); return null; }
         Nv152AqPure.JsCand c = l.get(i);
-        if (!c.has320) { whyOut[0] = Nv152AqPure.W_LOW; return null; }   // texts promise "up to 320 kbps": lower files -> YouTube
+        if (!c.has320) { whyOut[0] = Nv152AqPure.W_LOW; return null; }
         String u = Nv152AqPure.jsStreamUrl(c.enc, true);
         if (u == null) { whyOut[0] = Nv152AqPure.W_STREAM; return null; }
         long[] v = validate(u, Nv152AqPure.SRC_JS);
@@ -531,10 +500,7 @@ public final class Nv152Aq {
         return d;
     }
 
-    /** Third-party FLAC (GD Studio -> Netease + JOOX in parallel, first validated hit wins;
-     *  sequential was search+url+validate twice over and blew the start-of-song budget).
-     *  Strict title/artist, then the FLAC header itself must prove fLaC + duration +-3 s;
-     *  anything else falls through honestly. */
+
     static Nv152AqPure.Dec gd(final Meta m, final int tier, final java.util.concurrent.atomic.AtomicBoolean gdErr, final long deadline) {
         if (m.artists.isEmpty() || m.dur <= 0) return null;
         java.util.concurrent.ExecutorCompletionService<Nv152AqPure.Dec> cs =
@@ -564,11 +530,11 @@ public final class Nv152Aq {
             catch (Throwable ignored) {}
         }
         if (done < Nv152AqPure.GD_SOURCES.length && (best == null || !Nv146AqPure.tierProven(tier, best.detail)))
-            gdErr.set(true);   // 320 katalog belum selesai saat deadline = provisional
+            gdErr.set(true);
         return best;
     }
 
-    /** 315: rank a lossless decision detail ("FLAC 24-bit 96 kHz · JOOX") for Extreme/Impossible. */
+
     static int rankOf(int tier, String detail) {
         if (detail == null) return 0;
         String d = detail.toLowerCase(java.util.Locale.ROOT);
@@ -585,7 +551,7 @@ public final class Nv152Aq {
         int searchMs = (int) Math.max(800, Math.min(6000, deadline - System.currentTimeMillis()));
         String body = gdGet(Nv152AqPure.gdSearchUrl(source, m.title, m.artists), searchMs, deadline);
         if (body == null && deadline - System.currentTimeMillis() > 4500) {
-            // 320: retry sopan sekali dengan backoff (GD rate-limit 50 req/5 mnt/IP, jangan spam)
+
             try { Thread.sleep(400); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
             body = gdGet(Nv152AqPure.gdSearchUrl(source, m.title, m.artists),
                     (int) Math.max(800, Math.min(6000, deadline - System.currentTimeMillis())), deadline);
@@ -595,8 +561,8 @@ public final class Nv152Aq {
         List<Nv152AqPure.GdCand> cands = Nv152AqPure.gdPick(
                 Nv152AqPure.gdParseSearch(body, source), m.title, m.artists, why);
         for (String w : why) Log.d(TAG, "gd " + source + " " + w);
-        // 320: query kedua judul-saja bila kandidat miskin (artis ejaan beda di katalog);
-        // gerbang artis persis gdPick tetap berlaku, hasil digabung + dedup urlId.
+
+
         if (cands.size() < 3 && deadline - System.currentTimeMillis() > 5000) {
             String b2 = gdGet(Nv152AqPure.gdSearchTitleUrl(source, m.title, m.artists),
                     (int) Math.max(800, Math.min(5000, deadline - System.currentTimeMillis() - 2500)), deadline);
@@ -613,8 +579,8 @@ public final class Nv152Aq {
                 });
             }
         }
-        // 320: kandidat diperiksa paralel di CAND_EXEC dalam gelombang 6 -> s.d. 12/katalog;
-        // gelombang kedua hanya bila gelombang pertama belum terbukti (hemat rate-limit GD).
+
+
         java.util.concurrent.ExecutorCompletionService<Nv152AqPure.Dec> cs =
                 new java.util.concurrent.ExecutorCompletionService<Nv152AqPure.Dec>(CAND_EXEC);
         Nv152AqPure.Dec best = null, bestWide = null;
@@ -634,7 +600,7 @@ public final class Nv152Aq {
                             long[] v = validate(u.url, Nv152AqPure.SRC_GD,
                                     (int) Math.max(600, Math.min(5000, deadline - System.currentTimeMillis())));
                             if (v == null || v.length < 4) { gdErr.set(true); return null; }
-                            long durMs = v[1];   // -1 = FLAC total-samples=0, bits/rate tetap terbukti (320)
+                            long durMs = v[1];
                             long diff = durMs < 0 ? -1 : Math.abs(durMs - m.dur * 1000L);
                             boolean wide = diff > Nv152AqPure.DUR_TOL_S * 1000L && diff <= 8000
                                     && v[2] >= 24 && v[3] >= 48000;
@@ -673,9 +639,9 @@ public final class Nv152Aq {
             if (rank > bestRank) { best = d; bestRank = rank; }
             if (Nv146AqPure.tierProven(tier, best.detail)) return best;
         }
-        // 320 pass lebar: hanya bila tidak ada yang terbukti dalam toleransi normal
+
         if (bestWide != null && (best == null || !Nv146AqPure.tierProven(tier, best.detail))) return bestWide;
-        if (best == null && done < submitted) gdErr.set(true);   // kehabisan waktu bukan bukti tidak ada lossless
+        if (best == null && done < submitted) gdErr.set(true);
         return best;
     }
 
@@ -689,16 +655,16 @@ public final class Nv152Aq {
         int tried = 0;
         Nv152AqPure.Dec bestIa = null; int bestIaRank = -1;
         for (Nv152AqPure.IaDoc doc : Nv152AqPure.iaParseSearch(body)) {
-            // 320: cek interrupt + deadline antar dokumen (IA berurutan bisa lama)
+
             if (Thread.currentThread().isInterrupted() || System.currentTimeMillis() >= deadline) break;
             if (!Nv152AqPure.iaAllowed(doc, m.title)) continue;
-            if (++tried > (tier >= Nv146AqPure.EXTREME ? 8 : 2)) break;   // 317 dokumen legal lebih banyak
+            if (++tried > (tier >= Nv146AqPure.EXTREME ? 8 : 2)) break;
             String meta = get(Nv152AqPure.iaMetaUrl(doc.id),
                     (int) Math.max(600, Math.min(T_READ, deadline - System.currentTimeMillis())));
             if (meta == null) continue;
             List<Nv152AqPure.IaFile> files = Nv152AqPure.iaParseMeta(meta, null);
             int i = Nv152AqPure.iaPick(files, m.title, m.artists, m.dur, null, tier);
-            // 320 pass lebar ±8 dtk khusus metadata 24/48+ bila toleransi normal tidak ada
+
             if (i < 0 && tier >= Nv146AqPure.EXTREME)
                 i = Nv152AqPure.iaPick(files, m.title, m.artists, m.dur, null, tier, 8, true);
             if (i < 0) continue;
@@ -711,7 +677,7 @@ public final class Nv152Aq {
             d.src = Nv152AqPure.SRC_IA;
             d.uri = u;
             String fmt = Nv152AqPure.ext(f.name).toUpperCase(java.util.Locale.ROOT);
-            // 317: header terbukti mengalahkan metadata; DSD/32-bit/rate ikut label agar tierProven jujur
+
             int bits = v.length >= 4 && v[2] > 0 ? (int) v[2] : f.bits;
             int rate = v.length >= 4 && v[3] > 0 ? (int) v[3] : f.rate;
             if (Nv152AqPure.dsd(Nv152AqPure.ext(f.name)) || rate >= 2822400)
@@ -721,12 +687,12 @@ public final class Nv152Aq {
             if (tier < Nv146AqPure.EXTREME) return d;
             int rank = rankOf(tier, d.detail);
             if (rank > bestIaRank) { bestIa = d; bestIaRank = rank; }
-            if (Nv146AqPure.tierProven(tier, d.detail)) return d;   // proven hi-res/master: stop searching
+            if (Nv146AqPure.tierProven(tier, d.detail)) return d;
         }
         return bestIa;
     }
 
-    // ================================================================== own lossless files (Musik lokal + WebDAV / SMB)
+
     static Nv152AqPure.Dec findLocal(Meta m, int tier) {
         if (m.dur <= 0 || m.title == null) return null;
         List<Nv152AqPure.LocalCand> cands = new ArrayList<Nv152AqPure.LocalCand>();
@@ -735,7 +701,7 @@ public final class Nv152Aq {
             List<Nv149LmLib.Song> songs = Nv149LmLib.SONGS;
             Context c = Nv146Aq.app();
             if ((songs == null || songs.isEmpty()) && c != null && !Nv149LmLib.loaded && Nv149LmLib.hasPerm(c)) {
-                // Musik lokal not opened yet in this process: own MediaStore scan, kept 10 min (no UI, read-only)
+
                 if (scanList == null || System.currentTimeMillis() - scanAt > 10L * 60 * 1000) {
                     scanList = Nv149LmLib.scan(c, new ArrayList<String>());
                     scanAt = System.currentTimeMillis();
@@ -753,7 +719,7 @@ public final class Nv152Aq {
                 cands.add(lc);
                 ms.put(lc, s.msId);
             }
-            // WebDAV / SMB files whose tags NovarioN already read (Musik lokal › server folders)
+
             if (c != null) {
                 JSONObject tags = Nv149LmLib.tagCache(c);
                 Iterator<String> it = tags.keys();
@@ -777,13 +743,13 @@ public final class Nv152Aq {
             }
         } catch (Throwable t) { Log.w(TAG, "local scan", t); }
         if (cands.isEmpty()) return null;
-        // ALAC only after sniffing (.m4a can be AAC = lossy, never called Lossless)
+
         for (Nv152AqPure.LocalCand lc : cands) {
             if (!Nv152AqPure.maybeAlacExt(Nv152AqPure.ext(lc.name))) continue;
             lc.alacChecked = true;
             lc.alac = sniffAlac(lc, ms.get(lc));
         }
-        if (tier >= Nv146AqPure.EXTREME) for (Nv152AqPure.LocalCand lc : cands) probeHeader(lc, ms.get(lc));   // 315 proven bits/rate
+        if (tier >= Nv146AqPure.EXTREME) for (Nv152AqPure.LocalCand lc : cands) probeHeader(lc, ms.get(lc));
         int i = Nv152AqPure.localPick(cands, m.title, m.artists, m.dur, tier);
         if (i < 0) return null;
         Nv152AqPure.LocalCand lc = cands.get(i);
@@ -803,19 +769,19 @@ public final class Nv152Aq {
     static volatile List<Nv149LmLib.Song> scanList;
     static volatile long scanAt;
 
-    /** 315: read FLAC/WAV header of an own file -> proven bits/sample-rate for Extreme/Impossible ranking. */
+
     static void probeHeader(Nv152AqPure.LocalCand lc, Long msId) {
         Nv149Ra ra = null;
         try {
             String e = Nv152AqPure.ext(lc.name);
             String u = lc.id.startsWith("LOCAL_") && msId != null ? Nv149LmPure.idMs(msId) : lc.id;
             ra = Nv149LmSrc.open(u);
-            byte[] b = new byte[65536];   // 320 ALAC config bisa sesudah moov awal
+            byte[] b = new byte[65536];
             int n = ra.read(0, b, 0, b.length);
             if (n < 44) return;
             if (Nv152AqPure.dsd(e)) {
                 lc.bits = 1; lc.rate = 2822400;
-                if (n >= 92 && b[0] == 'D' && b[1] == 'S' && b[2] == 'D' && b[3] == ' ') {   // DSF rate asli @56
+                if (n >= 92 && b[0] == 'D' && b[1] == 'S' && b[2] == 'D' && b[3] == ' ') {
                     long r = (b[56] & 0xFFL) | ((b[57] & 0xFFL) << 8) | ((b[58] & 0xFFL) << 16) | ((b[59] & 0xFFL) << 24);
                     if (r >= 2822400) lc.rate = (int) Math.min(r, Integer.MAX_VALUE);
                 }
@@ -823,11 +789,11 @@ public final class Nv152Aq {
             }
             long[] fi = Nv189APure.flacInfo(b, n);
             if (fi != null) { lc.rate = (int) fi[0]; lc.bits = (int) fi[1]; return; }
-            long[] ai = Nv189APure.aiffInfo(b, n);   // 320
+            long[] ai = Nv189APure.aiffInfo(b, n);
             if (ai != null) { lc.rate = (int) ai[0]; lc.bits = (int) ai[1]; return; }
-            long[] al = Nv189APure.alacInfo(b, n);   // 320
+            long[] al = Nv189APure.alacInfo(b, n);
             if (al != null) { lc.rate = (int) al[0]; lc.bits = (int) al[1]; return; }
-            if (b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F') {   // WAV fmt chunk scan
+            if (b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F') {
                 for (int i = 12; i + 24 <= n; i++) {
                     if (b[i] == 'f' && b[i + 1] == 'm' && b[i + 2] == 't' && b[i + 3] == ' ') {
                         lc.rate = (b[i + 12] & 0xFF) | ((b[i + 13] & 0xFF) << 8) | ((b[i + 14] & 0xFF) << 16) | ((b[i + 15] & 0xFF) << 24);
@@ -859,7 +825,7 @@ public final class Nv152Aq {
         finally { if (ra != null) try { ra.close(); } catch (Throwable ignored) {} }
     }
 
-    // ================================================================== HTTP (short timeouts, read-only GETs)
+
     static String get(String url) { return get(url, T_READ); }
 
     static String get(String url, int timeoutMs) { return get(url, timeoutMs, null); }
@@ -872,7 +838,7 @@ public final class Nv152Aq {
             c.setReadTimeout(timeoutMs);
             c.setRequestProperty("User-Agent", UA);
             c.setRequestProperty("Accept", "application/json");
-            c.setRequestProperty("Accept-Encoding", "gzip");   // 320 GD/IA JSON lebih kecil+cepat
+            c.setRequestProperty("Accept-Encoding", "gzip");
             int rc = c.getResponseCode(); if (codeOut != null) codeOut[0] = rc;
             if (rc != 200) return null;
             InputStream in = c.getInputStream();
@@ -887,8 +853,7 @@ public final class Nv152Aq {
         finally { if (c != null) c.disconnect(); }
     }
 
-    /** 329: every GD Studio API call goes through the token bucket (10/min) and the
-     *  429/403/5xx cooldown. Returns null (provisional upstream) instead of hammering. */
+
     static String gdGet(String url, int timeoutMs, long deadline) {
         long now = System.currentTimeMillis();
         if (now < gdCooldownUntil) { gdBlockedAt = now; return null; }
@@ -913,8 +878,7 @@ public final class Nv152Aq {
         return body;
     }
 
-    /** Range GET of the first bytes: 206/200 + audio-like type. Returns {total bytes or -1} or null. Cached 6 h per URL.
-     *  189-a SRC_GD returns {total, flacDurMs, bits, sampleRate} and only for real fLaC bytes. */
+
     static long[] validate(String url, int src) { return validate(url, src, 5000); }
 
     static long[] validate(String url, int src, int timeoutMs) {
@@ -927,7 +891,7 @@ public final class Nv152Aq {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(Math.max(600, Math.min(5000, timeoutMs)));   // 319/320 dibatasi deadline chain
+            c.setConnectTimeout(Math.max(600, Math.min(5000, timeoutMs)));
             c.setReadTimeout(Math.max(600, timeoutMs));
             c.setInstanceFollowRedirects(true);
             c.setRequestProperty("User-Agent", UA);
@@ -939,24 +903,24 @@ public final class Nv152Aq {
                 String l = ct.toLowerCase(java.util.Locale.ROOT);
                 if (l.startsWith("text/") || l.contains("html") || l.contains("json") || l.contains("xml")) return null;
             }
-            byte[] b = new byte[src == Nv152AqPure.SRC_GD || src == Nv152AqPure.SRC_IA ? 4096 : 16];   // 317 header IA/addon
+            byte[] b = new byte[src == Nv152AqPure.SRC_GD || src == Nv152AqPure.SRC_IA ? 4096 : 16];
             InputStream in = c.getInputStream();
             int n = 0, r;
             while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r;
             in.close();
             if (n < 12) return null;
-            if (src == Nv152AqPure.SRC_JS && !(b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p')) return null;        // MP4
+            if (src == Nv152AqPure.SRC_JS && !(b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p')) return null;
             if (src == Nv152AqPure.SRC_IA && !((b[0] == 'f' && b[1] == 'L' && b[2] == 'a' && b[3] == 'C')
                     || (b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F') || (b[0] == 'F' && b[1] == 'O' && b[2] == 'R' && b[3] == 'M')
                     || (b[0] == 'D' && b[1] == 'S' && b[2] == 'D' && b[3] == ' ') || (b[0] == 'F' && b[1] == 'R' && b[2] == 'M' && b[3] == '8')
-                    || (n >= 8 && b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p' && Nv189APure.alacInfo(b, n) != null))) return null;   // 317 +DSF/DFF, 320 +ALAC terbukti
+                    || (n >= 8 && b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p' && Nv189APure.alacInfo(b, n) != null))) return null;
             long total = -1;
             String cr = c.getHeaderField("Content-Range");
             if (cr != null && cr.lastIndexOf('/') > 0) try { total = Long.parseLong(cr.substring(cr.lastIndexOf('/') + 1).trim()); } catch (NumberFormatException ignored) {}
             if (src == Nv152AqPure.SRC_GD) {
-                long[] fi = Nv189APure.flacInfo(b, n);   // gold badge only on proven FLAC bytes
+                long[] fi = Nv189APure.flacInfo(b, n);
                 if (fi == null) return null;
-                long[] out = new long[]{total, fi[2] > 0 ? fi[2] * 1000L / fi[0] : -1, fi[1], fi[0]};   // 320 total=0 durasi tak diketahui
+                long[] out = new long[]{total, fi[2] > 0 ? fi[2] * 1000L / fi[0] : -1, fi[1], fi[0]};
                 CHECKED.put(url, System.currentTimeMillis());
                 CHECKED_INFO.put(url, out);
                 return out;
@@ -974,14 +938,14 @@ public final class Nv152Aq {
         finally { if (c != null) c.disconnect(); }
     }
 
-    /** 317: header FLAC/WAV/DSF/DFF -> {durMs, bits, rate} terbukti, atau null. DSD bits=1. */
+
     static long[] probeBytes(byte[] b, int n) {
         try {
             long[] fi = Nv189APure.flacInfo(b, n);
             if (fi != null) return new long[]{fi[2] > 0 ? fi[2] * 1000L / fi[0] : -1, fi[1], fi[0]};
-            long[] ai = Nv189APure.aiffInfo(b, n);   // 320 AIFF bits/rate terbukti
+            long[] ai = Nv189APure.aiffInfo(b, n);
             if (ai != null) return new long[]{-1, ai[1], ai[0]};
-            long[] al = Nv189APure.alacInfo(b, n);   // 320 ALAC bits/rate terbukti
+            long[] al = Nv189APure.alacInfo(b, n);
             if (al != null) return new long[]{-1, al[1], al[0]};
             if (n >= 44 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F') {
                 for (int i = 12; i + 24 <= n; i++) {
@@ -992,11 +956,11 @@ public final class Nv152Aq {
                     }
                 }
             }
-            if (n >= 92 && b[0] == 'D' && b[1] == 'S' && b[2] == 'D' && b[3] == ' ') {   // DSF fmt sample rate LE @56
+            if (n >= 92 && b[0] == 'D' && b[1] == 'S' && b[2] == 'D' && b[3] == ' ') {
                 long rate = (b[56] & 0xFFL) | ((b[57] & 0xFFL) << 8) | ((b[58] & 0xFFL) << 16) | ((b[59] & 0xFFL) << 24);
                 return new long[]{-1, 1, rate >= 2822400 ? rate : 2822400};
             }
-            if (n >= 16 && b[0] == 'F' && b[1] == 'R' && b[2] == 'M' && b[3] == '8') return new long[]{-1, 1, 2822400};   // DFF
+            if (n >= 16 && b[0] == 'F' && b[1] == 'R' && b[2] == 'M' && b[3] == '8') return new long[]{-1, 1, 2822400};
         } catch (Throwable ignored) {}
         return null;
     }
@@ -1011,7 +975,7 @@ public final class Nv152Aq {
         } catch (Throwable t) { return true; }
     }
 
-    // ================================================================== persisted lookup cache (own prefs file)
+
     private static volatile SharedPreferences prefs;
 
     static SharedPreferences sp() {
@@ -1019,16 +983,16 @@ public final class Nv152Aq {
         if (p != null) return p;
         Context c = Nv146Aq.app();
         if (c == null) return null;
-        // New file each matcher/source generation — stale negatives must not hide new sources:
-        // nv152_aq (pre-r2), nv153_aq (pre-GD: its "no lossless/YT" entries hid GD FLAC entirely).
-        for (String oldName : new String[]{"nv152_aq", "nv153_aq", "nv189_aq", "nv317_aq", "nv319_aq"}) {   // 320 generasi resolver baru
+
+
+        for (String oldName : new String[]{"nv152_aq", "nv153_aq", "nv189_aq", "nv317_aq", "nv319_aq"}) {
             try { SharedPreferences old = c.getSharedPreferences(oldName, Context.MODE_PRIVATE); if (!old.getAll().isEmpty()) old.edit().clear().apply(); }
             catch (Throwable ignored) {}
         }
         return prefs = c.getSharedPreferences("nv320_aq", Context.MODE_PRIVATE);
     }
 
-    static String cacheKey(String id, int tier) { return (tier >= Nv146AqPure.IMPOSSIBLE ? "i:" : tier >= Nv146AqPure.EXTREME ? "x:" : tier >= Nv146AqPure.ULTRA ? "u:" : "h:") + id; }   // 315
+    static String cacheKey(String id, int tier) { return (tier >= Nv146AqPure.IMPOSSIBLE ? "i:" : tier >= Nv146AqPure.EXTREME ? "x:" : tier >= Nv146AqPure.ULTRA ? "u:" : "h:") + id; }
 
     static Nv152AqPure.Dec cacheGet(String id, int tier, long now) {
         try {
@@ -1039,7 +1003,7 @@ public final class Nv152Aq {
             long at = Long.parseLong(f[0]);
             int src = Integer.parseInt(f[1]);
             String det = f.length > 3 ? f[3] : null;
-            if (!Nv152AqPure.freshTier(at, src, det, tier, now)) return null;   // 320 tak-terbukti Extreme/Impossible hanya 45 menit
+            if (!Nv152AqPure.freshTier(at, src, det, tier, now)) return null;
             Nv152AqPure.Dec d = new Nv152AqPure.Dec();
             d.src = src; d.uri = f.length > 2 && f[2].length() > 0 ? f[2] : null; d.detail = f.length > 3 ? f[3] : null;
             if (src != Nv152AqPure.SRC_YT && d.uri == null) return null;
@@ -1047,8 +1011,7 @@ public final class Nv152Aq {
         } catch (Throwable t) { return null; }
     }
 
-    /** 320: cache antar tier — hasil terbukti Extreme (24/48+) dari Ultra dipakai Extreme dan
-     *  sebaliknya; entri sendiri yang tak-terbukti kalah dari entri tier lain yang terbukti. */
+
     static Nv152AqPure.Dec cacheGetShared(String id, int tier, long now) {
         Nv152AqPure.Dec own = cacheGet(id, tier, now);
         if (tier < Nv146AqPure.EXTREME) return own;
@@ -1061,7 +1024,7 @@ public final class Nv152Aq {
         return own;
     }
 
-    /** 320: simpan + bagikan hasil terbukti ke tier lossless lain (Ultra terbukti 24/48 -> Extreme). */
+
     static void cachePutShared(String id, int tier, Nv152AqPure.Dec d, long now) {
         cachePut(id, tier, d, now);
         if (d == null || !Nv152AqPure.lossless(d.src)) return;
@@ -1081,7 +1044,7 @@ public final class Nv152Aq {
                     + "\t" + (d == null || d.detail == null ? "" : d.detail.replace('\t', ' '));
             SharedPreferences.Editor e = p.edit().putString(cacheKey(id, tier), v);
             Map<String, ?> all = p.getAll();
-            if (all.size() > 800) {                                  // trim: drop the oldest ~200
+            if (all.size() > 800) {
                 List<Map.Entry<String, ?>> l = new ArrayList<Map.Entry<String, ?>>(all.entrySet());
                 Collections.sort(l, new java.util.Comparator<Map.Entry<String, ?>>() {
                     public int compare(Map.Entry<String, ?> a, Map.Entry<String, ?> b) { return Long.compare(at(a.getValue()), at(b.getValue())); }
@@ -1092,7 +1055,7 @@ public final class Nv152Aq {
         } catch (Throwable t) { Log.w(TAG, "cache", t); }
     }
 
-    /** 189-a: drop a persisted entry entirely (expired GD signed URL -> re-resolve next play). */
+
     static void cacheClear(String id, int tier) {
         try {
             SharedPreferences p = sp();
@@ -1102,9 +1065,7 @@ public final class Nv152Aq {
 
     static long at(Object v) { try { return Long.parseLong(String.valueOf(v).split("\t", 2)[0]); } catch (Throwable t) { return 0; } }
 
-    /** Persisted negative so a failing alternative is not retried for 2 days.
-     *  189-a: a GD failure is usually an expired signed URL, so only clear the entry —
-     *  the next play re-resolves instead of being stuck on High/YouTube for 2 days. */
+
     static void cacheFail(String id, int src) {
         long now = System.currentTimeMillis();
         if (src == Nv152AqPure.SRC_GD) { cacheClear(id, Nv146AqPure.ULTRA); cacheClear(id, Nv146AqPure.EXTREME); cacheClear(id, Nv146AqPure.IMPOSSIBLE); return; }
@@ -1114,14 +1075,14 @@ public final class Nv152Aq {
         cachePut(id, Nv146AqPure.HIGH, f, now);
     }
 
-    // ================================================================== player side (main thread): metadata, prefetch, failures
+
     static volatile WeakReference<ExoPlayerImpl> REG = new WeakReference<ExoPlayerImpl>(null);
     static volatile long regTry;
 
     static void ensureListener() {
         ExoPlayerImpl p = REG.get();
-        // r9-pl: re-register when the player instance changed (service/player recreated) — the old
-        // check kept the listener on the dead player forever, so curId went stale/null.
+
+
         if (p != null && p == Nv119Menu.player()) return;
         long now = System.currentTimeMillis();
         if (now - regTry < 2000) return;
@@ -1141,7 +1102,7 @@ public final class Nv152Aq {
 
     static final androidx.media3.common.Player$Listener LISTENER = new androidx.media3.common.Player$Listener() {
         @Override public void onMediaItemTransition(int reason, MediaItem item) {
-            // 258: new song = fresh watchdog budget
+
             try {
                 String nid = item == null ? null : item.mediaId;
                 if (nid != null && !nid.equals(wdId)) { wdId = nid; wdTries = 0; wdPos = -1; }
@@ -1165,22 +1126,12 @@ public final class Nv152Aq {
                     Log.w(TAG, "alt source failed for " + id + " (" + d.detail + ") -> YouTube");
                     refreshCurrent();
                 }
-                // 258: Medium/YouTube errors had no recovery here at all, and
-                // when MusicService's PlaybackRecovery exhausted its retries
-                // the song simply stayed stopped mid-track (Nova: berhenti
-                // sendiri 0:21). Arm the watchdog for IO/network errors; it
-                // only acts if the player is still IDLE (error-stop) after
-                // the built-in recovery had its chance — a user pause
-                // (READY) or ongoing recovery (BUFFERING) is never touched.
+
+
                 if (id != null && e != null && Nv258SerakPure.resumableError(e.errorCode))
                     armWatchdog(id);
-                // 258 (Nova 19:52/19:53): AUDIO_OUTPUT with 32-bit float or
-                // 24-bit float-container active = float AudioTrack path not
-                // responding on this phone. Latch the honest PCM16+dither
-                // fallback and resume automatically at the same position
-                // instead of leaving "tap play to try again" (which would
-                // just fail the same way). Once per session; explicit
-                // precision re-pick retries float.
+
+
                 if (e != null && Nv258SerakPure.audioOutputError(e.errorCode)
                         && Nv242Audio.markFloatBroken()) {
                     Log.w(TAG, "258 float output failed (code " + e.errorCode
@@ -1197,10 +1148,7 @@ public final class Nv152Aq {
         }
     };
 
-    // 258 stream watchdog (see Nv258SerakPure): bounded auto-resume from the
-    // same position after an IO/network error-stop, quality unchanged (same
-    // media item/format; prepare() reopens the stream, resolver cache/TTL
-    // rules apply as usual).
+
     static String wdId;
     static int wdTries;
     static long wdPos = -1;
@@ -1216,12 +1164,12 @@ public final class Nv152Aq {
                 boolean same = ci != null && id.equals(ci.mediaId);
                 long pos = Math.max(0, p.getCurrentPosition());
                 long dur = p.getDuration();
-                // progress since the last check = recovery worked; reset
+
                 if (wdPos >= 0 && pos > wdPos + 3000 && p.getPlaybackState() != Nv258SerakPure.ST_IDLE) {
                     wdTries = 0; wdPos = -1; return;
                 }
                 if (!Nv258SerakPure.shouldResume(p.getPlaybackState(), same, pos, dur, wdTries)) {
-                    // still buffering/recovering: check once more, then stop
+
                     if (same && p.getPlaybackState() == Nv258SerakPure.ST_BUFFERING && wdTries < Nv258SerakPure.WD_MAX_TRIES) {
                         wdPos = pos;
                         armWatchdog(id);
@@ -1234,18 +1182,18 @@ public final class Nv152Aq {
                 p.seekTo(pos);
                 p.prepare();
                 p.setPlayWhenReady(true);
-                armWatchdog(id);   // verify it actually got going
+                armWatchdog(id);
             } catch (Throwable t) { Log.w(TAG, "258 watchdog", t); }
         } }, Nv258SerakPure.watchdogDelayMs(tries));
     }
 
-    /** Main thread: metadata of current + next 2 items, current-source state, prefetch of the next songs. */
+
     static void scan(ExoPlayerImpl p) {
         int n = p.getMediaItemCount();
         int cur = p.getCurrentMediaItemIndex();
         MediaItem ci = p.getCurrentMediaItem();
         curId = ci == null ? null : ci.mediaId;
-        int la = 2; try { la = Nv157Mode.lookahead(); } catch (Throwable ignored) {}   // r6-set: Efisien 0 / Netral 2 / Turbo 3
+        int la = 2; try { la = Nv157Mode.lookahead(); } catch (Throwable ignored) {}
         java.util.Set<String> keep = new java.util.HashSet<String>();
         for (int i = Math.max(0, cur); i < n && i <= cur + Math.max(la, 1); i++) {
             MediaItem it = p.getMediaItemAt(i);
@@ -1253,9 +1201,9 @@ public final class Nv152Aq {
             keep.add(it.mediaId);
             Meta m = metaOf(it);
             if (m != null) META.put(it.mediaId, m);
-            if (i > cur && i <= cur + la && m != null) prefetch(it.mediaId, m);   // r6-set
+            if (i > cur && i <= cur + la && m != null) prefetch(it.mediaId, m);
         }
-        cancelStalePrefetch(keep);   // 320
+        cancelStalePrefetch(keep);
         refreshCurrent();
     }
 
@@ -1265,7 +1213,7 @@ public final class Nv152Aq {
         if (tier == Nv146AqPure.MEDIUM) return;
         if (cacheGet(id, tier, System.currentTimeMillis()) != null) return;
         if (!online()) return;
-        lookup(id, m, tier, false);   // 320 prefetch prioritas rendah
+        lookup(id, m, tier, false);
     }
 
     static Meta metaOf(MediaItem it) {
@@ -1283,7 +1231,7 @@ public final class Nv152Aq {
         } catch (Throwable t) { return null; }
     }
 
-    /** Loader thread: metadata from the listener map, else read it on the main thread (≤ 600 ms). */
+
     static Meta meta(final String id) {
         Meta m = META.get(id);
         if (m != null) return m;
@@ -1302,10 +1250,10 @@ public final class Nv152Aq {
         }
     }
 
-    // ================================================================== current source (badge / Kualitas audio)
+
     public static final int B_NONE = -1, B_YT = 0, B_JS = 1, B_LOSSLESS = 2, B_LOCALFILE = 3;
 
-    /** Updates bit-exact state (Audio 3D + Nv148Bp bypass) for the current item. Any thread. */
+
     static void refreshCurrent() {
         boolean be = false;
         try {
@@ -1322,10 +1270,10 @@ public final class Nv152Aq {
         changed();
     }
 
-    /** True while the current song plays a lossless source untouched (Nv148Bp.bypass, Audio 3D). Cheap. */
+
     public static boolean bitExactNow() { return bitExact; }
 
-    /** Current song's real source: B_NONE / B_YT / B_JS / B_LOSSLESS / B_LOCALFILE. */
+
     public static int badgeKind() {
         String id = curId;
         if (id == null) return B_NONE;
@@ -1336,7 +1284,7 @@ public final class Nv152Aq {
         return d.src == Nv152AqPure.SRC_JS ? B_JS : B_YT;
     }
 
-    /** Short badge text: "Lossless" (gold, only sources 1/2) / "JioSaavn 320" / "YouTube" / "" (local file or nothing). */
+
     public static String badge() {
         switch (badgeKind()) {
             case B_LOSSLESS: return "Lossless";
@@ -1346,20 +1294,20 @@ public final class Nv152Aq {
         }
     }
 
-    /** Badge colour: gold for Lossless, ice blue for JioSaavn, muted for YouTube. */
+
     public static int badgeColor() {
         int k = badgeKind();
         return k == B_LOSSLESS ? 0xFFF5C451 : k == B_JS ? 0xFF7FE3FF : 0xFF9DC2E8;
     }
 
-    /** Detail line for Kualitas audio: "Lossless · FLAC · Internet Archive · bit-exact …" etc. */
+
     public static String detail() {
         String id = curId;
         if (id == null) return t("aq152_none");
         int k = badgeKind();
         Nv152AqPure.Dec d = DEC.get(id);
         if (k == B_LOCALFILE) {
-            // 319: file lokal lossless jangan tampil polos/High — sebut format aslinya
+
             try {
                 for (Nv149LmLib.Song sg : Nv149LmLib.SONGS) if (id.equals(sg.id)) {
                     String e = Nv152AqPure.ext(sg.name);

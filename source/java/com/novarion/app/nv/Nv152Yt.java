@@ -24,20 +24,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 1.23 vc23 worker "yt": shared core of C3 / C6 (+ strings, prefs and icons used by the other Nv152Yt* classes).
- *
- * C3 ⚙ (YouTube top bar, next to ✦): opens the REAL NovarioN settings hub (1.23 r3: the Pengaturan TAB root, Compose route "you",
- * through the real bottom-nav click — Nv154Yt; r2 wrongly opened route "settings" = the 'Ubah' page) while the YouTube mode is SUSPENDED: the mode Dialog is hidden (views and state kept), the hub is pushed on
- * the music NavHost, a watcher follows it. Back on the hub root pops it -> the mode is shown again exactly as it was. Choosing
- * another music tab from the hub's bottom bar ends the YouTube mode (the user went to music). While suspended the YouTube
- * Music + Spotify login cards (Nv113.AccRows provider rows) are hidden before every frame; everything else stays identical.
- *
- * C6 last mode: "yt" is stored when the mode shows (also while suspended in the hub), "music" when the user leaves it or a
- * cold start does not restore it. MainActivity.onCreate (patch152_yt.py) -> onCreate(): plain launcher start + last "yt" +
- * Google user + YouTube signed in -> the mode opens directly. Notification / widget / Dynamic Island / deep links / share keep
- * their target (onNewIntent steps the mode aside for them).
- */
+
 public final class Nv152Yt {
     private Nv152Yt() {}
 
@@ -58,7 +45,7 @@ public final class Nv152Yt {
             Nv105T.p("yt152_open", "Open", "Buka", "Ouvrir", "Megnyitás", "開く", "開啟");
             Nv105T.p("yt152_play", "Play", "Putar", "Lire", "Lejátszás", "再生", "播放");
             Nv105T.p("yt152_dl_sub", "Videos saved on this phone", "Video yang tersimpan di HP ini", "Vidéos enregistrées sur ce téléphone", "A telefonra mentett videók", "このスマホに保存した動画", "儲存喺呢部手機嘅影片");
-            // watch-page ⚙ (C4)
+
             Nv105T.p("yt152_speed", "Playback speed", "Kecepatan pemutaran", "Vitesse de lecture", "Lejátszási sebesség", "再生速度", "播放速度");
             Nv105T.p("yt152_normal", "Normal", "Normal", "Normale", "Normál", "標準", "正常");
             Nv105T.p("yt152_cc", "Captions", "Teks", "Sous-titres", "Feliratok", "字幕", "字幕");
@@ -75,7 +62,7 @@ public final class Nv152Yt {
             Nv105T.p("yt152_fwd10", "+10 seconds", "+10 detik", "+10 secondes", "+10 másodperc", "+10 秒", "+10 秒");
             Nv105T.p("yt152_back10", "-10 seconds", "-10 detik", "-10 secondes", "-10 másodperc", "-10 秒", "-10 秒");
             Nv105T.p("yt152_live_nodl", "Live streams can't be downloaded", "Live tidak bisa didownload", "Les directs ne peuvent pas être téléchargés", "Élő adás nem tölthető le", "ライブ配信はダウンロードできません", "直播唔可以下載");
-            // engine messages (were hard-coded Indonesian in Nv140PlEngine)
+
             Nv105T.p("yt152_e_live", "This live stream can't be played", "Live ini tidak bisa diputar", "Impossible de lire ce direct", "Ez az élő adás nem játszható le", "このライブは再生できません", "呢個直播播唔到");
             Nv105T.p("yt152_e_fmt", "Video format not available", "Format video tidak tersedia", "Format vidéo indisponible", "A videóformátum nem érhető el", "動画の形式を利用できません", "影片格式唔可用");
             Nv105T.p("yt152_e_file", "This video file can't be played", "File video tidak bisa diputar", "Impossible de lire ce fichier vidéo", "A videófájl nem játszható le", "この動画ファイルは再生できません", "呢個影片檔案播唔到");
@@ -89,10 +76,10 @@ public final class Nv152Yt {
 
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
-    /** Decimal comma in id / fr / hu. */
+
     static boolean comma() { try { int c = Nv105T.col(); return c == 1 || c == 2 || c == 3; } catch (Throwable t) { return false; } }
 
-    // ================================================================== prefs
+
     static final String K_LAST = "nv152_last_mode", K_CC = "nv152_cc";
     static final String K_TILE_FX = "nv152_tile_fx", K_TILE_FY = "nv152_tile_fy", K_RET_FX = "nv152_ret_fx", K_RET_FY = "nv152_ret_fy";
 
@@ -103,7 +90,7 @@ public final class Nv152Yt {
     }
     static String last() { try { return prefs().getString(K_LAST, null); } catch (Throwable t) { return null; } }
 
-    /** Called by the mode when it shows / when the user leaves it (activity alive). */
+
     static void modeShown() { setLast(Nv152YtPure.MODE_YT); }
     static void modeLeft(Activity a) {
         try { if (a != null && a.isFinishing()) return; } catch (Throwable ignored) {}
@@ -111,7 +98,7 @@ public final class Nv152Yt {
         setLast(Nv152YtPure.MODE_MUSIC);
     }
 
-    // ================================================================== small vector icons (gear, sliders, speed, captions)
+
     static final class Ic extends View {
         String n; int col; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); final Path path = new Path(); final RectF r = new RectF();
         Ic(Context c, String n, int col) { super(c); this.n = n; this.col = col; }
@@ -132,7 +119,7 @@ public final class Nv152Yt {
     static void draw(Canvas c, String n, Paint p, Path h, RectF r) {
         h.reset();
         if ("gear".equals(n)) {
-            // YouTube-style outline cog: 8 teeth
+
             int teeth = 8; float ro = 10f, ri = 7.6f;
             for (int i = 0; i < teeth * 4; i++) {
                 double a = Math.PI * 2 * i / (teeth * 4) - Math.PI / 2;
@@ -178,8 +165,7 @@ public final class Nv152Yt {
 
     static Ic icon(Context c, String n, int col) { return new Ic(c, n, col); }
 
-    // ================================================================== C3: ⚙ in the YouTube top bar
-    /** The ⚙ button for Nv140UiPages.tabBar (placed right after the ✦ AI star). */
+
     static View gearButton(final Nv140UiPages.Host h) {
         Activity a = h.act(); Nv140UiKit.Pal p = h.pal();
         Ic g = icon(a, "gear", p.text);
@@ -202,17 +188,10 @@ public final class Nv152Yt {
     static WeakReference<View> preDrawDecor = new WeakReference<View>(null);
     static final List<WeakReference<View>> HIDDEN = new ArrayList<WeakReference<View>>();
 
-    /** true while the NovarioN settings hub is shown on top of a suspended YouTube mode (Nv113 may ask). */
+
     public static boolean ytSettingsOpen() { return suspended; }
 
-    // 312 (Nova 2026-12-17 14:53 "Pengaturan gagal dibuka"): the controller captured at the source.
-    // Before this, nav() only knew controllers other screens happened to stash (Nv120Pg = an nv120page
-    // composed, Nv119Menu = the Statistik playlist card, Nv110Lib = Perpustakaan/Obrolan composed).
-    // Beranda -> tile YouTube -> ⚙ (or a cold start restored straight into YouTube mode) never visited
-    // any of those, so nav() was null and openSettings() toasted yt152_set_err before even trying the
-    // real bottom-nav click. patch312 prepends the NavHost graph-builder lambda
-    // (MainActivity$$ExternalSyntheticLambda57.invoke, f$0 = the controller): it runs on the first
-    // composition of every MainActivity, so the current controller is always known. Public: smali calls it.
+
     static volatile WeakReference<NavHostController> NAV312 = new WeakReference<NavHostController>(null);
 
     public static void noteNav(NavHostController n) {
@@ -224,8 +203,8 @@ public final class Nv152Yt {
         try { n = NAV312.get(); } catch (Throwable ignored) {}
         if (n == null) try { n = Nv120Pg.navc(); } catch (Throwable ignored) {}
         if (n == null) try { n = Nv110Lib.NAV.get(); } catch (Throwable ignored) {}
-        // 312: every other screen that already stashes the same controller (belt and braces; the
-        // Lambda57 capture above is the one that is guaranteed to have run).
+
+
         if (n == null) try { n = Nv116.NAV.get(); } catch (Throwable ignored) {}
         if (n == null) try { n = Nv146Rc.NAV.get(); } catch (Throwable ignored) {}
         if (n == null) try { n = Nv106Sp.NAV.get(); } catch (Throwable ignored) {}
@@ -245,7 +224,7 @@ public final class Nv152Yt {
         if (n == null || id == null) return false;
         try {
             for (Object o : n.impl.backQueue) if (o instanceof NavBackStackEntry && id.equals(((NavBackStackEntry) o).id)) return true;
-        } catch (Throwable t) { Log.w(TAG, "queue", t); return true; }   // unknown -> keep waiting (never resume on a guess)
+        } catch (Throwable t) { Log.w(TAG, "queue", t); return true; }
         return false;
     }
 
@@ -257,8 +236,8 @@ public final class Nv152Yt {
         NavBackStackEntry below = top(n);
         belowId = below == null ? null : below.id;
         setId = null;
-        // 1.23 r2 task 18c (yt): the mini video is NOT paused any more (was Nv140YtWatch.pauseMini()); it moves to the
-        // Activity layer together with the hub (Nv153Yt.miniOut) when the mode window is hidden, and keeps playing.
+
+
         suspended = true;
         hiddenMode = false;
         seenAt = 0;
@@ -266,24 +245,24 @@ public final class Nv152Yt {
         suspAt = SystemClock.uptimeMillis();
         setLast(Nv152YtPure.MODE_YT);
         installPreDraw(a);
-        // 1.23 r3 item 3 (yt): the MAIN Pengaturan tab hub (route "you", via the real bottom-nav click), not the 'Ubah'
-        // 8-tile page (route "settings") that r2 opened. See Nv154Yt.
+
+
         rootId = null;
         popTried = false;
         boolean ok = Nv154Yt.openHub(n);
         if (!ok) { suspended = false; removePreDraw(); Nv140UiKit.toast(t("yt152_set_err")); return; }
-        // 1.23 r2 task 18a (yt): the mode window stays on top until the hub entry is on the NavHost AND finished its
-        // enter transition (RESUMED) -> the music page below (Beranda) never flashes; see watch().
+
+
         NvUtil.MAIN.removeCallbacks(WATCH);
         NvUtil.MAIN.postDelayed(WATCH, 60);
     }
 
     static boolean hiddenMode;
     static long seenAt;
-    static String rootId;      // 1.23 r3: tab root under the hub (Back from the tab hub lands here)
-    static boolean popTried;   // 1.23 r3: popped a restored page above the hub once
+    static String rootId;
+    static boolean popTried;
 
-    /** Hide the mode window (hub is ready below it); the mini video goes along to the Activity layer, still playing. */
+
     static void hideMode(Nv140YtMode.Mode m) {
         if (hiddenMode) return;
         hiddenMode = true;
@@ -305,7 +284,7 @@ public final class Nv152Yt {
         NavBackStackEntry e = top(n);
         long now = SystemClock.uptimeMillis();
         if (setId == null) {
-            // 1.23 r3 item 3: wait for the Pengaturan TAB hub ("you") on top; a page the tab restored above it is popped once
+
             int d = Nv154YtPure.detect(route(e), Nv154Yt.hubInQueue(n), popTried, now - suspAt, Nv154Yt.DETECT_LIMIT_MS);
             if (d == Nv154YtPure.FOUND) {
                 setId = e.id; seenAt = now;
@@ -321,15 +300,15 @@ public final class Nv152Yt {
             if (ready || now - seenAt > Nv153Yt.HIDE_FALLBACK_MS) hideMode(m);
             return;
         }
-        // hub (or a page opened from it: Ubah, Tentang, …) still there -> keep; Back to the tab root / page below -> YouTube;
-        // anything else = another music tab was chosen -> the user went to music
+
+
         int r = Nv154YtPure.afterHidden(inQueue(n, setId), e == null ? null : e.id, belowId, rootId);
         if (r == Nv154YtPure.KEEP) return;
         if (r == Nv154YtPure.RESUME) { resume(m); return; }
         end(m, true);
     }
 
-    /** Back from the hub: the YouTube mode returns exactly as it was. */
+
     static void resume(Nv140YtMode.Mode m) {
         suspended = false;
         NvUtil.MAIN.removeCallbacks(WATCH);
@@ -337,10 +316,10 @@ public final class Nv152Yt {
         boolean wasHidden = hiddenMode;
         hiddenMode = false;
         try { if (m != null && !m.a.isFinishing()) { if (wasHidden || !m.isShowing()) m.show(); setLast(Nv152YtPure.MODE_YT); } } catch (Throwable t) { Log.w(TAG, "show", t); }
-        try { Nv140YtWatch.adoptMini(); } catch (Throwable ignored) {}   // 1.23 r2 18c: the mini video comes back into the mode window
+        try { Nv140YtWatch.adoptMini(); } catch (Throwable ignored) {}
     }
 
-    /** The user left to music (or the activity is going away). */
+
     static void end(Nv140YtMode.Mode m, boolean toMusic) {
         suspended = false;
         hiddenMode = false;
@@ -350,7 +329,7 @@ public final class Nv152Yt {
         if (toMusic) setLast(Nv152YtPure.MODE_MUSIC);
     }
 
-    /** Nv140YtMode.open while suspended (tile / AI / restore): go back to the mode instead of opening a second one. */
+
     static boolean reopenSuspended() {
         if (!suspended) return false;
         Nv140YtMode.Mode m = SUSP.get();
@@ -362,7 +341,7 @@ public final class Nv152Yt {
         return true;
     }
 
-    // ---- hide the YouTube Music / Spotify login rows of the hub while it is shown for the YouTube mode
+
     static void installPreDraw(Activity a) {
         removePreDraw();
         try {
@@ -382,12 +361,12 @@ public final class Nv152Yt {
             if (d != null && preDraw != null) d.getViewTreeObserver().removeOnPreDrawListener(preDraw);
         } catch (Throwable ignored) {}
         preDraw = null;
-        // rows hidden for the YouTube view come back for the music side
+
         for (WeakReference<View> w : HIDDEN) { View v = w.get(); if (v != null) try { v.setVisibility(View.VISIBLE); } catch (Throwable ignored) {} }
         HIDDEN.clear();
     }
 
-    /** Provider names shown in Nv113.AccRows ("YouTube Music", "Spotify"), read from the same tile list the rows were built from. */
+
     static Set<String> providerNames(Context c) {
         Set<String> s = new HashSet<String>();
         try {
@@ -396,14 +375,14 @@ public final class Nv152Yt {
                 try {
                     com.metrolist.music.ui.component.AccountTileState st = (com.metrolist.music.ui.component.AccountTileState) o;
                     s.add(c.getString(st.provider.nameRes));
-                    try { String x = Nv152Tx.str(st.provider.nameRes); if (x != null) s.add(x); } catch (Throwable ignored) {}   // 1.23 r3: same label source as AccRows (C8)
+                    try { String x = Nv152Tx.str(st.provider.nameRes); if (x != null) s.add(x); } catch (Throwable ignored) {}
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
         return s;
     }
 
-    /** @return true when something was hidden in this pass (the frame is skipped and redrawn without it -> no flicker). */
+
     static boolean hideAccounts(View root) {
         List<Nv113.AccRows> found = new ArrayList<Nv113.AccRows>();
         collect(root, found, 0);
@@ -436,11 +415,11 @@ public final class Nv152Yt {
         return false;
     }
 
-    // ================================================================== C6 hooks (MainActivity, patch152_yt.py)
+
     static WeakReference<Activity> restoredFor = new WeakReference<Activity>(null);
     static final String X_NORESTORE = "nv152_norestore";
 
-    /** MainActivity.onCreate, right after NvCtx.init(this). Never throws. */
+
     public static void onCreate(final Activity a, Bundle saved) {
         try {
             if (a == null || restoredFor.get() == a) return;
@@ -472,7 +451,7 @@ public final class Nv152Yt {
                         if (SystemClock.uptimeMillis() - t0 < 8000) decor.postDelayed(this, 150);
                         return;
                     }
-                    if (maintenance()) return;                               // NvGate's maintenance screen wins
+                    if (maintenance()) return;
                     if (Nv140YtMode.isOpen()) return;
                     Nv140YtMode.open(a);
                 } catch (Throwable t) { Log.w(TAG, "restore", t); }
@@ -480,7 +459,7 @@ public final class Nv152Yt {
         } catch (Throwable t) { Log.w(TAG, "onCreate", t); }
     }
 
-    /** MainActivity.onNewIntent, before the original body. Notification / widget / link while the mode is up -> step aside. */
+
     public static void onNewIntent(Activity a, Intent i) {
         try {
             if (a == null || i == null) return;
@@ -499,7 +478,7 @@ public final class Nv152Yt {
         } catch (Throwable t) { Log.w(TAG, "onNewIntent", t); }
     }
 
-    /** Dynamic Island / AI voice opened the app itself (their own launcher intents) in the last 15 s. */
+
     static boolean internalLaunch() {
         long now = SystemClock.uptimeMillis();
         try { long x = Nv142AiVoice.pendingIslandAt; if (x != 0 && now - x < 15000) return true; } catch (Throwable ignored) {}

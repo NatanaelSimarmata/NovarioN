@@ -1,12 +1,6 @@
 package com.novarion.app.nv;
 
-/**
- * NovarioN 1.23 r5 (fx, item 9): GLSL ES 1.00 sources of the 14 new video effects. Pure Java (no android.*), so the VM
- * tests render exactly these strings with Mesa (qa156/fx). One fragment shader per effect, applied to the WHOLE composed
- * frame (background, video, layers, lyrics). Every size is relative to the short side of the frame ("A" = aspect vector,
- * 1 unit = short side) and every animation depends only on T (seconds of the video), so preview (small) and export
- * (up to 4K, any FPS) look the same. Uniforms: s = frame, b = small blurred frame, R = size in px, T = seconds, K = strength.
- */
+
 public final class Nv156FxSh {
     private Nv156FxSh() {}
 
@@ -14,7 +8,7 @@ public final class Nv156FxSh {
             "attribute vec2 aPos; attribute vec2 aTex; varying vec2 v;\n"
           + "void main(){ v = aTex; gl_Position = vec4(aPos, 0.0, 1.0); }\n";
 
-    /** Shared header: precision, uniforms, helpers. */
+
     public static final String HEAD =
             "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n"
           + "varying vec2 v; uniform sampler2D s; uniform sampler2D b; uniform vec2 R; uniform float T; uniform float K;\n"
@@ -25,23 +19,22 @@ public final class Nv156FxSh {
           + " return fract((q.xxyz + q.yzzw) * q.zywx); }\n"
           + "vec3 hue(float h){ return clamp(abs(fract(h + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }\n";
 
-    /** Plain copy (fallback / blit). */
+
     public static final String COPY = "void main(){ gl_FragColor = vec4(texture2D(s, v).rgb, 1.0); }\n";
 
-    /** 4-tap box downsample (half-texel offsets come in through R = source size). */
+
     public static final String DOWN =
             "void main(){ vec2 o = 0.5 / R; vec3 c = texture2D(s, v + vec2(-o.x, -o.y)).rgb + texture2D(s, v + vec2(o.x, -o.y)).rgb"
           + " + texture2D(s, v + vec2(-o.x, o.y)).rgb + texture2D(s, v + vec2(o.x, o.y)).rgb; gl_FragColor = vec4(c * 0.25, 1.0); }\n";
 
-    /** Separable 9-tap gaussian; direction in K (x) and T (y) — texel units of the small target R. */
+
     public static final String BLUR =
             "void main(){ vec2 d = vec2(K, T) / R; vec3 c = texture2D(s, v).rgb * 0.2270270;"
           + " c += (texture2D(s, v + d * 1.3846154).rgb + texture2D(s, v - d * 1.3846154).rgb) * 0.3162162;"
           + " c += (texture2D(s, v + d * 3.2307692).rgb + texture2D(s, v - d * 3.2307692).rgb) * 0.0702703;"
           + " gl_FragColor = vec4(c, 1.0); }\n";
 
-    // ------------------------------------------------------------------ effects (index = Nv156FxPure id)
-    /** 0 Kaca pecah: the frame seen through a shattered pane (Voronoi shards, each shifted/zoomed, crack lines, glints). */
+
     static final String SHATTER =
             "void main(){ vec2 a = A(); vec2 p = v * a * 5.5; vec2 ip = floor(p), fp = fract(p);\n"
           + " float d1 = 9.0, d2 = 9.0; vec2 id = vec2(0.0), cc = vec2(0.0);\n"
@@ -57,7 +50,7 @@ public final class Nv156FxSh {
           + " c += g * step(0.55, h.z) * 0.28 * K;\n"
           + " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }\n";
 
-    /** 1 Cetakan retro: two-ink risograph halftone (pink + teal) on paper, slight misregistration. */
+
     static final String RETRO =
             "float dotk(vec2 q, float ang, float cells, float ch, out vec2 cuv){ float cs = cos(ang), sn = sin(ang);\n"
           + " mat2 m = mat2(cs, -sn, sn, cs); vec2 g = m * q * cells; vec2 cen = floor(g) + 0.5;\n"
@@ -73,7 +66,7 @@ public final class Nv156FxSh {
           + " float n = h12(floor(q * 600.0)) - 0.5; pr += n * 0.035;\n"
           + " vec3 c = texture2D(s, v).rgb; gl_FragColor = vec4(clamp(mix(c, pr, K), 0.0, 1.0), 1.0); }\n";
 
-    /** 2 Sinar tepi: neon glow on the edges (Sobel), colour slowly cycling. */
+
     static final String EDGE =
             "float L(vec2 uv){ return luma(texture2D(s, uv).rgb); }\n"
           + "void main(){ vec2 o = vec2(0.0026) / A();\n"
@@ -85,7 +78,7 @@ public final class Nv156FxSh {
           + " vec3 c = texture2D(s, v).rgb; c = c * (1.0 - 0.55 * K) + neon * e * 1.5 * K;\n"
           + " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }\n";
 
-    /** 3 HDR: local contrast + tone curve + vibrance. */
+
     static final String HDR =
             "void main(){ vec2 o = vec2(0.006) / A(); vec3 c = texture2D(s, v).rgb;\n"
           + " vec3 m = texture2D(s, v + vec2(o.x, 0.0)).rgb + texture2D(s, v - vec2(o.x, 0.0)).rgb + texture2D(s, v + vec2(0.0, o.y)).rgb"
@@ -95,7 +88,7 @@ public final class Nv156FxSh {
           + " x = mix(x, x * x * (3.0 - 2.0 * x), 0.55 * K); float l = luma(x); x = mix(vec3(l), x, 1.0 + 0.5 * K);\n"
           + " gl_FragColor = vec4(clamp(x, 0.0, 1.0), 1.0); }\n";
 
-    /** 4 Riak: water ripples spreading from the centre (plus a second, slower source). */
+
     static final String RIPPLE =
             "vec2 rip(vec2 q, vec2 c0, float f, float sp, out float w){ vec2 d = q - c0; float r = length(d);"
           + " w = sin(r * f - T * sp) * exp(-r * 1.4); return r > 0.0001 ? d / r * w : vec2(0.0); }\n"
@@ -105,7 +98,7 @@ public final class Nv156FxSh {
           + " c += vec3(0.85, 0.95, 1.0) * max(w1 + 0.6 * w2, 0.0) * 0.16 * K; c *= 1.0 - min(w1 + 0.6 * w2, 0.0) * -0.10 * K;\n"
           + " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }\n";
 
-    /** 5 Luminans: deep shadows, luminous highlights that bloom, and a soft band of light passing through them. */
+
     static final String LUMA =
             "void main(){ vec2 a = A(); vec3 c = texture2D(s, v).rgb; vec3 bb = texture2D(b, v).rgb; float l = luma(c);\n"
           + " float hi = smoothstep(0.18, 0.75, luma(bb));\n"
@@ -114,14 +107,14 @@ public final class Nv156FxSh {
           + " x += bb * (0.35 + hi * 1.6) * (0.7 + 0.8 * sw) * K; x += vec3(0.9, 0.95, 1.0) * (0.25 + hi) * sw * 0.22 * K;\n"
           + " gl_FragColor = vec4(clamp(x, 0.0, 1.0), 1.0); }\n";
 
-    /** 6 Kromatik: RGB split, radial, slowly breathing. */
+
     static final String CHROMA =
             "void main(){ vec2 c0 = v - 0.5; float w = 1.0 + 0.3 * sin(T * 2.1);\n"
           + " vec2 d = c0 * 0.028 * K * w + vec2(0.0035 * K, 0.0);\n"
           + " float r = texture2D(s, clamp(v + d, 0.0, 1.0)).r, g = texture2D(s, v).g, bl = texture2D(s, clamp(v - d, 0.0, 1.0)).b;\n"
           + " gl_FragColor = vec4(r, g, bl, 1.0); }\n";
 
-    /** 7 Perapian: glowing embers rising from the bottom, warm light below. */
+
     static final String EMBERS =
             "vec3 layer(vec2 q, float sc, float sp, float seed){ vec2 p = q * sc; p.y -= T * sp * sc;"
           + " p.x += sin(p.y * 0.8 + T * 1.3 + seed) * 0.35; vec2 ip = floor(p), fp = fract(p); vec3 acc = vec3(0.0);\n"
@@ -136,7 +129,7 @@ public final class Nv156FxSh {
           + " c += e * fall * (0.6 + 0.6 * K); c += vec3(0.30, 0.09, 0.0) * K * pow(1.0 - v.y, 2.5) * 0.7;\n"
           + " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }\n";
 
-    /** 8 Bintik salju: falling snow in three depths. */
+
     static final String SNOW =
             "float layer(vec2 q, float sc, float sp, float seed, float sz){ vec2 p = q * sc; p.y += T * sp * sc;"
           + " p.x += sin(p.y * 0.6 + T * 0.9 + seed) * 0.4; vec2 ip = floor(p), fp = fract(p); float acc = 0.0;\n"
@@ -148,7 +141,7 @@ public final class Nv156FxSh {
           + " c = mix(c, vec3(1.0), f * (0.55 + 0.45 * K)); c = mix(c, c * vec3(0.94, 0.98, 1.06) + 0.02, 0.5 * K);\n"
           + " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }\n";
 
-    /** 9 Bingkai prisma: iridescent glass frame that refracts the picture, rainbow light leak. */
+
     static final String PRISM =
             "void main(){ vec2 a = A(); vec2 q = v * a; float de = min(min(q.x, a.x - q.x), min(q.y, a.y - q.y));\n"
           + " float bw = 0.035 + 0.025 * K; float inb = 1.0 - smoothstep(bw - 0.004, bw + 0.004, de);\n"
@@ -161,14 +154,14 @@ public final class Nv156FxSh {
           + " c += hue(q.y * 1.5 + T * 0.07) * lk * 0.32 * K;\n"
           + " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }\n";
 
-    /** 10 Sinar lembut: soft dreamy glow (screen of the blurred frame). */
+
     static final String SOFT =
             "void main(){ vec3 c = texture2D(s, v).rgb; vec3 bb = texture2D(b, v).rgb;\n"
           + " vec3 g = bb * (1.0 + 1.8 * smoothstep(0.15, 0.8, luma(bb))); vec3 x = 1.0 - (1.0 - c) * (1.0 - clamp(g * 1.1 * K, 0.0, 1.0)); x = mix(x, mix(x, bb * 1.15, 0.3), K);\n"
           + " x = mix(x, x * vec3(1.03, 1.0, 1.04) + 0.015, K);\n"
           + " gl_FragColor = vec4(clamp(x, 0.0, 1.0), 1.0); }\n";
 
-    /** 11 VHS: line jitter, tracking band, chroma shift, scanlines, tape noise, faded colour. */
+
     static final String VHS =
             "void main(){ float tq = mod(floor(T * 24.0), 997.0); float ln = floor(v.y * 240.0);\n"
           + " float yb = fract(-T * 0.11); float band = smoothstep(0.07, 0.0, abs(v.y - yb));\n"
@@ -181,7 +174,7 @@ public final class Nv156FxSh {
           + " vec2 d = v - 0.5; c *= 1.0 - 0.35 * K * dot(d, d);\n"
           + " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }\n";
 
-    /** 12 Butiran film: animated grain (24 steps/s at any FPS), flicker, vignette, the odd scratch. */
+
     static final String GRAIN =
             "void main(){ vec2 a = A(); float tq = mod(floor(T * 24.0), 997.0); vec3 c = texture2D(s, v).rgb;\n"
           + " vec2 g = floor(v * a * 820.0); float n = h12(g + tq * vec2(3.17, 1.91)) + h12(g * 1.37 + tq * vec2(1.13, 2.71)) - 1.0;\n"
@@ -192,7 +185,7 @@ public final class Nv156FxSh {
           + " c = mix(c, vec3(0.92), scr * 0.5 * K);\n"
           + " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }\n";
 
-    /** 13 Bokeh: soft out-of-focus light discs drifting, picture slightly defocused. */
+
     static final String BOKEH =
             "vec3 layer(vec2 q, float sc, float seed, float al){ vec2 p = q * sc + vec2(T * 0.05 * seed, -T * 0.08); vec2 ip = floor(p), fp = fract(p); vec3 acc = vec3(0.0);\n"
           + " for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 n = vec2(float(x), float(y)); vec4 h = h42(ip + n + seed * 31.0);"
@@ -206,7 +199,7 @@ public final class Nv156FxSh {
           + " c = 1.0 - (1.0 - c) * (1.0 - clamp(bo * (0.6 + 0.6 * K), 0.0, 1.0));\n"
           + " gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }\n";
 
-    /** Fragment body of effect id (Nv156FxPure ids). */
+
     public static String body(int id) {
         switch (id) {
             case 0: return SHATTER;
@@ -227,7 +220,7 @@ public final class Nv156FxSh {
         }
     }
 
-    /** Full fragment source of effect id (HEAD + body). */
+
     public static String fs(int id) { return HEAD + body(id); }
     public static String fsCopy() { return HEAD + COPY; }
     public static String fsDown() { return HEAD + DOWN; }

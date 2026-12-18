@@ -22,10 +22,7 @@ import android.widget.TextView;
 import com.novarion.app.nv.Nv140Yt.*;
 import java.util.List;
 
-/**
- * 1.03 vc40 worker "ui": actions on a video (⋮ bottom sheet like the old YouTube app), Simpan ke playlist sheet,
- * share, "+" upload hand-off to the official YouTube app (never in-app upload), open video / shorts / channel.
- */
+
 final class Nv140UiActions {
     private Nv140UiActions() {}
 
@@ -53,7 +50,7 @@ final class Nv140UiActions {
         } catch (Throwable t) { Log.w(Nv140UiKit.TAG, "share", t); }
     }
 
-    /** "+" tab: official YouTube app, then YouTube Studio, then the upload page in the browser. */
+
     static void upload(Activity a) {
         String[] pk = {"com.google.android.youtube", "com.google.android.apps.youtube.creator"};
         for (String p : pk) {
@@ -63,7 +60,7 @@ final class Nv140UiActions {
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 a.startActivity(i);
                 return;
-            } catch (ActivityNotFoundException e) { /* next */ } catch (Throwable t) { Log.w(Nv140UiKit.TAG, "upload " + p, t); }
+            } catch (ActivityNotFoundException e) {  } catch (Throwable t) { Log.w(Nv140UiKit.TAG, "upload " + p, t); }
         }
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/upload"));
@@ -72,7 +69,7 @@ final class Nv140UiActions {
         } catch (Throwable t) { Nv140UiKit.toast(t("yt140_upload_none")); }
     }
 
-    // ================================================================== bottom sheet
+
     static Dialog sheet(Activity a, Nv140UiKit.Pal p, View content) {
         Dialog d = new Dialog(a);
         try { d.requestWindowFeature(Window.FEATURE_NO_TITLE); } catch (Throwable ignored) {}
@@ -109,13 +106,12 @@ final class Nv140UiActions {
         return r;
     }
 
-    /** ⋮ menu of a video card. owner may be null; owner.remover adds the remove row (WL / Liked lists). */
+
     static void menu(final Activity a, final Nv140UiKit.Pal p, final Video v, final Nv140UiList owner) {
         menu(a, p, v, owner == null ? null : owner.remover, owner == null ? null : new Runnable() { public void run() { owner.removeRow(v); } });
     }
 
-    /** 1.23 vc23 (yt): same ⋮ menu for views that are not an Nv140UiList (Account "Histori" shelf): rm adds the remove row,
-     *  onRemoved runs after a successful remove. */
+
     static void menu(final Activity a, final Nv140UiKit.Pal p, final Video v, final Nv140UiList.Remover rm0, final Runnable onRemoved) {
         try {
             LinearLayout col = new LinearLayout(a);
@@ -163,7 +159,7 @@ final class Nv140UiActions {
                 }});
     }
 
-    // ================================================================== Simpan ke playlist
+
     static void playlists(final Activity a, final Nv140UiKit.Pal p, final Video v) {
         final Context c = a.getApplicationContext();
         final LinearLayout col = new LinearLayout(a);

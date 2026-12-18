@@ -1,14 +1,11 @@
 package com.novarion.app.nv;
 
-/**
- * NovarioN 1.09 vc46 worker "fx": strings of Nv146FxSr (offline search results) and Nv146FxSave (Simpan N lagu /
- * Import from file). Indonesian primary, 6 languages. Calling t()/f() here initialises this class (registers the keys).
- */
+
 public final class Nv146Fx {
     private Nv146Fx() {}
 
     static {
-        // ---- task 1: offline search results
+
         Nv105T.p("fx146_sr_sub", "Results for \u201C%s\u201D need the internet. The search runs again by itself as soon as you're back online.",
                 "Hasil untuk \u201C%s\u201D butuh internet. Pencarian diulang otomatis begitu kamu kembali online.",
                 "Les résultats pour \u00AB %s \u00BB ont besoin d'internet. La recherche se relance toute seule dès que tu es de nouveau en ligne.",
@@ -25,7 +22,7 @@ public final class Nv146Fx {
         Nv105T.p("fx146_sr_back", "Back online \u2014 searching again\u2026", "Kembali online \u2014 mencari lagi\u2026", "De nouveau en ligne \u2014 nouvelle recherche\u2026",
                 "Újra online \u2014 keresés újra\u2026", "オンラインに戻りました \u2014 再検索中\u2026", "已恢復連線 \u2014 重新搜尋中\u2026");
 
-        // ---- task 2: Simpan N lagu (unified save sheet) + Import from file
+
         Nv105T.p("fx146_title", "Save %d songs", "Simpan %d lagu", "Enregistrer %d titres", "%d dal mentése", "%d 曲を保存", "儲存 %d 首歌曲");
         Nv105T.p("fx146_title1", "Save 1 song", "Simpan 1 lagu", "Enregistrer 1 titre", "1 dal mentése", "1 曲を保存", "儲存 1 首歌曲");
         Nv105T.p("fx146_sub", "Songs already there are skipped", "Lagu yang sudah ada akan dilewati", "Les titres déjà présents sont ignorés",

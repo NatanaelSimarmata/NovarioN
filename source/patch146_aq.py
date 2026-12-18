@@ -1,8 +1,6 @@
-# NovarioN 1.09 vc46 (worker aq, task 8): audio quality per network — exec'd at the end of patch137.py (patch105 globals).
-# FormatSelectorsKt.selectBestAudioFormat(List, AudioQuality, Z) is renamed to selectBestAudioFormat$nv146o (body untouched) and a
-# new method with the ORIGINAL signature calls it, then Nv146Aq.pick(list, quality, needUrl, origPick) re-chooses by tier
-# (Medium 140 / High 251 / Ultra 141 -> highest) among equivalent audio formats. pick never throws and returns origPick on any
-# doubt -> playback can never fail because of this hook. All callers (InnerTubeExtractor x4, $default) keep calling the old name.
+
+
+
 p = smali('com/metrolist/innertubex/extraction/FormatSelectorsKt')
 _s = rd(p)
 _F = 'Lcom/metrolist/innertubex/models/response/PlayerResponse$StreamingData$Format;'

@@ -16,27 +16,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
-/**
- * 1.23 r17 worker D (QS tile visuals ONLY): the on-screen listening effect for the
- * Penelusuran Lagu tile, matching Nova's reference (tasks/r17-penelusuran-effect.jpg):
- * centred white soundwave bars of varying heights with a soft violet-blue glow over the
- * dimmed app behind, "Sebentar lagi..." below, X top-left. No history button: the reference
- * is Google's UI and NovarioN has no such history surface — a dead button would be worse.
- *
- * Hosting: the existing transparent RecognitionLaunchActivity trampoline (own task,
- * taskAffinity="" since r9) is the only listening surface that needs no new permission
- * (an overlay window would need SYSTEM_ALERT_WINDOW, a full-screen notification
- * USE_FULL_SCREEN_INTENT). Before r17 it finished as soon as the microphone FGS confirmed
- * foreground; now, for the tile route only, it stays up showing this effect while
- * Nv159QsSvc listens and finishes exactly when that flow ends (result opens Jelajahi, stop
- * via tile/notification/X/Back, OS-blocked fallback, watchdog). Recognition, service and
- * timing logic are untouched: show() failure falls back to the old invisible trampoline.
- *
- * Affordances (existing stop path only, no new logic): X or Back = stop listening, exactly
- * like the notification's Berhenti / tapping the tile again. Tapping anywhere else hides
- * just the effect and keeps listening in the background (notification remains), which also
- * hands the underlying app back its foreground if it paused its video under the effect.
- */
+
 public final class Nv168Qs {
     private Nv168Qs() {}
 
@@ -50,16 +30,12 @@ public final class Nv168Qs {
     private static volatile WeakReference<Activity> showing = new WeakReference<Activity>(null);
     private static volatile boolean seenRunning;
 
-    /** True while the effect is up on {@code a} (Nv159Qs.serviceForeground keeps it then). */
+
     static boolean isShowing(Activity a) {
         return a != null && showing.get() == a && !a.isFinishing();
     }
 
-    /**
-     * Put the effect on the trampoline activity. Called from Nv159Qs.trampoline right after
-     * the pending flag is set, before the existing 150 ms service-start delay (unchanged).
-     * Returns false on any failure; the caller then keeps the old invisible behaviour.
-     */
+
     static boolean show(final Activity a) {
         try {
             seenRunning = Nv159Qs.svcRunning;
@@ -99,18 +75,18 @@ public final class Nv168Qs {
                 if (showing.get() == a) showing = new WeakReference<Activity>(null);
                 Nv159Qs.finishTramp(a);
             } };
-            // X = stop, through the exact same path as the notification Berhenti action.
+
             close.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     try { Nv159Qs.stopListening(a); } catch (Throwable ignored) {}
                     dismiss.run();
                 }
             });
-            // Tap elsewhere = hide the effect only; listening continues in the background.
+
             root.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { dismiss.run(); }
             });
-            // Back = stop (same as X). View key handling only; no activity/smali change.
+
             root.setFocusable(true);
             root.setFocusableInTouchMode(true);
             root.setOnKeyListener(new View.OnKeyListener() {
@@ -128,7 +104,7 @@ public final class Nv168Qs {
             root.requestFocus();
             showing = new WeakReference<Activity>(a);
 
-            // Dismiss exactly when the existing flow stops listening (see Nv168QsPure).
+
             final Runnable[] poll = new Runnable[1];
             poll[0] = new Runnable() { public void run() {
                 if (showing.get() != a || a.isFinishing()) return;
@@ -151,14 +127,14 @@ public final class Nv168Qs {
         }
     }
 
-    /** Service confirmed foreground: the effect has seen the listen really start. */
+
     static void onServiceForeground() { seenRunning = true; }
 
     private static int dp(Activity a, int v) {
         return Math.round(v * a.getResources().getDisplayMetrics().density);
     }
 
-    /** Dim + glow + animated white bars. Cheap: 7 round bars, ~30 fps, only while attached. */
+
     private static final class BarsView extends View {
         private final long startedAt;
         private final Paint dim = new Paint();
@@ -169,12 +145,12 @@ public final class Nv168Qs {
         BarsView(Activity a, long startedAt) {
             super(a);
             this.startedAt = startedAt;
-            dim.setColor(0x8C060A18); // deep navy dim over the app behind (reference look)
+            dim.setColor(0x8C060A18);
             bar.setColor(Color.WHITE);
             bar.setStyle(Paint.Style.STROKE);
             bar.setStrokeCap(Paint.Cap.ROUND);
             bar.setShadowLayer(26f, 0f, 0f, 0xCC8F7BFF);
-            setLayerType(LAYER_TYPE_SOFTWARE, null); // shadowLayer needs software rendering
+            setLayerType(LAYER_TYPE_SOFTWARE, null);
         }
 
         @Override protected void onAttachedToWindow() {

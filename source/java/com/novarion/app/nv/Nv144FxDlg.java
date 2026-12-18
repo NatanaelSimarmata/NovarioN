@@ -17,13 +17,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * NovarioN 1.07 vc44 worker "fix", item 4: NovarioN-themed replacements (same bottom-sheet look as the 1.20 playlist picker /
- * Nv120Pl.ask, colours from Nv120.th = the active NovarioN theme) for two old system-themed AlertDialogs:
- *  - Impor result dialog (Nv116.importResult): list preview, playlist name, Simpan sebagai playlist / Simpan ke Favorit / Putar / Batal.
- *  - old add-to-playlist list (Nv119Menu.addToPlaylist): "Buat playlist baru" + user playlists with cover and count.
- * Same actions as before. Each returns false on any failure -> the caller shows its old dialog (no feature lost).
- */
+
 public final class Nv144FxDlg {
     private Nv144FxDlg() {}
 
@@ -32,12 +26,11 @@ public final class Nv144FxDlg {
     static int dp(android.content.Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
     static String t(String k) { return Nv105T.t(k); }
 
-    // ============================================================== Impor result
-    /** Main thread. true = themed sheet shown. */
+
     public static boolean importResult(final Activity a, final List<NvYtm.Item> items) {
         if (a == null || items == null || items.isEmpty() || a.isFinishing()) return false;
         try {
-            Nv145FxPl.strings();   // 1.08 vc45: fx145_* strings
+            Nv145FxPl.strings();
             final Nv120.Th th = Nv120.th(a);
             LinearLayout c = Nv120Pl.col(a);
             c.setPadding(dp(a, 22), dp(a, 18), dp(a, 22), dp(a, 16));
@@ -72,7 +65,7 @@ public final class Nv144FxDlg {
                 List<MediaMetadata> mds = new ArrayList<MediaMetadata>();
                 for (NvYtm.Item it : items) mds.add(Nv120.md(it));
                 String nm = name.getText().toString().trim();
-                // 1.08 vc45 fx: = NEW playlist with the typed name (existing playlists moved to "Pilih playlist" below, no double list)
+
                 final String fn = nm.length() == 0 ? Nv105T.t("tx152_imp") : nm;
                 Nv120.IO.execute(new Runnable() { public void run() {
                     String id = Nv120.create(fn);
@@ -82,7 +75,7 @@ public final class Nv144FxDlg {
             }});
             LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2); sl.topMargin = dp(a, 16);
             c.addView(save, sl);
-            // 1.08 vc45 fx (task 2): existing playlist as target, duplicates skipped
+
             TextView pick = big(a, th, Nv105T.t("fx145_pick"), false);
             pick.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 if (once[0]) return; once[0] = true;
@@ -124,7 +117,7 @@ public final class Nv144FxDlg {
         } catch (Throwable e) { Log.w(TAG, "import", e); return false; }
     }
 
-    /** Full-width rounded button: filled = accent (primary action), else card2 with outline. */
+
     static TextView big(Activity a, Nv120.Th th, String s, boolean filled) {
         TextView b = new TextView(a);
         b.setText(s);
@@ -138,8 +131,7 @@ public final class Nv144FxDlg {
         return b;
     }
 
-    // ============================================================== add to playlist (one song)
-    /** Main thread. true = themed sheet will be shown (playlists are read off the main thread first). */
+
     public static boolean addToPlaylist(final Activity a, final MediaMetadata md) {
         if (a == null || md == null || a.isFinishing()) return false;
         try {
@@ -157,7 +149,7 @@ public final class Nv144FxDlg {
     }
 
     static void fallbackAdd(Activity a, MediaMetadata md) {
-        // old system dialog as last resort (Nv144FxDlg.addToPlaylist returns false only synchronously; this covers a late failure)
+
         try { Nv119Menu.addToPlaylistOld(a, md); } catch (Throwable ignored) {}
     }
 

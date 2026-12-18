@@ -9,7 +9,7 @@ import android.os.Build;
 import android.provider.MediaStore;
 import android.util.Log;
 
-/** NovarioN 1.20: gallery picker for playlist covers without a new manifest entry (headless platform fragment). */
+
 public final class Nv120Pick extends Fragment {
     static final int RQ = 0x4E78;
     static volatile Nv120List.Cb<Uri> CB;

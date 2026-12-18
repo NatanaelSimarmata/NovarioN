@@ -17,25 +17,15 @@ import kotlinx.coroutines.AwaitKt;
 import kotlinx.coroutines.GlobalScope;
 import kotlinx.coroutines.JobSupport;
 
-/**
- * 1.23 r3 (worker st, item 5) — "Waktu habis" / "stream extraction took longer than 25 s" on slow phones (Samsung A12).
- * Hooks (patch154_st.py, InnerTubeXPlayer):
- *  (m) extractForPlayback: AwaitKt.withTimeoutOrNull(25 s, failure$data$1, cont) -> main(block, videoId, hints, excluded, cont)
- *      = budget MAIN_MS (36 s instead of 25 s) + carry-over flight (see Nv154StPure). Returns exactly what withTimeoutOrNull
- *      returned: PlaybackData, null (= budget over -> Metrolist's own rescue / alternative / timeout path), COROUTINE_SUSPENDED,
- *      or throws the extraction's own exception (same catch blocks as before).
- *  (a) playAlternative: 25 s -> altMs() = what is left of the 45 s gate (8..25 s).
- * Any problem in our own code -> the original call (withTimeoutOrNull(25 s, block)) runs unchanged.
- * All members called from smali are PUBLIC (qa150 access_check).
- */
+
 public final class Nv154St {
     private Nv154St() {}
 
     static final Nv154StPure.Marks MARKS = new Nv154StPure.Marks();
     static final HashMap<String, Nv154StPure.Flight> FLIGHTS = new HashMap<>();
-    /** Test hook: false = never detach (original behaviour except budget). */
+
     public static volatile boolean carryOver = true;
-    /** Test hook (qa154/st): >0 overrides the main budget. Never set by the app. */
+
     public static volatile long testMainMs = 0;
 
     static long now() { return System.currentTimeMillis(); }
@@ -44,9 +34,7 @@ public final class Nv154St {
         try { android.util.Log.i("NovarioN", "154 st " + s); } catch (Throwable ignored) { if (testMainMs > 0) System.out.println("log: " + s); }
     }
 
-    // note: AwaitKt.async$default is declared to return DeferredCoroutine but (R8) creates an AbstractCoroutine -> never cast
-    // to DeferredCoroutine, only use JobSupport.
-    /** (m) Main extraction, see class doc. */
+
     public static Object main(Function2 block, String videoId, Object hints, Set excluded, Continuation cont) {
         long budget = Nv154StPure.OLD_MAIN_MS;
         Function2 run = block;
@@ -64,25 +52,25 @@ public final class Nv154St {
         return AwaitKt.withTimeoutOrNull(budget, run, cont);
     }
 
-    /** (a) Alternative-song budget. */
+
     public static long altMs() {
         try { long n = now(); return Nv154StPure.altMs(MARKS.lastStart(n), n); }
         catch (Throwable t) { return Nv154StPure.ALT_MAX_MS; }
     }
 
-    /** Test visibility only. */
+
     public static volatile boolean lastDispatcherFound;
     private static volatile Object INTERCEPTOR_KEY;
     private static volatile java.lang.reflect.Method GET;
-    /** The caller's dispatcher only (no Job), so the detached extraction runs on the same thread pool as before. */
+
     static CoroutineContext dispatcher(Continuation cont) {
         try {
             if (INTERCEPTOR_KEY == null) {
                 Class<?> k = Class.forName("kotlin.coroutines.CoroutineContext$Key");
                 GET = CoroutineContext.class.getMethod("get", k);
                 Object key;
-                try { key = Class.forName("kotlin.coroutines.ContinuationInterceptor$Key").getField("$$INSTANCE").get(null); } // app (R8)
-                catch (NoSuchFieldException e) { key = Class.forName("kotlin.coroutines.ContinuationInterceptor").getField("Key").get(null); } // stock stdlib
+                try { key = Class.forName("kotlin.coroutines.ContinuationInterceptor$Key").getField("$$INSTANCE").get(null); }
+                catch (NoSuchFieldException e) { key = Class.forName("kotlin.coroutines.ContinuationInterceptor").getField("Key").get(null); }
                 INTERCEPTOR_KEY = key;
             }
             Object e = GET.invoke(cont.getContext(), INTERCEPTOR_KEY);
@@ -103,7 +91,7 @@ public final class Nv154St {
         return s;
     }
 
-    /** Join / reuse / start the detached job for this song; null = run inline (cap reached). */
+
     static JobSupport flight(Function2 block, String videoId, Object hints, Set excluded, CoroutineContext disp) {
         String key = Nv154StPure.key(videoId, String.valueOf(hints));
         Set<String> ex = snap(excluded);
@@ -141,7 +129,7 @@ public final class Nv154St {
         catch (Throwable t) { return false; }
     }
 
-    /** Result of a finished job: value, null when it was cancelled, else its exception is thrown. */
+
     static Object outcome(JobSupport d) throws Throwable {
         Object s;
         try { s = d.getCompletedInternal$kotlinx_coroutines_core(); }
@@ -155,7 +143,7 @@ public final class Nv154St {
     }
 
     private static volatile java.lang.reflect.Constructor<?> FAILURE;
-    /** kotlin.Result.Failure(t) — the boxed failure a Continuation expects (reflection: works with the app's R8 stdlib and stock). */
+
     public static Object failure(Throwable t) {
         try {
             java.lang.reflect.Constructor<?> c = FAILURE;
@@ -169,7 +157,7 @@ public final class Nv154St {
     @SuppressWarnings("unchecked")
     static <T extends Throwable> RuntimeException sneaky(Throwable t) throws T { throw (T) t; }
 
-    /** Suspend block for withTimeoutOrNull: waits for the shared job WITHOUT cancelling it when the budget ends. */
+
     public static final class Join implements Function2 {
         final JobSupport d;
         public Join(JobSupport d) { this.d = d; }
@@ -187,7 +175,7 @@ public final class Nv154St {
         }
     }
 
-    /** Continuation for join(): on normal completion hand the job's outcome to the waiter; waiter cancelled -> pass it on. */
+
     public static final class Bridge implements Continuation {
         final Continuation outer; final JobSupport d;
         public Bridge(Continuation outer, JobSupport d) { this.outer = outer; this.d = d; }

@@ -23,39 +23,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.23 r33 tasks 15+16 (Nova 2026-12-15):
- *  15. On Google login the YouTube Music library enters the NovarioN account
- *      automatically: liked songs (LM), library songs (FEmusic_liked_videos),
- *      playlists (FEmusic_liked_playlists + their tracks), followed artists
- *      (FEmusic_library_corpus_artists), albums (FEmusic_liked_albums) — the same
- *      browseIds the original SyncUtils used. SAFE MERGE only (Nv189YtmPure):
- *      union by stable id, never deletes/unlikes/unbookmarks anything local or on
- *      the server, an empty/failed fetch changes nothing, a partial failure keeps
- *      the categories that succeeded. Imported rows then sync to the NovarioN
- *      server through the existing parts (liked/pl/art/alb) on "Perbarui data".
- *  16. One Google session for every layer: the YouTube layer (nv140_ck), YouTube
- *      Music (DataStore innerTubeCookie/accountEmail) and this import share the
- *      same verified cookie (write-through both stores). A cookie whose account
- *      e-mail is unknown is verified once via account_menu instead of asking for
- *      another login; a different account is never reused silently.
- *      Honest limit: the NovarioN Google login is Firebase (worker + ID token) and
- *      yields no YouTube cookie, so a phone that never logged in to YouTube/YTM
- *      still needs that ONE WebView login — which now feeds both layers + import.
- *      No second/separate login is shown anywhere by this code.
- *
- * Triggers: Nv113Glink.ok (Google login), Nv105.checkLogin (fresh YTM login),
- * Nv140YtAuth.verify (fresh YouTube login), Nv105.init maybeRefresh (<= 1/day),
- * manual refreshNow() for the Akun row (worker C UI; no UI built here).
- * No new permissions. All entry points public, never throw, work off-main.
- */
+
 public final class Nv189Ytm {
     private Nv189Ytm() {}
 
     static final String TAG = "Nv189Ytm";
     static final String ORIGIN = "https://music.youtube.com";
     static final String BASE = ORIGIN + "/youtubei/v1/";
-    static final String CV = "1.20241127.01.00";   // WEB_REMIX version already used by NvYtm
+    static final String CV = "1.20241127.01.00";
 
     static {
         try {
@@ -116,8 +91,7 @@ public final class Nv189Ytm {
 
     static boolean guest() { try { return Nv137Guest.isGuest(); } catch (Throwable t) { return false; } }
 
-    // ================================================================== public API (worker C Akun row + login hooks)
-    /** Row label for the manual refresh entry in Akun (worker C owns the layout). */
+
     public static String labelText() { return t("ytm189_label"); }
 
     public static boolean running() { return RUN.get(); }
@@ -126,7 +100,7 @@ public final class Nv189Ytm {
         try { return sp(c).getLong("ok_" + acctKey(c), 0); } catch (Throwable t) { return 0; }
     }
 
-    /** Status line for the Akun row: running / last imported / never. */
+
     public static String statusText(Context c) {
         try {
             if (RUN.get()) return t("ytm189_start");
@@ -136,22 +110,22 @@ public final class Nv189Ytm {
         } catch (Throwable t) { return ""; }
     }
 
-    /** Manual refresh (Akun row tap). Returns false when a run is already going. */
+
     public static boolean refreshNow(Context c) { return schedule(c, true, true, 0); }
 
-    /** Google login succeeded (Nv113Glink.ok): same session everywhere + import. */
+
     public static void onGoogleLogin(Context c) {
         try { NvCtx.prefs().edit().remove(Nv140YtAuth.K_OUT).apply(); } catch (Throwable ignored) {}
-        schedule(c, true, false, 8);   // let the server restore (Nv139Sync.kick) land first
+        schedule(c, true, false, 8);
     }
 
-    /** Fresh YouTube Music login detected (Nv105.checkLogin): unify + import. */
+
     public static void onYtmLogin(Context c) {
         try { NvCtx.prefs().edit().remove(Nv140YtAuth.K_OUT).apply(); } catch (Throwable ignored) {}
         schedule(c, true, false, 2);
     }
 
-    /** Fresh YouTube-layer login verified (Nv140YtAuth.verify): write through to YTM + import. */
+
     public static void onYtLogin(Context c, String cookie, String email) {
         final Context ctx = app(c);
         if (ctx == null || cookie == null) return;
@@ -163,7 +137,7 @@ public final class Nv189Ytm {
         schedule(ctx, true, false, 1);
     }
 
-    /** App start (Nv105.init): refresh at most once a day, never hammer on open. */
+
     public static void maybeRefresh(Context c) { schedule(c, false, false, 20); }
 
     static boolean schedule(final Context c, final boolean force, final boolean manual, int delaySec) {
@@ -177,8 +151,7 @@ public final class Nv189Ytm {
         } catch (Throwable t) { Log.w(TAG, "schedule", t); return false; }
     }
 
-    // ================================================================== one Google session (task 16)
-    /** Verified shared cookie without network (YouTube layer resolution), or null. */
+
     public static String unifiedCookie(Context c) {
         try { return Nv140YtAuth.cookie(app(c)); } catch (Throwable t) { return null; }
     }
@@ -187,17 +160,13 @@ public final class Nv189Ytm {
         try { NvPrefs.invalidate(); return NvPrefs.string(c, key); } catch (Throwable t) { return null; }
     }
 
-    /**
-     * Background: resolve ONE verified Google cookie from whichever layer logged in
-     * first, write it through to the other layer, and return it (null = no usable
-     * session / different account / explicit YouTube sign-out respected by caller).
-     */
+
     static String ensureSession(Context c) {
         String linked = null;
         try { linked = Nv140YtAuth.linkedEmail(); } catch (Throwable ignored) {}
         boolean signedOut = false;
         try { signedOut = NvCtx.prefs().getBoolean(Nv140YtAuth.K_OUT, false); } catch (Throwable ignored) {}
-        // candidates in order: YouTube layer cookie, then YTM innerTubeCookie
+
         String[][] cand = new String[2][2];
         try {
             cand[0][0] = NvCtx.prefs().getString(Nv140YtAuth.K_CK, null);
@@ -220,7 +189,7 @@ public final class Nv189Ytm {
                     return ck;
                 }
                 Log.w(TAG, "session verify mismatch/unknown, not reusing");
-                return null;   // never import another account's library silently
+                return null;
             }
             if (d == Nv189YtmPure.S_MISMATCH) {
                 Log.w(TAG, "session belongs to a different Google account, not reusing");
@@ -230,7 +199,7 @@ public final class Nv189Ytm {
         return null;
     }
 
-    /** account_menu (+ accounts_list fallback) with this cookie: the account e-mail, or null. */
+
     static String verifyEmail(String cookie) {
         try {
             Nv140CoreHttp.Session s = new Nv140CoreHttp.Session(cookie, null);
@@ -245,7 +214,7 @@ public final class Nv189Ytm {
         return null;
     }
 
-    /** Same cookie+e-mail into both stores: YouTube layer prefs + YTM DataStore. */
+
     static void writeThrough(Context c, String cookie, String email) {
         if (cookie == null || !cookie.contains("SAPISID")) return;
         try {
@@ -260,7 +229,7 @@ public final class Nv189Ytm {
             m.put("innerTubeCookie", cookie);
             if (email != null && email.contains("@")) {
                 m.put("accountEmail", email.trim());
-                // a stale dataSyncId of another account would point YTM at the wrong library
+
                 if (prevMail != null && !Nv189YtmPure.sameEmail(prevMail, email)) m.put("dataSyncId", "");
             }
             NvDs.put(c, m);
@@ -268,7 +237,7 @@ public final class Nv189Ytm {
         } catch (Throwable t) { Log.w(TAG, "writeThrough ytm", t); }
     }
 
-    // ================================================================== import run
+
     static void runImport(Context c, boolean force, boolean manual) {
         if (!RUN.compareAndSet(false, true)) return;
         try {
@@ -289,7 +258,7 @@ public final class Nv189Ytm {
             int[] before = counts();
             int[] fetched = new int[5];
             boolean[] okCat = new boolean[5];
-            // each category independent: partial failure keeps the successes
+
             stage = "liked";
             List<NvYtm.Item> liked = fetch(c, cookie, "VLLM", Nv189YtmPure.K_SONG, Nv189YtmPure.MAX_LIKED, okCat, 0);
             fetched[0] = liked.size();
@@ -322,7 +291,7 @@ public final class Nv189Ytm {
                     + " art=" + fetched[3] + " alb=" + fetched[4] + " ok=" + java.util.Arrays.toString(okCat)
                     + " added +" + dLiked + "/+" + dSongs + "/+" + dPl + "/+" + dArt + "/+" + dAlb);
             if (allOk) p.edit().putLong("ok_" + key, System.currentTimeMillis()).apply();
-            // honest toast: counts actually added; failure only when nothing could be read
+
             if (!anyOk) { if (manual || force) toast(c, t("ytm189_fail")); return; }
             int addedAll = dLiked + dSongs + dPl + dArt + dAlb;
             if (addedAll > 0) toast(c, Nv105T.f("ytm189_done", dLiked, dSongs, dPl, dArt, dAlb));
@@ -336,7 +305,7 @@ public final class Nv189Ytm {
         }
     }
 
-    /** [liked, inLibrary, playlists, bookmarkedArtists, bookmarkedAlbums]; -1 = unknown. */
+
     static int[] counts() {
         int[] out = new int[]{-1, -1, -1, -1, -1};
         try {
@@ -359,8 +328,7 @@ public final class Nv189Ytm {
         } catch (Throwable ignored) {}
     }
 
-    // ================================================================== YTM browse (authenticated WEB_REMIX)
-    /** Paginated browse of one library page; items of the wanted kind, deduped, capped. */
+
     static List<NvYtm.Item> fetch(Context c, String cookie, String browseId, int wantKind, int cap,
                                   boolean[] okCat, int catIdx) {
         return fetchPages(c, cookie, browseId, wantKind, cap, Nv189YtmPure.MAX_PAGES, okCat, catIdx);
@@ -403,7 +371,7 @@ public final class Nv189Ytm {
         return out;
     }
 
-    /** First continuation token in the response (continuationItemRenderer / nextContinuationData). */
+
     static String continuation(Object o) {
         String tok = findToken(o, "continuationItemRenderer");
         return tok != null ? tok : findToken(o, "nextContinuationData");
@@ -445,7 +413,7 @@ public final class Nv189Ytm {
         } catch (Throwable t) { return null; }
     }
 
-    /** One authenticated WEB_REMIX browse. JSON with _code, or null on network failure. */
+
     static JSONObject browse(Context c, String cookie, String browseId, String token) {
         HttpURLConnection conn = null;
         try {
@@ -506,7 +474,7 @@ public final class Nv189Ytm {
         return "ID";
     }
 
-    // ================================================================== safe merge into song.db (union only, no deletes)
+
     static final class Sql {
         final List<String> s = new ArrayList<String>(); final List<Object[]> a = new ArrayList<Object[]>();
         void add(String q, Object... x) { s.add(q); a.add(x); }
@@ -517,7 +485,7 @@ public final class Nv189Ytm {
 
     static String cut(String s, int n) { return s == null ? null : (s.length() > n ? s.substring(0, n) : s); }
 
-    /** Insert missing song rows + artist links; fill only empty metadata, never overwrite. */
+
     static void ensureSongs(Sql q, List<NvYtm.Item> items, long nowL) {
         for (NvYtm.Item it : items) {
             if (it == null || !Nv189YtmPure.validSongId(it.id)) continue;
@@ -525,7 +493,7 @@ public final class Nv189Ytm {
             q.add("INSERT OR IGNORE INTO song (id, title, duration, thumbnailUrl, albumId, albumName, explicit, liked, totalPlayTime, isVideo) "
                     + "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?)", it.id, title, Math.max(0, it.duration), cut(it.thumb, 600),
                     Nv189YtmPure.normId(it.albumId), cut(it.albumName, 300), "video".equals(it.kind) ? 1 : 0);
-            // fill gaps only (existing local metadata always wins)
+
             q.add("UPDATE song SET thumbnailUrl = ? WHERE id = ? AND (thumbnailUrl IS NULL OR thumbnailUrl = '') AND ? IS NOT NULL",
                     cut(it.thumb, 600), it.id, cut(it.thumb, 600));
             q.add("UPDATE song SET duration = ? WHERE id = ? AND IFNULL(duration, 0) = 0 AND ? > 0",
@@ -564,7 +532,7 @@ public final class Nv189Ytm {
                     cut(it.thumb, 600), id, cut(it.thumb, 600));
         }
         if (!q.run()) Log.w(TAG, "mergeArtists write failed");
-        else try { Nv114Artists.repair(); } catch (Throwable ignored) {}   // 253: artis impor masuk prefs anti-hilang
+        else try { Nv114Artists.repair(); } catch (Throwable ignored) {}
     }
 
     static void mergeAlbums(List<NvYtm.Item> items) {
@@ -603,7 +571,7 @@ public final class Nv189Ytm {
             String target = Nv189YtmPure.playlistTarget(ytId, existingIds, existingBrowse);
             if (target == null) continue;
             boolean isNew = Nv189YtmPure.playlistIsNew(ytId, target, existingIds);
-            // tracks first: a failed/empty track fetch must not create an empty playlist
+
             boolean[] ok = new boolean[1];
             List<NvYtm.Item> tracks = fetchPages(c, cookie, "VL" + ytId, Nv189YtmPure.K_SONG,
                     Nv189YtmPure.MAX_PLAYLIST_SONGS, Nv189YtmPure.MAX_PLAYLIST_PAGES, ok, 0);
@@ -617,7 +585,7 @@ public final class Nv189Ytm {
                 existingIds.add(target);
             }
             ensureSongs(q, tracks, nowL);
-            // append missing songs in YTM order after the current order; never remove/reorder
+
             int pos = 0;
             Set<String> have = new HashSet<String>();
             for (String[] r : Nv120.q("SELECT songId, position FROM playlist_song_map WHERE playlistId = ?", target)) {

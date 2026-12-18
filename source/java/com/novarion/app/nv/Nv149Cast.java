@@ -35,25 +35,7 @@ import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.12 vc49 task 11 (worker cast) — Google Cast without Google Play Services.
- *
- * Discovery: NsdManager "_googlecast._tcp" (system mDNS daemon; no multicast lock / no new permission).
- * Session: Nv149CastNet (CASTV2 over TLS :8009) -> LAUNCH Default Media Receiver CC1AD845 -> media LOAD of the current song,
- * served by the phone's own HTTP proxy (Nv149CastHttp, same DataSource stack as the player).
- *
- * "Mirror" model: the phone player keeps the queue running with its output OFF (1.13 vc50: audio+video track types
- * disabled = no sound, no decoding, no streaming; was volume 0 in 1.12), re-applied every tick. Every existing control therefore keeps working unchanged and
- * drives the cast device: Compose player, vinyl overlay, mini player, Dynamic Island, media notification, lock screen,
- * headset buttons. The controller watches the phone player and forwards:
- *   new current item -> LOAD on the receiver; play/pause -> PLAY/PAUSE; position jump (seek bar) -> SEEK;
- *   phone music volume (hardware keys / vinyl slider) -> receiver volume.
- * While the receiver plays it is the clock: the muted phone is pulled to the receiver position when they drift > 2.5 s,
- * so the queue advances together and "Hentikan transmisi" resumes on the phone at the same position (volume restored).
- * Receiver paused/resumed from the TV remote / Google Home -> phone follows. Receiver closed / Wi-Fi lost -> phone paused.
- * Note: the original Metrolist CastConnectionHandler.isCasting flow is NOT used: in this build its PlayerConnection
- * branches just return (GMS code stripped), which would disable every control.
- */
+
 public final class Nv149Cast {
     private Nv149Cast() {}
     static final String TAG = "Nv149Cast";
@@ -109,7 +91,7 @@ public final class Nv149Cast {
 
     static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    // ================================================================== devices / discovery
+
     static final class Dev {
         String key, name, model, host, id;
         int port, kind;
@@ -143,7 +125,7 @@ public final class Nv149Cast {
         if (dl != null) return;
         try {
             nsd = (NsdManager) c.getApplicationContext().getSystemService(Context.NSD_SERVICE);
-            // forget devices not seen for 2 minutes
+
             long now = SystemClock.uptimeMillis();
             for (java.util.Iterator<Map.Entry<String, Dev>> i = DEVS.entrySet().iterator(); i.hasNext(); )
                 if (now - i.next().getValue().seen > 120000) i.remove();
@@ -162,7 +144,7 @@ public final class Nv149Cast {
             };
             nsd.discoverServices("_googlecast._tcp", NsdManager.PROTOCOL_DNS_SD, dl);
             changed();
-            // stop on its own after 60 s (battery) unless the sheet restarts it
+
             MAIN.removeCallbacks(AUTO_STOP);
             MAIN.postDelayed(AUTO_STOP, 60000);
         } catch (Throwable t) { Log.w(TAG, "search", t); dl = null; }
@@ -226,7 +208,7 @@ public final class Nv149Cast {
 
     static List<Dev> devices() { return new ArrayList<Dev>(DEVS.values()); }
 
-    // ================================================================== session state (main thread)
+
     static final int S_NONE = 0, S_CONNECTING = 1, S_LAUNCHING = 2, S_READY = 3;
     static int state = S_NONE;
     static Nv149CastNet net;
@@ -235,18 +217,18 @@ public final class Nv149Cast {
     static int mediaSessionId = -1;
     static long connectAt;
 
-    // current item
+
     static String curId, curUrl, castContentId;
     static long loadAt;
     static boolean loading;
     static int itemTries, failStreak;
 
-    // receiver status
+
     static String castState = "IDLE";
     static long castPosMs, castStatusAt, castDurMs;
-    static String pinRetryKey;   // 285: perangkat yang pin-nya berubah; ketukan berikutnya = konfirmasi ulang
+    static String pinRetryKey;
 
-    // phone mirror
+
     static long pendingUntil, ourSeekUntil, ourPwrUntil;
     static long lastPos = -1, lastAt;
     static boolean lastPlaying, lastPwr;
@@ -258,10 +240,10 @@ public final class Nv149Cast {
     static boolean ready() { return state == S_READY; }
     static String devName() { return dev == null ? "" : dev.name; }
 
-    /** UI: tap on a device row. */
+
     static void connect(final Dev d) {
         if (d == null) return;
-        if (d.key != null && d.key.equals(pinRetryKey)) {   // 285: user ketuk lagi sesudah peringatan pin
+        if (d.key != null && d.key.equals(pinRetryKey)) {
             pinRetryKey = null;
             Nv285Pin.forget("cast", d.id != null && d.id.length() > 0 ? "id:" + d.id : d.host + ":" + d.port);
         }
@@ -312,7 +294,7 @@ public final class Nv149Cast {
         end(false, t("cast149_lost"));
     }
 
-    // ------------------------------------------------------------------ messages
+
     static void onMsg(Nv149CastPure.Msg m, JSONObject j) {
         if (net == null) return;
         String type = j.optString("type");
@@ -374,7 +356,7 @@ public final class Nv149Cast {
         castStatusAt = SystemClock.uptimeMillis();
         if ("PLAYING".equals(castState) && curUrl != null && curUrl.equals(castContentId)) { failStreak = 0; itemTries = 0; }
         if ("IDLE".equals(castState) && "ERROR".equals(s.optString("idleReason")) && curUrl != null && curUrl.equals(castContentId)) itemError();
-        // 1.13 vc50: phone output is off, so the TV finishing the song advances the phone queue (if the phone clock hasn't yet)
+
         if ("IDLE".equals(castState) && "FINISHED".equals(s.optString("idleReason")) && curUrl != null && curUrl.equals(castContentId)) {
             ExoPlayerImpl fp = Nv119Menu.player();
             if (fp != null && curId != null && curId.equals(curMediaId(fp))) skipOnPhone();
@@ -382,10 +364,10 @@ public final class Nv149Cast {
         changed();
     }
 
-    /** Receiver couldn't play the current item: retry once, then skip on the phone (mirror follows); 3 songs in a row -> phone. */
+
     static void itemError() {
         if (state != S_READY || curId == null) return;
-        if (++itemTries <= 1) { String id = curId; curId = null; Log.i(TAG, "retry load " + id); return; }   // tick reloads
+        if (++itemTries <= 1) { String id = curId; curId = null; Log.i(TAG, "retry load " + id); return; }
         itemTries = 0;
         if (++failStreak >= 3) { end(true, t("cast149_reach")); return; }
         NvUtil.toast(t("cast149_err"));
@@ -410,7 +392,7 @@ public final class Nv149Cast {
         net.send("sender-0", transportId, Nv149CastPure.NS_MEDIA, o);
     }
 
-    // ------------------------------------------------------------------ load current song
+
     static void load(ExoPlayerImpl p) {
         MediaItem mi = p.getCurrentMediaItem();
         if (mi == null || mi.localConfiguration == null) return;
@@ -478,7 +460,7 @@ public final class Nv149Cast {
         try { MediaItem mi = p.getCurrentMediaItem(); return mi == null ? null : mi.mediaId; } catch (Throwable t) { return null; }
     }
 
-    // ------------------------------------------------------------------ mute
+
     static float userVol() {
         try {
             MusicService s = Nv119Menu.service();
@@ -488,15 +470,7 @@ public final class Nv149Cast {
         return savedVol > 0f ? savedVol : 1f;
     }
 
-    /**
-     * 1.13 vc50 (Nova 2026-12-11 16:30: "HP harus pause, bukan mute"): while casting the phone produces NO output at all.
-     * Instead of volume 0 the phone player's AUDIO + VIDEO track types are disabled (TrackSelectionParameters).
-     * With no enabled renderer ExoPlayer stops loading/decoding (ProgressiveMediaPeriod cancels its loader when no track is
-     * selected) and only runs its standalone clock, so: no sound, no decoding, no stream download (only the small header
-     * read when an item is prepared), but the queue/position/play state stay alive and every existing control
-     * (player UI, mini player, notification, lock screen, Dynamic Island, headset) keeps driving the TV via the mirror.
-     * on=false restores exactly the track types that were enabled before casting (sound back at the same position).
-     */
+
     static boolean outWasAudioDisabled, outWasVideoDisabled;
     static void mute(ExoPlayerImpl p, boolean on) {
         try {
@@ -522,7 +496,7 @@ public final class Nv149Cast {
         } catch (Throwable t) { Log.w(TAG, "output", t); }
     }
 
-    // ------------------------------------------------------------------ mirror loop (main thread)
+
     static volatile boolean looping;
     static void kick() { MAIN.removeCallbacks(LOOP); looping = true; MAIN.post(LOOP); }
 
@@ -542,17 +516,17 @@ public final class Nv149Cast {
         String id = curMediaId(p);
         if (curId != null || loading) mute(p, true);
         if (id != null && !id.equals(curId)) { lastPos = -1; load(p); return; }
-        if (curUrl == null) return;   // probing
+        if (curUrl == null) return;
         boolean pwr = p.getPlayWhenReady();
         long pos = Math.max(0, p.getCurrentPosition());
         int ps = p.getPlaybackState();
         boolean playing = pwr && ps == 3;
-        // phone -> receiver: play / pause
+
         if (pwr != lastPwr) {
             if (now > ourPwrUntil) { media(json("type", pwr ? "PLAY" : "PAUSE")); pendingUntil = now + 2500; castState = pwr ? "PLAYING" : "PAUSED"; castPosMs = pos; castStatusAt = now; }
             lastPwr = pwr;
         }
-        // phone -> receiver: seek
+
         if (now > ourSeekUntil && Nv149CastPure.userSeek(lastPos, lastAt, lastPlaying, pos, now, 2000)) {
             try { media(new JSONObject().put("type", "SEEK").put("currentTime", pos / 1000.0)); } catch (Throwable ignored) {}
             pendingUntil = now + 3000;
@@ -561,14 +535,14 @@ public final class Nv149Cast {
         boolean same = curUrl.equals(castContentId);
         if (now > pendingUntil && same) {
             if ("PLAYING".equals(castState)) {
-                // receiver is the clock
+
                 long cp = Nv149CastPure.castPos(castPosMs, castStatusAt, true, now, castDurMs);
-                // not while the phone is still buffering (would re-seek forever)
+
                 if (ps == 3 && Nv149CastPure.needSync(pos, cp, 2500)) { ourSeekUntil = now + 1500; p.seekTo(cp); pos = cp; }
-                if (!pwr) { ourPwrUntil = now + 1500; lastPwr = true; p.play(); }          // resumed from the TV / Google Home
+                if (!pwr) { ourPwrUntil = now + 1500; lastPwr = true; p.play(); }
             } else if ("PAUSED".equals(castState) && pwr) { ourPwrUntil = now + 1500; lastPwr = false; p.pause(); }
         }
-        // volume keys / vinyl slider -> receiver volume
+
         try {
             AudioManager am = (AudioManager) NvCtx.ctx().getSystemService(Context.AUDIO_SERVICE);
             int v = am.getStreamVolume(AudioManager.STREAM_MUSIC), mx = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
@@ -580,8 +554,7 @@ public final class Nv149Cast {
         lastPos = pos; lastAt = now; lastPlaying = playing;
     }
 
-    // ------------------------------------------------------------------ end
-    /** resume = true: user stopped (phone continues at the same position, sound back); false: lost -> phone paused. */
+
     static void end(boolean resume, String toast) {
         final Nv149CastNet n = net;
         final String tid = sessionId;
@@ -611,10 +584,10 @@ public final class Nv149Cast {
         changed();
     }
 
-    /** UI "Hentikan transmisi". */
+
     static void stop() { if (state != S_NONE) end(true, state == S_READY ? t("cast149_back") : null); }
 
-    // ------------------------------------------------------------------ wake / wifi locks
+
     static PowerManager.WakeLock wl;
     static WifiManager.WifiLock wfl;
 
@@ -634,7 +607,7 @@ public final class Nv149Cast {
         } catch (Throwable t) { Log.w(TAG, "locks " + t); }
     }
 
-    // ------------------------------------------------------------------ "Mentransmisikan ke …" notification with Stop
+
     static final String CH = "nv149_cast", ACT_STOP = "com.NovarioN.app.nv149.CAST_STOP";
     static final int NID = 149011;
     static BroadcastReceiver rx;
@@ -647,7 +620,7 @@ public final class Nv149Cast {
             if (rx == null) {
                 rx = new BroadcastReceiver() { public void onReceive(Context cc, Intent i) { MAIN.post(new Runnable() { public void run() { stop(); } }); } };
                 IntentFilter f = new IntentFilter(ACT_STOP);
-                if (Build.VERSION.SDK_INT >= 33) c.registerReceiver(rx, f, 4 /* RECEIVER_NOT_EXPORTED */);
+                if (Build.VERSION.SDK_INT >= 33) c.registerReceiver(rx, f, 4 );
                 else c.registerReceiver(rx, f, c.getPackageName() + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", null);
             }
             if (nm.getNotificationChannel(CH) == null) {
@@ -660,7 +633,7 @@ public final class Nv149Cast {
             PendingIntent stopPi = PendingIntent.getBroadcast(c, 1491, new Intent(ACT_STOP).setPackage(c.getPackageName()),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-            if (open != null) open.putExtra("nv152_norestore", true);   // 1.23 C6
+            if (open != null) open.putExtra("nv152_norestore", true);
             PendingIntent openPi = open == null ? null : PendingIntent.getActivity(c, 1492, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             String song = "";
             try { MusicService s = Nv119Menu.service(); MediaMetadata md = s == null ? null : (MediaMetadata) s.currentMediaMetadata.getValue(); if (md != null && md.title != null) song = md.title; } catch (Throwable ignored) {}
@@ -677,8 +650,7 @@ public final class Nv149Cast {
         } catch (Throwable t) { Log.w(TAG, "notif " + t); }
     }
 
-    // ================================================================== smali hook (player Queue composable)
-    /** smali hook, first line of QueueKt.Queue-TBEEUPw (runs while the player UI composes). Cheap, never throws. */
+
     public static void ui() {
         try { Nv149CastUi.kick(); } catch (Throwable ignored) {}
     }

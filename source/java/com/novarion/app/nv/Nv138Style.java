@@ -6,15 +6,11 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-/**
- * NovarioN vc38 sin: self-contained UI builders for the CapCut-style editor toolbar sections (placed by the editor worker).
- * See build-1.01a/API-138-sin.md. Each builder returns its own vertical LinearLayout which rebuilds itself on changes;
- * onChange runs after the state was changed (redraw / undo snapshot).
- */
+
 final class Nv138Style {
     private Nv138Style() {}
 
-    /** Template section: "Template" — Standar / Gaya Spotify (+ its two parts). */
+
     static View buildTemplateSection(final Nv122Ui ui, final Nv122LvR.St st, final Runnable onChange) {
         LinearLayout col = new LinearLayout(ui.a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -33,16 +29,13 @@ final class Nv138Style {
         ui.chip(r, Nv105T.t("sn132_sin"), sp, new View.OnClickListener() { public void onClick(View v) {
             if (s.any()) return;
             s.preset(true);
-            if (fx != null) { fx.on[Nv122Fx.WATER] = true; fx.refreshRows(); }   // Gaya Spotify switches on our own Pantulan air (since vc33)
+            if (fx != null) { fx.on[Nv122Fx.WATER] = true; fx.refreshRows(); }
             fill(ui, col, s, fx, changed); run(changed); } });
         if (!sp) return;
         fillSub(ui, col, s, fx, changed, false);
     }
 
-    /**
-     * 1.23 vt: the Gaya Spotify sub-settings alone (note + Bingkai bioskop / Lirik di baris berikutnya). The 1.23 template
-     * chooser (Nv152VtUi) replaced the Standar / Gaya Spotify chips with cards, so it shows only this part.
-     */
+
     static void fillSub(final Nv122Ui ui, final LinearLayout col, final Nv132Sin s, final Nv122Fx fx, final Runnable changed) { fillSub(ui, col, s, fx, changed, true); }
 
     static void fillSub(final Nv122Ui ui, final LinearLayout col, final Nv132Sin s, final Nv122Fx fx, final Runnable changed, final boolean alone) {
@@ -55,7 +48,7 @@ final class Nv138Style {
         toggle(ui, col, "sn132_lyric", "sn132_lyric_s", s.lyric, new Runnable() { public void run() { s.lyric = !s.lyric; again.run(); Nv138Style.run(changed); } });
     }
 
-    /** Efek: "Gulir Spotify" on/off card (default Mati). */
+
     static View buildGulirControl(final Nv122Ui ui, final Nv122LvR.St st, final Runnable onChange) {
         final LinearLayout col = new LinearLayout(ui.a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -68,7 +61,7 @@ final class Nv138Style {
         return col;
     }
 
-    /** Audio: "Crossfade" on/off card + duration slider 0.5–3.0 s (step 0.1 s), slider only when on. */
+
     static View buildCrossfadeControl(final Nv122Ui ui, final Nv122LvR.St st, final Runnable onChange) {
         final LinearLayout col = new LinearLayout(ui.a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -99,7 +92,7 @@ final class Nv138Style {
         return Nv105T.f("xf138_len", (ms / 1000) + Nv105T.t("xf138_dec") + ((ms % 1000) / 100));
     }
 
-    /** One on/off card like the Efek rows (title + Nyala/Mati pill + subtitle). Returns the card. */
+
     static LinearLayout toggle(final Nv122Ui ui, LinearLayout col, String title, String sub, boolean on, final Runnable flip) {
         LinearLayout box = new LinearLayout(ui.a);
         box.setOrientation(LinearLayout.VERTICAL);

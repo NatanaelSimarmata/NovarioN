@@ -36,15 +36,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.Random;
 
-/**
- * NovarioN 1.08 vc45 worker "fx", task 5: White Holes greeting card drawn like Nova's mockup
- * (tasks/next-1.08-di-mockup-4-whitehole.jpg, bottom half): ornate cosmic frame with crown + orb (the White Hole animation),
- * gold serif title "White Holes Special", subtitle, warning box, italic quote, body, gold closing box.
- * Text = assets nv134/wh_card.txt VERBATIM (Nv134.cardText, split by Nv145FxPure.parse; every character kept, never translated).
- * Owners (Google account, White Holes owned) get "Bagikan": the same drawing rendered to a PNG with the owner's name + ID
- * (∞ stays ∞) and shared through the Android share sheet (existing FileProvider "<pkg>.FileProvider", cache-path).
- * Only Canvas/Paint/Shader, no new assets; animation (stars twinkle, orb frames, ribbons) ~30 fps only while visible.
- */
+
 public final class Nv145FxCard {
     private Nv145FxCard() {}
 
@@ -59,8 +51,7 @@ public final class Nv145FxCard {
 
     static void strings() {}
 
-    // =================================================================== dialog
-    /** Full-screen card. Returns false if the text has an unexpected shape (caller then shows the old simple card). */
+
     public static boolean show(final Activity a, final Runnable onDismiss) {
         try {
             final Nv145FxPure.Card card = Nv145FxPure.parse(Nv134.cardText());
@@ -129,7 +120,7 @@ public final class Nv145FxCard {
         return b;
     }
 
-    /** Page behind the card (dialog background): deep violet space. */
+
     static final class Space extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Space(Context c) { super(c); }
@@ -144,7 +135,7 @@ public final class Nv145FxCard {
         p.setShader(null);
     }
 
-    // =================================================================== the card view
+
     static final class CardView extends View {
         final Renderer r;
         CardView(Context c, Nv145FxPure.Card card) { super(c); r = new Renderer(c, card); }
@@ -156,23 +147,23 @@ public final class Nv145FxCard {
         @Override protected void onDraw(Canvas c) {
             float ph = (SystemClock.uptimeMillis() % 120000L) / 1000f;
             try { r.draw(c, getWidth(), ph, null); } catch (Throwable t) { Log.w(TAG, "draw", t); }
-            if (isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(33));   // ~30 fps, stops when hidden; r19-perf: Efisien half
+            if (isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(33));
         }
     }
 
-    // =================================================================== renderer (screen + share image)
+
     static final class Renderer {
         final Context ctx;
         final Nv145FxPure.Card card;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         final Typeface title, serif, serifI, serifB, cond, condB;
-        // layout (for width lw)
+
         float lw = -1; String lfoot;
         StaticLayout lTitle, lSub, lW0, lW1, lQuote, lBody, lClose, lFoot;
         float yTitle, ySub, yWarn, hWarn, yQuote, yBody, yClose, hClose, yFoot, hTotal, frameTop, frameBot;
         float[] stars;
-        float wIndent, wBlock;   // warning box: line 2 starts under line 1's text (after the ⚠️), block centred   // x, y, r, phase (normalised)
+        float wIndent, wBlock;
 
         Renderer(Context c, Nv145FxPure.Card card) {
             ctx = c; this.card = card;
@@ -200,13 +191,13 @@ public final class Nv145FxCard {
                     .setLineSpacing(0, spacing).setIncludePad(false).build();
         }
 
-        /** Computes the layout for width w; returns the total height. foot = share footer (owner) or null. */
+
         float measure(float w, String foot) {
             if (w == lw && (foot == null ? lfoot == null : foot.equals(lfoot))) return hTotal;
             lw = w; lfoot = foot;
             float u = w / 1000f;
-            float inner = w - 2 * 120 * u;                         // text column
-            frameTop = 200 * u;                                    // room above the frame for crown + orb
+            float inner = w - 2 * 120 * u;
+            frameTop = 200 * u;
             yTitle = 342 * u;
             lTitle = lay(Nv145FxPure.TITLE, 74 * u, title, 0xFFF5C451, w - 80 * u, Layout.Alignment.ALIGN_CENTER, 1f);
             ySub = yTitle + lTitle.getHeight() + 14 * u;
@@ -251,7 +242,7 @@ public final class Nv145FxCard {
             Path clip = new Path();
             clip.addRoundRect(fr, rad, rad, Path.Direction.CW);
 
-            // ---------- inside: space, nebula, galaxy ribbons, stars
+
             int sv = c.save();
             c.clipPath(clip);
             p.setStyle(Paint.Style.FILL);
@@ -269,7 +260,7 @@ public final class Nv145FxCard {
             p.setShader(null);
             c.restoreToCount(sv);
 
-            // ---------- frame (glow + double gold line) and corner ornaments
+
             p.setStyle(Paint.Style.STROKE);
             for (int i = 4; i >= 1; i--) {
                 p.setStrokeWidth(i * 9 * u);
@@ -287,17 +278,17 @@ public final class Nv145FxCard {
             corners(c, fr, u, ph);
             p.setShader(null);
 
-            // ---------- crown + orb on the top edge
+
             crown(c, w, u, ph);
 
-            // ---------- title (gold, glow)
+
             lTitle.getPaint().setShader(new LinearGradient(0, yTitle, 0, yTitle + lTitle.getHeight(),
                     new int[]{0xFFFFF6D2, 0xFFF7CF63, 0xFFD3922E}, null, Shader.TileMode.CLAMP));
             lTitle.getPaint().setShadowLayer(18 * u, 0, 0, 0xCCFFB347);
             text(c, lTitle, 40 * u, yTitle);
             lTitle.getPaint().setShadowLayer(0, 0, 0, 0);
 
-            // ---------- subtitle with the line-and-arrow ornaments
+
             float sl = lSub.getLineWidth(0), scx = w / 2f, sy = ySub + lSub.getHeight() / 2f;
             text(c, lSub, 170 * u, ySub);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.4f * u); p.setShader(null); p.setColor(0xFFEFD8A0);
@@ -310,19 +301,19 @@ public final class Nv145FxCard {
                 c.drawCircle(scx - gap - 116 * u, sy, 3.5f * u, p); c.drawCircle(scx + gap + 116 * u, sy, 3.5f * u, p);
             }
 
-            // ---------- warning box
+
             RectF wb = new RectF(92 * u, yWarn, w - 92 * u, yWarn + hWarn);
             box(c, wb, 46 * u, 0xCC140A26, u, false);
             float wx = Math.max(wb.left + 34 * u, wb.centerX() - wBlock / 2f);
             text(c, lW0, wx, yWarn + 26 * u);
             text(c, lW1, wx + wIndent, yWarn + 26 * u + lW0.getHeight() + 8 * u);
 
-            // ---------- quote + body
+
             lQuote.getPaint().setShadowLayer(10 * u, 0, 0, 0x887B5CFF);
             text(c, lQuote, 120 * u, yQuote);
             text(c, lBody, 110 * u, yBody);
 
-            // ---------- closing gold box with sparkles
+
             RectF cb = new RectF(120 * u, yClose, w - 120 * u, yClose + hClose);
             box(c, cb, hClose / 2f, 0xE61E1408, u, true);
             lClose.getPaint().setShader(new LinearGradient(0, yClose, 0, yClose + hClose, new int[]{0xFFFFEDB0, 0xFFF4C14F, 0xFFE0A33A}, null, Shader.TileMode.CLAMP));
@@ -333,7 +324,7 @@ public final class Nv145FxCard {
             sparkle(c, cb.right - 40 * u, cb.centerY(), (20 + 6 * (1 - tw)) * u, 0xFFFFE7A6);
             sparkle(c, w / 2f, fr.bottom - 4 * u, 26 * u, 0xFFFFF2CF);
 
-            // ---------- share footer: owner's name + ID
+
             if (lFoot != null) {
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * u); p.setShader(null); p.setColor(0x99EFD8A0);
                 c.drawLine(w * 0.3f, yFoot - 4 * u, w * 0.7f, yFoot - 4 * u, p);
@@ -353,7 +344,7 @@ public final class Nv145FxCard {
             p.setShader(null);
         }
 
-        /** Galaxy ribbons: thin rotated ellipses around the orb, slowly turning (period-exact loop). */
+
         void ribbons(Canvas c, float w, RectF fr, float u, float ph) {
             p.setStyle(Paint.Style.STROKE);
             float cx = w / 2f, cy = fr.top + 10 * u;
@@ -366,7 +357,7 @@ public final class Nv145FxCard {
                 c.drawOval(new RectF(cx - rx, cy - ry, cx + rx, cy + ry), p);
                 c.restore();
             }
-            // side swirls (left / right) like the mockup's purple galaxy arms
+
             for (int s = 0; s < 2; s++) {
                 float x = s == 0 ? fr.left + 60 * u : fr.right - 60 * u, y = fr.top + fr.height() * (s == 0 ? 0.55f : 0.45f);
                 for (int i = 0; i < 6; i++) {
@@ -392,7 +383,7 @@ public final class Nv145FxCard {
             }
         }
 
-        /** Ice crystal shards in the bottom corners. */
+
         void crystals(Canvas c, RectF fr, float u, boolean right) {
             float bx = right ? fr.right - 40 * u : fr.left + 40 * u, by = fr.bottom;
             float[][] sh = {{0, 0, 70, 260}, {60, 0, 52, 190}, {-30, 0, 40, 150}, {110, 0, 36, 120}, {150, 0, 30, 80}};
@@ -438,15 +429,15 @@ public final class Nv145FxCard {
 
         void crown(Canvas c, float w, float u, float ph) {
             float cx = w / 2f, oy = 210 * u, or = 74 * u;
-            // light rays behind the orb
+
             p.setStyle(Paint.Style.STROKE); p.setShader(null);
             for (int i = 0; i < 24; i++) {
                 double a = Math.toRadians(i * 15 + ph * 4);
-                float l = (i % 2 == 0 ? 118 : 78) * u;   // stays inside the view (no hard cut at the top)
+                float l = (i % 2 == 0 ? 118 : 78) * u;
                 p.setStrokeWidth(2 * u); p.setColor(Color.argb(i % 2 == 0 ? 70 : 40, 255, 230, 170));
                 c.drawLine(cx + (float) Math.cos(a) * or, oy + (float) Math.sin(a) * or, cx + (float) Math.cos(a) * (or + l), oy + (float) Math.sin(a) * (or + l), p);
             }
-            // flourish wings along the top edge
+
             for (int s = -1; s <= 1; s += 2) {
                 Path pa = new Path();
                 pa.moveTo(cx + s * or * 0.9f, oy + 30 * u);
@@ -460,7 +451,7 @@ public final class Nv145FxCard {
                 diamond(c, cx + s * 380 * u, frameTop - 6 * u, 10 * u);
                 p.setStyle(Paint.Style.STROKE);
             }
-            // orb glow + White Hole animation + gold ring
+
             p.setStyle(Paint.Style.FILL);
             p.setShader(new RadialGradient(cx, oy, or * 2.3f, 0xAAC9B5FF, 0x00000000, Shader.TileMode.CLAMP));
             c.drawCircle(cx, oy, or * 2.3f, p);
@@ -472,7 +463,7 @@ public final class Nv145FxCard {
             c.drawCircle(cx, oy, or + 4 * u, p);
             p.setStrokeWidth(2 * u); p.setShader(null); p.setColor(0xCCFFF1C8);
             c.drawCircle(cx, oy, or + 14 * u, p);
-            // crown above the orb
+
             float by = oy - or - 2 * u, ch = 70 * u, cw = 120 * u;
             Path cr = new Path();
             cr.moveTo(cx - cw, by);
@@ -504,7 +495,7 @@ public final class Nv145FxCard {
             sparkle(c, cx, by - ch * 1.15f, (22 + 12 * tw) * u, 0xFFFFFFFF);
         }
 
-        /** Rounded box with gold border + soft outer glow. gold = closing box (warmer, thicker). */
+
         void box(Canvas c, RectF r, float rad, int fill, float u, boolean warm) {
             p.setShader(null);
             p.setStyle(Paint.Style.STROKE);
@@ -529,7 +520,7 @@ public final class Nv145FxCard {
             c.drawPath(d, p);
         }
 
-        /** 4-point star sparkle. */
+
         void sparkle(Canvas c, float x, float y, float r, int col) {
             if (r <= 0) return;
             Paint.Style os = p.getStyle(); Shader osh = p.getShader(); int oc = p.getColor();
@@ -545,11 +536,11 @@ public final class Nv145FxCard {
         }
     }
 
-    // =================================================================== share (owners only)
+
     static volatile boolean exporting;
 
     static void share(final Activity a, final Nv145FxPure.Card card) {
-        if (!canShare() || exporting) return;   // gate again at tap time (account may have changed)
+        if (!canShare() || exporting) return;
         exporting = true;
         final Bitmap b;
         try {

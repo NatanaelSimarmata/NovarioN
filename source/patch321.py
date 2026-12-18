@@ -1,18 +1,6 @@
-#!/usr/bin/env python3
-# 321 (1.30 vc30): Nova tes 21:43 + 21:45/21:46 WIB
-# 1. Nama tampil penyedia lirik Batak Simalungun -> samaran Velora Lyrics "Velora Lyrics"
-#    (tanpa unsur suku/budaya), tetap paling bawah di bawah NovarioN AI.
-#    Sumber asli: KlikBatak.com + Doding Simalungun (atribusi di dalam lirik tetap).
-#    Info Nova: tidak ada API resmi Batak Simalungun; LRCLIB/SimpMusic/LyricsPlus/
-#    BetterLyrics sudah ada di daftar dan bukan sumber Batak khusus.
-# 2. Lirik tidak muncul: akar = dua sumber ditanya BERURUTAN dalam budget 6,5 dtk
-#    (KlikBatak terukur 1,6-5,6 dtk, Doding sering tidak kebagian), walk Otomatis
-#    berurutan 7 dtk/penyedia dengan Batak di ekor (kehabisan cap sebelum dicoba),
-#    tap manual dipotong 9 dtk. Perbaikan: paralel dua sumber, budget Batak 14 dtk,
-#    tap manual 16 dtk, walk menjalankan Batak paralel sejak awal dan menggabungkan
-#    hasilnya sebelum plain lain/AI diputuskan.
-# 3. Hapus teks "Unduhan selalu memakai YouTube." + klausa "bila tidak ada lossless
-#    terbaik di bawahnya yang diputar dan labelnya jujur" (semua 6 bahasa).
+
+
+
 import io, sys
 
 def edit(path, pairs):
@@ -26,12 +14,12 @@ def edit(path, pairs):
 
 J = 'java/com/novarion/app/nv/'
 
-# --- 1. nama samaran Velora Lyrics (tampil saja; kunci internal tetap) ---
+
 edit(J + 'Nv149LyPure.java', [
     ('"Batak Simalungun"', '"Velora Lyrics"'),
 ])
 
-# --- 3. hapus teks (6 bahasa) ---
+
 edit(J + 'Nv146Aq.java', [
     (' Downloads always use YouTube.', ''),
     (' Unduhan selalu memakai YouTube.', ''),
@@ -47,7 +35,7 @@ edit(J + 'Nv146Aq.java', [
     ('，否則播放其下最佳的 lossless 並如實標示。', '。'),
 ])
 
-# --- 2a. budget Batak 14 dtk + dua sumber paralel ---
+
 edit(J + 'Nv149LyNet.java', [
     ('''    static final long BUDGET_MS = 6500;''',
      '''    static final long BUDGET_MS = 6500;
@@ -60,7 +48,7 @@ edit(J + 'Nv149LyNet.java', [
                     : k == Nv149LyPure.K_BATAK ? BUDGET_BATAK_MS : BUDGET_MS);'''),
 ])
 
-# batak(): ganti badan berurutan jadi paralel. Potong dari penanda sampai sebelum AI.
+
 p = J + 'Nv149LyNet.java'
 s = io.open(p, encoding='utf-8').read()
 start = s.index('    static String batak(String t, String a, long deadline) throws Exception {')
@@ -156,7 +144,7 @@ s = s[:start] + new_body + s[end:]
 io.open(p, 'w', encoding='utf-8').write(s)
 print('ok batak paralel')
 
-# --- 2b. tap manual Batak 16 dtk + walk paralel ---
+
 edit(J + 'Nv149Ly.java', [
     ('''    public static long fetchTimeoutMs(String providerName) {
         return "NovarioN AI".equals(providerName) ? Nv149LyPure.AI_STEP_MS : 9000L;

@@ -1,6 +1,6 @@
-# NovarioN 1.22 (vc22) task 3 — Driver NovarioN (own USB DAC driver). exec'd from patch137.py (globals: smali, rd, wr, rep, prepend, W, LOG, os, re).
 
-# 1) manifest: USB host is optional (no permission; USB device access is the system dialog)
+
+
 _mf = os.path.join(W, 'AndroidManifest.xml')
 _s = rd(_mf)
 if 'android.hardware.usb.host' not in _s:
@@ -10,7 +10,7 @@ if 'android.hardware.usb.host' not in _s:
     wr(_mf, _s)
 LOG.append('OK usb151 manifest usb.host required=false')
 
-# 2) audio chain: append Nv151UsbTap as 8th processor after NvVis$Proc
+
 _p = smali('com/metrolist/music/playback/MusicService$createRenderersFactory$1')
 rep(_p, '    const/4 v2, 0x7\n', '    const/16 v2, 0x8\n', tag='usb151 chain size 7->8')
 rep(_p,
@@ -22,7 +22,7 @@ rep(_p,
     '    aput-object p0, v2, v1\n',
     tag='usb151 tap')
 
-# 3) AUDIO_BECOMING_NOISY caused by our own claim/release of the DAC is not a real unplug
+
 _p = smali('androidx/media3/common/audio/AudioBecomingNoisyManager$AudioBecomingNoisyReceiver')
 prepend(_p, 'public final onReceive(Landroid/content/Context;Landroid/content/Intent;)V',
         '    invoke-static {}, Lcom/novarion/app/nv/Nv151Usb;->muteNoisy()Z\n'

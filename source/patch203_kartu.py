@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """203 (Nova 2026-12-15 14:16): third player mode Kartu, pill Kartu|Piringan|Clasic.
 Layout D chosen by Nova ("D + air beserta kabutnya ada animasi = perfect",
 "harus bener-bener mirip"): tilted 3D cover card floating over animated water
@@ -20,7 +20,7 @@ def edit(name, pairs):
         s = s.replace(old, new, 1)
     open(p, 'w').write(s); print('OK203', name)
 
-# ---- pure logic: VIEW_KARTU, 3-segment pill Kartu|Piringan|Clasic
+
 edit('Nv145PlPure.java', [
     ("    public static final int LAYOUT_NONE = 0, LAYOUT_VINYL = 1, LAYOUT_LAND = 2, LAYOUT_GAMBAR = 3;",
      "    public static final int LAYOUT_NONE = 0, LAYOUT_VINYL = 1, LAYOUT_LAND = 2, LAYOUT_GAMBAR = 3, LAYOUT_KARTU = 4;   // 203"),
@@ -72,7 +72,7 @@ edit('Nv147Pt.java', [
      '        return Nv147PtPure.labels(kind, t("pt147_kartu"), t("pt147_gambar"), t("pt147_vinyl"));   // 203: Kartu | Piringan | Clasic'),
 ])
 
-# ---- Cast bottom-centre also in Kartu; edge waves off in Kartu too
+
 edit('Nv149CastUi.java', [
     ("        boolean gambar = overlay && v.layout == Nv145PlPure.LAYOUT_GAMBAR;   // 197: bottom-centre door",
      "        boolean gambar = overlay && (v.layout == Nv145PlPure.LAYOUT_GAMBAR\n"
@@ -84,9 +84,9 @@ edit('Nv145Pl.java', [
      "                    || v.layout == Nv145PlPure.LAYOUT_KARTU) && v.active   // 203"),
 ])
 
-# ---- Nv145PlView: Kartu background, dispatch, anim gate, touch, drawKartu
+
 edit('Nv145PlView.java', [
-    # background blur for Kartu too, darker
+
     ("        if (layout == Nv145PlPure.LAYOUT_GAMBAR && gamBlur != null) {",
      "        if ((layout == Nv145PlPure.LAYOUT_GAMBAR || layout == Nv145PlPure.LAYOUT_KARTU) && gamBlur != null) {   // 203"),
     ("        if (layout == Nv145PlPure.LAYOUT_GAMBAR) {\n            // 200 Gambar",
@@ -96,7 +96,7 @@ edit('Nv145PlView.java', [
      "            scP.setColor(0x73000000);\n"
      "            c.drawRect(0, 0, w, h, scP);\n"
      "        } else if (layout == Nv145PlPure.LAYOUT_GAMBAR) {\n            // 200 Gambar"),
-    # dispatch + anim gate
+
     ("            else if (layout == Nv145PlPure.LAYOUT_GAMBAR) drawGambar(c, dt);",
      "            else if (layout == Nv145PlPure.LAYOUT_GAMBAR) drawGambar(c, dt);\n"
      "            else if (layout == Nv145PlPure.LAYOUT_KARTU) drawKartu(c, dt);   // 203"),
@@ -109,7 +109,7 @@ edit('Nv145PlView.java', [
                     // Clasic/Kartu progress keeps stepping in Efisien too
                     || (now.playing && (layout == Nv145PlPure.LAYOUT_KARTU || layout == Nv145PlPure.LAYOUT_GAMBAR))
                     );"""),
-    # touch: horizontal seek/volume in Kartu
+
     ("                    else if ((layout == Nv145PlPure.LAYOUT_LAND || layout == Nv145PlPure.LAYOUT_GAMBAR)",
      "                    else if ((layout == Nv145PlPure.LAYOUT_LAND || layout == Nv145PlPure.LAYOUT_GAMBAR || layout == Nv145PlPure.LAYOUT_KARTU)   // 203"),
     ("                    else if (vt2.contains(x, y)) { tmode = T_VOL; setVol(layout == Nv145PlPure.LAYOUT_GAMBAR",
@@ -118,7 +118,7 @@ edit('Nv145PlView.java', [
      "                    else if (tmode == T_VOL) { setVol(layout == Nv145PlPure.LAYOUT_GAMBAR || layout == Nv145PlPure.LAYOUT_KARTU   // 203"),
 ])
 
-# drawKartu appended after drawGambar (before landscape section)
+
 p = os.path.join(NV, 'Nv145PlView.java'); s = open(p).read()
 anchor = "        // -------------------------------------------------------------- landscape\n"
 assert anchor in s and 'void drawKartu' not in s

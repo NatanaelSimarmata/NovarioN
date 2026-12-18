@@ -1,6 +1,6 @@
-#!/bin/bash
-# NovarioN 1.20 task 242 — build libnvaaudio.so (AAudio exclusive built-in output) for the 4 Android ABIs.
-# Usage: bash lib242/aaudio/build.sh [abi ...]   Output: lib149/so/<abi>/libnvaaudio.so   (NDK r27c, API 26, 16 KB pages)
+
+
+
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 NDK="${NDK:-$HOME/workspace/tools/ndk/android-ndk-r27c}"

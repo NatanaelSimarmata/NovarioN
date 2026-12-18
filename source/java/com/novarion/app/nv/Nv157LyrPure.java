@@ -2,30 +2,27 @@ package com.novarion.app.nv;
 
 import java.util.Locale;
 
-/**
- * NovarioN 1.23 r6 #2 (worker lyr) — pure decisions for the "Pilih dari lirik" Lyrics source sheet. No android.*.
- * Row states mirror the original app's LyricsSources.RowState (IDLE / LOADING / WORD / LINE / PLAIN / NOT_FOUND).
- */
+
 final class Nv157LyrPure {
     private Nv157LyrPure() {}
 
     static final String AUTO = "auto";
     static final int IDLE = 0, LOADING = 1, WORD = 2, LINE = 3, PLAIN = 4, NOT_FOUND = 5;
 
-    /** State of one provider answer (raw text, null = nothing). */
+
     static int stateOf(String raw) {
         if (!Nv147LyPure.usable(raw)) return NOT_FOUND;
         if (!Nv147LyPure.timed(raw)) return PLAIN;
         return Nv149LyPure.wordTimed(raw) ? WORD : LINE;
     }
 
-    /** Only synced answers can drive the line picker / template timing. */
+
     static boolean selectable(int state) { return state == WORD || state == LINE; }
 
-    /** Dimmed like the player's sheet: nothing usable for the picker. */
+
     static boolean dimmed(int state) { return state == NOT_FOUND || state == PLAIN; }
 
-    /** String resource name of the original sheet for a state (same texts as the player). */
+
     static String resName(int state) {
         switch (state) {
             case LOADING: return "novarion_lyrics_source_loading";
@@ -39,7 +36,7 @@ final class Nv157LyrPure {
 
     static String normKey(String k) { return k == null || k.length() == 0 ? AUTO : k; }
 
-    /** Text used to match the same lyric line between two sources. */
+
     static String norm(String s) {
         if (s == null) return "";
         StringBuilder b = new StringBuilder();
@@ -48,7 +45,7 @@ final class Nv157LyrPure {
         return b.toString();
     }
 
-    /** First / last line index inside [start, end) with the picker's rule (t < end, lineEnd > start, t >= start - 400). */
+
     static int[] range(long[] t, long start, long end) {
         int a = -1, b = -1;
         int n = t == null ? 0 : t.length;
@@ -59,7 +56,7 @@ final class Nv157LyrPure {
         return new int[]{a, b};
     }
 
-    /** Index in the new lyrics of old line i: same text (same occurrence number), else nearest same text, else nearest time. */
+
     static int map(long[] oT, String[] oX, long[] nT, String[] nX, int i) {
         if (nT == null || nT.length == 0 || i < 0 || i >= oT.length) return -1;
         String key = norm(oX[i]);
@@ -81,10 +78,7 @@ final class Nv157LyrPure {
         return best;
     }
 
-    /**
-     * New {start, end} (song ms) for the chosen moment after the lyrics source changed: the first / last chosen line are
-     * found again in the new lyrics and the edges move with them. Nothing chosen inside lyrics → unchanged.
-     */
+
     static long[] remap(long[] oT, String[] oX, long[] nT, String[] nX, long start, long end) {
         long[] keep = {start, end};
         if (oT == null || nT == null || oT.length == 0 || nT.length == 0 || end <= start) return keep;

@@ -16,22 +16,13 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.InputStream;
 
-/**
- * NovarioN 1.07 vc44 worker "off" — Tentang › "Lisensi & kredit".
- * Replaces the plain AlertDialog "Lisensi open-source" of Nv110About (same entry, renamed; no second licence screen).
- * NovarioN is based on Metrolist (GPL-3.0): credit, short GPL notice, the open-source libraries verified in the APK
- * (qa144/off/libs-verified.txt) and the full licence texts shipped in assets/.
- * 259-audit (Nova 2026-12-16): first card is provenance — developer, official repo, package/version and the signing
- * certificate actually installed on this phone (SHA-256 fingerprint read at runtime from PackageManager, never
- * hardcoded), so a user/auditor can verify this APK really is Nova's build. Signing key itself is unchanged
- * (changing it would break updates for every installed copy).
- */
+
 public final class Nv144Lc {
     private Nv144Lc() {}
 
     static {
         Nv105T.p("lc144_title", "Licences & credits", "Lisensi & kredit", "Licences et crédits", "Licencek és köszönetnyilvánítás", "ライセンスとクレジット", "授權與致謝");
-        // 259-audit provenance card
+
         Nv105T.p("lc259_prov_t", "Provenance & signing", "Asal-usul & tanda tangan", "Provenance et signature", "Eredet és aláírás", "由来と署名", "來源與簽名");
         Nv105T.p("lc259_prov", "NovarioN is developed by Nova (Natanael Simarmata). Official updates are published from the repository below and are always signed with the same certificate — the fingerprint of the copy installed on this phone is shown here, read from Android itself. If an APK claiming to be NovarioN has a different fingerprint, it is not Nova's build: do not install it.",
                 "NovarioN dikembangkan oleh Nova (Natanael Simarmata). Update resmi diterbitkan dari repositori di bawah dan selalu ditandatangani sertifikat yang sama — sidik jari salinan yang terpasang di ponsel ini ditampilkan di sini, dibaca langsung dari Android. Kalau ada APK mengaku NovarioN tapi sidik jarinya beda, itu bukan build Nova: jangan pasang.",
@@ -79,11 +70,11 @@ public final class Nv144Lc {
     }
 
     static String t(String k) { return Nv105T.t(k); }
-    /** Entry label for Tentang (loads this class, so its strings are registered). */
+
     static String title() { return t("lc144_title"); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    /** {name, licence} — every entry verified in work/smali* (package dirs) or lib/; see qa144/off/libs-verified.txt. */
+
     static final String[][] LIBS = {
             {"Android Jetpack / AndroidX (Compose, Navigation, Room, DataStore, Lifecycle, Palette, …)", "Apache-2.0"},
             {"AndroidX Media3 (ExoPlayer, Media session)", "Apache-2.0"},
@@ -107,45 +98,44 @@ public final class Nv144Lc {
             {"TinyPinyin", "Apache-2.0"},
             {"Timber", "Apache-2.0"},
             {"SLF4J", "MIT"},
-            // 1.12 vc49
+
             {"FFmpeg 7.1.1 (audio-only build: DSD/DST/ALAC/APE/WavPack/TTA/WMA) — https://ffmpeg.org", "LGPL-2.1-or-later"},
             {"smbj 0.14.0 (SMB2/3, Musik lokal)", "Apache-2.0"},
             {"asn-one 0.6.0", "Apache-2.0"},
             {"MBassador 1.3.0", "MIT"},
-            // 1.23 vc23: Dol by Amura (Audio 3D) — libnva3d.so; OpenAL Soft statically linked, source + relink scripts available (LGPL)
+
             {"Google Resonance Audio (incl. SADIE HRTF) — Dol by Amura", "Apache-2.0"},
             {"OpenAL Soft 1.24.3 (source available) — Dol by Amura", "LGPL-2.0-or-later"},
-            // 249 (1.32): Steam Audio by Valve (mesin "Amura" di Dol by Amura), libphonon.so resmi, Apache-2.0
+
             {"Steam Audio 4.8.1 by Valve Corporation — Dol by Amura (Amura)", "Apache-2.0"},
             {"Google Oboe 1.10.0 (exclusive low-latency output) — https://github.com/google/oboe", "Apache-2.0"},
             {"Eigen 3.4.0", "MPL-2.0"},
             {"pffft", "BSD-like"},
             {"fmt", "MIT"},
-            // 1.23 r2: MP4->MP3 (libnvlame.so); LAME source + build script available (LGPL)
+
             {"LAME MP3 encoder 3.100 (source available) — https://lame.sourceforge.io", "LGPL-2.0-or-later"},
-            // 259: Beat This! beat/downbeat model (Smart AutoMix Tinggi/Ultra), code + weights MIT,
-            // downloaded separately on request — not inside the APK (see Nv259Beat).
+
+
             {"Beat This! (CPJKU, JKU Linz) — Smart AutoMix model, separate download", "MIT"},
-            // 260: BTC chord recognition (Park et al., ISMIR 2019), repo + pretrained
-            // checkpoints MIT, downloaded separately on request — not inside the APK
-            // (see Nv260Btc; training-annotation caveat in NOTES-260-chord-btc.md).
+
+
             {"BTC chord recognition (Jonggwon Park et al., ISMIR 2019) — chord model, separate download", "MIT"},
-            // 275 P0-7: per-feature authors for the scrobble ideas (exact credit line is in the
-            // Metrolist card above, 274 — not duplicated here). Rewritten, no code copied.
+
+
             {"Ide endpoint scrobble kustom terinspirasi Disguised01; anti-salah scrobble saat crossfade terinspirasi Judzim (BitChord Desktop Revived)", "GPL-3.0"},
-            // 303: metode OBX "Siap TikTok" — implementasi ulang Java sendiri, tanpa kode mereka disalin
+
             {"Metode OBX \"Siap TikTok\" terinspirasi tiktok-lossless-upload oleh buwryme — https://github.com/buwryme/tiktok-lossless-upload", "MIT"},
     };
 
-    /** Licence / notice files shipped in assets/ (all verified present in the APK assets). */
+
     static final String[][] FILES = {
-            {"nv173/README-NovarioN.txt", "NovarioN — README fitur & keamanan"},   // 1.23 r20: in-APK feature/security documentation
+            {"nv173/README-NovarioN.txt", "NovarioN — README fitur & keamanan"},
             {"licenses/NOTICE-poster.txt", "MODNet (Poster lagu)"},
             {"licenses/PlusJakartaSans-OFL.txt", "Plus Jakarta Sans (OFL-1.1)"},
             {"nv122/OFL-fonts.txt", "Font lirik (OFL-1.1)"},
             {"nv122/WATER-texture.txt", "Pantulan air (CC0-1.0)"},
             {"nv131/README-AI.txt", "Paket AI (opsional)"},
-            {"nv131/LICENSE-mel-roformer.txt", "Mel-Band RoFormer (MIT)"},   // 1.23
+            {"nv131/LICENSE-mel-roformer.txt", "Mel-Band RoFormer (MIT)"},
             {"nv131/LICENSE-scnet.txt", "SCNet (MIT)"},
             {"nv131/LICENSE-onnxruntime.txt", "ONNX Runtime (MIT)"},
             {"nv131/ThirdPartyNotices-onnxruntime.txt", "ONNX Runtime — third-party notices"},
@@ -165,7 +155,7 @@ public final class Nv144Lc {
 
     static volatile Dialog open;
 
-    /** Entry from Tentang (Nv110About). Main thread. false = could not open (caller falls back to the old dialog). */
+
     public static boolean show(Context c) {
         try {
             android.app.Activity a = Nv144Of.act(c);
@@ -188,7 +178,7 @@ public final class Nv144Lc {
         }
     }
 
-    // Tentang palette (dark cosmic glass, same as Nv110About)
+
     static final int BG = 0xFF05060F, FG = 0xFFFFFFFF, FG2 = 0xFFC4C7E6, MARK = 0xFF7C8CFF, LINK = 0xFF9EA8FF;
 
     static GradientDrawable glass(Context c) {
@@ -249,8 +239,7 @@ public final class Nv144Lc {
         bar.addView(tv(c, t("lc144_title"), 24f, FG, true));
         col.addView(bar, new LinearLayout.LayoutParams(-1, dp(c, 60)));
 
-        // 0 provenance & signing (259-audit): who made this, where official builds live,
-        // and the fingerprint of the certificate this installed copy is really signed with.
+
         LinearLayout k0 = card(c, "\u25C6", t("lc259_prov_t"));
         TextView b0 = tv(c, t("lc259_prov"), 14f, FG2, false);
         b0.setPadding(0, dp(c, 10), 0, 0);
@@ -269,19 +258,19 @@ public final class Nv144Lc {
         }
         col.addView(k0, gap(c, 6));
 
-        // 1 Metrolist credit
+
         LinearLayout k1 = card(c, "\u2726", t("lc144_base_t"));
         TextView b1 = tv(c, t("lc144_base"), 14f, FG2, false);
         b1.setPadding(0, dp(c, 10), 0, 0);
         k1.addView(b1);
-        // 274 P0-7 (NOTES-273 §3): kredit ide BitChord, baris persis usulan
-        // riset; tidak ada kode/logo/nama fitur BitChord dipakai.
+
+
         TextView b1b = tv(c, "Sebagian ide fitur terinspirasi BitChord Desktop Revived oleh Bntagaaa (fork BitChord oleh kushagrasinghx) — GNU GPL v3.0 — https://github.com/Bntagaaa/BitChord-Desktop-Revived", 13f, FG2, false);
         b1b.setPadding(0, dp(c, 10), 0, 0);
         k1.addView(b1b);
         col.addView(k1, gap(c, 14));
 
-        // 2 GPL notice
+
         LinearLayout k2 = card(c, "\u00A7", t("lc144_gpl_t"));
         TextView b2 = tv(c, t("lc144_gpl"), 13.5f, FG2, false);
         b2.setPadding(0, dp(c, 10), 0, 0);
@@ -292,7 +281,7 @@ public final class Nv144Lc {
         k2.addView(link);
         col.addView(k2, gap(c, 14));
 
-        // 3 libraries
+
         LinearLayout k3 = card(c, "\u25A4", t("lc144_libs_t"));
         TextView s3 = tv(c, t("lc144_libs_s"), 12.5f, FG2, false);
         s3.setPadding(0, dp(c, 6), 0, dp(c, 6));
@@ -301,7 +290,7 @@ public final class Nv144Lc {
             LinearLayout r = new LinearLayout(c);
             r.setPadding(0, dp(c, 7), 0, dp(c, 7));
             r.setGravity(Gravity.CENTER_VERTICAL);
-            TextView n = tv(c, Nv152Tx.lc(l[0]), 14f, FG, false);   // 1.23 C8
+            TextView n = tv(c, Nv152Tx.lc(l[0]), 14f, FG, false);
             r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
             TextView lic = tv(c, l[1], 12f, MARK, true);
             lic.setPadding(dp(c, 10), 0, 0, 0);
@@ -310,7 +299,7 @@ public final class Nv144Lc {
         }
         col.addView(k3, gap(c, 14));
 
-        // 4 other components
+
         LinearLayout k4 = card(c, "\u25CB", t("lc144_other_t"));
         TextView ai = tv(c, "\u2022 " + t("lc144_ai"), 13f, FG2, false);
         ai.setPadding(0, dp(c, 10), 0, 0);
@@ -320,13 +309,13 @@ public final class Nv144Lc {
         k4.addView(gms);
         col.addView(k4, gap(c, 14));
 
-        // 5 full texts (lazy, expandable)
+
         LinearLayout k5 = card(c, "\u2261", t("lc144_full_t"));
         for (final String[] f : FILES) {
             if (!exists(c, f[0])) continue;
             final LinearLayout item = new LinearLayout(c);
             item.setOrientation(LinearLayout.VERTICAL);
-            final TextView h = tv(c, "\u25B8  " + Nv152Tx.lc(f[1]), 14f, FG, false);   // 1.23 C8
+            final TextView h = tv(c, "\u25B8  " + Nv152Tx.lc(f[1]), 14f, FG, false);
             h.setPadding(0, dp(c, 9), 0, dp(c, 9));
             item.addView(h);
             h.setOnClickListener(new View.OnClickListener() {
@@ -338,7 +327,7 @@ public final class Nv144Lc {
                     if (!openNow) return;
                     String s = Nv110About.asset(c, f[0]);
                     if (s == null) return;
-                    for (String part : Nv144LcPure.chunks(s.trim(), 16000)) {   // big notices: several TextViews, never one huge layout
+                    for (String part : Nv144LcPure.chunks(s.trim(), 16000)) {
                         TextView x = tv(c, part, 11.5f, FG2, false);
                         x.setTextIsSelectable(true);
                         item.addView(x);
@@ -351,7 +340,7 @@ public final class Nv144Lc {
         return root;
     }
 
-    /** One provenance row: small label over a selectable value (link colour + tap when url != null). */
+
     static void provRow(final Context c, LinearLayout k, String label, String value, final String url) {
         TextView l = tv(c, label, 12f, MARK, true);
         l.setPadding(0, dp(c, 12), 0, 0);
@@ -365,12 +354,7 @@ public final class Nv144Lc {
         k.addView(v);
     }
 
-    /**
-     * {SHA-256 fingerprint (colon hex), detail lines} of the signing certificate of THIS installed
-     * copy, read from PackageManager at runtime — never hardcoded, so it cannot claim a provenance
-     * the APK does not have. Detail: subject/issuer, key algorithm+size, signature algorithm, validity.
-     * Empty detail / "-" fingerprint only if Android refuses the query (shown honestly, not faked).
-     */
+
     static String[] certLines(Context c) {
         try {
             android.content.pm.PackageManager pm = c.getPackageManager();

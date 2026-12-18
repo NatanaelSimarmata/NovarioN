@@ -22,13 +22,7 @@ import android.text.style.ForegroundColorSpan;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.22: lyric-video renderer (shared by preview and export, so both look the same).
- * Coordinates are output pixels (W x H). Draw order:
- *   under:   background (dark / black / colour / photo) + stars + clouds   (skipped when the background is a video)
- *   [GL:     background video, video layers]
- *   overlay: (stars + clouds when the background is a video) photo layers, layer frames, title + lyrics, sticker, sunlight.
- */
+
 final class Nv122LvR {
     static final int BG_DARK = 0, BG_BLACK = 1, BG_COLOR = 2, BG_PHOTO = 3, BG_VIDEO = 4;
     static final int A_FADE = 0, A_TYPE = 1, A_POP = 2, A_SLIDE = 3, A_KARAOKE = 4, A_BIG = 5, A_SCROLL = 6, A_BOX = 7, N_ANIM = 8;
@@ -36,17 +30,17 @@ final class Nv122LvR {
 
     static final class Layer {
         boolean video; Uri u; Bitmap bmp; int iw = 1, ih = 1;
-        boolean mute = true; int vol = 100;   // 1.22c task 4+5: video layer's own sound
-        float cx = 0.5f, cy = 0.5f, s = 0.6f, rot = 0f;   // centre (0..1), width as a fraction of min(W, H), degrees
+        boolean mute = true; int vol = 100;
+        float cx = 0.5f, cy = 0.5f, s = 0.6f, rot = 0f;
         boolean glow, outline;
-        Nv131Anim.Set an = new Nv131Anim.Set();   // 1.22 vc31 task 5: layer animation (default off)
+        Nv131Anim.Set an = new Nv131Anim.Set();
         int seed = (int) (Math.random() * 100000);
-        // 1.22 vc31 Poster rev.: 0 = photo, 1 = NovarioN sticker (drawn in code), 2 = person cut-out (bmp has alpha). Video lirik only uses 0.
+
         int kind = 0, stk = 0, stkStyle = 0; Bitmap orig, mask; int origW = 1, origH = 1;
         float w(int W, int H) { return s * Math.min(W, H); }
         float h(int W, int H) { return w(W, H) * ih / (float) Math.max(1, iw); }
         Layer copy() { Layer l = new Layer(); l.video = video; l.u = u; l.bmp = bmp; l.iw = iw; l.ih = ih; l.cx = cx; l.cy = cy; l.s = s; l.rot = rot; l.glow = glow; l.outline = outline; l.mute = mute; l.vol = vol; l.an = an.copy(); l.seed = seed; l.kind = kind; l.stk = stk; l.stkStyle = stkStyle; l.orig = orig; l.mask = mask; l.origW = origW; l.origH = origH; return l; }
-        /** Pixel corners TL, TR, BL, BR. */
+
         float[] corners(int W, int H) {
             float w = w(W, H) / 2, h = h(W, H) / 2, x = cx * W, y = cy * H;
             double r = Math.toRadians(rot); float co = (float) Math.cos(r), si = (float) Math.sin(r);
@@ -58,24 +52,24 @@ final class Nv122LvR {
 
     static final class St {
         int bg = BG_DARK, bgColor = 0xFF1A1030; Bitmap bgPhoto; Uri bgVideo;
-        Uri bgUri;   // 1.22 vc32 task 9: picked background photo (saved projects re-open it)
-        boolean bgMute = true; int bgVol = 100;   // 1.22c task 4+5
+        Uri bgUri;
+        boolean bgMute = true; int bgVol = 100;
         int font = 0, color = 0xFFFFFFFF, anim = A_FADE, align = AL_CENTER;
-        float tx = 0.5f, ty = 0.56f, tw = 0.84f, ts = 1f;   // text block: centre x, top y, width fraction, size scale
+        float tx = 0.5f, ty = 0.56f, tw = 0.84f, ts = 1f;
         boolean header = false; String tag = "";
         boolean sticker = false; float sx = 0.5f, sy = 0.14f, ss = 1f;
         String custom = "";
-        int ratio = 0;   // 0 = 9:16, 1 = 1:1, 2 = 16:9
-        int acc = 0xFF1ED760;   // playlist-style video: theme colour
+        int ratio = 0;
+        int acc = 0xFF1ED760;
         final List<Layer> layers = new ArrayList<Layer>();
         Nv122Fx fx = new Nv122Fx();
-        // 1.22 vc31 task 5: animations of the lyrics block, the song sticker and the playlist list (default off)
+
         Nv131Anim.Set aText = new Nv131Anim.Set(), aStk = new Nv131Anim.Set(), aList = new Nv131Anim.Set();
-        Nv132Sin sin = new Nv132Sin();   // 1.22 vc32 task 5 / vc38 sin: Template style (Standar / Gaya Spotify)
-        Nv138Gulir gul = new Nv138Gulir();   // vc38 sin: Gulir Spotify (Efek, default off)
-        Nv138Xfade xf = new Nv138Xfade();    // vc38 sin: Crossfade (Audio, default off)
-        Nv158Aud.Smart aud = new Nv158Aud.Smart();   // r7-aud: Smart Auto Mix (Audio, default off)
-        Nv152VtSt tp = new Nv152VtSt();      // 1.23 C23–C27 (vt): built-in template ("" = Standar / Gaya Spotify)
+        Nv132Sin sin = new Nv132Sin();
+        Nv138Gulir gul = new Nv138Gulir();
+        Nv138Xfade xf = new Nv138Xfade();
+        Nv158Aud.Smart aud = new Nv158Aud.Smart();
+        Nv152VtSt tp = new Nv152VtSt();
         St copy() {
             St c = new St();
             c.bg = bg; c.bgColor = bgColor; c.bgPhoto = bgPhoto; c.bgVideo = bgVideo; c.bgMute = bgMute; c.bgVol = bgVol;
@@ -86,16 +80,16 @@ final class Nv122LvR {
             c.fx = fx.copy();
             c.aText = aText.copy(); c.aStk = aStk.copy(); c.aList = aList.copy();
             c.sin = sin.copy(); c.bgUri = bgUri;
-            c.gul = gul.copy(); c.xf = xf.copy();   // vc38 sin
-            c.aud = aud == null ? new Nv158Aud.Smart() : aud.copy();   // r7-aud
-            c.tp = tp.copy();   // 1.23 vt
+            c.gul = gul.copy(); c.xf = xf.copy();
+            c.aud = aud == null ? new Nv158Aud.Smart() : aud.copy();
+            c.tp = tp.copy();
             return c;
         }
-        // 1.22 vc31 task 7: the 8 sizes of Poster. Index 0-2 kept (0 = 9:16, 1 = 1:1, 2 = 16:9); all sides multiples of 8.
+
         static final String[] RN = {"9:16", "1:1", "16:9", "4:5", "3:4", "4:3", "2:3", "3:2"};
         static final int[] RW = {1080, 1080, 1920, 1024, 1080, 1440, 1056, 1584};
         static final int[] RH = {1920, 1080, 1080, 1280, 1440, 1080, 1584, 1056};
-        static final int[] ORDER = {0, 2, 3, 1, 4, 5, 6, 7};   // shown like Poster: 9:16, 16:9, 4:5, 1:1, 3:4, 4:3, 2:3, 3:2
+        static final int[] ORDER = {0, 2, 3, 1, 4, 5, 6, 7};
         int W() { return RW[ratio >= 0 && ratio < RW.length ? ratio : 0]; }
         int H() { return RH[ratio >= 0 && ratio < RH.length ? ratio : 0]; }
         boolean tall() { return H() > W() * 1.25f; }
@@ -106,9 +100,9 @@ final class Nv122LvR {
     final TextPaint hp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     final Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
-    final RectF textBox = new RectF();   // last drawn text block (for touch)
-    // r7-perf: StaticLayout cache (title/artist/lyric/scroll3 rebuilt layouts every frame; layout
-    // depends only on text+width+size+typeface+spacing+align, paint colour/alpha/shadow apply at draw).
+    final RectF textBox = new RectF();
+
+
     final TextPaint dp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private static final int LAY_CAP = 12;
     private final String[] layTxt = new String[LAY_CAP];
@@ -124,7 +118,7 @@ final class Nv122LvR {
     static float clamp(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
     static float ease(float x) { x = clamp(x); return 1 - (1 - x) * (1 - x) * (1 - x); }
 
-    // =================================================================== under
+
     void under(Canvas c, int W, int H, St st, long T) {
         switch (st.bg) {
             case BG_COLOR: c.drawColor(st.bgColor | 0xFF000000); break;
@@ -134,7 +128,7 @@ final class Nv122LvR {
                 break;
             case BG_VIDEO: c.drawColor(0xFF000000); break;
             default:
-                if (underGrad == null || underW != W || underH != H) { underW = W; underH = H; underGrad = new LinearGradient(0, 0, W * 0.3f, H, 0xFF0B0A14, 0xFF030306, Shader.TileMode.CLAMP); }   // r7-perf
+                if (underGrad == null || underW != W || underH != H) { underW = W; underH = H; underGrad = new LinearGradient(0, 0, W * 0.3f, H, 0xFF0B0A14, 0xFF030306, Shader.TileMode.CLAMP); }
                 fp.setShader(underGrad);
                 c.drawRect(0, 0, W, H, fp);
                 fp.setShader(null);
@@ -142,13 +136,12 @@ final class Nv122LvR {
         bgFx(c, W, H, st, T);
     }
 
-    /** Background effects. 1.22b: clouds are drawn in the overlay (above the photo layers) so they stay visible. */
+
     void bgFx(Canvas c, int W, int H, St st, long T) {
         st.fx.stars(c, W, H, T);
     }
 
-    // =================================================================== overlay
-    /** 1.22 vc30 task 6: frame of the video background / video layers (upright, any size) so the water can reflect them. */
+
     volatile Bitmap vbg;
     Bitmap scene; Canvas sc;
     final Nv122Water water = new Nv122Water();
@@ -157,7 +150,7 @@ final class Nv122LvR {
         float U = Math.min(W, H);
         body(c, W, H, st, clips, T, bgUnder);
         if (st.fx.is(Nv122Fx.WATER)) {
-            // 1.22 vc30 task 6: "Pantulan air" in Video lirik too: mirror of everything above the water line
+
             if (scene == null || scene.getWidth() != W || scene.getHeight() != H) {
                 if (scene != null) scene.recycle();
                 scene = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
@@ -192,13 +185,13 @@ final class Nv122LvR {
     void body(Canvas c, int W, int H, St st, List<Nv122.Clip> clips, long T, boolean bgUnder) {
         if (!bgUnder) bgFx(c, W, H, st, T);
         float U = Math.min(W, H);
-        // video layers: only frames (the picture itself is drawn underneath by GL / TextureView)
+
         final long tot = total(clips);
-        // 1.22 vc31 task 5: every layer can carry its own animation (same maths in preview and export)
+
         for (Layer l : st.layers) if (l.video) animFrame(c, W, H, l, U, false, T, tot);
         for (Layer l : st.layers) if (!l.video) animFrame(c, W, H, l, U, true, T, tot);
         st.fx.clouds(c, W, H, T);
-        // readability scrim only on photo/video backgrounds
+
         if (st.bg == BG_PHOTO || st.bg == BG_VIDEO) {
             boolean darkText = Nv120.rl(st.color) < 0.2;
             fp.setShader(new LinearGradient(0, H * 0.25f, 0, H, darkText ? 0x00FFFFFF : 0x00000000, darkText ? 0x80FFFFFF : 0x8C000000, Shader.TileMode.CLAMP));
@@ -207,14 +200,14 @@ final class Nv122LvR {
         }
         int k = Nv122.clipAt(clips, T);
         Nv122.Clip cl = k >= 0 ? clips.get(k) : null;
-        long songT = cl == null ? 0 : cl.songT(T - Nv122.offset(clips, k));   // 1.22c: follows the tempo
+        long songT = cl == null ? 0 : cl.songT(T - Nv122.offset(clips, k));
         final int fW = W, fH = H; final St fst = st; final Nv122.Clip fcl = cl; final long fsT = songT;
         if (st.aText.any()) {
             RectF last = new RectF(textBox);
             float px = st.tx * W, py = last.isEmpty() ? st.ty * H + U * 0.1f : last.centerY();
             an.draw(c, st.aText, T, tot, 17, px, py, U, new Nv131Anim.Draw() { public void draw(Canvas k) { text(k, fW, fH, fst, fcl, fsT); } });
             if (textBox.isEmpty()) textBox.set(last);
-        } else if (cl != null && Nv138Xfade.window(st.xf, clips, T) > 0) {   // vc38 sin: lyric cross-dissolve inside a Crossfade window
+        } else if (cl != null && Nv138Xfade.window(st.xf, clips, T) > 0) {
             Nv138Xfade.lyrics(c, st, clips, T, new Nv138Xfade.LyricDraw() { public void draw(Canvas q, Nv122.Clip x, long sT) { text(q, fW, fH, fst, x, sT); } });
         } else text(c, W, H, st, cl, songT);
         if (st.sticker && cl != null) {
@@ -228,12 +221,12 @@ final class Nv122LvR {
     }
 
     final Nv131Anim an = new Nv131Anim();
-    static long total(List<Nv122.Clip> clips) { return clips == null || clips.isEmpty() ? 1 : Math.max(1, Nv297ProjPure.clampTotal(Nv122.span(clips))); }   // 297: maks 10 menit
+    static long total(List<Nv122.Clip> clips) { return clips == null || clips.isEmpty() ? 1 : Math.max(1, Nv297ProjPure.clampTotal(Nv122.span(clips))); }
 
     void animFrame(Canvas c, final int W, final int H, final Layer l, final float U, final boolean draw, long T, long tot) {
         if (!l.an.any()) { frame(c, W, H, l, U, draw); return; }
         if (!draw) {
-            // video layer: the picture itself moves in GL / TextureView; here only its frame + light flash follow
+
             Nv131Anim.S s = new Nv131Anim.S();
             Nv131Anim.eval(l.an, T, tot, l.seed, s);
             if (Nv131Anim.hidden(s)) return;
@@ -267,7 +260,7 @@ final class Nv122LvR {
         return Nv121Render.stickerRect(W, H, ss);
     }
 
-    /** Photo layer (draw=true) or the glow / outline of any layer. */
+
     void frame(Canvas c, int W, int H, Layer l, float U, boolean draw) {
         float w = l.w(W, H), h = l.h(W, H);
         int sv = c.save();
@@ -298,7 +291,7 @@ final class Nv122LvR {
     Layout.Alignment al(St st) { return st.align == AL_LEFT ? Layout.Alignment.ALIGN_NORMAL : st.align == AL_RIGHT ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_CENTER; }
 
     StaticLayout lay(CharSequence s, TextPaint p, int w, St st, float spacing) {
-        // r7-perf: plain strings cached; spannables (typewriter/big-word spans change per frame) bypass.
+
         if (!(s instanceof String)) return new StaticLayout(s, p, Math.max(10, w), al(st), spacing, 0f, false);
         String txt = (String) s;
         long key = ((long) System.identityHashCode(p) << 40) ^ ((long) Math.max(10, w) << 20)
@@ -313,10 +306,10 @@ final class Nv122LvR {
         return v;
     }
 
-    /** 1.22 vc32 task 5: when set (Gaya Spotify next-row lyric) the text gets a soft glow of this colour instead of the default shadow. */
+
     int glowOverride;
 
-    /** 1.22 vc32 task 5: height of the lyric block that lyric() would draw now (0 if none). */
+
     float measure(St st, Nv121Lrc.Lyrics L, long songT, int bw, float size) {
         if (Nv122Font.none(st.font) || L == null || L.empty()) return 0;
         int i = L.at(songT);
@@ -385,7 +378,7 @@ final class Nv122LvR {
         tp.setTextSize(st.anim == A_BIG ? size * 1.3f : size);
     }
 
-    /** Lyric of the moment at song time songT (all animations, + optional shatter). Returns the block height. Also used by the playlist video. */
+
     float lyric(Canvas c, float left, float top, int bw, St st, Nv121Lrc.Lyrics L, long songT, float U, float size) {
         if (Nv122Font.none(st.font) || L == null || L.empty()) return 0;
         setFont(st, size);
@@ -417,14 +410,14 @@ final class Nv122LvR {
         long dt = tMs - ln.t;
         float in = ease(dt / 380f);
         float out = ln.end > Long.MAX_VALUE / 8 ? 1f : clamp((ln.end - tMs) / 260f);
-        if (st.fx.is(Nv122Fx.SHATTER)) out = 1f;   // the shatter takes over the exit
+        if (st.fx.is(Nv122Fx.SHATTER)) out = 1f;
         float alpha = 1f, scale = 1f, dy = 0f;
         String raw = st.anim == A_BIG ? upper(ln.text) : ln.text;
         CharSequence text = raw;
         int n = raw.length();
         float sung = -1; int cursor = -1;
         switch (st.anim) {
-            case A_TYPE: {   // typewriter with a blinking cursor, typing follows the singing (word timing)
+            case A_TYPE: {
                 float p = Nv122K.pos(ln, tMs);
                 int k = (int) Math.min(n, Math.ceil(p));
                 SpannableString sp = new SpannableString(raw);
@@ -438,7 +431,7 @@ final class Nv122LvR {
             }
             case A_SLIDE: alpha = Math.min(in, out); dy = (1 - in) * U * 0.06f - (1 - out) * U * 0.04f; break;
             case A_KARAOKE: alpha = Math.min(in, out); sung = Nv122K.pos(ln, tMs); break;
-            case A_BIG: {    // big capitals, words appear one by one with the singing
+            case A_BIG: {
                 int w = Nv122K.word(ln, tMs);
                 SpannableString sp = new SpannableString(raw);
                 int vis = w < 0 ? 0 : Math.min(n, ln.kc1[w]);
@@ -469,7 +462,7 @@ final class Nv122LvR {
             c.scale(scale, scale, px, full.getHeight() / 2f);
         }
         if (st.anim == A_KARAOKE) {
-            dp.setTypeface(tp.getTypeface()); dp.setTextSize(tp.getTextSize());   // r7-perf: reused paint (was new per frame)
+            dp.setTypeface(tp.getTypeface()); dp.setTextSize(tp.getTextSize());
             dp.setColor(dimOf(st.color)); dp.setAlpha(Math.round(Color.alpha(dimOf(st.color)) * alpha));
             dp.setShadowLayer(U * 0.008f, 0, U * 0.002f, Nv120.alpha(0xFF000000, Math.round(120 * alpha)));
             StaticLayout dim = lay(raw, dp, bw, st, 1.08f);
@@ -500,12 +493,12 @@ final class Nv122LvR {
         return full.getHeight();
     }
 
-    /** "3 baris": previous / next line dimmed, current line bright, the list scrolls up smoothly when the line changes. */
+
     float scroll3(Canvas c, float left, float top, int bw, St st, Nv121Lrc.Lyrics L, int i, long t, float U) {
         long since = i >= 0 ? t - L.lines.get(i).t : 10000;
         float e = ease(since / 420f);
         float gap = U * 0.028f;
-        int[] idx = scIdx;   // r7-perf: reused arrays
+        int[] idx = scIdx;
         idx[0] = i - 2; idx[1] = i - 1; idx[2] = i; idx[3] = i + 1;
         float[] al = scAl;
         al[0] = 0.38f * (1 - e); al[1] = 1f + (0.38f - 1f) * e; al[2] = 0.38f + 0.62f * e; al[3] = 0.38f * e;

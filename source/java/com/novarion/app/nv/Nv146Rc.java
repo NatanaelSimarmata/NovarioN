@@ -56,20 +56,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function3;
 
-/**
- * 1.09 vc46 worker rc — task 7 "Kenali lagu" (replaces the Metrolist RecognitionScreen body; patch146_rc.py).
- *
- * Modes (Nova 22:32 + 22:39):
- *  - Dengar sekitar: AudioRecord 16 kHz mono up to 12 s; Shazam attempts at 5 / 8 / 12 s of audio (signature by the
- *    app's own com.metrolist.music.recognition.VibraSignature, request = same amp.shazam.com call as Metrolist's
- *    Shazam.kt, done here with HttpURLConnection so no coroutine interop). Match -> search "title artist".
- *    No match -> mic released -> SpeechRecognizer catches the lyrics still playing (~9 s) -> search with the words +
- *    LRCLIB chips. Nothing at all -> search page with a hint. Never a "not found" screen.
- *  - Nyanyikan / senandung: hand-off chain Google MUSIC_SEARCH (hum to search) -> YouTube app search -> own
- *    SpeechRecognizer on the singing -> in-app search. Every startActivity in try/catch.
- *  - Ketik potongan lirik: LRCLIB /api/search -> in-app search with the typed text + LRCLIB title chips.
- * The results page gets the "Pilihan pencarian suara" chip row (CHIPS item, patch146_rc.py) for this session's queries.
- */
+
 public final class Nv146Rc {
     private Nv146Rc() {}
 
@@ -79,7 +66,7 @@ public final class Nv146Rc {
     static void strings() {}
 
     static {
-        try { Nv147Rc.strings(); } catch (Throwable ignored) {} // 1.10: rc147_* keys used by this panel
+        try { Nv147Rc.strings(); } catch (Throwable ignored) {}
         Nv105T.p("rc146_title", "Identify a song", "Kenali lagu", "Identifier un titre", "Dal felismerése", "曲を認識", "辨識歌曲");
         Nv105T.p("rc146_sub", "Listen to music around you, sing it, or type a lyric", "Dengar lagu di sekitar, nyanyikan, atau ketik liriknya",
                 "Écoutez la musique autour de vous, chantez-la ou tapez des paroles", "Hallgasd a környező zenét, énekeld el vagy írd be a szöveget",
@@ -136,19 +123,19 @@ public final class Nv146Rc {
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // ================================================================== Compose entry (replaces RecognitionScreen body)
+
     static volatile WeakReference<NavHostController> NAV = new WeakReference<NavHostController>(null);
     static volatile boolean AUTO;
-    static volatile WeakReference<Panel> LIVE = new WeakReference<Panel>(null); // r7-qs: tile re-tap restarts this panel
+    static volatile WeakReference<Panel> LIVE = new WeakReference<Panel>(null);
 
     static final Function1 FACTORY = new Function1() { public Object invoke(Object o) { return new Panel((Context) o, AUTO); } };
     static final Function1 UPDATE = new Function1() { public Object invoke(Object o) { return Unit.INSTANCE; } };
 
-    /** Patched as the whole body of RecognitionScreen(NavHostController, boolean autoStart, Composer, int). */
+
     public static void screen(NavHostController nav, boolean autoStart, Composer composer) {
         if (nav != null) NAV = new WeakReference<NavHostController>(nav);
         AUTO = autoStart;
-        // r7-qs: QS tile tapped while this panel is already open (launchSingleTop keeps it): listen again
+
         if (autoStart) { try { Panel p = LIVE.get(); if (p != null && p.isAttachedToWindow() && Nv158QsPure.shouldRestart(p.state)) { AUTO = false; p.postDelayed(new Runnable() { public void run() { Panel q = LIVE.get(); if (q != null && q.isAttachedToWindow() && Nv158QsPure.shouldRestart(q.state)) q.start(1); } }, 350); } } catch (Throwable ignored) {} }
         AndroidView_androidKt.AndroidView(FACTORY, SizeKt.fillMaxSize(androidx.compose.ui.Modifier$Companion.$$INSTANCE, 1.0f), UPDATE, composer, 0, 0);
     }
@@ -161,26 +148,26 @@ public final class Nv146Rc {
         return n;
     }
 
-    // ================================================================== session + navigation
+
     static final Object LOCK = new Object();
     static volatile List<Nv146RcPure.Chip> S_CHIPS = new ArrayList<Nv146RcPure.Chip>();
     static volatile List<String> S_QUERIES = new ArrayList<String>();
     static volatile long S_AT;
 
-    /** Main thread. query null = nothing heard -> search page + hint. Pops the current page (recognizer / results). */
+
     static void go(final String query, final List<Nv146RcPure.Chip> chips, final String firstLabel) {
         if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
             NvUtil.MAIN.post(new Runnable() { public void run() { go(query, chips, firstLabel); } });
             return;
         }
         NavHostController n = nav();
-        Nv163Search.arm(Nv163SearchPure.SRC_YOUTUBE, query == null);   // r12: recognition result = Search menu
+        Nv163Search.arm(Nv163SearchPure.SRC_YOUTUBE, query == null);
         if (query == null) {
             try { NvUtil.toast(t("rc146_hint_none")); } catch (Throwable ignored) {}
             try {
                 if (n != null) {
                     n.popBackStack();
-                    // opened from Cari/Jelajahi -> popping already shows the search page (no second copy on the stack)
+
                     if (!"search_input".equals(curRoute(n))) NavHostController.navigate$default(n, "search_input", null, 6);
                 } else Nv110Lib.go("search_input");
             } catch (Throwable e) { Log.w(TAG, "hint nav", e); }
@@ -197,7 +184,7 @@ public final class Nv146Rc {
         openResults(n, query);
     }
 
-    /** Current route ("search_input", "search/{query}", …) or null; NavDestination.toString() keeps " route=…" (R8). */
+
     static String curRoute(NavHostController n) {
         try {
             androidx.navigation.NavBackStackEntry e = n.impl.getCurrentBackStackEntry$navigation_runtime_release();
@@ -217,7 +204,7 @@ public final class Nv146Rc {
         }
     }
 
-    // ================================================================== network helpers (background threads)
+
     static String http(String url, String postJson, String ua, int connectMs, int readMs) {
         HttpURLConnection c = null;
         try {
@@ -249,11 +236,11 @@ public final class Nv146Rc {
         } finally { try { if (c != null) c.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    /** Shazam's 429 = stop sending for this app session (no retry loop). */
+
     static volatile boolean RATE_LIMITED;
     static final Random RND = new Random();
 
-    /** Blocking. PCM 16 kHz mono little-endian -> {title, artist} or null. */
+
     static String[] shazam(byte[] pcm16k, long ms) {
         if (RATE_LIMITED || pcm16k == null || pcm16k.length < 32000) return null;
         try {
@@ -268,7 +255,7 @@ public final class Nv146Rc {
         } catch (Throwable e) { Log.w(TAG, "shazam", e); return null; }
     }
 
-    /** Blocking. LRCLIB titles for the text (max 3 calls, merged, max 6 rows). */
+
     static List<String[]> lrclib(String text) {
         List<List<String[]>> lists = new ArrayList<List<String[]>>();
         for (String q : Nv146RcPure.lrcQueries(text, 3)) {
@@ -282,7 +269,7 @@ public final class Nv146Rc {
         return Nv146RcPure.mergeRows(lists, 6);
     }
 
-    // ================================================================== ambient engine
+
     interface AmbientCb { void level(float l, long ms); void done(String[] match, boolean cut); }
 
     static final class Ambient implements Runnable {
@@ -347,11 +334,11 @@ public final class Nv146Rc {
                     }
                 }
                 try { rec.stop(); } catch (Throwable ignored) {}
-                rec.release(); rec = null; // mic free for SpeechRecognizer
+                rec.release(); rec = null;
                 if (cancel) return;
                 waitFlight(12000);
                 if (match == null && !cancel && n > sentSamples + rate && n >= rate * 3) {
-                    // final (longest) sample, blocking
+
                     short[] s16 = Nv146RcPure.resample(all, n, rate, 16000);
                     String[] m = shazam(Nv146RcPure.le16(s16, s16.length), n * 1000L / rate);
                     if (m != null) match = m;
@@ -377,7 +364,7 @@ public final class Nv146Rc {
         }
     }
 
-    // ================================================================== speech engine (main thread)
+
     interface SpeechCb { void partial(String s); void done(List<String> alts); }
 
     static final class Speech {
@@ -401,9 +388,8 @@ public final class Nv146Rc {
                     public void onReadyForSpeech(Bundle b) {}
                     public void onBeginningOfSpeech() {}
                     public void onRmsChanged(float v) {
-                        // 298: real speech amplitude drives the QS bars too
-                        // 301: and the in-app panel Orb (catch/sing/say phases),
-                        // so the panel bars never decay to idle while sound plays
+
+
                         try {
                             float lvl = (float) Nv168QsPure.clampLevel((v + 2f) / 12f);
                             Nv169Qs.setLevel(lvl);
@@ -465,7 +451,7 @@ public final class Nv146Rc {
             try { if (cb != null) cb.done(alts); } catch (Throwable e) { Log.w(TAG, "speech cb", e); }
         }
 
-        /** "Berhenti & cari": use what was heard so far. */
+
         void stopNow() { if (!finished) finishWith(null); }
 
         void cancel() { finished = true; NvUtil.MAIN.removeCallbacks(timeout); destroy(); }
@@ -475,8 +461,8 @@ public final class Nv146Rc {
 
     static String lang() { try { return NvCtx.lang(); } catch (Throwable t) { return "id"; } }
 
-    // ================================================================== the panel
-    static final int ST_IDLE = 0, ST_AMBIENT = 1, ST_CATCH = 2, ST_SING = 3, ST_BUSY = 4, ST_HANDOFF = 5, ST_SAY = 6; // 6 = 1.11 "Sebut judulnya"
+
+    static final int ST_IDLE = 0, ST_AMBIENT = 1, ST_CATCH = 2, ST_SING = 3, ST_BUSY = 4, ST_HANDOFF = 5, ST_SAY = 6;
 
     static final class Panel extends FrameLayout {
         final Nv120.Th th;
@@ -484,11 +470,11 @@ public final class Nv146Rc {
         final Orb orb;
         final TextView status, heard;
         final TextView stopBtn;
-        final TextView cancelBtn;   // 1.11: only while "Sebut judulnya"
+        final TextView cancelBtn;
         final EditText field;
         final View ambientCard, singCard;
         int state = ST_IDLE;
-        int pendingMode;      // mode waiting for the mic permission
+        int pendingMode;
         boolean auto;
         Ambient amb;
         Speech speech;
@@ -510,7 +496,7 @@ public final class Nv146Rc {
             sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
             addView(sv, new FrameLayout.LayoutParams(-1, -1));
 
-            // header
+
             LinearLayout head = new LinearLayout(c);
             head.setGravity(Gravity.CENTER_VERTICAL);
             head.setPadding(dp(c, 8), dp(c, 4), dp(c, 16), dp(c, 4));
@@ -543,7 +529,7 @@ public final class Nv146Rc {
             heard = Nv120.tv(c, "", 14f, th.fg2, false);
             heard.setGravity(Gravity.CENTER);
             heard.setPadding(dp(c, 28), dp(c, 6), dp(c, 28), 0);
-            heard.setMaxLines(6); heard.setEllipsize(TextUtils.TruncateAt.END);   // 1.11: room for the Salin hint
+            heard.setMaxLines(6); heard.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(heard, new LinearLayout.LayoutParams(-1, -2));
 
             stopBtn = Nv120Pl.pill(c, th, t("rc146_stop"), false);
@@ -570,7 +556,7 @@ public final class Nv146Rc {
             gl.leftMargin = gl.rightMargin = dp(c, 20); gl.topMargin = dp(c, 10);
             col.addView(singCard, gl);
 
-            // "atau" divider
+
             LinearLayout or = new LinearLayout(c);
             or.setGravity(Gravity.CENTER_VERTICAL);
             or.addView(line(c), new LinearLayout.LayoutParams(0, dp(c, 1), 1f));
@@ -582,7 +568,7 @@ public final class Nv146Rc {
             orl.leftMargin = orl.rightMargin = dp(c, 28); orl.topMargin = dp(c, 18);
             col.addView(or, orl);
 
-            // typed lyric field
+
             LinearLayout fr = new LinearLayout(c);
             fr.setGravity(Gravity.CENTER_VERTICAL);
             fr.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 6));
@@ -652,10 +638,10 @@ public final class Nv146Rc {
             return r;
         }
 
-        // ---------------------------------------------------------- lifecycle
+
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            LIVE = new WeakReference<Panel>(this); // r7-qs
+            LIVE = new WeakReference<Panel>(this);
             requestApplyInsets();
             if (auto) {
                 auto = false;
@@ -667,7 +653,7 @@ public final class Nv146Rc {
 
         @Override public void onWindowFocusChanged(boolean has) {
             super.onWindowFocusChanged(has);
-            try { Nv147Rc.focus(this, has); } catch (Throwable ignored) {} // 1.10: back from Google/YouTube -> search
+            try { Nv147Rc.focus(this, has); } catch (Throwable ignored) {}
             if (has && pendingMode != 0) {
                 int m = pendingMode;
                 if (micOk()) { pendingMode = 0; start(m); }
@@ -685,7 +671,7 @@ public final class Nv146Rc {
         }
 
         void stopAll() {
-            try { Nv158Qs.notifyListening(getContext(), false); } catch (Throwable ignored) {} // r7-qs: tile state
+            try { Nv158Qs.notifyListening(getContext(), false); } catch (Throwable ignored) {}
             if (amb != null) { amb.cancel = true; amb = null; }
             if (speech != null) { speech.cancel(); speech = null; }
             orb.setActive(false);
@@ -699,19 +685,18 @@ public final class Nv146Rc {
             heard.setText(h == null ? "" : h);
         }
 
-        // ---------------------------------------------------------- modes
-        /** mode 1 = Dengar sekitar, 2 = Nyanyikan. */
+
         void start(int mode) {
             if (state == ST_AMBIENT || state == ST_CATCH || state == ST_SING || state == ST_BUSY || state == ST_SAY) return;
             if (mode == 2) { singChain(Nv146RcPure.STEP_GOOGLE); return; }
-            if (mode == 3) { sayTitle(); return; }   // 1.11: after the mic permission prompt
-            try { if (Nv159Qs.svcRunning) Nv159Qs.stopListening(getContext()); } catch (Throwable ignored) {} // r8-qs: panel takes the mic from the tile service
-            if (!askMic(mode)) { try { Nv158Qs.notifyListening(getContext(), false); } catch (Throwable ignored) {} return; } // r7-qs: tile -> permission flow
+            if (mode == 3) { sayTitle(); return; }
+            try { if (Nv159Qs.svcRunning) Nv159Qs.stopListening(getContext()); } catch (Throwable ignored) {}
+            if (!askMic(mode)) { try { Nv158Qs.notifyListening(getContext(), false); } catch (Throwable ignored) {} return; }
             stopAll();
             state = ST_AMBIENT;
             orb.setActive(true);
             stopBtn.setVisibility(VISIBLE);
-            setStatus(t("rc298_prompt"), Nv105T.f("rc146_listening", 0)); // 298 Google-style prompt
+            setStatus(t("rc298_prompt"), Nv105T.f("rc146_listening", 0));
             final Ambient a = new Ambient(new AmbientCb() {
                 public void level(final float l, final long ms) {
                     NvUtil.MAIN.post(new Runnable() { public void run() {
@@ -726,7 +711,7 @@ public final class Nv146Rc {
             Thread th = new Thread(a, "nv146-rc");
             th.setDaemon(true);
             th.start();
-            try { Nv158Qs.notifyListening(getContext(), true); } catch (Throwable ignored) {} // r7-qs: tile state
+            try { Nv158Qs.notifyListening(getContext(), true); } catch (Throwable ignored) {}
         }
 
         boolean askMic(int mode) {
@@ -749,9 +734,9 @@ public final class Nv146Rc {
                 return;
             }
             if (cut) { finishSearch(null, null, null, null); return; }
-            // no match: the mic is free now -> catch the lyrics still playing
+
             state = ST_CATCH;
-            setStatus(t("rc298_prompt"), t("rc146_catch")); // 298
+            setStatus(t("rc298_prompt"), t("rc146_catch"));
             runSpeech(false);
         }
 
@@ -777,7 +762,7 @@ public final class Nv146Rc {
             lookup(alts.get(0), alts, null);
         }
 
-        /** Background LRCLIB, then search. text = best words, alts = speech alternatives (chips). */
+
         void lookup(final String text, final List<String> alts, final String typed) {
             state = ST_BUSY;
             orb.setActive(true);
@@ -798,7 +783,7 @@ public final class Nv146Rc {
         }
 
         void finishSearch(String query, String label, List<Nv146RcPure.Chip> chips, String unused) {
-            try { if (query != null && label != null) Nv158Qs.notifyResult(getContext(), label); else Nv158Qs.notifyListening(getContext(), false); } catch (Throwable ignored) {} // r7-qs: tile result/idle
+            try { if (query != null && label != null) Nv158Qs.notifyResult(getContext(), label); else Nv158Qs.notifyListening(getContext(), false); } catch (Throwable ignored) {}
             if (query != null) setStatus(t("rc146_opening"), heard.getText().toString());
             if (amb != null) { amb.cancel = true; amb = null; }
             if (speech != null) { speech.cancel(); speech = null; }
@@ -814,9 +799,7 @@ public final class Nv146Rc {
             if ((state == ST_CATCH || state == ST_SING || state == ST_SAY) && speech != null) { speech.stopNow(); return; }
         }
 
-        // ---------------------------------------------------------- 1.11 (C): back from Google/YouTube, nothing copied
-        /** In-app mic "Sebut judulnya": the spoken title goes straight to NovarioN search (no LRCLIB detour).
-         *  Nothing heard / Batal / Back -> the empty Cari page with the field focused. */
+
         void sayTitle() {
             if (!isAttachedToWindow()) { Nv147Rc.searchPage(Nv147Rc.t("rc148_type")); return; }
             if (state == ST_AMBIENT || state == ST_CATCH || state == ST_SING || state == ST_BUSY || state == ST_SAY) return;
@@ -836,7 +819,7 @@ public final class Nv146Rc {
                 }
                 public void done(List<String> alts) {
                     speech = null;
-                    if (state != ST_SAY) return;          // cancelled meanwhile
+                    if (state != ST_SAY) return;
                     sayDone(alts);
                 }
             });
@@ -863,7 +846,7 @@ public final class Nv146Rc {
             Nv147Rc.searchPage(Nv147Rc.t("rc148_type"));
         }
 
-        // ---------------------------------------------------------- Nyanyikan: hand-off chain
+
         void singChain(int step) {
             stopAll();
             Context c = getContext();
@@ -882,7 +865,7 @@ public final class Nv146Rc {
                 if (j != null && launch(j)) { handedOff(t("rc147_yt")); return; }
                 step = Nv146RcPure.nextStep(step);
             }
-            // STEP_OWN: our own speech-to-text on the singing -> in-app search (never rejects)
+
             if (!askMic(2)) return;
             state = ST_SING;
             orb.setActive(true);
@@ -891,7 +874,7 @@ public final class Nv146Rc {
             runSpeech(true);
         }
 
-        /** startActivity guarded by try/catch (works without <queries>: no resolveActivity needed). */
+
         boolean launch(Intent i) {
             try {
                 Activity a = NvCtx.activity();
@@ -912,7 +895,7 @@ public final class Nv146Rc {
             setStatus(msg, t("rc147_share_hint"));
         }
 
-        // ---------------------------------------------------------- typed lyrics
+
         void typed() {
             String s = field.getText() == null ? "" : field.getText().toString().trim();
             if (s.isEmpty()) { field.requestFocus(); return; }
@@ -931,7 +914,7 @@ public final class Nv146Rc {
         }
     }
 
-    // ================================================================== listening orb (Canvas, ~30 fps only while active)
+
     static final class Orb extends View {
         final Nv120.Th th;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -940,7 +923,7 @@ public final class Nv146Rc {
         long t0 = SystemClock.uptimeMillis();
         long lastFrame;
 
-        Orb(Context c, Nv120.Th th) { super(c); this.th = th; setClickable(true); setLayerType(LAYER_TYPE_SOFTWARE, null); } // 298 shadow glow
+        Orb(Context c, Nv120.Th th) { super(c); this.th = th; setClickable(true); setLayerType(LAYER_TYPE_SOFTWARE, null); }
 
         void setActive(boolean a) { active = a; if (!a) level = 0; invalidate(); }
         void setLevel(float l) { level = l; if (!active) invalidate(); }
@@ -949,9 +932,9 @@ public final class Nv146Rc {
             float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, R = Math.min(w, h) / 2f;
             float tm = (SystemClock.uptimeMillis() - t0) / 1000f;
             shown = (float) Nv168QsPure.smoothLevel(shown, level);
-            if (active) { drawBars298(cv, cx, cy, R); return; } // 298 Google-style bars
+            if (active) { drawBars298(cv, cx, cy, R); return; }
             int acc = th.acc;
-            // expanding rings
+
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(dp(getContext(), 2));
             int rings = 3;
@@ -962,7 +945,7 @@ public final class Nv146Rc {
                 p.setColor((acc & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24));
                 cv.drawCircle(cx, cy, r, p);
             }
-            // glow
+
             float core = R * (0.40f + (active ? 0.05f * (float) Math.sin(tm * 3.2f) + 0.10f * shown : 0f));
             p.setStyle(Paint.Style.FILL);
             p.setShader(new RadialGradient(cx, cy, core * 1.7f, new int[]{(acc & 0x00FFFFFF) | 0x66000000, (acc & 0x00FFFFFF)},
@@ -972,10 +955,10 @@ public final class Nv146Rc {
                     new int[]{Nv120.mix(acc, 0xFFFFFFFF, 0.35f), acc, Nv120.mix(acc, 0xFF000000, 0.35f)}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
             cv.drawCircle(cx, cy, core, p);
             p.setShader(null);
-            // mic glyph
+
             int on = th.onAcc;
             Glyph.draw(cv, p, Glyph.MIC, on, cx - core * 0.45f, cy - core * 0.45f, core * 0.9f);
-            // level bars under the mic while active
+
             if (active) {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor((on & 0x00FFFFFF) | 0xCC000000);
@@ -987,13 +970,13 @@ public final class Nv146Rc {
                     cv.drawRoundRect(new RectF(x, base - bh, x + bw, base), bw / 2f, bw / 2f, p);
                 }
                 long now = SystemClock.uptimeMillis();
-                long wait = Math.max(0, Nv157Mode.frameDelay(33) - (now - lastFrame));   // r19-perf: Efisien half
+                long wait = Math.max(0, Nv157Mode.frameDelay(33) - (now - lastFrame));
                 lastFrame = now + wait;
                 postInvalidateDelayed(wait);
             }
         }
-        /** 298: blue glow + vertical bars, length = real mic amplitude
-         *  (Ambient RMS via setLevel; speech partials bump it). */
+
+
         void drawBars298(Canvas cv, float cx, float cy, float R) {
             long t = SystemClock.uptimeMillis() - t0;
             float glowR = R * (0.72f + 0.28f * shown);
@@ -1018,7 +1001,7 @@ public final class Nv146Rc {
                 cv.drawLine(x, cy - half, x, cy + half, p);
             }
             p.clearShadowLayer();
-            level *= 0.92f; // decay between real updates, never stuck loud
+            level *= 0.92f;
             long now = SystemClock.uptimeMillis();
             long wait = Math.max(0, Nv157Mode.frameDelay(33) - (now - lastFrame));
             lastFrame = now + wait;
@@ -1026,7 +1009,7 @@ public final class Nv146Rc {
         }
     }
 
-    // ================================================================== small vector glyphs (no emoji)
+
     static final class Glyph extends View {
         static final int BACK = 0, MIC = 1, WAVES = 2, SEARCH = 3, CHEV = 4;
         final int kind; final int color;
@@ -1038,7 +1021,7 @@ public final class Nv146Rc {
             draw(cv, p, kind, color, getPaddingLeft(), getPaddingTop(), s);
         }
 
-        /** 24-unit grid scaled to s px at (x, y). */
+
         static void draw(Canvas cv, Paint p, int kind, int color, float x, float y, float s) {
             float u = s / 24f;
             p.setShader(null);
@@ -1077,11 +1060,11 @@ public final class Nv146Rc {
         }
     }
 
-    // ================================================================== results page: "Pilihan pencarian suara" chip row
+
     static final Function1 CHIP_FACTORY = new Function1() { public Object invoke(Object o) { ChipRow r = new ChipRow((Context) o); r.bind(Nv105Lyrics.query); return r; } };
     static final Function1 CHIP_UPDATE = new Function1() { public Object invoke(Object o) { try { ((ChipRow) o).bind(Nv105Lyrics.query); } catch (Throwable ignored) {} return Unit.INSTANCE; } };
 
-    /** LazyList item "nv146_rc_chips" in OnlineSearchResult (patch146_rc.py), always added; empty (0 px) outside a session. */
+
     public static final ComposableLambdaImpl CHIPS = new ComposableLambdaImpl(true, 0x4e5d1146, new Function3() {
         public Object invoke(Object scope, Object composer, Object flags) {
             AndroidView_androidKt.AndroidView(CHIP_FACTORY, SizeKt.fillMaxWidth(androidx.compose.ui.Modifier$Companion.$$INSTANCE, 1.0f), CHIP_UPDATE, (Composer) composer, 0, 0);

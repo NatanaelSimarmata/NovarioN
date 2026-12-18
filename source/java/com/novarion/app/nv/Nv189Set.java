@@ -23,17 +23,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.23 r33 worker C task 10: Pengaturan > Penyimpanan cache limits.
- *  - "Batas cache gambar lagu" (Coil disk cache, cacheDir/coil) and
- *    "Batas cache lagu & video" (player SimpleCache, files/exoplayer).
- *  - Choices 256 MB / 512 MB / 1 GB / 2 GB / 3 GB / 5 GB for both.
- *  - Enforced three ways: (a) the evictors are built with the chosen size
- *    (patch189_c.py replaces the old forced 30 MB / 300 MB in smali),
- *    (b) DataStore maxSongCacheSize / maxImageCacheSize mirror the choice
- *    (Nv109.lock), (c) choosing a smaller limit evicts oldest entries now.
- *  - Downloads (downloadCache) and projects are never touched.
- */
+
 public final class Nv189Set {
     private Nv189Set() {}
 
@@ -43,7 +33,7 @@ public final class Nv189Set {
 
     static {
         Nv105T.p("st189_img", "Song image cache limit", "Batas cache gambar lagu", "Limite du cache d'images", "Dal-kép gyorsítótár korlát", "曲画像キャッシュ上限", "歌曲圖片快取上限");
-        Nv105T.p("st189_song", "Song cache limit", "Batas cache lagu", "Limite du cache titres", "Dal-gyorsítótár korlát", "曲キャッシュ上限", "歌曲快取上限");   // 196: shared song cache, kept
+        Nv105T.p("st189_song", "Song cache limit", "Batas cache lagu", "Limite du cache titres", "Dal-gyorsítótár korlát", "曲キャッシュ上限", "歌曲快取上限");
         Nv105T.p("st189_used", "%1$s · %2$s used", "%1$s · terpakai %2$s", "%1$s · %2$s utilisés", "%1$s · %2$s használatban", "%1$s · 使用中 %2$s", "%1$s · 已用 %2$s");
         Nv105T.p("st189_done", "Cache limit saved. Oldest entries beyond the limit were removed.", "Batas cache disimpan. Isi terlama di atas batas sudah dihapus.", "Limite enregistrée. Les plus anciens éléments au-delà ont été supprimés.", "Korlát mentve. A legrégebbi, korlát feletti elemek törölve.", "上限を保存しました。超過分の古い項目を削除しました。", "已儲存上限，超出嘅最舊項目已刪除。");
     }
@@ -60,14 +50,14 @@ public final class Nv189Set {
         catch (Throwable e) { return Nv189Pure.DEF_SONG_MB; }
     }
 
-    /** patch189_c.py: replaces the forced 30 MB in the playerCache evictor construction. Cross-package: public. */
+
     public static Integer songLimit(Integer stored) { return Integer.valueOf(songMb()); }
 
-    /** patch189_c.py: replaces the forced 300 MB in the Coil disk-cache size. Cross-package: public. */
+
     public static Integer imgLimit(Integer stored) { return Integer.valueOf(imgMb()); }
 
-    // ------------------------------------------------------------------ rows in Penyimpanan
-    private static Material3SettingsItem imgRow, cacheRow, songRow;   // 313: cacheRow = lagu tersimpan di cache
+
+    private static Material3SettingsItem imgRow, cacheRow, songRow;
     private static androidx.compose.runtime.ParcelableSnapshotMutableState tick;
     static volatile long usedImg = -1, usedSong = -1;
 
@@ -80,7 +70,7 @@ public final class Nv189Set {
         try { Object v = tick().getValue(); tick().setValue(Integer.valueOf((v instanceof Integer ? (Integer) v : 0) + 1)); } catch (Throwable ignored) {}
     }
 
-    /** Called from Nv109.filter for every settings group; adds both rows once, in the Penyimpanan group only. */
+
     static void addStorage(List<Object> out) {
         Object clear = Nv109.field(Nv109.SS, Nv132Set.CLEAR_ALL);
         if (clear == null) return;
@@ -88,17 +78,17 @@ public final class Nv189Set {
         androidx.compose.ui.graphics.painter.Painter icon = null;
         for (Object o : out) {
             if (!(o instanceof Material3SettingsItem)) continue;
-            if (o == imgRow && imgRow != null) return;   // already there, never twice
+            if (o == imgRow && imgRow != null) return;
             if (((Material3SettingsItem) o).title == clear) { group = true; icon = ((Material3SettingsItem) o).icon; }
         }
         if (!group) return;
         if (imgRow == null) {
             imgRow = row(icon, true);
-            cacheRow = cacheListRow(icon);   // 313: daftar lagu di cache, tepat di atas Batas cache lagu
+            cacheRow = cacheListRow(icon);
             songRow = row(icon, false);
             refreshUsed();
         }
-        // 313: subtitle jumlah/ukuran lagu cache disegarkan (throttled) tiap grup Penyimpanan digambar
+
         try { Nv313Cache.refreshSummary(new Runnable() { public void run() { bump(); } }); }
         catch (Throwable ignored) {}
         out.add(imgRow);
@@ -106,7 +96,7 @@ public final class Nv189Set {
         out.add(songRow);
     }
 
-    /** 313: "Lagu tersimpan di cache" — satu-satunya entri daftar isi cache lagu (Nv313Cache). */
+
     private static Material3SettingsItem cacheListRow(androidx.compose.ui.graphics.painter.Painter icon) {
         Nv313Cache.init();
         return new Material3SettingsItem(icon, Nv109.label("cache313_title"), new Function2() {
@@ -176,7 +166,7 @@ public final class Nv189Set {
         try { NvCtx.prefs().edit().putInt(img ? K_IMG : K_SONG, mb).apply(); } catch (Throwable ignored) {}
         bump();
         NvUtil.NET.execute(new Runnable() { public void run() {
-            // mirror into DataStore so every existing reader sees the same limit
+
             try {
                 Map<String, Object> m = new LinkedHashMap<String, Object>();
                 m.put("maxImageCacheSize", Integer.valueOf(imgMb()));
@@ -193,7 +183,7 @@ public final class Nv189Set {
         }});
     }
 
-    // ------------------------------------------------------------------ enforcement (background)
+
     static void refreshUsed() {
         NvUtil.NET.execute(new Runnable() { public void run() {
             Context c = NvCtx.ctx();
@@ -224,11 +214,11 @@ public final class Nv189Set {
     static SimpleCache playerCache() {
         try {
             com.metrolist.music.playback.DownloadUtil u = Nv105Dl.util();
-            return u == null ? null : u.playerCache;   // never downloadCache: downloads stay
+            return u == null ? null : u.playerCache;
         } catch (Throwable t) { return null; }
     }
 
-    /** Evict oldest Coil entries until the image cache fits the chosen limit. */
+
     static void enforceImg(Context c) {
         try {
             coil3.disk.RealDiskCache dc = diskCache(c);
@@ -238,11 +228,11 @@ public final class Nv189Set {
             List<Long> sizes = new ArrayList<Long>();
             synchronized (dc.cache.lock) {
                 dc.cache.initialize();
-                // lruEntries is access-ordered: oldest first
+
                 for (Object e : dc.cache.lruEntries.entrySet()) {
                     Map.Entry en = (Map.Entry) e;
                     long s = 0;
-                    try {   // DiskLruCache.Entry is package-private: read lengths reflectively
+                    try {
                         java.lang.reflect.Field lf = en.getValue().getClass().getField("lengths");
                         long[] lens = (long[]) lf.get(en.getValue());
                         if (lens != null) for (long x : lens) if (x > 0) s += x;
@@ -259,14 +249,14 @@ public final class Nv189Set {
         } catch (Throwable t) { Log.w(TAG, "enforceImg", t); }
     }
 
-    /** Evict oldest player-cache resources until song/video cache fits. Downloads untouched. */
+
     static void enforceSong() {
         try {
             SimpleCache pc = playerCache();
             if (pc == null) return;
             long limit = Nv189Pure.bytes(songMb());
             if (pc.getCacheSpace() <= limit) return;
-            // per key: oldest span touch + total span bytes
+
             final Map<String, long[]> info = new HashMap<String, long[]>();
             for (Object ko : pc.getKeys()) {
                 String key = String.valueOf(ko);

@@ -6,16 +6,7 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.06 vc43 — per-user daily AI limit (Nova 2026-12-10 15:02: 8 real AI requests per day; the ∞ account
- * = unlimited; local simple commands are free). Server counter Firestore aiuse/{u} {d, n, at} (contract in
- * WORKERS-143.md, rules 1.24 by the coordinator). d = today in the timezone locked at first login (Nv134.lockedTz,
- * same as White Holes / Runtutan). 1.07 vc44: check before the AI call, count (commit) only after a usable answer
- * (Nv144AiCount) - a failed request no longer uses one of the 8.
- *
- * Fail-open: if the counter cannot be read/written for other reasons (rules 1.24 not published yet = 403 on read,
- * network) the AI still works; the local counter (prefs ai143_d / ai143_n) still caps the phone at 8/day.
- */
+
 final class Nv143AiUse {
     private Nv143AiUse() {}
 
@@ -45,7 +36,7 @@ final class Nv143AiUse {
         return Nv143AiPure.day(System.currentTimeMillis(), tz);
     }
 
-    /** Header text: "Sisa 5/8 hari ini" or "∞ tanpa batas". Main thread safe (prefs only). */
+
     static String label() {
         if (creator()) return Nv105T.t("ai143_inf");
         int left = Nv143AiPure.remaining(today(), sp().getString(K_D, null), sp().getInt(K_N, 0));
@@ -65,11 +56,7 @@ final class Nv143AiUse {
         } catch (Throwable ignored) {}
     }
 
-    /**
-     * 1.07 vc44: CHECK before the AI call (blocking, background thread). ticket.allow=false + limit -> show ai143_limit,
-     * no AI call. Nothing is counted here; call commit(ticket) ONLY after the AI returned a usable answer/function call.
-     * Creator: always allowed, never reads/writes. Fail-open (no id/token, read denied/network): allowed, local only.
-     */
+
     static Nv144AiCount.Ticket check() {
         boolean cr = creator();
         String today = today();
@@ -79,7 +66,7 @@ final class Nv143AiUse {
         return t;
     }
 
-    /** 1.07 vc44: COMMIT after success: +1 on the server (rules 1.24 shape) + local cache. Never throws. */
+
     static void commit(Nv144AiCount.Ticket t) {
         try {
             if (t == null || t.creator || !t.allow) return;
@@ -95,7 +82,7 @@ final class Nv143AiUse {
         public void save(String d, int n) { saveLocal(d, n); }
     };
 
-    /** Firestore aiuse/{u} via REST (null when no id/token -> fail-open). */
+
     static Nv144AiCount.Server server() {
         final String me, tok;
         try { me = Nv112Friends.me(); tok = NvFb.token(); }
@@ -125,7 +112,7 @@ final class Nv143AiUse {
         };
     }
 
-    /** One :commit: aiuse/{u} = {d, n} + at = REQUEST_TIME, guarded by the read doc's updateTime (or exists=false). */
+
     static int write(String path, String d, int n, boolean exists, String upd, String tok) throws Exception {
         JSONObject fields = new JSONObject()
                 .put("d", new JSONObject().put("stringValue", d))

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """222 (Nova tes 1.15i 18:02: 1 T, 2 Nt, 3 T Rendah&Normal + Nt Tinggi,
 4 T, 5 T; "Per tebal lagi"; contoh foto Tinggi 18:03):
 1. Piringan jauh lebih tebal + opak penuh. Sumber tembus yang terlihat di
@@ -31,7 +31,7 @@ edit('Nv145PlPure.java', [
 ])
 
 edit('Nv145PlView.java', [
-# opaque body: full disc black first (incl. under label edge), thicker shadow
+
 ("""            // 215 piringan opak penuh + tebal: bayangan jatuh, badan hitam
             // pekat dulu (latar HD tidak tembus), baru gradien di atasnya
             p.setStyle(Paint.Style.FILL); p.setShader(null);
@@ -50,7 +50,7 @@ edit('Nv145PlView.java', [
             c.drawCircle(cx, cy, r, p);
             p.setColor(0xFF0A0A0D);
             c.drawPath(ring, p);"""),
-# much thicker layered rim
+
 ("""            // outer rim + label edge (215: rim tebal berlapis, tepi tegas)
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(dp(5));
@@ -88,10 +88,10 @@ edit('Nv145PlView.java', [
             p.setColor(0x66FFFFFF);
             p.setStrokeWidth(dp(2));
             c.drawCircle(cx, cy, lr + dp(7.5f), p);"""),
-# grooves stronger over wider ring
+
 ("                p.setColor((i % 3 == 0) ? 0x30FFFFFF : 0x1AFFFFFF);",
  "                p.setColor((i % 3 == 0) ? 0x40FFFFFF : 0x22FFFFFF);   // 222 groove tegas"),
-# player glass() surfaces: Tinggi much clearer + bright edge (Normal untouched)
+
 ("""        void glass(Canvas c, RectF r, float rad, int fill) {
             p.setShader(null);
             p.setStyle(Paint.Style.FILL);
@@ -127,7 +127,7 @@ edit('Nv145PlView.java', [
 ])
 
 edit('Nv105Theme.java', [
-# readable BEFORE glassify: readable/box forced containers opaque again
+
 ("""        ColorScheme r = adjustB(cs);
         if (r != null && Nv174Ui.glassAmtMode() == 2) r = flatten220(r);   // 220 Rendah solid
         else if (r != null && Nv174Ui.glassAmtMode() == 0) r = glassify221(r);   // 221 Tinggi bening
@@ -138,7 +138,7 @@ edit('Nv105Theme.java', [
         try { if (r != null) r = Nv119Ui.readable(r); } catch (Throwable t) { Log.w(NvCtx.TAG, "119 readable", t); }
         if (r != null && Nv174Ui.glassAmtMode() == 2) r = flatten220(r);   // 220 Rendah solid
         else if (r != null && Nv174Ui.glassAmtMode() == 0) r = glassify221(r);   // 222 Tinggi bening sebanyak contoh Nova"""),
-# far clearer glass, wider coverage (surface + primaries too)
+
 ("""        java.util.function.LongUnaryOperator a59 = v -> (v & 0x00FFFFFFL) | 0x59000000L;
         java.util.function.LongUnaryOperator a66 = v -> (v & 0x00FFFFFFL) | 0x66000000L;
         java.util.function.LongUnaryOperator a80 = v -> (v & 0x00FFFFFFL) | 0x80000000L;

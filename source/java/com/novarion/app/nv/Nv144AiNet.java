@@ -5,11 +5,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 
-/**
- * NovarioN 1.07 vc44 (worker "ai") — offline hint for the AI sheets. Local simple commands keep working offline
- * (only "putar X" needs internet for the song search); real AI requests need internet and are skipped offline
- * (never counted). ACCESS_NETWORK_STATE is already in the manifest (used by downloads / player). Unknown = online.
- */
+
 final class Nv144AiNet {
     private Nv144AiNet() {}
 
@@ -39,19 +35,9 @@ final class Nv144AiNet {
         } catch (Throwable ignored) {}
     }
 
-    static void init() {}   // forces the static block (strings)
+    static void init() {}
 
-    /**
-     * false only when Android positively reports no internet-capable network at all.
-     * 258: getActiveNetwork()/its capabilities can be transiently null (network switch, VPN
-     * rebind) while another network is perfectly usable — that used to read as "offline"
-     * (Nova 1.34: AI lyrics "tidak ada internet" with working internet). So a null active
-     * network / null capabilities now falls back to scanning every network; only when none
-     * of them is internet-capable is this really offline. NET_CAPABILITY_VALIDATED is
-     * deliberately NOT required (captive/VPN networks often lack it while working fine);
-     * a truly unreachable server surfaces later as a network error, not as "offline".
-     * Unknown/exception = online (the request itself will tell the truth).
-     */
+
     static boolean online(Context c) {
         try {
             if (c == null) c = NvCtx.ctx();
@@ -69,7 +55,7 @@ final class Nv144AiNet {
                 NetworkCapabilities nc = cm.getNetworkCapabilities(x);
                 if (nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return true;
             }
-            return false;   // no internet-capable network exists at all: positively offline
+            return false;
         } catch (Throwable t) { return true; }
     }
 }

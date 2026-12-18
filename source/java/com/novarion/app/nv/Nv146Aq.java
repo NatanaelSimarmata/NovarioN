@@ -35,19 +35,7 @@ import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.09 vc46 task 8 (worker aq): "Kualitas audio" per network + "Suara Spasial".
- *
- * Settings (Pengaturan › Suara, in place of Metrolist's single "Kualitas audio" row, same position, never twice):
- *   [wifi]   Saat Wi-Fi          [DIPAKAI] Ultra ›  -> 3-tier page (Medium / High / Ultra, checkmark; 265 default Ultra)
- *   [signal] Saat data seluler   [DIPAKAI] Ultra ›  -> 3-tier page (265 default Ultra, ~333 MB/jam bila FLAC)
- *   [waves]  Suara Spasial       (switch)           -> on/off (default off)
- * Playback: FormatSelectorsKt.selectBestAudioFormat is wrapped by patch146_aq.py -> pick(): Metrolist picks first (unchanged),
- * then the tier of the CURRENT network re-chooses among equivalent audio formats (same track / DRC / url kind) with fallbacks.
- * Applies from the next stream (no mid-song switch). Downloads go through the same selector but use the Smart Download quality (314: markDownload around the resolver runBlocking + chooseDownload).
- * Spatial: Android Spatializer when it can spatialize this output (media3 AudioAttributes already ask AUTO), else NovarioN's
- * 3D style DSP (Nv119Fx D3) — only while "Gaya suara" is Normal (a chosen style always wins; never both).
- */
+
 public final class Nv146Aq {
     private Nv146Aq() {}
 
@@ -133,7 +121,7 @@ public final class Nv146Aq {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== prefs (own file: also readable when only the service runs)
+
     static final String K_WIFI = "aq146_wifi", K_CELL = "aq146_cell", K_SP = "aq146_spatial", K_MIG = "aq146_mig", K_FIX147 = "aq147_fix";
     private static volatile SharedPreferences prefs;
 
@@ -149,7 +137,7 @@ public final class Nv146Aq {
         if (c == null) return null;
         p = c.getSharedPreferences("nv146_aq", Context.MODE_PRIVATE);
         if (!p.getBoolean(K_MIG, false)) {
-            // one-time migration of Metrolist's DataStore "audioQuality" (AUTO / HIGH / LOW)
+
             String old = null;
             try { old = NvPrefs.string(c, "audioQuality"); } catch (Throwable ignored) {}
             int[] m = Nv146AqPure.migrate(old);
@@ -157,10 +145,8 @@ public final class Nv146Aq {
             Log.i(TAG, "migrated audioQuality=" + old + " -> wifi " + m[0] + " cell " + m[1]);
         }
         if (!p.getBoolean(K_FIX147, false)) {
-            // 1.10 vc47: original Nv103.forceHigh writes audioQuality=HIGH on every start, so the vc46 migration always gave
-            // Ultra/High. Nobody could pick a tier in 1.09 (rows never rendered) -> once: Nova's defaults.
-            // 265: DEF_WIFI/DEF_CELL are now Ultra/Ultra, so a fresh install (K_FIX147 absent) starts Ultra/Ultra;
-            // existing users already have K_FIX147=true and stored tiers, which are never rewritten here.
+
+
             p.edit().putInt(K_WIFI, Nv146AqPure.DEF_WIFI).putInt(K_CELL, Nv146AqPure.DEF_CELL).putBoolean(K_FIX147, true).apply();
             Log.i(TAG, "147/265 defaults: wifi " + Nv146AqPure.DEF_WIFI + ", cell " + Nv146AqPure.DEF_CELL);
         }
@@ -190,17 +176,14 @@ public final class Nv146Aq {
         changed();
     }
 
-    // 1.23 vc23 C13/C14: Ultra = "Ultra / Lossless"; texts match the real per-song chain (Nv152Aq). Old aq146_*_d keys stay unused.
+
     static String name(int tier) {
         return t(tier == Nv146AqPure.MEDIUM ? "aq146_med" : tier == Nv146AqPure.ULTRA ? "aq152_ultra"
                 : tier == Nv146AqPure.EXTREME ? "aq315_extreme" : tier == Nv146AqPure.IMPOSSIBLE ? "aq315_impossible" : "aq146_high");
     }
     static String desc(int tier) {
-        // 1.32 (Nova tes 1.31: "~333 MB/jam belum muncul"): aq152_size is the FULL Ultra
-        // description including the size, so it is used directly and always (Wi-Fi and
-        // mobile data alike; desc() is shared by both tier pages/rows). The old code used
-        // aq152_ultra_d (no size) and only appended aq152_size while the Lossless badge
-        // was active, which both hid the size and would have doubled the sentence.
+
+
         if (tier == Nv146AqPure.ULTRA) return t("aq152_size");
         if (tier == Nv146AqPure.EXTREME) return t("aq315_extreme_d");
         if (tier == Nv146AqPure.IMPOSSIBLE) return t("aq315_impossible_d");
@@ -208,8 +191,7 @@ public final class Nv146Aq {
     }
     static String shortDesc(int tier) { return desc(tier); }
 
-    // ================================================================== network (ACCESS_NETWORK_STATE is in the original manifest)
-    /** true = the "Saat data seluler" list applies right now. */
+
     static boolean onCell(Context c) {
         try {
             if (c == null) c = app();
@@ -226,11 +208,7 @@ public final class Nv146Aq {
 
     public static int currentTier() { return tier(onCell(null)); }
 
-    // ================================================================== stream format selection (patch146_aq.py wrapper)
-    /**
-     * Called by FormatSelectorsKt.selectBestAudioFormat (wrapper) AFTER Metrolist's own selector. Never throws, never returns null
-     * when orig is non-null. quality = innertubex AudioQuality (MP4 requests are left untouched).
-     */
+
     public static Object pick(List list, Object quality, boolean needUrl, Object orig) {
         try {
             if (!(orig instanceof PlayerResponse.StreamingData.Format) || list == null || list.size() < 2) return orig;
@@ -244,15 +222,15 @@ public final class Nv146Aq {
                 if (!(x instanceof PlayerResponse.StreamingData.Format)) continue;
                 PlayerResponse.StreamingData.Format f = (PlayerResponse.StreamingData.Format) x;
                 if (f == o) { origIdx = c.size(); c.add(f); continue; }
-                if (f.width != null) continue;                                   // video
+                if (f.width != null) continue;
                 if (f.mimeType == null || !f.mimeType.startsWith("audio/")) continue;
                 boolean u = has(f.url);
                 if (needUrl && !u) continue;
-                if (u != oUrl) continue;                                         // same url / cipher kind as Metrolist's pick
+                if (u != oUrl) continue;
                 if (!u && !has(f.signatureCipher) && !has(f.cipher)) continue;
-                if (f.isDrc != o.isDrc) continue;                                // keep "stable volume" choice
+                if (f.isDrc != o.isDrc) continue;
                 String tr = f.audioTrack == null ? null : f.audioTrack.id;
-                if (oTrack == null ? tr != null : !oTrack.equals(tr)) continue;  // same audio track (language)
+                if (oTrack == null ? tr != null : !oTrack.equals(tr)) continue;
                 c.add(f);
             }
             if (origIdx < 0) { origIdx = c.size(); c.add(o); }
@@ -260,17 +238,8 @@ public final class Nv146Aq {
             if (n < 2) return orig;
             int[] it = new int[n], br = new int[n]; String[] mi = new String[n];
             for (int i = 0; i < n; i++) { it[i] = c.get(i).itag; br[i] = c.get(i).bitrate; mi[i] = c.get(i).mimeType; }
-            // 223+314: unduhan memakai Kualitas download pilihan Nova
-            // (Medium/High/Ultra), pemutaran tetap tier per jaringan.
-            // 314: deteksi stack 223 saja tidak pernah kena di unduhan nyata —
-            // resolver DownloadUtil runBlocking(Dispatchers.IO) lalu ekstraksi
-            // suspend di fetchPlayerResponses (jaringan); selectBestAudioFormat
-            // jalan sesudah resume di thread jaringan/IO, frame DownloadUtil
-            // sudah tidak ada di stack. Sinyal utama sekarang markDownload()
-            // (patch314 di resolver, mengelilingi runBlocking); stack tetap
-            // sebagai cadangan jalur sinkron. Tier unduhan juga memakai
-            // chooseDownload (Medium/High/Ultra benar-benar beda file),
-            // bukan choose() pemutaran yang ketiganya sama.
+
+
             boolean dl = downloadActive(o);
             if (!dl) {
                 try {
@@ -294,16 +263,10 @@ public final class Nv146Aq {
 
     static boolean has(String s) { return s != null && s.trim().length() > 0; }
 
-    // ================================================================== 314 download mark (patch314)
-    // The DownloadUtil resolver (DownloadUtil$$ExternalSyntheticLambda1.resolveDataSpec) is the one place that
-    // knows a resolve is for a download: it runBlocking()s the extraction, so marking around that call covers
-    // every selectBestAudioFormat the extraction makes, on whatever thread it resumes. pick() itself receives
-    // no song id (Format has none), so a mark also carries the song duration and only matches formats of about
-    // the same length — a concurrent playback extraction of a different-length song is not misread as a
-    // download. Marks expire on their own if unmark is skipped (runBlocking threw).
-    private static final ArrayList<Object[]> DL_MARKS = new ArrayList<Object[]>();   // {id, durationMs, deadlineMs}
 
-    /** patch314: called by the DownloadUtil resolver right before runBlocking extraction. Public: smali, other package. */
+    private static final ArrayList<Object[]> DL_MARKS = new ArrayList<Object[]>();
+
+
     public static void markDownload(String id) {
         try {
             long durMs = 0;
@@ -326,7 +289,7 @@ public final class Nv146Aq {
         } catch (Throwable t) { Log.w(TAG, "314 markDownload", t); }
     }
 
-    /** patch314: called by the DownloadUtil resolver right after runBlocking returns. Public: smali, other package. */
+
     public static void unmarkDownload(String id) {
         try {
             synchronized (DL_MARKS) {
@@ -355,11 +318,11 @@ public final class Nv146Aq {
         return false;
     }
 
-    // ================================================================== Suara Spasial (hook in Nv119Fx.queueInput)
+
     private static volatile long spAt;
     private static volatile boolean spSys, spOn;
 
-    /** Nv119Fx: int s = Nv146Aq.dspStyle(style()); — audio thread, cheap (values refreshed on the main thread every 3 s). */
+
     public static int dspStyle(int style) {
         try {
             long now = SystemClock.uptimeMillis();
@@ -368,13 +331,13 @@ public final class Nv146Aq {
                 spOn = spatial();
                 NvUtil.MAIN.post(new Runnable() { public void run() { spSys = systemSpatial(); } });
             }
-            // 1.23 vc23 C15: "Suara Spasial" is replaced by Dol by Amura › Audio 3D (Nv152A3d, own audio processor).
-            // The old NovarioN D3 fill-in is off so 3D is never applied twice; a chosen "Gaya suara" (incl. 3D) is unchanged.
+
+
             return Nv146AqPure.dsp(style, Nv119Fx.NORMAL, Nv119Fx.D3, false, spSys);
         } catch (Throwable t) { return style; }
     }
 
-    /** Android 12L+ Spatializer is on and can spatialize stereo music on the current output (e.g. supported headphones). */
+
     static boolean systemSpatial() {
         if (Build.VERSION.SDK_INT < 32) return false;
         try {
@@ -403,16 +366,15 @@ public final class Nv146Aq {
         return t("aq146_sp_d") + " · " + s;
     }
 
-    // ================================================================== settings rows (hook in Nv137Hub.filterPlayer, MODE_SUARA)
+
     static final String PS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$PlayerSettingsKt";
-    static final String AQ_ROW = "lambda$-1628091228";   // original "Kualitas audio" title lambda (PlayerSettingsKt, AudioQualityKey row)
+    static final String AQ_ROW = "lambda$-1628091228";
     private static List<Object> rows;
 
     static final ParcelableSnapshotMutableFloatState VER = new ParcelableSnapshotMutableFloatState(0f);
     static void changed() { try { NvUtil.MAIN.post(new Runnable() { public void run() { VER.setFloatValue(VER.getFloatValue() + 1f); } }); } catch (Throwable ignored) {} }
 
-    /** 1.10 vc47: removes Metrolist's "Kualitas audio" row if it ever reaches Pengaturan › Suara (normally already removed by the
-     *  original Nv102.BANNED filter — the vc46 root cause). Our rows are in Volume Suara & Equalizer (Nv147Aq). */
+
     public static List replaceRow(List out) {
         if (out == null || out.isEmpty()) return out;
         try {
@@ -421,11 +383,11 @@ public final class Nv146Aq {
             int at = -1;
             for (int i = 0; i < out.size(); i++) {
                 Object o = out.get(i);
-                if (rows != null && rows.contains(o)) return out;   // never twice
+                if (rows != null && rows.contains(o)) return out;
                 if (o instanceof Material3SettingsItem && ((Material3SettingsItem) o).title == aq) at = i;
             }
             if (at < 0) return out;
-            // 1.10 vc47: the section lives in Volume Suara & Equalizer (Nv147Aq) -> here the old row is only removed (never doubled)
+
             ArrayList<Object> r = new ArrayList<Object>(out);
             r.remove(at);
             return r;
@@ -471,12 +433,12 @@ public final class Nv146Aq {
         return l;
     }
 
-    // ---- trailing: one AndroidView per row (same call on every composition; the view refreshes itself)
+
     static ComposableLambdaImpl trailing(final int kind) {
         final Function1 factory = new Function1() { public Object invoke(Object o) { return trailView((Context) o, kind); } };
         final Function1 update = new Function1() {
             public Object invoke(Object o) {
-                try { VER.getFloatValue(); } catch (Throwable ignored) {}   // snapshot read -> re-run after a change
+                try { VER.getFloatValue(); } catch (Throwable ignored) {}
                 try { refresh((View) o); } catch (Throwable ignored) {}
                 return Unit.INSTANCE;
             }
@@ -560,7 +522,7 @@ public final class Nv146Aq {
         if (v.badge != null) v.badge.setVisibility(onCell(c) == cell ? View.VISIBLE : View.GONE);
     }
 
-    /** Small pill switch (drawn, theme accent). */
+
     static final class Sw extends View {
         boolean on; int acc = 0xFF8A5CFF, off = 0x55888888, knob = 0xFFFFFFFF;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -625,12 +587,7 @@ public final class Nv146Aq {
         }
     }
 
-    /**
-     * 317 Nova: animasi Extreme dan Impossible TIDAK sama.
-     * Extreme = equalizer cyan/mint (bar vertikal naik-turun + sapuan cahaya diagonal).
-     * Impossible = cincin orbit emas berputar berlawanan arah + titik orbit + berlian tengah.
-     * Animasi antarmuka Penuh bergerak penuh, Dikurangi lambat/kecil, Mati/Efisien diam (frame akhir tetap terbaca).
-     */
+
     static final class TierFx extends View {
         final int tier;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -646,10 +603,10 @@ public final class Nv146Aq {
             int motion = 0;
             try { motion = Nv157Mode.efisien() ? 2 : Nv174Ui.motionMode(); } catch (Throwable ignored) {}
             long now = SystemClock.uptimeMillis();
-            double t = motion == 2 ? 0.85 : now / (motion == 1 ? 2600.0 : 1150.0);   // putaran fase
+            double t = motion == 2 ? 0.85 : now / (motion == 1 ? 2600.0 : 1150.0);
             float amp = motion == 2 ? 0f : motion == 1 ? 0.45f : 1f;
             if (tier == Nv146AqPure.EXTREME) {
-                // Extreme: 7 bar equalizer cyan -> mint, fase bergeser kiri ke kanan
+
                 int bars = 7;
                 float bw = w * 0.085f, gap = w * 0.045f;
                 float x0 = (w - (bars * bw + (bars - 1) * gap)) / 2f;
@@ -667,13 +624,13 @@ public final class Nv146Aq {
                     c.drawRoundRect(r, bw / 2, bw / 2, p);
                 }
                 p.clearShadowLayer();
-                // sapuan cahaya diagonal melintasi bar
+
                 float sx = (float) ((t % 1.0) * (w * 1.5) - w * 0.25);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
                 p.setStrokeWidth(Math.max(1f, w * 0.035f)); p.setColor(0xCCFFFFFF);
                 c.drawLine(sx, h * 0.88f, sx + w * 0.30f, h * 0.12f, p);
             } else {
-                // Impossible: cincin orbit emas + icy white berputar berlawanan, titik orbit, berlian tengah
+
                 float cx = w / 2, cy = h / 2, rad = Math.min(w, h) * 0.40f;
                 float rot = (float) (t * 360.0);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
@@ -686,14 +643,14 @@ public final class Nv146Aq {
                 r.set(cx - rad2, cy - rad2, cx + rad2, cy + rad2);
                 c.drawArc(r, 90 - rot * 1.35f, 205, false, p);
                 p.clearShadowLayer();
-                // tiga titik orbit pada cincin luar
+
                 p.setStyle(Paint.Style.FILL);
                 for (int i = 0; i < 3; i++) {
                     double a = Math.toRadians(rot + i * 120);
                     p.setColor(i == 0 ? 0xFFFFE29A : 0xFFBFEFFF);
                     c.drawCircle(cx + (float) Math.cos(a) * rad, cy + (float) Math.sin(a) * rad, w * (i == 0 ? 0.055f : 0.04f), p);
                 }
-                // berlian tengah berdenyut pelan
+
                 float ds = rad * (0.34f + amp * 0.05f * (float) Math.sin(t * Math.PI * 2));
                 path.reset();
                 path.moveTo(cx, cy - ds); path.lineTo(cx + ds * 0.72f, cy); path.lineTo(cx, cy + ds); path.lineTo(cx - ds * 0.72f, cy); path.close();
@@ -706,7 +663,7 @@ public final class Nv146Aq {
         }
     }
 
-    // ---- icons (own line icons drawn white; Material3SettingsItemRow tints them like the other icons)
+
     private static final Painter[] ICONS = new Painter[3];
 
     static Painter icon(Context c, int kind) {
@@ -746,7 +703,7 @@ public final class Nv146Aq {
                 x += bw + gap;
             }
         } else if (kind == K_SRC_ROW) {
-            // 1.23 vc23: "Lagu ini" source line — disc with a play wedge (own mark)
+
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.9f * u);
             c.drawCircle(12 * u, 12 * u, 8.6f * u, p);
             p.setStrokeWidth(1.2f * u); p.setAlpha(150);
@@ -756,7 +713,7 @@ public final class Nv146Aq {
             w.moveTo(10.4f * u, 9.2f * u); w.lineTo(15.2f * u, 12f * u); w.lineTo(10.4f * u, 14.8f * u); w.close();
             c.drawPath(w, p);
         } else {
-            // Suara Spasial: listener dot with sound waves on both sides + an orbit ring (own mark)
+
             p.setStyle(Paint.Style.FILL);
             c.drawCircle(12 * u, 12 * u, 2.3f * u, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.9f * u);
@@ -773,12 +730,12 @@ public final class Nv146Aq {
         return b;
     }
 
-    // ================================================================== 3-tier page (BitChord-style, themed)
+
     static long lastOpen;
 
     static void open(final boolean cell) { open(null, cell); }
 
-    /** 1.10 vc47: the activity of the caller (NvSound dialog) first, NvCtx.activity() as fallback. */
+
     static void open(Activity from, final boolean cell) {
         long now = SystemClock.uptimeMillis();
         if (now - lastOpen < 600) return;
@@ -790,7 +747,7 @@ public final class Nv146Aq {
         final Nv120.Th th = Nv120.th(a);
         final Nv120Pg d = new Nv120Pg(a, th);
         d.setContentView(page(a, th, cell, d));
-        // 1.11 vc48 task 7: called from the EQ screen (a Dialog window over the activity) -> own window on top of it
+
         if (Nv148AqPure.aboveCaller(from != null)) d.showAbove(); else d.show();
     }
 
@@ -818,7 +775,7 @@ public final class Nv146Aq {
         card.setClipToOutline(true);
         col.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
-        final int[] order = {Nv146AqPure.MEDIUM, Nv146AqPure.HIGH, Nv146AqPure.ULTRA, Nv146AqPure.EXTREME, Nv146AqPure.IMPOSSIBLE};   // 315
+        final int[] order = {Nv146AqPure.MEDIUM, Nv146AqPure.HIGH, Nv146AqPure.ULTRA, Nv146AqPure.EXTREME, Nv146AqPure.IMPOSSIBLE};
         final Check[] checks = new Check[order.length];
         for (int i = 0; i < order.length; i++) {
             final int tier = order[i];
@@ -841,7 +798,7 @@ public final class Nv146Aq {
             sub.setPadding(0, Nv120.dp(a, 2), 0, 0);
             tx.addView(sub);
             row.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
-            if (tier >= Nv146AqPure.EXTREME) {   // 317: animasi Extreme != Impossible, terlihat di barisnya
+            if (tier >= Nv146AqPure.EXTREME) {
                 TierFx fx = new TierFx(a, tier);
                 LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(Nv120.dp(a, 46), Nv120.dp(a, 46));
                 fl.leftMargin = Nv120.dp(a, 8);

@@ -1,18 +1,5 @@
-/*
- * Copyright 2016 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #ifndef OBOE_AAUDIO_LOADER_H_
 #define OBOE_AAUDIO_LOADER_H_
@@ -20,11 +7,10 @@
 #include <unistd.h>
 #include "oboe/Definitions.h"
 
-// If the NDK is before O then define this in your build
-// so that AAudio.h will not be included.
+
 #ifdef OBOE_NO_INCLUDE_AAUDIO
 
-// Define missing types from AAudio.h
+
 typedef int32_t aaudio_stream_state_t;
 typedef int32_t aaudio_direction_t;
 typedef int32_t aaudio_format_t;
@@ -47,13 +33,13 @@ typedef void (*AAudioStream_errorCallback)(
         void *userData,
         aaudio_result_t error);
 
-// These were defined in P
+
 typedef int32_t aaudio_usage_t;
 typedef int32_t aaudio_content_type_t;
 typedef int32_t aaudio_input_preset_t;
 typedef int32_t aaudio_session_id_t;
 
-// There are a few definitions used by Oboe.
+
 #define AAUDIO_OK                      static_cast<aaudio_result_t>(Result::OK)
 #define AAUDIO_ERROR_TIMEOUT           static_cast<aaudio_result_t>(Result::ErrorTimeout)
 #define AAUDIO_STREAM_STATE_STARTING   static_cast<aaudio_stream_state_t>(StreamState::Starting)
@@ -70,13 +56,13 @@ typedef int32_t aaudio_session_id_t;
 #endif
 
 #if __NDK_MAJOR__ < 24
-// Defined in SC_V2
+
 typedef uint32_t aaudio_channel_mask_t;
 typedef int32_t aaudio_spatialization_behavior_t;
 #endif
 
 #if OBOE_USING_NDK && __NDK_MAJOR__ < 29
-// Defined in Android B
+
 typedef void (*AAudioStream_presentationEndCallback)(
         AAudioStream* stream,
         void* userData);
@@ -107,12 +93,12 @@ typedef void (*AAudioStream_presentationEndCallback)(
 #endif
 
 #if OBOE_USING_NDK && __NDK_MAJOR__ < 30
-// These were defined in Android B
+
 typedef int32_t AAudio_DeviceType;
 typedef int32_t aaudio_policy_t;
 #endif
 
-// TODO: find the first NDK version containing the following values
+
 #if OBOE_USING_NDK && __NDK_MAJOR__ <= 30
 typedef enum AAudio_FallbackMode : int32_t {
     AAUDIO_FALLBACK_MODE_DEFAULT = 0,
@@ -141,52 +127,33 @@ typedef int32_t (*AAudioStream_partialDataCallback)(
 
 namespace oboe {
 
-/**
- * The AAudio API was not available in early versions of Android.
- * To avoid linker errors, we dynamically link with the functions by name using dlsym().
- * On older versions this linkage will safely fail.
- */
+
 class AAudioLoader {
   public:
-    // Use signatures for common functions.
-    // Key to letter abbreviations.
-    // S = Stream
-    // B = Builder
-    // I = int32_t
-    // L = int64_t
-    // T = sTate
-    // K = clocKid_t
-    // P = Pointer to following data type
-    // C = Const prefix
-    // H = cHar
-    // U = uint32_t
-    // O = bOol
-    // R = pResentation end callback
-    // M = aaudioplaybackparaMeters
-    // D = Datacallback/partialDatacallback
+
 
     typedef int32_t  (*signature_I_PPB)(AAudioStreamBuilder **builder);
 
     typedef const char * (*signature_CPH_I)(int32_t);
 
     typedef int32_t (*signature_I_PBPPS)(AAudioStreamBuilder *,
-                                      AAudioStream **stream);  // AAudioStreamBuilder_open()
+                                      AAudioStream **stream);
 
-    typedef int32_t (*signature_I_PB)(AAudioStreamBuilder *);  // AAudioStreamBuilder_delete()
-    // AAudioStreamBuilder_setSampleRate()
+    typedef int32_t (*signature_I_PB)(AAudioStreamBuilder *);
+
     typedef void    (*signature_V_PBI)(AAudioStreamBuilder *, int32_t);
 
-    // AAudioStreamBuilder_setChannelMask()
+
     typedef void    (*signature_V_PBU)(AAudioStreamBuilder *, uint32_t);
 
     typedef void    (*signature_V_PBCPH)(AAudioStreamBuilder *, const char *);
 
-    // AAudioStreamBuilder_setPrivacySensitive
+
     typedef void    (*signature_V_PBO)(AAudioStreamBuilder *, bool);
 
-    typedef int32_t (*signature_I_PS)(AAudioStream *);  // AAudioStream_getSampleRate()
-    typedef int64_t (*signature_L_PS)(AAudioStream *);  // AAudioStream_getFramesRead()
-    // AAudioStream_setBufferSizeInFrames()
+    typedef int32_t (*signature_I_PS)(AAudioStream *);
+    typedef int64_t (*signature_L_PS)(AAudioStream *);
+
     typedef int32_t (*signature_I_PSI)(AAudioStream *, int32_t);
 
     typedef void    (*signature_V_PBPDPV)(AAudioStreamBuilder *,
@@ -222,7 +189,7 @@ class AAudioLoader {
     typedef int32_t (*signature_I)();
     typedef int32_t (*signature_I_PSII)(AAudioStream *, int32_t, int32_t);
 
-    // AAudioStream_getDeviceIds()
+
     typedef int32_t (*signature_I_PSPIPI)(AAudioStream *, int32_t *, int32_t *);
 
     typedef int32_t (*signature_I_PSIPL)(AAudioStream *, int32_t, int64_t *);
@@ -230,22 +197,14 @@ class AAudioLoader {
     typedef int32_t (*signature_I_PSPM)(AAudioStream *, AAudioPlaybackParameters *);
     typedef int32_t (*signature_I_PSCPM)(AAudioStream *, const AAudioPlaybackParameters *);
 
-    static AAudioLoader* getInstance(); // singleton
+    static AAudioLoader* getInstance();
 
-    /**
-     * Open the AAudio shared library and load the function pointers.
-     * This can be called multiple times.
-     * It should only be called from one thread.
-     *
-     * The destructor will clean up after the open.
-     *
-     * @return 0 if successful or negative error.
-     */
+
     int open();
 
     void *getLibHandle() const { return mLibHandle; }
 
-    // Function pointers into the AAudio shared library.
+
     signature_I_PPB   createStreamBuilder = nullptr;
 
     signature_I_PBPPS builder_openStream = nullptr;
@@ -357,7 +316,7 @@ class AAudioLoader {
     AAudioLoader() {}
     ~AAudioLoader();
 
-    // Load function pointers for specific signatures.
+
     signature_I_PPB     load_I_PPB(const char *name);
     signature_CPH_I     load_CPH_I(const char *name);
     signature_V_PBI     load_V_PBI(const char *name);
@@ -391,6 +350,6 @@ class AAudioLoader {
     void *mLibHandle = nullptr;
 };
 
-} // namespace oboe
+}
 
-#endif //OBOE_AAUDIO_LOADER_H_
+#endif

@@ -21,29 +21,20 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
-/**
- * NovarioN 1.12 vc49 task 11 (worker cast) — tiny HTTP server on the phone that serves the CURRENT song to the Cast device.
- * Why a proxy (always, not a direct googlevideo URL): googlevideo URLs are bound to the phone's IP (IPv6 on many Wi-Fi
- * networks) and many player clients need request headers / bounded Range chunks the receiver can't send.
- * Bytes come from the app's own player DataSource stack (DeviceAwareDataSourceFactory: downloads cache -> player cache ->
- * resolver/StreamUrlCache with headers + range chunks; local MediaStore songs), captured by the smali hook factory().
- * So whatever the phone can play is served, and data already cached by the phone is not downloaded again.
- * Local/SMB/WebDAV songs of worker lm (Nv149LmSrc) and DSD/ALAC via worker ff (Nv149Ff.wav) are used by reflection when present.
- * Bound only to the phone's address on the Cast device's network; every URL carries a random 128-bit token.
- */
+
 public final class Nv149CastHttp {
     private Nv149CastHttp() {}
     static final String TAG = "Nv149Cast";
 
-    // ------------------------------------------------------------------ smali hook (MusicService.onCreate)
+
     static volatile DataSource$Factory FACTORY;
 
-    /** smali hook right before `new DefaultMediaSourceFactory(dataSourceFactory, extractors)` in MusicService. Never throws. */
+
     public static void factory(Object f) {
         try { if (f instanceof DataSource$Factory) FACTORY = (DataSource$Factory) f; } catch (Throwable ignored) {}
     }
 
-    // ------------------------------------------------------------------ items
+
     static final class Item {
         final String id, uri, key;
         volatile String mime;
@@ -53,9 +44,9 @@ public final class Nv149CastHttp {
 
     static final Map<String, Item> ITEMS = Collections.synchronizedMap(new HashMap<String, Item>());
 
-    // ------------------------------------------------------------------ source abstraction
+
     interface Src {
-        /** Opens at pos; returns remaining bytes or -1 if unknown. */
+
         long open(long pos) throws IOException;
         int read(byte[] b, int off, int len) throws IOException;
         void close();
@@ -79,7 +70,7 @@ public final class Nv149CastHttp {
         public long total() { return tot; }
     }
 
-    /** Nv149Ra (lm / ff) over the shared contract; resolved by reflection so the tree compiles without them. */
+
     static final class RaSrc implements Src {
         final Nv149Ra ra; long p;
         RaSrc(Nv149Ra ra) { this.ra = ra; }
@@ -98,7 +89,7 @@ public final class Nv149CastHttp {
         } catch (Throwable t) { return null; }
     }
 
-    /** lm (Musik lokal: file / SMB / WebDAV) source if this song is one of lm's; ff turns DSD/ALAC into seekable WAV. */
+
     static Src lmSrc(Item it) {
         Object local = call("Nv149LmSrc", "isLocal", String.class, it.id);
         if (!(local instanceof Boolean) || !((Boolean) local)) return null;
@@ -119,7 +110,7 @@ public final class Nv149CastHttp {
         return s != null ? s : new DsSrc(it);
     }
 
-    /** First bytes -> mime + total length. Blocking (call off the main thread). Returns null if unreadable. */
+
     static String probe(Item it) {
         Src s = src(it);
         try {
@@ -137,14 +128,14 @@ public final class Nv149CastHttp {
         } finally { s.close(); }
     }
 
-    // ------------------------------------------------------------------ server
+
     static ServerSocket server;
     static String token, base;
     static final ExecutorService POOL = Executors.newCachedThreadPool(new ThreadFactory() {
         public Thread newThread(Runnable r) { Thread t = new Thread(r, "nv149-cast-http"); t.setDaemon(true); return t; }
     });
 
-    /** Start (or keep) the server on addr. Returns base URL "http://ip:port/token/" or null. */
+
     static synchronized String start(InetAddress addr) {
         try {
             if (server != null && !server.isClosed() && addr != null && addr.equals(server.getInetAddress())) return base;
@@ -170,7 +161,7 @@ public final class Nv149CastHttp {
         ITEMS.clear();
     }
 
-    /** URL for an item (registers it). */
+
     static String url(Item it) {
         String b = base;
         if (b == null) return null;
@@ -259,7 +250,7 @@ public final class Nv149CastHttp {
             }
             o.flush();
         } catch (Throwable t) {
-            // receiver closed the connection (seek / next) or source failed: normal for streaming
+
             Log.d(TAG, "serve " + t.getClass().getSimpleName());
         } finally {
             if (s != null) s.close();

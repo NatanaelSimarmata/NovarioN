@@ -1,10 +1,10 @@
-# NovarioN 1.20 (vc23) hooks — exec'd from the end of patch119.py
+
 p = smali('com/novarion/app/nv/NvFb')
 _s = rd(p); _n = _s.count('"1.19"'); assert _n >= 1, '120 ver'
 wr(p, _s.replace('"1.19"', '"1.20"'))
 LOG.append('OK 120 NvFb appVersion 1.20')
 
-# Task 5: song ⋮ menu (not playing) -> Nv120Song glass sheet
+
 p = smali('com/metrolist/music/ui/menu/SongMenuKt')
 prepend(p, 'public static final SongMenu(Lcom/metrolist/music/db/entities/Song;Lcom/metrolist/music/db/entities/Event;Lcom/metrolist/music/db/entities/PlaylistSong;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/runtime/Composer;II)V',
         '    move-object/from16 v0, p0\n\n    move-object/from16 v1, p1\n\n    move-object/from16 v2, p2\n\n    move-object/from16 v3, p4\n\n'
@@ -17,7 +17,7 @@ prepend(p, 'public static final YouTubeSongMenu(Lcom/metrolist/innertube/models/
         '    move-result v0\n\n    if-eqz v0, :nv120_ysm\n\n    return-void\n\n    :nv120_ysm\n', tag='120-5 YouTubeSongMenu')
 LOG.append('OK 120-5 SongMenu / YouTubeSongMenu -> Nv120Song')
 
-# Task 4: list ⋯ menus — remember which list the menu belongs to (rows added in Nv119Ui.menuFilter -> Nv120List.inject)
+
 p = smali('com/metrolist/music/ui/menu/PlaylistScreenMenusKt')
 prepend(p, 'public static final AutoPlaylistMenu(ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/util/List;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V',
         '    move-object/from16 v0, p4\n\n    move-object/from16 v1, p5\n\n    move-object/from16 v2, p3\n\n'
@@ -39,7 +39,7 @@ prepend(p, 'public static final YouTubePlaylistMenu(Lcom/metrolist/innertube/mod
         '    invoke-static {v0, v1, v2}, Lcom/novarion/app/nv/Nv120List;->ctxYtPl(Ljava/lang/Object;Ljava/util/List;Lkotlin/jvm/functions/Function0;)V\n', tag='120-4 yt playlist')
 LOG.append('OK 120-4 list menu context hooks (auto / local / album / YouTube album / YouTube playlist)')
 
-# Task 5: Home speed dial only when something is pinned (1.19 always hid it)
+
 p = smali('com/metrolist/music/ui/screens/HomeScreenKt')
 _s = rd(p)
 _rx = r'(    sget-object v3, Lcom/metrolist/music/ui/screens/HomeSection\$SpeedDial;->INSTANCE:Lcom/metrolist/music/ui/screens/HomeSection\$SpeedDial;\n(?:\s*\.line \d+\n|\s*\n)*)    goto :cond_44\n'
@@ -47,7 +47,7 @@ assert len(re.findall(_rx, _s)) == 1, '120 home speed dial'
 wr(p, re.sub(_rx, r'\1    invoke-static {}, Lcom/novarion/app/nv/Nv120;->hasPinned()Z\n\n    move-result v4\n\n    if-eqz v4, :cond_44\n\n    if-nez v2, :cond_44\n', _s))
 LOG.append('OK 120-5 Home speed dial shown only with pinned items')
 
-# Task 3: NovarioN dialogs follow the theme (NvUtil.dark = theme mode; fixed white / dark boxes -> theme card colour)
+
 p = smali('com/novarion/app/nv/NvUtil')
 prepend(p, 'static dark(Landroid/content/Context;)Z',
         '    invoke-static {}, Lcom/novarion/app/nv/Nv120Ui;->known()Z\n\n    move-result v0\n\n    if-eqz v0, :nv120_dk\n\n'
@@ -64,7 +64,7 @@ for _c in ('NvDev', 'NvName', 'NvDiscoverView', 'NvGate'):
 assert _n == 9, '120-3 box colours %d' % _n
 LOG.append('OK 120-3 NvUtil.dark follows the theme; %d fixed dialog box colours -> theme card' % _n)
 
-# Task 4: verified link https://natanaelsimarmata.github.io/p/?id=… opens shared lists in the app (autoVerify kept)
+
 mf = os.path.join(W, 'AndroidManifest.xml')
 _s = rd(mf)
 _old = '                <data android:pathPrefix="/NovarioN/listen"/>\n'

@@ -10,20 +10,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-/**
- * 1.22 vc22 (worker yt) — YouTube fallback paths (Nova F2). Hooks (patch151_yt.py), all wrapped so any error falls back
- * to Metrolist's original behaviour:
- *  (a) PlayerClientDirector.fetchPlayerResponses: after ClientSelectionRequest is built -> req(); after selectClients -> order()
- *      = audio requests try the client that last worked first, demoted (repeatedly rejected) clients last. Video requests untouched.
- *  (b) InnerTubeXPlayer.extractOnce: when a playable audio stream was extracted -> ok(profileId, clientName).
- *  (c) InnerTubeXPlayer.markStreamClientFailed (stream URL rejected 401/403/410) -> fail(videoId, clientName).
- *  (d) InnerTubeXPlayer.rescueWithDirectClients: RESCUE_PROFILES -> rescue() = originals + extra direct clients, time-boxed.
- * All members called from smali are PUBLIC (qa150 access_check).
- */
+
 public final class Nv151Yt {
     private Nv151Yt() {}
 
-    /** Extra rescue profiles (manifest ids of Metrolist's own catalog; non-BROKEN, direct transport, no login). */
+
     public static final String[] EXTRA_RESCUE = {"MWEB", "IOS_MUSIC", "ANDROID_PRODUCER", "ANDROID_KIDS"};
 
     static final Nv151YtPure P = new Nv151YtPure();
@@ -36,7 +27,7 @@ public final class Nv151Yt {
         try { android.util.Log.i("NovarioN", "151 yt " + s); } catch (Throwable ignored) {}
     }
 
-    /** (a1) Remember whether this selection is for video (YouTube mode) — then order() leaves it alone. */
+
     public static void req(ClientSelectionRequest r) {
         try {
             boolean v = r != null && r.hints != null && r.hints.wantVideo;
@@ -44,7 +35,7 @@ public final class Nv151Yt {
         } catch (Throwable t) { WANT_VIDEO.remove(); }
     }
 
-    /** (a2) Reorder candidates (never removes any). Returns the original object on any doubt. */
+
     public static ClientSelectionResult order(ClientSelectionResult r) {
         Boolean v = WANT_VIDEO.get();
         WANT_VIDEO.remove();
@@ -70,17 +61,17 @@ public final class Nv151Yt {
         }
     }
 
-    /** (b) A playable audio stream was extracted with this profile/client. */
+
     public static void ok(String profileId, String clientName) {
         try { P.ok(profileId, clientName); } catch (Throwable ignored) {}
     }
 
-    /** (c) Metrolist marked this client's stream URL as rejected for this song. */
+
     public static void fail(String videoId, String clientName) {
         try { P.fail(videoId, clientName, CLOCK.now()); log("fail " + clientName); } catch (Throwable ignored) {}
     }
 
-    /** (d) Rescue profile list used by InnerTubeXPlayer.rescueWithDirectClients (only iterated). */
+
     public static List rescue() {
         List orig = InnerTubeXPlayer.RESCUE_PROFILES;
         try {

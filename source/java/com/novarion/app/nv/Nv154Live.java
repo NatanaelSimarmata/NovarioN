@@ -4,10 +4,7 @@ import android.media.MediaPlayer;
 import android.os.PersistableBundle;
 import android.util.Log;
 
-/**
- * 1.23 r3 (vc23, fix build 3) worker "live" — item 1 (live DVR audio): strings + the MediaPlayer metrics probe used by the
- * audio watchdog in Nv140PlEngine. Logic in Nv154LivePure.
- */
+
 public final class Nv154Live {
     private Nv154Live() {}
 
@@ -26,7 +23,7 @@ public final class Nv154Live {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    /** 1 audio decoder running, 0 video decoder but no audio decoder, -1 unknown (API < 26 / no metrics / error). */
+
     static int audioState(MediaPlayer mp) {
         try {
             if (mp == null || android.os.Build.VERSION.SDK_INT < 26) return -1;

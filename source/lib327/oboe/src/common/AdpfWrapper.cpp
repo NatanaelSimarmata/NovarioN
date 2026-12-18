@@ -1,18 +1,5 @@
-/*
- * Copyright 2021 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #include <dlfcn.h>
 #include <stdint.h>
@@ -78,7 +65,7 @@ static int loadAphFunctions() {
         return -1004;
     }
 
-    // TODO: Remove pre-release check after Android B release
+
     if (getSdkVersion() >= __ANDROID_API_B__ || isAtLeastPreReleaseCodename("Baklava")) {
         gAPH_notifyWorkloadIncreaseFn = (APH_notifyWorkloadIncrease)dlsym(
                 handle_, "APerformanceHint_notifyWorkloadIncrease");
@@ -102,7 +89,7 @@ static int loadAphFunctions() {
     return 0;
 }
 
-bool AdpfWrapper::sUseAlternativeHack = false; // TODO remove hack
+bool AdpfWrapper::sUseAlternativeHack = false;
 
 int AdpfWrapper::open(pid_t threadId,
                       int64_t targetDurationNanos) {
@@ -110,17 +97,16 @@ int AdpfWrapper::open(pid_t threadId,
     int result = loadAphFunctions();
     if (result < 0) return result;
 
-    // This is a singleton.
+
     APerformanceHintManager* manager = gAPH_getManagerFn();
 
     int32_t thread32 = threadId;
     if (sUseAlternativeHack) {
-        // TODO Remove this hack when we finish experimenting with alternative algorithms.
-        // The A5 is an arbitrary signal to a hacked version of ADPF to try an alternative
-        // algorithm that is not based on PID.
+
+
         targetDurationNanos = (targetDurationNanos & ~0xFF) | 0xA5;
     }
-    mHintSession = gAPH_createSessionFn(manager, &thread32, 1 /* size */, targetDurationNanos);
+    mHintSession = gAPH_createSessionFn(manager, &thread32, 1 , targetDurationNanos);
     if (mHintSession == nullptr) {
         return -1;
     }
@@ -128,7 +114,7 @@ int AdpfWrapper::open(pid_t threadId,
 }
 
 void AdpfWrapper::reportActualDuration(int64_t actualDurationNanos) {
-    //LOGD("ADPF Oboe %s(dur=%lld)", __func__, (long long)actualDurationNanos);
+
     std::lock_guard<std::mutex> lock(mLock);
     if (mHintSession != nullptr) {
         bool traceEnabled = Trace::getInstance().isEnabled();
@@ -163,8 +149,8 @@ void AdpfWrapper::onEndCallback(double durationScaler) {
         int64_t actualDurationNanos = endCallbackNanos - mBeginCallbackNanos;
         int64_t scaledDurationNanos = static_cast<int64_t>(actualDurationNanos * durationScaler);
         reportActualDuration(scaledDurationNanos);
-        // When the workload is non-zero, update the conversion factor from workload
-        // units to nanoseconds duration.
+
+
         if (mPreviousWorkload > 0) {
             mNanosPerWorkloadUnit = ((double) scaledDurationNanos) / mPreviousWorkload;
         }
@@ -173,8 +159,8 @@ void AdpfWrapper::onEndCallback(double durationScaler) {
 
 void AdpfWrapper::reportWorkload(int32_t appWorkload) {
     if (isOpen()) {
-        // Compare with previous workload. If we think we will need more
-        // time to render the callback then warn ADPF as soon as possible.
+
+
         if (appWorkload > mPreviousWorkload && mNanosPerWorkloadUnit > 0.0) {
             int64_t predictedDuration = (int64_t) (appWorkload * mNanosPerWorkloadUnit);
             reportActualDuration(predictedDuration);
@@ -198,16 +184,16 @@ oboe::Result AdpfWrapper::notifyWorkloadIncrease(bool cpu, bool gpu, const char*
     int result = gAPH_notifyWorkloadIncreaseFn(mHintSession, cpu, gpu, debugName);
     if (result == 0) {
         return Result::OK;
-    } else if (result == EINVAL) { // no hints were requested
+    } else if (result == EINVAL) {
         return Result::ErrorInvalidHandle;
-    } else if (result == EBUSY) { // the hint was rate limited
+    } else if (result == EBUSY) {
         return Result::ErrorInvalidRate;
-    } else if (result == EPIPE) { // communication with the system service has failed
+    } else if (result == EPIPE) {
         return Result::ErrorNoService;
-    } else if (result == ENOTSUP) { // the hint is not supported
+    } else if (result == ENOTSUP) {
         return Result::ErrorUnavailable;
     } else {
-        return Result::ErrorInternal; // Unknown error
+        return Result::ErrorInternal;
     }
     if (traceEnabled) {
         Trace::getInstance().endSection();
@@ -229,16 +215,16 @@ oboe::Result AdpfWrapper::notifyWorkloadSpike(bool cpu, bool gpu, const char* de
     int result = gAPH_notifyWorkloadSpikeFn(mHintSession, cpu, gpu, debugName);
     if (result == 0) {
         return Result::OK;
-    } else if (result == EINVAL) { // no hints were requested
+    } else if (result == EINVAL) {
         return Result::ErrorInvalidHandle;
-    } else if (result == EBUSY) { // the hint was rate limited
+    } else if (result == EBUSY) {
         return Result::ErrorInvalidRate;
-    } else if (result == EPIPE) { // communication with the system service has failed
+    } else if (result == EPIPE) {
         return Result::ErrorNoService;
-    } else if (result == ENOTSUP) { // the hint is not supported
+    } else if (result == ENOTSUP) {
         return Result::ErrorUnavailable;
     } else {
-        return Result::ErrorInternal; // Unknown error
+        return Result::ErrorInternal;
     }
     if (traceEnabled) {
         Trace::getInstance().endSection();
@@ -260,16 +246,16 @@ oboe::Result AdpfWrapper::notifyWorkloadReset(bool cpu, bool gpu, const char* de
     int result = gAPH_notifyWorkloadResetFn(mHintSession, cpu, gpu, debugName);
     if (result == 0) {
         return Result::OK;
-    } else if (result == EINVAL) { // no hints were requested
+    } else if (result == EINVAL) {
         return Result::ErrorInvalidHandle;
-    } else if (result == EBUSY) { // the hint was rate limited
+    } else if (result == EBUSY) {
         return Result::ErrorInvalidRate;
-    } else if (result == EPIPE) { // communication with the system service has failed
+    } else if (result == EPIPE) {
         return Result::ErrorNoService;
-    } else if (result == ENOTSUP) { // the hint is not supported
+    } else if (result == ENOTSUP) {
         return Result::ErrorUnavailable;
     } else {
-        return Result::ErrorInternal; // Unknown error
+        return Result::ErrorInternal;
     }
     if (traceEnabled) {
         Trace::getInstance().endSection();

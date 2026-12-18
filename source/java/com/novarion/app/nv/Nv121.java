@@ -9,12 +9,7 @@ import java.util.List;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 
-/**
- * NovarioN 1.21 (vc26)
- * 1. Lirik di foto/video: "Video lirik" pill in Buat poster > Ekspor opens Nv121Ed (lyric video editor, rendered on the phone).
- * 2. Lirik sinkron: Nv121Lrc upgrades plain / missing lyrics of the playing song to time-synced LRC (LrcLib, free) in the background.
- * 3. Bug 8: Nv121Touch — taps during a screen transition never land on the outgoing screen.
- */
+
 public final class Nv121 {
     static final String TAG = "Nv121";
     private Nv121() {}
@@ -39,7 +34,7 @@ public final class Nv121 {
         Nv105T.p("lv121_color", "Colour", "Warna", "Couleur", "Szín", "色", "顏色");
         Nv105T.p("lv121_anim", "Animation", "Animasi", "Animation", "Animáció", "アニメーション", "動畫");
         Nv105T.p("lv121_a_fade", "Fade", "Pudar", "Fondu", "Áttűnés", "フェード", "淡入");
-        Nv105T.p("lv121_a_type", "Typewriter", "Mesin ketik", "Machine à écrire", "Írógép", "タイプライター", "打字機");   // 250: Nova 14:33 raw key shown; clearer id/ja names
+        Nv105T.p("lv121_a_type", "Typewriter", "Mesin ketik", "Machine à écrire", "Írógép", "タイプライター", "打字機");
         Nv105T.p("lv121_a_pop", "Pop", "Pop", "Pop", "Pop", "ポップ", "彈出");
         Nv105T.p("lv121_a_slide", "Slide", "Geser", "Glisser", "Csúsztatás", "スライド", "滑動");
         Nv105T.p("lv121_a_glow", "Glow & shatter", "Kilau & pecah", "Lueur & éclat", "Ragyogás & szétesés", "グロー&砕け", "發光與碎裂");
@@ -82,8 +77,7 @@ public final class Nv121 {
         Nv105T.p("lv121_pick_fail", "Couldn't open that file", "File itu tidak bisa dibuka", "Impossible d'ouvrir ce fichier", "Nem sikerült megnyitni a fájlt", "そのファイルを開けません", "無法開啟該檔案");
     }
 
-    // ------------------------------------------------------------------ entry from the poster screen (Compose)
-    /** Called inside the Ekspor tab's column right before ExportSection (always, so the composition shape is stable). */
+
     public static void posterPill(final Object vm, Composer c) {
         try {
             Function0 click = new Function0() { public Object invoke() { open(vm); return Unit.INSTANCE; } };
@@ -94,7 +88,7 @@ public final class Nv121 {
     static void open(Object vm) {
         Activity a = Nv120.act();
         if (a == null) return;
-        if (Nv139Guest.blockProject(a)) return;   // 1.02 vc39 guest
+        if (Nv139Guest.blockProject(a)) return;
         List<Nv121Ed.Song> songs = new ArrayList<Nv121Ed.Song>();
         try {
             List l = ((com.metrolist.music.poster.PosterViewModel) vm).getPicked();
@@ -109,7 +103,7 @@ public final class Nv121 {
         try { new Nv121Ed(a, songs).show(); } catch (Throwable t) { Log.w(TAG, "editor", t); NvUtil.toast(t("lv121_fail")); }
     }
 
-    // ------------------------------------------------------------------ app start (from Nv105.init)
+
     static void init(Context c) {
         try { Nv121Lrc.startWatch(c); } catch (Throwable t) { Log.w(TAG, "lrc watch", t); }
     }

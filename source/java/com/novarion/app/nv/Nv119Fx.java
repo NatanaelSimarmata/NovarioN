@@ -6,11 +6,7 @@ import androidx.media3.common.audio.BaseAudioProcessor;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/**
- * NovarioN 1.19 (task 8): "Sound style" DSP, added to MusicService's audio processor chain (before NvVis).
- * Speed/pitch parts of a style (Nightcore, Daycore, Lo-fi) go through PlaybackParameters (Nv119Menu.applyParams).
- * 16-bit PCM and float PCM; any other encoding is passed through untouched.
- */
+
 public final class Nv119Fx extends BaseAudioProcessor {
     public static final int NORMAL = 0, NIGHTCORE = 1, DAYCORE = 2, LOFI = 3, D3 = 4, CONCERT = 5, BASS = 6, ROOM = 7, VINYL = 8, VOCAL = 9;
     public static volatile int style = -1;
@@ -23,28 +19,26 @@ public final class Nv119Fx extends BaseAudioProcessor {
     }
 
     int enc, ch, rate, built = -2;
-    // 1.20 task 242: declared output format (precision / HQ resampling) + resampler state
+
     int outRate, outEnc;
     Nv242AudioPure.Resampler rsL, rsR;
     float[][] rsScratch = new float[2][0];
 
-    // 1.23 r14 (worker I): excess pitch shift for Nada beyond the player-safe ratio band
-    // (Nv165PitchPure). Set from Nv119Menu.applyParams (main thread), read per buffer here.
+
     static volatile float pitchQ = 1f;
     public static void setPitchQ(float q) { pitchQ = q; }
     final Nv165PitchPure.Shifter shifter = new Nv165PitchPure.Shifter();
     float[][] scratch = new float[2][0];
-    final float[] v2 = new float[2];   // r18-perf: was a new float[2] per sample frame (~48k allocs/s on the playback thread)
+    final float[] v2 = new float[2];
 
     @Override
     public androidx.media3.common.audio.AudioProcessor$AudioFormat onConfigure(androidx.media3.common.audio.AudioProcessor$AudioFormat f) {
         if ((f.encoding == 2 || f.encoding == 4) && f.channelCount > 0 && f.channelCount <= 8 && f.sampleRate > 0) {
             enc = f.encoding; ch = f.channelCount; rate = f.sampleRate; built = -2;
             shifter.configure(rate, ch);
-            try { Nv148Bp.onStream(f.sampleRate, f.encoding, f.channelCount); } catch (Throwable ignored) {}   // 1.23 r20 BitPerfect negotiation: rate+encoding+channels
-            // 1.20 task 242: precision (16/24-float/32-float) + HQ resampling declare the output
-            // format; bypass / AAudio-wanted / defaults keep the exact stream format. Downstream
-            // taps accept float (Nv152A3dTap, Nv151UsbTap srcBits float=24).
+            try { Nv148Bp.onStream(f.sampleRate, f.encoding, f.channelCount); } catch (Throwable ignored) {}
+
+
             outRate = rate; outEnc = enc; rsL = null; rsR = null;
             try {
                 int[] of = Nv242Audio.outputFormat(rate, enc, ch, Nv148Bp.bypass());
@@ -54,8 +48,8 @@ public final class Nv119Fx extends BaseAudioProcessor {
                     rsR = new Nv242AudioPure.Resampler(rate, outRate);
                 }
             } catch (Throwable t) { outRate = rate; outEnc = enc; rsL = null; rsR = null; }
-            // 258: one log line per stream so a stutter report can be tied to the exact
-            // format/DSP path (e.g. 44.1 kHz file resampled to 48 kHz) instead of guessing.
+
+
             try {
                 Log.i(NvCtx.TAG, "258 stream rate=" + rate + " ch=" + ch + " enc=" + enc
                         + " -> outRate=" + outRate + " outEnc=" + outEnc
@@ -71,7 +65,7 @@ public final class Nv119Fx extends BaseAudioProcessor {
         return androidx.media3.common.audio.AudioProcessor$AudioFormat.NOT_SET;
     }
 
-    // ------------------------------------------------------------------ building blocks
+
     static final class Bq {
         double b0 = 1, b1, b2, a1, a2, x1, x2, y1, y2;
         float run(float x) {
@@ -106,7 +100,7 @@ public final class Nv119Fx extends BaseAudioProcessor {
         }
     }
 
-    /** Small Freeverb-style reverb (4 combs + 2 allpasses) per channel. */
+
     static final class Verb {
         final float[][] comb; final int[] ci; final float[] cs; final float[][] ap; final int[] ai;
         final float fb, damp;
@@ -126,7 +120,7 @@ public final class Nv119Fx extends BaseAudioProcessor {
                 float y = b[p];
                 cs[i] = y * (1 - damp) + cs[i] * damp;
                 b[p] = in + cs[i] * fb;
-                ci[i] = Nv170PerfPure.wrapNext(p, b.length);   // r19-perf: was % per sample
+                ci[i] = Nv170PerfPure.wrapNext(p, b.length);
                 out += y;
             }
             for (int i = 0; i < 2; i++) {
@@ -134,7 +128,7 @@ public final class Nv119Fx extends BaseAudioProcessor {
                 float bo = b[p];
                 b[p] = out + bo * 0.5f;
                 out = bo - out;
-                ai[i] = Nv170PerfPure.wrapNext(p, b.length);   // r19-perf
+                ai[i] = Nv170PerfPure.wrapNext(p, b.length);
             }
             return out;
         }
@@ -143,27 +137,25 @@ public final class Nv119Fx extends BaseAudioProcessor {
     static final class Echo {
         final float[] b; int p; final float fb;
         Echo(int sr, double ms, float fb) { b = new float[Math.max(8, (int) (sr * ms / 1000))]; this.fb = fb; }
-        float run(float x) { float y = b[p]; b[p] = x + y * fb; p = Nv170PerfPure.wrapNext(p, b.length); return y; }   // r19-perf
+        float run(float x) { float y = b[p]; b[p] = x + y * fb; p = Nv170PerfPure.wrapNext(p, b.length); return y; }
     }
 
     static float soft(float x) {
-        // 258: knee 0.89 -> 0.94. Loud masters (Blinding Lights) sit above
-        // 0.89 constantly, so the old knee reshaped most of the waveform in
-        // every sound style even at gain <= 1 — audible roughness. Peaks
-        // still cannot reach 1.0; below 0.94 the style DSP is untouched.
+
+
         float a = Math.abs(x);
         if (a <= 0.94f) return x;
         float t = (float) Math.tanh((a - 0.94f) / 0.06f) * 0.06f + 0.94f;
         return x < 0 ? -t : t;
     }
 
-    // per-style state (L/R)
+
     Bq[] f1 = new Bq[2], f2 = new Bq[2], f3 = new Bq[2];
     Verb[] verb = new Verb[2];
     Echo[] echo = new Echo[2];
     float gain = 1f, wet = 0f, dry = 1f, ew = 0f, width = 1f;
     double lfo;
-    int rng = 119;   // r19-perf: xorshift32 state (was java.util.Random: CAS per call, per sample)
+    int rng = 119;
     float crackle;
 
     void build(int s) {
@@ -195,20 +187,20 @@ public final class Nv119Fx extends BaseAudioProcessor {
         }
     }
 
-    float click; // decaying crackle impulse
-    float d3Gl = 1f, d3Gr = 1f; int d3Step;   // r19-perf: held pan gains (see Nv170PerfPure.D3_TRIG_STEP)
+    float click;
+    float d3Gl = 1f, d3Gr = 1f; int d3Step;
 
     @Override
     public void queueInput(ByteBuffer in) {
         int pos = in.position(), lim = in.limit(), n = lim - pos;
         if (n <= 0) return;
-        try { Nv149MixTap.tap(in, enc, ch, rate); } catch (Throwable ignored) {}   // 1.12 vc49 mix: Smart AutoMix analysis tap (read-only)
+        try { Nv149MixTap.tap(in, enc, ch, rate); } catch (Throwable ignored) {}
         boolean bypass = Nv148Bp.bypass();
-        // 1.20 task 242: new DSP (crossfeed/convolution/loudness/mute/silence/24-bit) + format
-        // transform (precision/resampling). All off by default; never while bypassed.
+
+
         boolean dsp242 = false;
         try { dsp242 = !bypass && ch <= 2 && Nv242Audio.dspActive(); } catch (Throwable ignored) {}
-        boolean transform = (outRate != rate || outEnc != enc) && ch <= 2;   // declared format must be honoured even if bypass flips mid-song (container conversion only, DSP stays off)
+        boolean transform = (outRate != rate || outEnc != enc) && ch <= 2;
         int outCap = n;
         if (transform) {
             int inFrame = (enc == 2 ? 2 : 4) * ch, outFrame = (outEnc == 2 ? 2 : 4) * ch;
@@ -216,7 +208,7 @@ public final class Nv119Fx extends BaseAudioProcessor {
             outCap = Math.max(n, outCap);
         }
         ByteBuffer out = replaceOutputBuffer(outCap);
-        int s = bypass ? NORMAL : Nv146Aq.dspStyle(style()); // 1.09 vc46 aq: Suara Spasial; 1.11 vc48: bit-perfect -> untouched
+        int s = bypass ? NORMAL : Nv146Aq.dspStyle(style());
         float q = bypass ? 1f : pitchQ;
         boolean pitchOn = Math.abs(q - 1f) > 0.001f && ch <= 2 && (enc == 2 || enc == 4);
         if ((s == NORMAL || s == NIGHTCORE || s == DAYCORE || ch > 2) && !pitchOn && !dsp242 && !transform) {
@@ -230,7 +222,7 @@ public final class Nv119Fx extends BaseAudioProcessor {
             if (scratch[0].length < frames) scratch = new float[2][frames];
             in.order(ByteOrder.nativeOrder());
             if (s == NORMAL || s == NIGHTCORE || s == DAYCORE) {
-                // pitch-only path (style itself is passthrough): decode -> shift -> encode below
+
                 for (int i = 0, p = pos; i < frames; i++, p += frame) {
                     scratch[0][i] = enc == 2 ? in.getShort(p) / 32768f : in.getFloat(p);
                     scratch[1][i] = ch > 1 ? (enc == 2 ? in.getShort(p + bps) / 32768f : in.getFloat(p + bps)) : scratch[0][i];
@@ -243,7 +235,7 @@ public final class Nv119Fx extends BaseAudioProcessor {
                 float l = enc == 2 ? in.getShort(p) / 32768f : in.getFloat(p);
                 float r = ch > 1 ? (enc == 2 ? in.getShort(p + bps) / 32768f : in.getFloat(p + bps)) : l;
                 if (width != 1f && ch > 1) { float m = (l + r) * 0.5f, sd = (l - r) * 0.5f * width; l = m + sd; r = m - sd; }
-                float[] v = v2; v[0] = l; v[1] = r;   // r18-perf: reused, DSP maths unchanged
+                float[] v = v2; v[0] = l; v[1] = r;
                 for (int c = 0; c < 2; c++) {
                     float x = v[c];
                     if (f3[c] != null) x = f3[c].run(x);
@@ -255,12 +247,11 @@ public final class Nv119Fx extends BaseAudioProcessor {
                 }
                 if (s == D3) {
                     lfo += dl; if (lfo > 2 * Math.PI) lfo -= 2 * Math.PI;
-                    // r19-perf: was sin+cos+sin per sample frame; the 0.15 Hz
-                    // pan gains move <0.001 in D3_TRIG_STEP frames, so hold
-                    // them between recomputes (phase still advances per frame).
+
+
                     if (d3Step <= 0) {
                         d3Step = Nv170PerfPure.D3_TRIG_STEP;
-                        float pan = (float) Math.sin(lfo); // -1..1
+                        float pan = (float) Math.sin(lfo);
                         double a = (pan + 1) * Math.PI / 4;
                         d3Gl = (float) (Math.cos(a) * 1.41421356);
                         d3Gr = (float) (Math.sin(a) * 1.41421356);
@@ -270,8 +261,8 @@ public final class Nv119Fx extends BaseAudioProcessor {
                     v[0] = m * (0.35f + 0.65f * d3Gl) + sd; v[1] = m * (0.35f + 0.65f * d3Gr) - sd;
                 }
                 if (crackle > 0) {
-                    // r19-perf: xorshift32, same distributions/levels as the
-                    // old Random calls (sequence differs; it is crackle noise)
+
+
                     rng = Nv170PerfPure.xorshift32(rng);
                     if (Nv170PerfPure.rngBelow(rng, Math.max(1, rate / 5)) == 0) {
                         rng = Nv170PerfPure.xorshift32(rng);
@@ -301,16 +292,12 @@ public final class Nv119Fx extends BaseAudioProcessor {
             }
             int oEnc = transform ? outEnc : enc;
             boolean dith = false;
-            // 258: float-output fallback encodes float DSP to PCM16 — always
-            // TPDF-dither that reduction so quiet tails keep their quality.
+
+
             try { dith = !bypass && oEnc == 2 && (Nv242Audio.ditherOn() || Nv242Audio.floatFallbackActive()); } catch (Throwable ignored) {}
             for (int i = 0; i < frames; i++) {
-                // 258: final soft ceiling on the DSP/transform path only
-                // (passthrough above returns identical bytes; bypass never
-                // reaches here with DSP on). Overshoots from EQ/style/
-                // convolution/loudness/resampler ringing bend above 0.98
-                // instead of hard-clipping at 16-bit encode or in the
-                // float AudioTrack. Below the knee: unchanged samples.
+
+
                 float l = Nv258SerakPure.softCeil(encL[i]);
                 float r = Nv258SerakPure.softCeil(encR[i]);
                 if (oEnc == 2) {
@@ -323,7 +310,7 @@ public final class Nv119Fx extends BaseAudioProcessor {
                     if (ch > 1) out.putFloat(r);
                 }
             }
-            // trailing partial frame (same-format path): copy raw so no bytes are lost
+
             if (!transform) for (int p = pos + inFrames * frame; p < lim; p++) out.put(in.get(p));
         } catch (Throwable t) {
             Log.w(NvCtx.TAG, "119 fx", t);
@@ -335,6 +322,6 @@ public final class Nv119Fx extends BaseAudioProcessor {
         out.flip();
     }
 
-    @Override public void onFlush() { built = -2; shifter.reset(); try { Nv149MixTap.flush(); } catch (Throwable ignored) {} try { Nv242Audio.onFlush(); } catch (Throwable ignored) {} if (outRate != rate && rate > 0) { rsL = new Nv242AudioPure.Resampler(rate, outRate); rsR = new Nv242AudioPure.Resampler(rate, outRate); } }   // 1.12 vc49 mix: tap re-anchor; r14 pitch grain re-prime; 242 loudness finalise + silence re-arm
+    @Override public void onFlush() { built = -2; shifter.reset(); try { Nv149MixTap.flush(); } catch (Throwable ignored) {} try { Nv242Audio.onFlush(); } catch (Throwable ignored) {} if (outRate != rate && rate > 0) { rsL = new Nv242AudioPure.Resampler(rate, outRate); rsR = new Nv242AudioPure.Resampler(rate, outRate); } }
     @Override public void onReset() { built = -2; shifter.reset(); }
 }

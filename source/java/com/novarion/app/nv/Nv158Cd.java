@@ -14,21 +14,7 @@ import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.graphics.Typeface;
 
-/**
- * NovarioN Truth Final r7 item 16 (worker tmpl): "CD Berputar &amp; Refleksi Air" (16:9), Nova's reference
- * tasks/truthfinal-16-cd-template.mp4. A mashup template: every project part is one song slot (default 5,
- * add/remove in Edit, up to 10) with its own disc picture (song cover, replaceable per slot in Overlay).
- *
- * Look: pitch-black background, soft ambient glow on the right tinted by the active cover's dominant colour,
- * transparent square CD jewel case floating right with the cover disc spinning constantly; opening = quick
- * cycle through all covers zoomed in, then settle; song change = fast spin + disc swap inside the case.
- * Left: two small white dots, left-aligned sans-serif lyrics lighting dim gray → bright white word by word
- * (word timing when the source has it, else line timing spread by word length), subtle glitch on some line
- * changes, static watermark under the lyrics (default "NovarioN", editable, can be turned off).
- * The bottom reflection is the app's own Pantulan air effect (Nv122Water, same code path as Standar /
- * Gaya Spotify / Kode), mirroring the composed scene — case, lyrics and watermark reflect in real time.
- * Audio is the parts back-to-back (the existing multi-part mix), preview + export via Nv152VtRun.
- */
+
 public final class Nv158Cd implements Nv152Tpl.R {
     static {
         Nv105T.p("tmpl158_n", "Spinning CD & Water Reflection", "CD Berputar & Refleksi Air", "CD rotatif & reflet d'eau",
@@ -119,9 +105,9 @@ public final class Nv158Cd implements Nv152Tpl.R {
 
     private Bitmap scene;
     private Canvas sceneC;
-    private final Nv122Water water = new Nv122Water();   // the app's Pantulan air effect (reused, not imitated)
+    private final Nv122Water water = new Nv122Water();
 
-    // dominant-colour cache per cover bitmap (identity)
+
     private final Bitmap[] tintSrc = new Bitmap[12];
     private final int[] tintVal = new int[12];
     private Bitmap tintBmp;
@@ -130,10 +116,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
 
     private final float[] lit = new float[64];
 
-    // r7-perf: per-frame allocations removed (intro list, float[3] states, gradients, BlurMaskFilter,
-    // Rect, lyric split+measure layout). Gradient/filter caches key on rounded geometry: steady state
-    // reuses, zoom/swap rebuilds exactly as before. Lyric layout cached per line+size (was: splitWords
-    // + measureText of every word, up to 8 shrink tries, every frame).
+
     private Bitmap[] introBuf;
     private final float[] openStBuf = new float[3], swapBuf = new float[3];
     private final Rect srcR = new Rect();
@@ -144,7 +127,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
     private LinearGradient caseGrad; private int caseKey;
     private Object layLines, layWords; private int layPick = -1, layW = -1, layH = -1;
     private String[] layWordArr; private int[] layLen, layRow; private float[] layWw, layWx; private int layRows; private float layFs;
-    private float layLyrSize = -1f; private int layLyrFont = -2, lyrColNow;   // r8-tmpl
+    private float layLyrSize = -1f; private int layLyrFont = -2, lyrColNow;
     private String wrapFor; private String[] wrapWords; private float[] wrapWw; private float wrapFs = -1f, wrapMax = -1f;
 
     public void draw(Canvas c, Nv152Tpl.In in) {
@@ -194,8 +177,8 @@ public final class Nv158Cd implements Nv152Tpl.R {
         final int part = Math.max(0, Math.min(parts - 1, in.part));
         long firstLine = in.ls != null && in.ls.length > 0 ? in.ls[0] : -1;
         boolean openOn = in.fx(Nv152Tpl.FX_CD_OPEN);
-        // r7-tmpl (Nova 10:06): intro insert photos are their OWN set (in.a, user-chosen album photos);
-        // until the user sets any, the per-song slot covers are inserted instead.
+
+
         int introN = 0;
         if (in.a != null) {
             if (introBuf == null || introBuf.length < in.a.length) introBuf = new Bitmap[in.a.length];
@@ -213,7 +196,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         else { swap[0] = -1; swap[1] = part; swap[2] = 0f; }
         float angle = Nv158CdPure.spinDeg(t, in.partStarts, openDur, in.fx(Nv152Tpl.FX_CD_SWAP), openOn);
 
-        // geometry
+
         float caseSize = 0.64f * H;
         float cx = 0.715f * W, cy = 0.405f * H;
         float zoom = openCover >= 0 || (openOn && t < openDur) ? Nv158CdPure.openZoom(t, openDur) : 1f;
@@ -226,7 +209,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         int tint = tintOf(shownBmp);
         if (swap[0] >= 0) tint = Nv158CdPure.blend(tintOf(coverOf(in, (int) swap[0])), tintOf(coverOf(in, (int) swap[1])), Nv158CdPure.smooth(swap[2]));
 
-        // 1. pitch black + ambient glow tinted by the active cover
+
         c.drawColor(0xFF000000);
         if (in.fx(Nv152Tpl.FX_CD_GLOW)) {
             float gr = 0.66f * H * Math.min(1.5f, zoom);
@@ -243,7 +226,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
             pFill.setShader(null);
         }
 
-        // 2. case shadow, disc(s), glass case
+
         pFill.setColor(0xFF000000);
         pFill.setAlpha(150);
         float cbr = Math.max(1f, 26f * s * zoom);
@@ -260,7 +243,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
             drawDisc(c, cx + off * p, cy + size * 0.03f * p, discR, coverOf(in, (int) swap[0]), angle, 1f - p * 0.85f, titleOf(in, (int) swap[0]), s);
             drawDisc(c, cx + off * (1f - p), cy - size * 0.02f * (1f - p), discR, coverOf(in, (int) swap[1]), angle, 0.25f + 0.75f * p, titleOf(in, (int) swap[1]), s);
         } else if (openCover >= 0) {
-            // insert animation: previous photo slides out left, the next disc slides into the case from the right
+
             float ins = Nv158CdPure.insertX(openSt[2]);
             if (openCover > 0 || openSettle) {
                 int prev = openSettle ? cycCount - 1 : openCover - 1;
@@ -275,7 +258,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         }
         drawCase(c, cx, cy, size, s, tint);
 
-        // 3. left: dots, lyrics, watermark
+
         float lx = 0.055f * W;
         float dotR = Math.max(1.5f, 0.0062f * H);
         float pulse = in.vocal ? 0.75f + 0.25f * (float) Math.sin(t / 280.0) : 0.45f;
@@ -304,7 +287,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         return k == in.part && in.title != null ? in.title : "";
     }
 
-    /** Dominant colour of a cover (bright/saturation weighted via Nv152TpKarPure), cached per bitmap. */
+
     private int tintOf(Bitmap b) {
         if (b == null) return 0xFFB8C4D8;
         for (int i = 0; i < tintSrc.length; i++) if (tintSrc[i] == b) return tintVal[i];
@@ -318,7 +301,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
             tintBmp.getPixels(tintPx, 0, 24, 0, 0, 24, 24);
             v = Nv152TpKarPure.tintFrom(tintPx, tintPx.length, v);
             int lum = (int) (0.299f * ((v >> 16) & 255) + 0.587f * ((v >> 8) & 255) + 0.114f * (v & 255));
-            if (lum < 46) v = Nv158CdPure.blend(v, 0xFFFFFFFF, 0.38f);   // near-black cover: lift so the glow still shows
+            if (lum < 46) v = Nv158CdPure.blend(v, 0xFFFFFFFF, 0.38f);
         } catch (Throwable ignored) {}
         System.arraycopy(tintSrc, 0, tintSrc, 1, tintSrc.length - 1);
         System.arraycopy(tintVal, 0, tintVal, 1, tintVal.length - 1);
@@ -326,7 +309,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         return v;
     }
 
-    /** Spinning disc: cover art clipped to a circle, grooves, iridescent sheen, hub + centre hole. */
+
     private void drawDisc(Canvas c, float cx, float cy, float r, Bitmap cover, float angle, float alpha, String title, float s) {
         if (r <= 2 || alpha <= 0.01f) return;
         int a = Math.round(255 * Nv158CdPure.clamp01(alpha));
@@ -340,9 +323,9 @@ public final class Nv158Cd implements Nv152Tpl.R {
             float side = r * 2.02f;
             rd.set(cx - side / 2f, cy - side / 2f, cx + side / 2f, cy + side / 2f);
             pBmp.setAlpha(a);
-            // centre-crop the cover to a square so it fills the disc without stretching
+
             int bw = cover.getWidth(), bh = cover.getHeight(), m = Math.min(bw, bh);
-            srcR.set((bw - m) / 2, (bh - m) / 2, (bw + m) / 2, (bh + m) / 2);   // r7-perf
+            srcR.set((bw - m) / 2, (bh - m) / 2, (bw + m) / 2, (bh + m) / 2);
             c.drawBitmap(cover, srcR, rd, pBmp);
             c.restore();
         } else {
@@ -366,7 +349,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
                 pText.setTextAlign(Paint.Align.LEFT);
             }
         }
-        // grooves
+
         pStroke.setStyle(Paint.Style.STROKE);
         pStroke.setColor(0xFFFFFFFF);
         for (int i = 0; i < 5; i++) {
@@ -374,7 +357,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
             pStroke.setStrokeWidth(Math.max(1f, 1.6f * s));
             c.drawCircle(cx, cy, r * (0.42f + i * 0.13f), pStroke);
         }
-        // sheen sweeping against the spin
+
         c.save();
         c.rotate(-angle * 0.35f % 360f, cx, cy);
         int shk = (Math.round(cx) * 73856093) ^ (Math.round(cy) * 19349663);
@@ -389,7 +372,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         c.drawCircle(cx, cy, r, pFill);
         pFill.setShader(null);
         c.restore();
-        // hub + hole
+
         pFill.setColor(0xFFE8ECF2);
         pFill.setAlpha(a);
         c.drawCircle(cx, cy, r * 0.185f, pFill);
@@ -401,7 +384,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         pFill.setColor(0xFF050607);
         pFill.setAlpha(a);
         c.drawCircle(cx, cy, r * 0.062f, pFill);
-        // rim light
+
         pStroke.setColor(0xFFFFFFFF);
         pStroke.setAlpha(Math.round(a * 0.55f));
         pStroke.setStrokeWidth(Math.max(1f, 2.4f * s));
@@ -410,7 +393,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         c.restoreToCount(sv);
     }
 
-    /** Transparent jewel case over the disc: glass fill, bright edges, spine strip, corner clips, diagonal sheen. */
+
     private void drawCase(Canvas c, float cx, float cy, float size, float s, int tint) {
         float l = cx - size / 2f, tp = cy - size / 2f, r = cx + size / 2f, b = cy + size / 2f;
         float rad = Math.max(2f, 12f * s);
@@ -426,7 +409,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         pFill.setAlpha(255);
         c.drawRoundRect(rd, rad, rad, pFill);
         pFill.setShader(null);
-        // spine (left hinge strip)
+
         pFill.setColor(0xFFFFFFFF);
         pFill.setAlpha(26);
         c.drawRect(l, tp + rad, l + size * 0.045f, b - rad, pFill);
@@ -435,7 +418,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         pStroke.setAlpha(70);
         pStroke.setStrokeWidth(Math.max(1f, 1.6f * s));
         c.drawLine(l + size * 0.045f, tp + rad, l + size * 0.045f, b - rad, pStroke);
-        // outer + inner edges
+
         pStroke.setAlpha(165);
         pStroke.setStrokeWidth(Math.max(1f, 3f * s));
         c.drawRoundRect(rd, rad, rad, pStroke);
@@ -444,7 +427,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         pStroke.setAlpha(80);
         pStroke.setStrokeWidth(Math.max(1f, 1.6f * s));
         c.drawRoundRect(rd, rad * 0.8f, rad * 0.8f, pStroke);
-        // corner / edge clips of a jewel case
+
         pFill.setColor(0xFFFFFFFF);
         pFill.setAlpha(120);
         float cw = size * 0.055f, ch = size * 0.02f;
@@ -453,7 +436,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         c.drawRect(l + size * 0.10f, b - ch, l + size * 0.10f + cw, b, pFill);
         c.drawRect(r - size * 0.10f - cw, b - ch, r - size * 0.10f, b, pFill);
         c.drawRect(r - ch, cy - cw / 2f, r, cy + cw / 2f, pFill);
-        // top light catching the glass, tinted by the cover
+
         pStroke.setColor(Nv158CdPure.blend(0xFFFFFFFF, tint, 0.35f));
         pStroke.setAlpha(190);
         pStroke.setStrokeWidth(Math.max(1f, 2.6f * s));
@@ -462,38 +445,38 @@ public final class Nv158Cd implements Nv152Tpl.R {
         pFill.setAlpha(255);
     }
 
-    // ------------------------------------------------------------------ lyrics
+
     private void drawLyrics(Canvas c, Nv152Tpl.In in, int W, int H, float s, float lx, float openA) {
-        lyrColNow = in.lyrCol;   // r8-tmpl
-        if (!in.lyrOn) return;   // r8-tmpl: shared lyric on/off (watermark/disc stay)
-        // r8-tmpl: picked lyric font (default sans); colour applied in drawWords/title below
+        lyrColNow = in.lyrCol;
+        if (!in.lyrOn) return;
+
         pText.setTypeface(Nv159Tmpl.lyrTypeface(in, Nv159Tmpl.TF_SANS));
         long t = in.t;
         int pick = Nv158CdPure.linePick(in.ls, in.le, t);
         if (pick < 0 || in.lines == null || pick >= in.lines.length) {
-            // no synced lyrics (or past the last line): song title + artist, static
+
             String ttl = in.title == null ? "" : in.title.trim();
             if (ttl.length() == 0) return;
-            float fs = 0.052f * H * in.lyrSize;   // r8-tmpl
+            float fs = 0.052f * H * in.lyrSize;
             pText.setTextSize(fs);
-            pText.setColor(Nv159TmplPure.colOr(in.lyrCol, 0xFFFFFFFF));   // r8-tmpl
+            pText.setColor(Nv159TmplPure.colOr(in.lyrCol, 0xFFFFFFFF));
             pText.setAlpha(Math.round(235 * openA));
             pText.setShadowLayer(10f * s, 0, 2f * s, 0x99000000);
-            drawWrapped(c, ttl, lx, (0.375f + in.lyrY) * H, 0.44f * W, fs);   // r8-tmpl
+            drawWrapped(c, ttl, lx, (0.375f + in.lyrY) * H, 0.44f * W, fs);
             String art = in.artist == null ? "" : in.artist.trim();
             if (art.length() > 0) {
                 pText.setTextSize(fs * 0.62f);
                 pText.setAlpha(Math.round(150 * openA));
-                c.drawText(art, lx, (0.375f + in.lyrY) * H + fs * 1.55f, pText);   // r8-tmpl
+                c.drawText(art, lx, (0.375f + in.lyrY) * H + fs * 1.55f, pText);
             }
             pText.clearShadowLayer();
             return;
         }
         boolean active = Nv158CdPure.lineActive(in.ls, in.le, pick, t);
         long ls = in.ls[pick], le = in.le != null && pick < in.le.length ? in.le[pick] : ls + 4000;
-        // r7-perf: split + measure + wrap layout cached per line/size; lit/alpha still per frame.
+
         if (layPick != pick || layLines != in.lines || layWords != in.words || layW != W || layH != H || layWordArr == null
-                || layLyrSize != in.lyrSize || layLyrFont != in.lyrFont) {   // r8-tmpl
+                || layLyrSize != in.lyrSize || layLyrFont != in.lyrFont) {
             layPick = pick; layLines = in.lines; layWords = in.words; layW = W; layH = H;
             layLyrSize = in.lyrSize; layLyrFont = in.lyrFont;
             layWordArr = in.words != null && pick < in.words.length && in.words[pick] != null && in.words[pick].length > 0
@@ -502,14 +485,14 @@ public final class Nv158Cd implements Nv152Tpl.R {
             layLen = new int[m];
             for (int i = 0; i < m; i++) layLen[i] = layWordArr[i] == null ? 0 : layWordArr[i].length();
             float maxW = 0.44f * W;
-            float fs0 = 0.052f * H * in.lyrSize;   // r8-tmpl
+            float fs0 = 0.052f * H * in.lyrSize;
             layWw = new float[m]; layRow = new int[m]; layWx = new float[m];
             layRows = 1;
             for (int tries = 0; tries < 8; tries++) {
                 pText.setTextSize(fs0);
                 for (int i = 0; i < m; i++) layWw[i] = pText.measureText(layWordArr[i] == null ? "" : layWordArr[i]);
                 layRows = Nv152TpKarPure.wrap(layWw, m, pText.measureText(" "), maxW, layRow, layWx, null);
-                if (layRows <= 3 || fs0 <= 0.030f * H * in.lyrSize) break;   // r8-tmpl
+                if (layRows <= 3 || fs0 <= 0.030f * H * in.lyrSize) break;
                 fs0 *= 0.90f;
             }
             layFs = fs0;
@@ -528,15 +511,15 @@ public final class Nv158Cd implements Nv152Tpl.R {
         int rows = layRows;
         pText.setTextSize(fs);
         float lh = fs * 1.20f;
-        float base = (0.375f + in.lyrY) * H + (active ? (1f - Nv158CdPure.easeOut((t - ls) / 300f)) * 10f * s : 0f);   // r8-tmpl
+        float base = (0.375f + in.lyrY) * H + (active ? (1f - Nv158CdPure.easeOut((t - ls) / 300f)) * 10f * s : 0f);
 
         float gl = in.fx(Nv152Tpl.FX_CD_GLITCH) && active ? Nv158CdPure.glitch(in.seed, ls, t - ls) : 0f;
         if (gl > 0.02f) {
             float blockTop = base - fs, blockH = rows * lh;
-            // red / cyan ghosts
+
             drawWords(c, words, n, row, wx, lx + 4f * s * gl, base, lh, alpha * gl * 0.55f, 1, s);
             drawWords(c, words, n, row, wx, lx - 4f * s * gl, base, lh, alpha * gl * 0.55f, 2, s);
-            // sliced bands
+
             for (int band = 0; band < 3; band++) {
                 int sign = Nv158CdPure.glitchSign(in.seed, ls, band);
                 int sv = c.save();
@@ -549,7 +532,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
         }
     }
 
-    /** mode 0 = gray→white by lit progress, 1 = red ghost, 2 = cyan ghost. */
+
     private void drawWords(Canvas c, String[] words, int n, int[] row, float[] wx, float lx, float base, float lh,
                            float alpha, int mode, float s) {
         for (int i = 0; i < n; i++) {
@@ -558,7 +541,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
             float br = Nv158CdPure.bright(lit[i]);
             if (mode == 1) pText.setColor(0xFFFF3B30);
             else if (mode == 2) pText.setColor(0xFF32D6FF);
-            else if (lyrColNow != 0) {   // r8-tmpl: picked colour, dimmed until the word lights
+            else if (lyrColNow != 0) {
                 pText.setColor(Nv158VizPure.mix(Nv158VizPure.scale(lyrColNow, 0.35f), lyrColNow, br));
             } else {
                 int v = Math.round(255 * br);
@@ -575,7 +558,7 @@ public final class Nv158Cd implements Nv152Tpl.R {
     }
 
     private void drawWrapped(Canvas c, String text, float x, float base, float maxW, float fs) {
-        if (wrapWords == null || !text.equals(wrapFor) || fs != wrapFs || maxW != wrapMax) {   // r7-perf
+        if (wrapWords == null || !text.equals(wrapFor) || fs != wrapFs || maxW != wrapMax) {
             wrapFor = text; wrapFs = fs; wrapMax = maxW;
             wrapWords = Nv152TpKarPure.splitWords(text);
             wrapWw = new float[wrapWords.length];

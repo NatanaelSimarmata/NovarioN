@@ -36,26 +36,7 @@ import com.metrolist.music.playback.MusicService;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.23 r3 items 4 + 7 (worker dif) — content of the Dynamic Island panel (Nv153DiFx) tabs Detail and Equalizer.
- *
- * Item 4 (r2 bug: giant empty cards, only icons). ROOT CAUSE: r2 built its rows with Nv119Menu.rowV(..., trailing = new
- * View(c), ...). rowV adds a non-Ico trailing view with r.addView(trailing) = default LinearLayout params WRAP_CONTENT;
- * a plain android.view.View measures WRAP_CONTENT (AT_MOST) as the WHOLE available size (View.getDefaultSize), so in
- * the horizontal row it is measured before the weight-1 text column and eats all remaining width; the title/value
- * TextViews get 0 px width, wrap one character per line (very tall row) and draw nothing. (Same latent bug in the
- * app's own sheet: its Volume row passes new View(a) and shows no "Volume" label — see notes.) Here every row is built
- * by row(), which gives trailing views explicit sizes, so labels and values always get their width.
- *
- * Detail = the player sheet's Detail tab (Nv119Menu.details), same rows, same order: Lihat detail lagu · Dengar Bersama ·
- * Mode ambient · A-B Loop | Volume | Tambahkan ke playlist · Salin tautan · (Lihat album) · perpustakaan · Unduh. Rows that
- * open an app screen in the sheet open a SUB-PANEL inside the overlay (song details, A-B loop, playlist picker); the
- * three that are full app screens (Dengar Bersama, Mode ambient, Lihat album) are shown disabled with "Hanya di
- * aplikasi". Never opens the app.
- *
- * Equalizer = the sheet's Equalizer tab (Nv119Menu.eq): "NovarioN Sound" card, purple bars (move gently while music
- * plays), subtitle, "Buka equalizer" → the full NovarioN equalizer page (Nv154DiFxEq) inside the panel.
- */
+
 public final class Nv154DiFx {
     private Nv154DiFx() {}
     static final String TAG = "Nv154DiFx";
@@ -90,7 +71,7 @@ public final class Nv154DiFx {
     static final int CARD = Nv119Menu.CARD, LINE = Nv119Menu.CARD_LINE, TXT = Nv119Menu.TXT, SUB = Nv119Menu.SUB,
             ACC = Nv119Menu.ACC, ACC_HI = Nv119Menu.ACC_HI, PILL = Nv119Menu.PILL;
 
-    /** Sync runnables of the open sub-panel (re-run every 500 ms by Nv153DiFx's tick; cleared on pop). */
+
     static final List<Runnable> SUBSYNC = new ArrayList<Runnable>();
 
     static GradientDrawable box(Context c, int col, float r, int stroke) {
@@ -100,13 +81,10 @@ public final class Nv154DiFx {
         return g;
     }
 
-    // ================================================================== rows (fixed version of Nv119Menu.rowV)
+
     static final int TR_CHEV = 0, TR_NONE = 1;
 
-    /**
-     * Row: icon, title, optional subtitle, trailing (chevron / nothing / a given view such as a Switch or a value text).
-     * Trailing views always get explicit LayoutParams; the text column (weight 1) is never starved.
-     */
+
     static LinearLayout row(Context c, LinearLayout g, String icon, String title, String sub, View trailing, int tr, View.OnClickListener click) {
         if (g.getChildCount() > 0) {
             LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, Math.max(1, dp(c, 1)));
@@ -171,8 +149,7 @@ public final class Nv154DiFx {
         try { MusicService s = Nv119Menu.service(); return s == null ? null : s.database; } catch (Throwable t) { return null; }
     }
 
-    // ================================================================== sub-panel frame
-    /** A sub-panel page: "←  title" header + scrolling body. Returns {page, body}. */
+
     static View[] subPage(final Context c, String title) {
         LinearLayout page = new LinearLayout(c);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -202,7 +179,7 @@ public final class Nv154DiFx {
         return new View[]{page, body};
     }
 
-    // ================================================================== Detail tab
+
     public static void details(final Context c, LinearLayout body, final MediaMetadata md, final List<Runnable> sync) {
         if (md == null) { body.addView(Nv119Menu.tv(c, t("dic153_nosong"), 14, SUB, false)); return; }
         final boolean hasAlbum = md.album != null && md.album.id != null && md.album.id.length() > 0;
@@ -343,7 +320,7 @@ public final class Nv154DiFx {
         }});
     }
 
-    // ================================================================== sub-panel: song details (Lihat detail lagu)
+
     static void openInfo(final Context c, final MediaMetadata md) {
         View[] p = subPage(c, t("pm119_info"));
         final LinearLayout body = (LinearLayout) p[1];
@@ -353,7 +330,7 @@ public final class Nv154DiFx {
         if (md.album != null) kv(c, g, t("dic153_album"), md.album.title);
         if (md.duration > 0) kv(c, g, t("dic153_dur"), Nv153DiFxPure.mmss(md.duration));
         kv(c, g, t("dif154_id"), md.id);
-        // 255: statistik asli YouTube (subscriber/like/dislike/share/views/tanggal/komentar)
+
         final LinearLayout gStats = card(c, body);
         Nv255Detail.attach(c, gStats, md, 1, SUB, TXT, 12.5f, 15f, true, 16, 9, 0x1FFFFFFF);
         final LinearLayout g2 = card(c, body);
@@ -383,7 +360,7 @@ public final class Nv154DiFx {
         }});
     }
 
-    /** Label above value (values like MIME types / IDs can be long); skipped when the value is empty. */
+
     static void kv(Context c, LinearLayout g, String label, String value) {
         value = Nv154DiFxPure.clean(value);
         if (value == null) return;
@@ -404,7 +381,7 @@ public final class Nv154DiFx {
         g.addView(r, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    // ================================================================== sub-panel: A-B Loop (same engine/state as Nv149Ab)
+
     static Runnable abFill;
 
     static void openAb(final Context c) {
@@ -427,7 +404,7 @@ public final class Nv154DiFx {
         fill[0].run();
     }
 
-    /** Pop of an A-B page: the engine keeps running, only the live refresh hook is released. */
+
     static void releaseAb() {
         Runnable f = abFill;
         abFill = null;
@@ -483,7 +460,7 @@ public final class Nv154DiFx {
         LinearLayout g2 = card(c, body);
         row(c, g2, "repeat", t("ab149_loop"), Nv149AbPure.valid(Nv149Ab.a, Nv149Ab.b) ? Nv149AbPure.time(Nv149Ab.a) + " \u2013 " + Nv149AbPure.time(Nv149Ab.b) : null, sw, TR_NONE,
                 new View.OnClickListener() { public void onClick(View v) { sw.setChecked(!sw.isChecked()); } });
-        // no keyboard in the island window: saved with the name the app's dialog pre-fills ("Bagian N")
+
         row(c, g2, "plus", t("ab149_save"), null, null, TR_NONE, new View.OnClickListener() { public void onClick(View v) {
             if (!Nv149AbPure.valid(Nv149Ab.a, Nv149Ab.b)) { NvUtil.toast(t("ab149_need")); return; }
             String n = String.format(t("ab149_part"), Nv154DiFxPure.nextPart(Nv149Ab.saved(sid).size()));
@@ -525,7 +502,7 @@ public final class Nv154DiFx {
         abLyrics(c, g4, sid, dur, refill);
     }
 
-    /** Synced lines: the island's own lyrics (Nv148DiLy, works without the app), else the player's lyrics if the app is open. */
+
     static void abLyrics(final Context c, LinearLayout g, final String sid, final long dur, final Runnable refill) {
         Nv121Lrc.Lyrics L = null;
         try { L = Nv148DiLy.lyrics(sid); } catch (Throwable ignored) {}
@@ -580,7 +557,7 @@ public final class Nv154DiFx {
         }
     }
 
-    // ================================================================== sub-panel: Tambahkan ke playlist
+
     static void openPlaylists(final Context c, final MediaMetadata md) {
         View[] pg = subPage(c, t("pm119_addpl"));
         final LinearLayout body = (LinearLayout) pg[1];
@@ -659,7 +636,7 @@ public final class Nv154DiFx {
         g.addView(r, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** = Nv120.create, but through MusicService.database (works while the app's Activity is gone). Off the main thread. */
+
     static String create(String name) {
         MusicDatabase db = db();
         if (db == null) return null;
@@ -670,7 +647,7 @@ public final class Nv154DiFx {
         } catch (Throwable t) { Log.w(TAG, "create", t); return null; }
     }
 
-    /** = Nv120.addAll for one song (skips it when already in the playlist). -1 = failed, 0 = already there, 1 = added. */
+
     static int add(String plId, MediaMetadata md) {
         MusicDatabase db = db();
         if (db == null || plId == null || md == null) return -1;
@@ -686,7 +663,7 @@ public final class Nv154DiFx {
         return 1;
     }
 
-    // ================================================================== Equalizer tab (= Nv119Menu.eq)
+
     public static void eq(final Context c, LinearLayout body) {
         LinearLayout g = card(c, body);
         LinearLayout in = new LinearLayout(c);
@@ -715,7 +692,7 @@ public final class Nv154DiFx {
         } catch (Throwable t) { Log.w(TAG, "eq page", t); }
     }
 
-    /** Nv119Menu.Bars (same geometry / colours); the bars move gently while music plays, the app's still shape when paused. */
+
     static final class Bars extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
@@ -735,7 +712,7 @@ public final class Nv154DiFx {
                 r.set(x, H * (1 - Nv154DiFxPure.bar(i, now, playing)), x + bw, H);
                 c.drawRoundRect(r, bw / 2, bw / 2, p);
             }
-            if (isShown()) postInvalidateDelayed(playing ? Nv157Mode.frameDelay(33) : 500);   // r19-perf: Efisien half
+            if (isShown()) postInvalidateDelayed(playing ? Nv157Mode.frameDelay(33) : 500);
         }
     }
 }

@@ -17,14 +17,10 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import java.util.List;
 
-/**
- * 1.03 vc40 worker "player": the video surface + own controls (no media3-ui in the app).
- * Tap = show/hide controls; double-tap left/right half = -10 s / +10 s; centre play/pause; seek bar + time;
- * gear = quality sheet (Otomatis + available qualities); fullscreen toggle (owner switches layout/orientation).
- */
+
 final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
     interface Owner { void onFullscreen(boolean on); void onEnded(); void onRetry(); }
-    /** vc41 watch: optional extra callbacks of the watch page (˅ minimize + swipe-down drag). */
+
     interface Ext { void onMinimize(); void onDrag(float dy); void onDragEnd(float dy, float vy); void onPrev(); void onNext(); }
 
     final Activity a;
@@ -38,16 +34,16 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
     final SeekBar seek;
     final LinearLayout errBox;
     final Nv140PlKit.Ic fsBtn, gearBtn;
-    final Nv140PlKit.Ic downBtn, ccBtn;          // vc41 watch
-    final TextView ccTv;                          // vc41 watch: caption text (own renderer)
-    final TextView backLive;                      // 1.23 vc23 (yt) C4/C5: "Kembali ke LIVE" while behind the live edge
+    final Nv140PlKit.Ic downBtn, ccBtn;
+    final TextView ccTv;
+    final TextView backLive;
     boolean liveBehind, dvrShown;
-    boolean noDvrHinted;                          // 1.23 r2: "this live can't be rewound" shown once per live video
+    boolean noDvrHinted;
     List<Nv140WtCc.Track> ccTracks; Nv140WtCc.Track ccSel; List<Nv140WtCc.Cue> cues; int ccGen;
     String qLabel = "";
-    boolean mini;                                 // vc41 watch: shown inside the floating mini player
+    boolean mini;
     float dragY0, dragX0; boolean dragOn; android.view.VelocityTracker vt;
-    Nv156YtHold hold;                             // r5-yt item 4: press-and-hold = 2× (watch page only)
+    Nv156YtHold hold;
     Owner owner;
     int vw = 16, vh = 9; float par = 1f;
     boolean fullscreen, dragging, shown = true, ended, minimal;
@@ -72,10 +68,10 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         fit.addView(tex, new LayoutParams(-1, -1));
         addView(fit, new LayoutParams(-2, -2, Gravity.CENTER));
         eng = new Nv140PlEngine(act, tex, this);
-        eng.useSession = !minimal;                // 1.23 vc23: watch page keeps the session speed (Shorts do not)
+        eng.useSession = !minimal;
 
         int dp8 = Nv140PlKit.dp(act, 8);
-        // vc41 watch: captions (below the controls scrim, so they stay visible when the controls hide)
+
         ccTv = Nv140PlKit.tv(act, "", 15, 0xFFFFFFFF, false);
         ccTv.setGravity(Gravity.CENTER);
         ccTv.setBackground(Nv140PlKit.round(0xB0000000, Nv140PlKit.dp(act, 3)));
@@ -97,7 +93,7 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         bw.setBackground(Nv140PlKit.round(0x55000000, 999));
         bw.addView(bigBtn, new LayoutParams(Nv140PlKit.dp(act, 34), Nv140PlKit.dp(act, 34), Gravity.CENTER));
         bigWrap = bw;
-        // 247 Nova: tombol < > di samping pause tengah
+
         LinearLayout centerRow = new LinearLayout(act);
         centerRow.setGravity(Gravity.CENTER);
         TextView prevB = navBtn(act, "\u003C");
@@ -117,7 +113,7 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
             refreshBig(); kick();
         }});
 
-        // top bar (vc41): ˅ minimize + LIVE badge (left), CC + gear (right). No ⋮, no Cast (Nova). Quality label moved into the sheet title.
+
         LinearLayout top = new LinearLayout(act);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp8 / 2, dp8 / 2, dp8 / 2, 0);
@@ -132,17 +128,17 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         liveBadge.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (liveBehind) { eng.goLive(); loading(); kick(); } } });
         top.addView(liveBadge);
         View sp = new View(act); top.addView(sp, new LinearLayout.LayoutParams(0, 1, 1));
-        qualityTv = Nv140PlKit.tv(act, "", 12, 0xFFFFFFFF, false);   // kept (not attached) for the label text
+        qualityTv = Nv140PlKit.tv(act, "", 12, 0xFFFFFFFF, false);
         ccBtn = Nv140PlKit.icon(act, "cc", 0xFFFFFFFF);
         top.addView(ccBtn, new LinearLayout.LayoutParams(Nv140PlKit.dp(act, 40), Nv140PlKit.dp(act, 40)));
         ccBtn.setOnClickListener(new OnClickListener() { public void onClick(View v) { Nv152YtSheet.captions(Nv140PlView.this); kick(); } });
         ccBtn.setVisibility(GONE);
         gearBtn = Nv140PlKit.icon(act, "gear", 0xFFFFFFFF);
         top.addView(gearBtn, new LinearLayout.LayoutParams(Nv140PlKit.dp(act, 40), Nv140PlKit.dp(act, 40)));
-        gearBtn.setOnClickListener(new OnClickListener() { public void onClick(View v) { Nv152YtSheet.gear(Nv140PlView.this); kick(); } });   // 1.23 vc23 C4
+        gearBtn.setOnClickListener(new OnClickListener() { public void onClick(View v) { Nv152YtSheet.gear(Nv140PlView.this); kick(); } });
         scrim.addView(top, new LayoutParams(-1, -2, Gravity.TOP));
 
-        // bottom bar: time, seek, fullscreen
+
         controls = new LinearLayout(act);
         controls.setOrientation(LinearLayout.VERTICAL);
         LinearLayout row = new LinearLayout(act);
@@ -174,7 +170,7 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s, int p, boolean user) {
                 if (!user) return;
-                if (eng.live) {   // 1.23 vc23 C5: DVR bar shows how far behind live the drop point is
+                if (eng.live) {
                     if (eng.dvrReady()) { long head = eng.dvr.headMs(); long pos = Nv152YtPure.posOfBar(p, eng.dvr.oldestMs(), head); timeTv.setText(p >= 995 ? Nv140PlKit.t("pl140_live") : Nv152YtPure.behindText(head - pos)); }
                     return;
                 }
@@ -216,7 +212,7 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         addView(errBox, new LayoutParams(-1, -1));
 
         if (minimal) { scrim.setVisibility(GONE); gearBtn.setVisibility(GONE); }
-        if (!minimal) hold = new Nv156YtHold(this);   // r5-yt item 4
+        if (!minimal) hold = new Nv156YtHold(this);
 
         final GestureDetector gd = new GestureDetector(act, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
@@ -224,13 +220,13 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
                 if (Nv140PlView.this.minimal) { eng.toggle(); return true; }
                 showControls(!shown); return true;
             }
-            @Override public void onLongPress(MotionEvent e) { if (hold != null) hold.longPress(e); }   // r5-yt item 4
-            @Override public boolean onDoubleTapEvent(MotionEvent e) { if (hold != null) hold.doubleTapEvent(e); return false; }   // r5-yt
+            @Override public void onLongPress(MotionEvent e) { if (hold != null) hold.longPress(e); }
+            @Override public boolean onDoubleTapEvent(MotionEvent e) { if (hold != null) hold.doubleTapEvent(e); return false; }
             @Override public boolean onDoubleTap(MotionEvent e) {
                 if (Nv140PlView.this.minimal) return false;
                 boolean fwd = e.getX() > getWidth() / 2f;
-                if (eng.live) {   // 1.23 vc23 C5: ±10 s inside the DVR window (forward only while behind)
-                    if (!eng.dvrReady()) {   // 1.23 r2: clear message instead of nothing when the live has no DVR
+                if (eng.live) {
+                    if (!eng.dvrReady()) {
                         if (!fwd && eng.dvrState == 2) { hintLong(Nv153Yt.t("yt153_dvr_none"), 2200); return true; }
                         return false;
                     }
@@ -249,8 +245,8 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         });
         final int slop = android.view.ViewConfiguration.get(act).getScaledTouchSlop() * 2;
         setOnTouchListener(new OnTouchListener() { public boolean onTouch(View v, MotionEvent e) {
-            if (hold != null && hold.touch(e)) { gd.onTouchEvent(e); return true; }   // r5-yt item 4: held = 2×, no drag/tap
-            // vc41 watch: vertical swipe down on the player (not fullscreen) -> drag the page towards the mini player
+            if (hold != null && hold.touch(e)) { gd.onTouchEvent(e); return true; }
+
             boolean can = !Nv140PlView.this.minimal && !mini && !fullscreen && owner instanceof Ext;
             if (can) {
                 int ac = e.getActionMasked();
@@ -292,8 +288,7 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         return t;
     }
 
-    // 247 root cause gear mati: tap di area gear bisa tertelan lapisan scrim/gesture
-    // sebelum sampai ke tombol. Tangkap tap-up di rect gear di dispatch, buka sheet langsung.
+
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         try {
             if (!minimal && !mini && shown && scrim.getVisibility() == VISIBLE
@@ -312,7 +307,7 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
     }
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); removeCallbacks(ticker); post(ticker); if (cues != null) { removeCallbacks(ccTicker); post(ccTicker); } }
-    @Override protected void onDetachedFromWindow() { if (hold != null) hold.end(); /* r5-yt */ removeCallbacks(ticker); removeCallbacks(hider); removeCallbacks(ccTicker); super.onDetachedFromWindow(); }
+    @Override protected void onDetachedFromWindow() { if (hold != null) hold.end();  removeCallbacks(ticker); removeCallbacks(hider); removeCallbacks(ccTicker); super.onDetachedFromWindow(); }
 
     void hint(String s) {
         seekHint.setText(s); seekHint.setVisibility(VISIBLE); seekHint.setAlpha(1f);
@@ -320,7 +315,7 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         seekHint.animate().alpha(0f).setStartDelay(600).setDuration(300).withEndAction(new Runnable() { public void run() { seekHint.setVisibility(GONE); } }).start();
     }
 
-    /** 1.23 r2: a hint that stays readable (messages, not just "+10 s"). */
+
     void hintLong(String s, long ms) {
         seekHint.setText(s); seekHint.setVisibility(VISIBLE); seekHint.setAlpha(1f);
         seekHint.animate().cancel();
@@ -339,11 +334,11 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
     void setFullscreen(boolean on) {
         fullscreen = on;
         fsBtn.set(on ? "fullscreen_exit" : "fullscreen", 0xFFFFFFFF);
-        if (!mini) ccTv.setTextSize(on ? 20 : 15);   // 1.23 vc23: YouTube-sized captions in fullscreen
+        if (!mini) ccTv.setTextSize(on ? 20 : 15);
         if (owner instanceof Ext) downBtn.setVisibility(on ? GONE : VISIBLE);
     }
 
-    /** vc41 watch: shown as the floating mini player (no controls, smaller captions) or back on the page. */
+
     void setMini(boolean on) {
         mini = on;
         removeCallbacks(hider);
@@ -354,31 +349,30 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         ccTv.setLayoutParams(lp);
     }
 
-    /** Watch page owner present -> show ˅ (Shorts/minimal players never get it). */
+
     void enableExt() { if (owner instanceof Ext && !minimal) downBtn.setVisibility(fullscreen ? GONE : VISIBLE); }
 
-    // ------------------------------------------------------------------ vc41 captions
-    /** New stream resolved: offer its caption tracks (CC hidden when the stream has none) and re-apply the session language. */
+
     void setCaptions(List<Nv140WtCc.Track> ts) {
         ccGen++; cues = null; ccSel = null; ccTv.setVisibility(GONE);
         ccTracks = ts;
         boolean has = ts != null && !ts.isEmpty() && !minimal;
         ccBtn.setVisibility(has ? VISIBLE : GONE);
         ccBtn.set("cc", 0xFFFFFFFF);
-        if (has) {   // 1.23 vc23 C4: the remembered choice (persisted, incl. auto-translate)
+        if (has) {
             Nv140WtCc.Track t = null;
             try { t = Nv152YtSheet.remembered(ts); } catch (Throwable ignored) {}
             if (t != null) selectCc(t, false);
         }
     }
 
-    /** 1.23 vc23: captions off (sheet "Nonaktif"). */
+
     void ccOff() { ccGen++; ccSel = null; cues = null; ccTv.setVisibility(GONE); ccBtn.set("cc", 0xFFFFFFFF); Nv140WtCc.sessionLang = null; }
 
-    /** 1.23 vc23: speed picked in the ⚙ sheet. */
+
     void speedChanged() { hint(Nv152YtSheet.speedLabel(eng.speed)); }
 
-    void ccSheet() {   // vc41 picker, kept for reference; the CC button and ⚙ › Teks use Nv152YtSheet.captions now
+    void ccSheet() {
         if (ccTracks == null || ccTracks.isEmpty()) return;
         final List<String> labels = new java.util.ArrayList<String>();
         labels.add(Nv140PlKit.t("wt141_cc_off"));
@@ -416,7 +410,7 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
 
     void setLive(boolean live) {
         liveBadge.setVisibility(live ? VISIBLE : GONE);
-        seek.setVisibility(live ? INVISIBLE : VISIBLE);   // live: shown by tick() once the DVR window is known (C5)
+        seek.setVisibility(live ? INVISIBLE : VISIBLE);
         liveBehind = false; dvrShown = false; noDvrHinted = false;
         backLive.setVisibility(GONE);
         liveBadge.setBackground(Nv140PlKit.round(Nv140PlKit.RED_BTN, Nv140PlKit.dp(a, 2)));
@@ -426,12 +420,12 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
 
     void tick() {
         try {
-            if (hold != null) hold.tick();   // r5-yt item 4
+            if (hold != null) hold.tick();
             long d = eng.duration(), p = eng.position();
             if (eng.live) { tickLive(); return; }
             else if (!dragging) {
-                // r19-perf: setText (layout+invalidate) only when the shown
-                // second actually changes; progress only on change.
+
+
                 String tt = Nv140PlKit.time(p) + " / " + Nv140PlKit.time(d);
                 if (!tt.contentEquals(timeTv.getText())) timeTv.setText(tt);
                 if (d > 0) {
@@ -443,12 +437,12 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         } catch (Throwable ignored) {}
     }
 
-    /** 1.23 vc23 C5: red DVR bar + "-m:ss" + "Kembali ke LIVE" / red LIVE at the edge. */
+
     void tickLive() {
         if (eng.tickLive() == 1) Nv140PlKit.toast(Nv105T.t("yt152_speed_back1"));
         boolean dvr = eng.dvrReady() && !minimal && !mini;
         if (dvr != dvrShown) { dvrShown = dvr; seek.setVisibility(dvr ? VISIBLE : INVISIBLE); }
-        if (!dvr && eng.dvrState == 2 && shown && !noDvrHinted && !minimal && !mini) {   // 1.23 r2: no DVR -> say so once, no bar
+        if (!dvr && eng.dvrState == 2 && shown && !noDvrHinted && !minimal && !mini) {
             noDvrHinted = true;
             hintLong(Nv153Yt.t("yt153_dvr_none"), 2200);
         }
@@ -477,7 +471,7 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
         List<String> ls = eng.qualityLabels();
         if (ls.size() <= 1) { Nv140PlKit.toast(Nv140PlKit.t("pl140_quality") + ": " + Nv152YtSheet.qDisplay(eng.currentLabel())); return; }
         String cl = eng.currentLabel();
-        // 1.23 vc23: labels shown in the app language ("Otomatis" is the engine's internal key)
+
         final List<String> raw = ls; final List<String> shown = new java.util.ArrayList<String>();
         for (String x : raw) shown.add(Nv152YtSheet.qDisplay(x));
         String sel = Nv152YtSheet.qDisplay(eng.hlsMode ? eng.liveLabel : eng.auto || eng.cur == null ? "Otomatis" : eng.cur.label);
@@ -485,7 +479,7 @@ final class Nv140PlView extends FrameLayout implements Nv140PlEngine.Cb {
             new Nv140PlSheet.Pick() { public void on(String s) { int i = shown.indexOf(s); if (i < 0) return; eng.chooseQuality(raw.get(i)); loading(); } });
     }
 
-    // ------------------------------------------------------------------ engine callbacks
+
     @Override public void onState(int s, boolean playing) {
         state = s;
         spin.setVisibility(s == 1 ? VISIBLE : GONE);

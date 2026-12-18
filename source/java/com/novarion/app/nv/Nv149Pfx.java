@@ -18,21 +18,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import kotlin.jvm.functions.Function1;
 
-/**
- * NovarioN 1.12 vc49 (worker pfx).
- *
- * Task 1 — "Video" in the pill Audio | ◉ Piringan | Video did not play (1.11, vinyl always on):
- *   the native pill (vinyl overlay) used the last captured VideoModeController even when the original Thumbnail —
- *   owner of the controller and of the video surface — was not composed (e.g. the original player was left on its
- *   inline lyrics: PlayerKt shows InlineLyricsView instead of Thumbnail). The tap then went to a dead controller whose
- *   stale state said VIDEO -> the overlay stepped aside and nothing played. Now: only a live controller is used
- *   (Nv147Pt.live), the inline-lyrics state is captured (smali hook lyr) and switched off for a Video tap, the tap is
- *   retried until the new controller exists, and a watchdog reverts to Piringan with a short message if no video comes.
- *
- * Task 2 — imported songs: player background never transparent (bg), covers fetched + stored in song.thumbnailUrl
- *   (filler), the mini player / player background use the fetched cover at once (md / thumb), mini player text
- *   without marquee ghosts (mq).
- */
+
 public final class Nv149Pfx {
     private Nv149Pfx() {}
 
@@ -45,10 +31,10 @@ public final class Nv149Pfx {
                 "この曲の動画は今は再生できません", "目前無法播放這首歌的影片");
     }
 
-    // ================================================================== task 1: inline-lyrics state of the original player
+
     static volatile WeakReference<MutableState> LYR = new WeakReference<MutableState>(null);
 
-    /** smali hook, PlayerKt.BottomSheetPlayer right after the rememberSaveable inline-lyrics state (v41). */
+
     public static void lyr(Object s) {
         try { if (s instanceof MutableState && LYR.get() != s) LYR = new WeakReference<MutableState>((MutableState) s); } catch (Throwable ignored) {}
     }
@@ -57,16 +43,16 @@ public final class Nv149Pfx {
         try { MutableState s = LYR.get(); return s != null && Boolean.TRUE.equals(s.getValue()); } catch (Throwable t) { return false; }
     }
 
-    /** Main thread, outside composition (tap handler / Handler). */
+
     static void lyricsOff() {
         try { MutableState s = LYR.get(); if (s != null && Boolean.TRUE.equals(s.getValue())) { s.setValue(Boolean.FALSE); Log.i(TAG, "inline lyrics off for video"); } }
         catch (Throwable t) { Log.w(TAG, "lyricsOff", t); }
     }
 
-    // ================================================================== task 1: Video tap + watchdog
-    static volatile long pendAt;   // uptime of the pending Video tap; 0 = none
 
-    /** A Video tap is being processed (overlay stays aside, pill shows Video). */
+    static volatile long pendAt;
+
+
     public static boolean pending() {
         long p = pendAt;
         return p != 0 && SystemClock.uptimeMillis() - p < Nv149PfxPure.V_MAX;
@@ -74,7 +60,7 @@ public final class Nv149Pfx {
 
     static void cancel() { pendAt = 0; }
 
-    /** Video tap (main thread). composeOnSelect = the original pill's own onSelect (Compose tap) or null (native pill). */
+
     static void askVideo(Function1 composeOnSelect) {
         final long my = SystemClock.uptimeMillis();
         pendAt = my;
@@ -89,7 +75,7 @@ public final class Nv149Pfx {
         retry(my, 0);
     }
 
-    /** Wait (max ~2.5 s) for the original Thumbnail to compose a live controller, then select VIDEO on it. */
+
     static void retry(final long my, final int n) {
         MAIN.postDelayed(new Runnable() {
             public void run() {
@@ -129,7 +115,7 @@ public final class Nv149Pfx {
         }, 300);
     }
 
-    /** No video: back to Piringan (controller to AUDIO when it is still on VIDEO) + short message. */
+
     static void fail(long my, String why) {
         if (pendAt != my) return;
         pendAt = 0;
@@ -146,8 +132,7 @@ public final class Nv149Pfx {
         Nv145Pl.kick();
     }
 
-    // ================================================================== task 2a: background never transparent
-    /** smali hook: player sheet background colour (Compose Color long) — PlayerCoverBackground + plain background. */
+
     public static long bg(long color) {
         try {
             int a = Nv105Theme.argb(color);
@@ -159,14 +144,13 @@ public final class Nv149Pfx {
         } catch (Throwable t) { return color; }
     }
 
-    // ================================================================== task 2b: covers for songs without thumbnail
-    /** id -> cover found this session (also used before the DB row is re-read by the screens). */
+
     static final ConcurrentHashMap<String, String> THUMB = new ConcurrentHashMap<String, String>();
     static final Set<String> TRIED = java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     static volatile boolean running;
     static volatile long lastRun;
 
-    /** Called from Nv145Pl.sheets (often): starts the filler at most every 90 s. */
+
     static void tick() {
         long now = SystemClock.uptimeMillis();
         if (running || (lastRun != 0 && now - lastRun < 90000)) return;
@@ -174,7 +158,7 @@ public final class Nv149Pfx {
         fill(null);
     }
 
-    /** smali hook, MiniPlayerKt.NewMiniPlayerCover head: song without thumbnail -> copy with the fetched cover. */
+
     public static Object md(Object o) {
         try {
             if (!(o instanceof MediaMetadata)) return o;
@@ -187,7 +171,7 @@ public final class Nv149Pfx {
         } catch (Throwable t) { return o; }
     }
 
-    /** smali hook, player background (PlayerKt Lambda7): thumbnailUrl of the playing song, fetched cover when missing. */
+
     public static String thumb(Object o) {
         try {
             if (!(o instanceof MediaMetadata)) return null;
@@ -204,7 +188,7 @@ public final class Nv149Pfx {
         fill(id);
     }
 
-    /** Background: songs whose thumbnailUrl is empty get a cover (search match / YouTube frame), written to song.db. */
+
     static void fill(final String only) {
         if (only == null) running = true;
         new Thread(new Runnable() {
@@ -217,7 +201,7 @@ public final class Nv149Pfx {
                     List<String[]> rows = only != null ? Nv120.q(sql + " AND s.id = ?", only) : Nv120.q(sql + " LIMIT 400");
                     for (String[] r : rows) {
                         if (r == null || r[0] == null) continue;
-                        if (only == null) { if (n >= 40) break; if (!TRIED.add(r[0])) continue; n++; }   // max 40 new songs per run
+                        if (only == null) { if (n >= 40) break; if (!TRIED.add(r[0])) continue; n++; }
                         String u = cover(r[0], r[1], r[2]);
                         if (u == null) continue;
                         THUMB.put(r[0], u);
@@ -234,7 +218,7 @@ public final class Nv149Pfx {
         }, "nv149-cover").start();
     }
 
-    /** Background thread. */
+
     static String cover(String id, String title, String artist) {
         NvYtm.Item it = null;
         try { if (title != null && title.trim().length() > 0) it = Nv116.match(title, artist); } catch (Throwable t) { Log.w(TAG, "match " + id, t); }
@@ -242,8 +226,6 @@ public final class Nv149Pfx {
                 : Nv149PfxPure.pick(id, title, artist, it.id, it.title, it.artistName != null ? it.artistName : it.subtitle, it.thumb);
     }
 
-    // ================================================================== task 2c: mini player text
-    /** smali hook, MiniPlayerKt.NewMiniPlayerSongInfo: replaces Modifier.basicMarquee(...) — plain one-line text (clipped),
-     *  no scrolling copies overlapping the title / artist. Same signature as the original call. */
+
     public static androidx.compose.ui.Modifier mq(androidx.compose.ui.Modifier m, int a, int b, float c, int mask) { return m; }
 }

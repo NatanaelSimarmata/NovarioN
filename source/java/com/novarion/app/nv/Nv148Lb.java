@@ -25,19 +25,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * NovarioN 1.11 vc48 task 8 (Nova 13:06) — ListenBrainz scrobbling (own code, beside the app's Last.fm scrobbler, independent of it).
- * - Pengaturan: row "ListenBrainz" (hub card next to Tautan / Tentang) -> sheet: on/off switch + user-token paste field,
- *   validated with GET /1/validate-token before it is saved.
- * - Token: own private prefs file "nv148_lb" on this phone only. Never sent anywhere except the configured
- *   ListenBrainz-compatible endpoint (275 P0-4: api.listenbrainz.org by default, or a custom HTTPS endpoint the
- *   user typed and validated) in the Authorization header, never logged, never synced, never in Cadangkan.
- * - 275 P0-4: during an AutoMix/crossfade overlap both songs accrue played time and playing_now waits until the
- *   fade ends (Nv275Pure.Tracker), so listens are never attributed to the wrong song.
- * - Player poll (main thread, 2 s, only while the switch is on + token saved): "playing_now" when a song starts,
- *   "single" listen once it played >= half / 4 min (ListenBrainz rule). Failed submits go to an offline queue (newest 500)
- *   and are retried with back-off and whenever a new listen is sent.
- */
+
 public final class Nv148Lb {
     private Nv148Lb() {}
     static final String TAG = "Nv148Lb";
@@ -70,7 +58,7 @@ public final class Nv148Lb {
     static volatile Context app;
     static final ExecutorService NET = Executors.newSingleThreadExecutor();
 
-    static volatile SharedPreferences spCache;   // r19-perf: was getSharedPreferences() 3x per 2 s tick
+    static volatile SharedPreferences spCache;
     static SharedPreferences sp() {
         SharedPreferences p = spCache;
         if (p != null) return p;
@@ -83,7 +71,7 @@ public final class Nv148Lb {
     static boolean on() { SharedPreferences p = sp(); return p != null && p.getBoolean(K_ON, false) && token().length() > 0; }
     static String token() { SharedPreferences p = sp(); return p == null ? "" : p.getString(K_TOK, ""); }
     static String user() { SharedPreferences p = sp(); return p == null ? "" : p.getString(K_USER, ""); }
-    /** 275: configured API base; a stored value is always normalised, empty = default. */
+
     static String apiBase() {
         SharedPreferences p = sp();
         String raw = p == null ? "" : p.getString(K_EP, "");
@@ -92,12 +80,12 @@ public final class Nv148Lb {
     }
     static int queued() { SharedPreferences p = sp(); return p == null ? 0 : Nv148LbPure.parseQueue(p.getString(K_Q, "")).size(); }
 
-    // ================================================================== player poll
+
     static volatile boolean started;
     static long lastTick;
     static long nextRetry; static int fails;
 
-    /** From Nv105.init (app start). Never throws. */
+
     public static void init(Context c) {
         if (started || c == null) return;
         started = true;
@@ -112,7 +100,7 @@ public final class Nv148Lb {
     } };
 
     static final Nv275Pure.Tracker TRACKER = new Nv275Pure.Tracker();
-    static final java.util.Map<String, String[]> META = new java.util.HashMap<String, String[]>();   // id -> {artist,title,album,durMs}
+    static final java.util.Map<String, String[]> META = new java.util.HashMap<String, String[]>();
 
     static void tick() {
         long now = SystemClock.uptimeMillis();
@@ -125,12 +113,12 @@ public final class Nv148Lb {
         long dur = m.duration > 0 ? m.duration * 1000L : 0;
         synchronized (META) {
             META.put(m.id, new String[]{artist(m), m.title, album(m), String.valueOf(dur)});
-            if (META.size() > 8) {   // keep cur + outgoing only in practice
+            if (META.size() > 8) {
                 java.util.Iterator<String> it = META.keySet().iterator();
                 while (META.size() > 8 && it.hasNext()) { String k = it.next(); if (!k.equals(m.id)) it.remove(); }
             }
         }
-        // 275: overlap = AutoMix lock (knows from/next) or a plain crossfade in progress
+
         boolean overlap = false; String fromId = null, nextId = null; long lockAt = 0;
         try {
             Nv149MixPure.Plan l = Nv149Mix.lockNow();
@@ -174,7 +162,7 @@ public final class Nv148Lb {
     }
 
     static volatile boolean flushing;
-    /** Sends queued listens (up to 50 per request); keeps them on failure. */
+
     static void flush() {
         if (flushing) return;
         flushing = true;
@@ -207,11 +195,11 @@ public final class Nv148Lb {
     static void send(final String type, final String listen, boolean ignored) {
         NET.execute(new Runnable() { public void run() {
             List<String> one = new ArrayList<String>(); one.add(listen);
-            try { post("submit-listens", Nv148LbPure.payload(type, one)); } catch (Throwable t) { /* playing_now is best effort */ }
+            try { post("submit-listens", Nv148LbPure.payload(type, one)); } catch (Throwable t) {  }
         } });
     }
 
-    /** POST with the saved token; returns HTTP code or -1 when offline. The token is never logged. */
+
     static int post(String path, String body) {
         HttpURLConnection c = null;
         try {
@@ -228,7 +216,7 @@ public final class Nv148Lb {
         finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    /** GET validate-token with the candidate token at the candidate base: user name, "" = invalid, null = network error. */
+
     static String validate(String tok, String base) {
         HttpURLConnection c = null;
         try {
@@ -245,7 +233,7 @@ public final class Nv148Lb {
         finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    // ================================================================== settings
+
     static String summary() {
         if (!on()) return t("lb148_off");
         String s = t("lb148_on").replace("%s", user().length() > 0 ? user() : "ListenBrainz");
@@ -254,7 +242,7 @@ public final class Nv148Lb {
         return s;
     }
 
-    /** Pengaturan row (Nv137Hub) -> sheet. */
+
     static void open(final Activity a) {
         try {
             if (a == null) return;
@@ -280,7 +268,7 @@ public final class Nv148Lb {
             et.setTextColor(th.fg); et.setHintTextColor(th.fg2);
             if (token().length() > 0) et.setText(token());
             col.addView(et, new LinearLayout.LayoutParams(-1, -2));
-            // 275 P0-4: custom ListenBrainz-compatible endpoint (empty = listenbrainz.org)
+
             TextView epL = Nv120.tv(a, t("lb275_ep"), 14f, th.fg2, true);
             epL.setPadding(0, Nv120.dp(a, 12), 0, 0);
             col.addView(epL);

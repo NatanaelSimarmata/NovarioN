@@ -5,30 +5,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * NovarioN 1.23 r31 pure logic (qa187). No Android classes. Public: cross-package rule.
- *  1 DI "Menempel di atas" sizes unified with the other positions: collapsed =
- *    Mengambang effective pill width/height (Ukuran pulau sliders, same caps),
- *    expanded content = the shared expanded card width (same formula/cap as
- *    Mengambang/Menempel di samping/Menyatu di tepi) — no own constants.
- *  2 Template "Lirik Multi-UI & Koran Editorial 3D": scene plan scales with song
- *    length (short = the r30 9 scenes; longer = varied extra UI/print scenes
- *    interleaved, then variant repeats), boundaries snapped to lyric phrases.
- *  3 Import fidelity: layout/motion/grade/transition enums + cell geometry for
- *    per-slot recreation, and cut detection that also catches same-grade beat
- *    edits (adjacent-peak + reference-drift, sustained) — the r30 threshold
- *    missed every early cut of Nova's sepia collage source (first slot 8.5 s).
- */
+
 public final class Nv187Pure {
     private Nv187Pure() {}
 
-    // ============================================================ 1: DI sizes
-    /**
-     * THE expanded card width (px) for every DI position — the exact formula
-     * Nv137Di.place() used for Mengambang/samping/Menyatu (short edge - 20 dp,
-     * capped 300 dp landscape / 372 dp portrait). Menempel di atas now uses it
-     * too (content width), so all four positions match exactly.
-     */
+
     public static int expandedCardW(int screenW, int screenH, float d) {
         if (screenW <= 0 || d <= 0f) return Math.max(1, screenW);
         int shortEdge = screenH > 0 ? Math.min(screenW, screenH) : screenW;
@@ -37,30 +18,25 @@ public final class Nv187Pure {
         return Math.max(1, Math.min(shortEdge - Math.round(20f * d), cap));
     }
 
-    /** Expanded Menempel-di-atas panel width: shared card + its 4+4 dp content inset. */
+
     public static int topExpandedPanelW(int screenW, int screenH, float d) {
         int w = expandedCardW(screenW, screenH, d) + Math.round(8f * d);
-        return Math.max(1, Math.min(w, Math.max(1, screenW)));   // flare shrinks in geometry, content stays cardW
+        return Math.max(1, Math.min(w, Math.max(1, screenW)));
     }
 
-    /**
-     * Collapsed Menempel-di-atas panel width: exactly the Mengambang pill's
-     * effective width for the same Ukuran pulau sliders (Nv155DiPure.floatW —
-     * slider width, raised only to the row minimum, capped screen - 16 dp).
-     */
+
     public static int topCollapsedPanelW(int screenW, float d, int storedWdp, int storedHdp) {
         int want = Math.round(Nv148DiGeo.width(storedWdp) * d);
         int pillH = Math.round(Nv148DiGeo.height(storedHdp, 0) * d);
         return Nv155DiPure.floatW(want, pillH, Math.round(10f * d), d, screenW);
     }
 
-    /** Collapsed Menempel-di-atas panel height: exactly the Tinggi pulau slider. */
+
     public static int topCollapsedH(float d, int storedHdp) {
         return Math.round(Nv148DiGeo.height(storedHdp, 0) * d);
     }
 
-    // ============================================================ 2: koran scenes
-    // r30 scenes keep ids 0..8 (Nv186Pure); r31 extra scenes:
+
     public static final int SC_CAL = 9, SC_NOTES = 10, SC_WEATHER = 11, SC_CHAT = 12,
             SC_GALLERY = 13, SC_MAG = 14, SC_TICKET = 15, SC_STICKY = 16, SC_BROWSER = 17,
             SC_EXTRA_N = 9, SC_ALL_N = 18;
@@ -68,13 +44,13 @@ public final class Nv187Pure {
             Nv186Pure.SC_CODE, Nv186Pure.SC_MAPS, Nv186Pure.SC_QUICK, Nv186Pure.SC_SOCIAL};
     static final int[] EXTRA = {SC_CAL, SC_NOTES, SC_WEATHER, SC_CHAT, SC_GALLERY,
             SC_MAG, SC_TICKET, SC_STICKY, SC_BROWSER};
-    /** Songs up to this keep the exact r30 9-scene plan. */
+
     public static final long KORAN_SHORT_MS = 45000;
-    /** Target seconds per scene once scaling (varied, not stiff). */
+
     static final long KORAN_SCENE_MS = 4500;
     public static final int KORAN_MAX_SCENES = 40;
 
-    /** How many scenes a song of dur ms gets (outro included in the count). */
+
     public static int koranSceneCount(long dur, boolean outroOn) {
         long d = Math.max(1000, dur);
         if (d <= KORAN_SHORT_MS) return Nv186Pure.SC_N;
@@ -82,12 +58,7 @@ public final class Nv187Pure {
         return Math.max(Nv186Pure.SC_N + 1, Math.min(KORAN_MAX_SCENES, n));
     }
 
-    /**
-     * Scene sequence (ids) for dur: core UI scenes, extra scenes interleaved
-     * after them in a fixed varied order, then variant repeats of core+extra
-     * (renderer varies media/line per occurrence), newspaper near the end,
-     * outro last. Short songs = r30 order exactly.
-     */
+
     public static int[] koranSequence(long dur, boolean outroOn) {
         int n = koranSceneCount(dur, outroOn);
         int[] seq = new int[n];
@@ -95,9 +66,9 @@ public final class Nv187Pure {
             for (int i = 0; i < n; i++) seq[i] = i;
             return seq;
         }
-        int tail = outroOn ? 2 : 1;                 // NEWS (+ OUTRO)
+        int tail = outroOn ? 2 : 1;
         int body = n - tail;
-        // interleave core and extra: C E C E ... then remaining extras, then repeats
+
         List<Integer> pool = new ArrayList<Integer>();
         for (int i = 0; i < Math.max(CORE.length, EXTRA.length); i++) {
             if (i < CORE.length) pool.add(CORE[i]);
@@ -109,18 +80,13 @@ public final class Nv187Pure {
         return seq;
     }
 
-    /**
-     * Scene plan {sceneIds, starts, ends} for dur. Boundaries are even by
-     * weight (outro shorter, newspaper longer) then snapped to the nearest
-     * lyric phrase start (lineStarts, may be null) within 35% of a scene
-     * length, keeping order and a 1.2 s minimum scene.
-     */
+
     public static long[][] koranPlan(long dur, boolean outroOn, long[] lineStarts) {
         long d = Math.max(1000, dur);
         int[] seq = koranSequence(d, outroOn);
         int n = seq.length;
         long[] ids = new long[n], s = new long[n], e = new long[n];
-        if (n == Nv186Pure.SC_N) {                  // short: r30 bounds exactly
+        if (n == Nv186Pure.SC_N) {
             long[][] b = Nv186Pure.bounds(d, outroOn);
             for (int i = 0; i < n; i++) { ids[i] = i; s[i] = b[0][i]; e[i] = b[1][i]; }
             return new long[][]{ids, s, e};
@@ -139,7 +105,7 @@ public final class Nv187Pure {
             e[i] = Math.round(d * acc / sum);
         }
         e[n - 1] = d;
-        // snap internal boundaries to lyric phrase starts
+
         if (lineStarts != null && lineStarts.length > 0) {
             long sceneLen = Math.max(1000, d / n);
             for (int i = 1; i < n; i++) {
@@ -158,21 +124,21 @@ public final class Nv187Pure {
         return new long[][]{ids, s, e};
     }
 
-    /** Plan index at t (clamped). */
+
     public static int koranAt(long[][] plan, long t) {
         int k = 0;
         for (int i = 0; i < plan[0].length; i++) if (t >= plan[1][i] && plan[2][i] > plan[1][i]) k = i;
         return k;
     }
 
-    /** Occurrence number of plan[idx]'s scene id up to idx (0 = first showing). */
+
     public static int koranOcc(long[][] plan, int idx) {
         int occ = 0;
         for (int i = 0; i < idx && i < plan[0].length; i++) if (plan[0][i] == plan[0][idx]) occ++;
         return occ;
     }
 
-    /** Whip-pan {dxFrac, streakAlpha} near the nearest plan boundary (320 ms window). */
+
     public static float[] koranWhip(long[][] plan, long t) {
         long best = Long.MAX_VALUE;
         for (int i = 1; i < plan[0].length; i++) {
@@ -187,7 +153,7 @@ public final class Nv187Pure {
         return new float[]{dx, a * a};
     }
 
-    /** Fade-to-black alpha from the plan's outro (or last 700 ms without outro). */
+
     public static float koranFade(long[][] plan, long t, long dur, boolean outroOn) {
         if (dur <= 0) return 0f;
         if (outroOn && plan[0].length > 0) {
@@ -200,7 +166,7 @@ public final class Nv187Pure {
         return left >= 700 ? 0f : Math.min(1f, (700 - left) / 700f);
     }
 
-    // ============================================================ 3: import enums
+
     public static final int L_FULL = 0, L_LETTER = 1, L_SPLIT_H = 2, L_SPLIT_V = 3,
             L_COLLAGE3 = 4, L_COLLAGE4 = 5, L_PIP = 6, L_CENTER = 7, L_N = 8;
     public static final int MO_NONE = 0, MO_ZOOM_IN = 1, MO_ZOOM_OUT = 2, MO_PAN_L = 3,
@@ -214,7 +180,7 @@ public final class Nv187Pure {
         return s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
     }
 
-    /** Gemini layout wording -> L_* (unknown = full frame, never a generic collage). */
+
     public static int layoutOf(String s) {
         String k = key(s);
         if (k.contains("collage4") || k.contains("grid4") || k.contains("quad")) return L_COLLAGE4;
@@ -269,13 +235,9 @@ public final class Nv187Pure {
     public static int normGrade(int v) { return v >= 0 && v < GR_N ? v : GR_NONE; }
     public static int normTrans(int v) { return v >= 0 && v < TR_N ? v : TR_NONE; }
 
-    /**
-     * Media cells {x, y, w, h} (frame fractions) a layout expands into; each
-     * cell becomes one replaceable slot layer, cover-cropped into its cell.
-     * cx/cy = classified media centre (used by CENTER/PIP).
-     */
+
     public static float[][] cells(int layout, float cx, float cy, float s) {
-        float g = 0.012f;   // gutter between collage cells
+        float g = 0.012f;
         switch (normLayout(layout)) {
             case L_SPLIT_H:
                 return new float[][]{{0, 0, 1, 0.5f - g / 2}, {0, 0.5f + g / 2, 1, 0.5f - g / 2}};
@@ -306,17 +268,17 @@ public final class Nv187Pure {
         }
     }
 
-    /** Layer in-animation (Nv156VidPure A_*) for a transition enum. */
+
     public static int ainOf(int trans) {
         switch (normTrans(trans)) {
-            case TR_FADE: case TR_FLASH: case TR_GLITCH: return 1;   // A_FADE
-            case TR_ZOOM: return 3;                                    // A_POP
-            case TR_SLIDE: return 4;                                   // A_SLIDE
-            default: return 0;                                         // A_NONE (hard cut)
+            case TR_FADE: case TR_FLASH: case TR_GLITCH: return 1;
+            case TR_ZOOM: return 3;
+            case TR_SLIDE: return 4;
+            default: return 0;
         }
     }
 
-    /** Continuous motion for a transition when Gemini gave no motion. */
+
     public static int motionForTrans(int trans) {
         switch (normTrans(trans)) {
             case TR_FLASH: return MO_FLASH;
@@ -326,11 +288,7 @@ public final class Nv187Pure {
         }
     }
 
-    /**
-     * DSP-only grade from a slot's mean colour (0..255): dark warm = sepia,
-     * near-grey = bw, strong blue = cool, else none. Honest on-device guess
-     * used only when Gemini classification is unavailable.
-     */
+
     public static int gradeFromMean(float r, float g, float b) {
         float mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b));
         if (mx <= 0) return GR_NONE;
@@ -341,8 +299,7 @@ public final class Nv187Pure {
         return GR_NONE;
     }
 
-    // ============================================================ 3b: cut detection
-    /** Frame difference 0..1 of two same-length grayscale thumbnails. */
+
     public static float frameDiff(int[] a, int[] b) {
         if (a == null || b == null || a.length == 0 || a.length != b.length) return 0f;
         long sum = 0;
@@ -350,17 +307,7 @@ public final class Nv187Pure {
         return sum / (255f * a.length);
     }
 
-    /**
-     * Cut times (ms) from grayscale thumbnails sampled every stepMs.
-     * Two detectors merged (min gap 300 ms):
-     *  - adjacent-frame peaks above an adaptive threshold (floor lowered from
-     *    r30's 0.16 — same-grade edits peak at 0.09..0.14);
-     *  - reference drift: frame stays >0.10 away from the slot's first frame
-     *    for 2 samples (catches collage builds / crossfades / slow zooms that
-     *    never spike; a 1-sample flash does not trigger it).
-     * Verified on Nova's r30 videos: source sepia collage cuts at
-     * 0.8/1.6/2.4/3.2 s... (r30 found nothing before 8.3 s).
-     */
+
     public static List<Long> detectCuts(List<int[]> frames, long stepMs, long durMs) {
         List<Long> out = new ArrayList<Long>();
         if (frames == null || frames.size() < 3 || stepMs <= 0 || durMs <= 0) return out;

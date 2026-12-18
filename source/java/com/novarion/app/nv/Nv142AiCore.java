@@ -7,10 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * NovarioN 1.05 vc42 (+1.06 vc43 overload = busy) — pure part of NovarioN AI (Java + org.json only, no Android): request bodies, function
- * declarations, response / function-call parsing, error classification, timestamps. Also compiled by qa142/ai (VM test).
- */
+
 final class Nv142AiCore {
     private Nv142AiCore() {}
 
@@ -25,7 +22,7 @@ final class Nv142AiCore {
         }
     }
 
-    // ================================================================== error classification (pure, VM-tested)
+
     static final int E_OK = 0, E_OFF = 1, E_QUOTA = 2, E_MODEL = 3, E_AUTH = 4, E_NET = 5, E_BUSY = 6, E_BADREQ = 7, E_OTHER = 8;
 
     static int classify(JSONObject r) {
@@ -34,8 +31,8 @@ final class Nv142AiCore {
         int code = r.optInt("_code", 0);
         if (code >= 200 && code < 300) return E_OK;
         String s = r.toString().toLowerCase(Locale.US);
-        // 1.06 vc43: "Gemini Developer API is overloaded" comes as 429 RESOURCE_EXHAUSTED (reason GEMINI_DEVELOPER_OVERLOADED,
-        // domain firebasevertexai) -> busy (next model), not quota and not "API off".
+
+
         if (s.contains("overloaded")) return E_BUSY;
         if (code == 429 || s.contains("resource_exhausted") || s.contains("quota")) return E_QUOTA;
         if (s.contains("service_disabled") || s.contains("has not been used") || s.contains("api_key_service_blocked")
@@ -48,7 +45,7 @@ final class Nv142AiCore {
         return E_OTHER;
     }
 
-    // ================================================================== request building (pure, VM-tested)
+
     static JSONObject textPart(String s) throws Exception { return new JSONObject().put("text", s); }
 
     static JSONObject userText(String s) throws Exception {
@@ -89,8 +86,8 @@ final class Nv142AiCore {
         JSONArray a = new JSONArray();
         a.put(fn("playSong", "Search NovarioN Music and play the best matching song right away (song + artist).",
                 new JSONObject().put("query", prop("STRING", "Song title and artist, e.g. 'Faded Alan Walker'")), "query"));
-        // r7-ai #5: user's own collections (never a title search for these)
-        // r8-ai #10: + watchlater/subscriptions (YouTube) and mymix; favorites/history follow the layer (see system prompt)
+
+
         a.put(fn("playCollection", "Play one of the user's OWN collections as a queue: favorites (Favorit/My Favorite Music; in the YouTube layer: liked videos), weekly (Mingguan), monthly (Bulanan), top70 (Teratas 70), downloads (Unduhan), local (Musik lokal), history (Riwayat; in the YouTube layer: watch history), uploaded, library, playlist (their own playlist; put its name in 'name'), watchlater (Tonton nanti, YouTube), subscriptions (Langganan, YouTube), or mymix (My Mix). Use this whenever the user names such a collection or their own playlist.",
                 new JSONObject().put("kind", enumProp("Collection", new String[]{"favorites", "weekly", "monthly", "top70", "downloads", "local", "history", "uploaded", "library", "playlist", "watchlater", "subscriptions", "mymix"}))
                         .put("name", prop("STRING", "Own playlist name, only for kind=playlist"))
@@ -110,7 +107,7 @@ final class Nv142AiCore {
         return a;
     }
 
-    /** functionCall parts of the first candidate (empty list = none). */
+
     static List<JSONObject> calls(JSONObject resp) {
         List<JSONObject> out = new ArrayList<JSONObject>();
         JSONObject c = content(resp);
@@ -155,13 +152,13 @@ final class Nv142AiCore {
         return -1;
     }
 
-    /** First turn content for a public video URL (Gemini reads the video itself). */
+
     static JSONObject videoUrlTurn(String videoId, String question) throws Exception {
         JSONObject fd = new JSONObject().put("mimeType", "video/mp4").put("fileUri", "https://www.youtube.com/watch?v=" + videoId);
         return new JSONObject().put("role", "user").put("parts", new JSONArray().put(new JSONObject().put("fileData", fd)).put(textPart(question)));
     }
 
-    /** Fallback first turn: title, channel, description, transcript (timestamped). */
+
     static JSONObject videoTextTurn(String title, String channel, String desc, String transcript, String question) throws Exception {
         StringBuilder b = new StringBuilder();
         b.append("Video title: ").append(title == null ? "-" : title).append('\n');
@@ -180,7 +177,7 @@ final class Nv142AiCore {
         return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, ss) : String.format(Locale.US, "%02d:%02d", m, ss);
     }
 
-    /** Transcript text "[MM:SS] line" from caption cues (grouped every ~10 s). */
+
     static String transcript(List<Nv140WtCc.Cue> cues) {
         if (cues == null || cues.isEmpty()) return null;
         StringBuilder b = new StringBuilder();
@@ -196,10 +193,10 @@ final class Nv142AiCore {
         return b.toString();
     }
 
-    // ================================================================== timestamps in answers (pure, VM-tested)
+
     static final java.util.regex.Pattern TS = java.util.regex.Pattern.compile("(?<![\\d:])(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})(?![\\d:])");
 
-    /** [start, end, ms] triples for every timestamp in s. */
+
     static List<long[]> stamps(String s) {
         List<long[]> out = new ArrayList<long[]>();
         if (s == null) return out;
@@ -213,7 +210,7 @@ final class Nv142AiCore {
         return out;
     }
 
-    /** Light markdown cleanup for display: **bold** / headings / bullets -> plain text with • . */
+
     static String plain(String s) {
         if (s == null) return "";
         String[] ls = s.replace("\r", "").split("\n");

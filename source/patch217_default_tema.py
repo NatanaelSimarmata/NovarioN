@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """217 (Nova 17:11): default tema NovarioN = Hitam + palet Kabut Batu
 (P_SLATE). Berlaku instal baru / belum pernah memilih; pilihan pengguna
 yang sudah tersimpan tidak ditimpa (DEF_FLAG lama tetap, mode() hanya

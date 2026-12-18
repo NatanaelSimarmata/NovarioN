@@ -11,17 +11,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 
-/**
- * NovarioN 1.23 r2 (worker di) — Android side of the Dynamic Island fixes:
- *  task 4  (a) init also from MusicService.onCreate (patch153_di.py): after the process was restarted for playback only
- *              (no MainActivity, e.g. HiOS cleaned it, media button / notification resume) the island used to never start;
- *          (b) fullscreen probe: a 1 x 1 px invisible, untouchable overlay in the middle of the screen reads the status
- *              bar visibility; the island windows themselves sit in / near the status-bar + camera area where some
- *              system UIs report the status bar as hidden for them -> the floating pill vanished on the home screen;
- *          (c) last background decision kept for the settings page ("Terakhir di luar NovarioN: ...").
- *  task 5  "Mengambang" position from a finger drag (fractions of the screen, prefs di153_fx / di153_fy).
- *  task 20 one-time migration (pref di153_mig1): preset Dinamis + position Menempel di atas, for everybody.
- */
+
 public final class Nv153Di {
     private Nv153Di() {}
 
@@ -41,7 +31,7 @@ public final class Nv153Di {
         p("di153_reset_ok", "Back to default: Dynamic, Stick to top, 225 \u00d7 45 dp", "Kembali ke bawaan: Dinamis, Menempel di atas, 225 \u00d7 45 dp",
                 "Valeurs par d\u00e9faut : Dynamique, Coll\u00e9e en haut, 225 \u00d7 45 dp", "Alap\u00e9rtelmez\u00e9s: Dinamikus, Fent r\u00f6gz\u00edtve, 225 \u00d7 45 dp",
                 "\u30c7\u30d5\u30a9\u30eb\u30c8\u306b\u623b\u3057\u307e\u3057\u305f\uff1a\u30c0\u30a4\u30ca\u30df\u30c3\u30af\u3001\u4e0a\u306b\u56fa\u5b9a\u3001225 \u00d7 45 dp", "\u5df2\u6062\u5fa9\u9810\u8a2d\uff1a\u52d5\u614b\u3001\u56fa\u5b9a\u5728\u4e0a\u65b9\u3001225 \u00d7 45 dp");
-        // task 4 diagnosis line on the page (last decision while NovarioN was NOT in front)
+
         p("di153_last", "Last time outside NovarioN (%1$s): %2$s", "Terakhir di luar NovarioN (%1$s): %2$s", "Derni\u00e8re fois hors de NovarioN (%1$s) : %2$s",
                 "Utolj\u00e1ra a NovarioN-on k\u00edv\u00fcl (%1$s): %2$s", "\u524d\u56de NovarioN \u306e\u5916\uff08%1$s\uff09\uff1a%2$s", "\u4e0a\u6b21\u5728 NovarioN \u4e4b\u5916\uff08%1$s\uff09\uff1a%2$s");
         p("di153_w1", "island shown", "pulau tampil", "\u00eele affich\u00e9e", "a sziget l\u00e1tszott", "\u30a2\u30a4\u30e9\u30f3\u30c9\u8868\u793a", "\u5cf6\u5df2\u986f\u793a");
@@ -66,10 +56,10 @@ public final class Nv153Di {
 
     static void p(String k, String en, String id, String fr, String hu, String ja, String zh) { Nv105T.p(k, en, id, fr, hu, ja, zh); }
     static SharedPreferences sp() { return NvCtx.prefs(); }
-    /** Strings of this file (the class is loaded -> its static block registered them). */
+
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== task 20 migration
+
     static volatile boolean migChecked;
 
     static void migrate() {
@@ -85,7 +75,7 @@ public final class Nv153Di {
         } catch (Throwable t) { migChecked = false; Log.w(TAG, "153 di mig", t); }
     }
 
-    /** Reset button: size 225 x 45, preset Dinamis, position Menempel di atas, floating drag position forgotten. */
+
     static void resetDefaults() {
         try {
             sp().edit().putInt(Nv148DiGeo.K_W, Nv148DiGeo.W_DEF).putInt(Nv148DiGeo.K_H, Nv148DiGeo.H_DEF)
@@ -94,8 +84,7 @@ public final class Nv153Di {
         } catch (Throwable t) { Log.w(TAG, "153 di reset", t); }
     }
 
-    // ================================================================== task 4 (a) start with the playback service
-    /** patch153_di.py: MusicService.onCreate (after super.onCreate). Main thread. */
+
     public static void onService(Context c) {
         try {
             if (c == null) return;
@@ -104,7 +93,7 @@ public final class Nv153Di {
         } catch (Throwable t) { Log.w(TAG, "153 di service", t); }
     }
 
-    // ================================================================== task 4 (b) fullscreen probe window
+
     static View probe;
 
     static boolean probeOn() { return probe != null && probe.isAttachedToWindow(); }
@@ -122,8 +111,8 @@ public final class Nv153Di {
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
-            lp.gravity = Gravity.CENTER_VERTICAL | Gravity.LEFT;   // far from the status bar / camera
-            lp.alpha = 0f;                                          // Android 12+: touches always pass through
+            lp.gravity = Gravity.CENTER_VERTICAL | Gravity.LEFT;
+            lp.alpha = 0f;
             lp.setTitle("NovarioN Dynamic Island probe");
             try { lp.setFitInsetsTypes(0); } catch (Throwable ignored) {}
             w.addView(v, lp);
@@ -138,7 +127,7 @@ public final class Nv153Di {
         try { w.removeViewImmediate(v); } catch (Throwable ignored) {}
     }
 
-    // ================================================================== task 4 (c) last background decision
+
     static volatile int lastWhy;
     static volatile long lastAt;
 
@@ -148,7 +137,7 @@ public final class Nv153Di {
     }
     static volatile long lastAtUp;
 
-    /** Line for the settings page, null when nothing was recorded since the app started. */
+
     static String lastText() {
         int w = lastWhy;
         if (w == Nv153DiPure.WHY_NONE || lastAt == 0) return null;
@@ -159,10 +148,10 @@ public final class Nv153Di {
         return Nv105T.f("di153_last", tm, s);
     }
 
-    // ================================================================== task 5 floating position
+
     static float fx() { try { return sp().getFloat(Nv153DiPure.K_FX, -1f); } catch (Throwable e) { return -1f; } }
     static float fy() { try { return sp().getFloat(Nv153DiPure.K_FY, -1f); } catch (Throwable e) { return -1f; } }
-    /** Saves the dragged position and zeroes the fine-tune sliders (the drag already includes them). */
+
     static void saveFloat(float fx, float fy) {
         try { sp().edit().putFloat(Nv153DiPure.K_FX, fx).putFloat(Nv153DiPure.K_FY, fy).putInt(Nv137Di.K_X, 0).putInt(Nv137Di.K_Y, 0).apply(); } catch (Throwable ignored) {}
     }

@@ -1,18 +1,5 @@
-/*
- * Copyright 2016 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #include <cassert>
 #include <stdint.h>
@@ -32,15 +19,15 @@
 #endif
 
 #ifndef OBOE_FIX_FORCE_STARTING_TO_STARTED
-// Workaround state problems in AAudio
-// TODO Which versions does this occur in? Verify fixed in Q.
+
+
 #define OBOE_FIX_FORCE_STARTING_TO_STARTED 1
-#endif // OBOE_FIX_FORCE_STARTING_TO_STARTED
+#endif
 
 using namespace oboe;
 AAudioLoader *AudioStreamAAudio::mLibLoader = nullptr;
 
-// 'C' wrapper for the data callback method
+
 static aaudio_data_callback_result_t oboe_aaudio_data_callback_proc(
         AAudioStream *stream,
         void *userData,
@@ -57,7 +44,7 @@ static aaudio_data_callback_result_t oboe_aaudio_data_callback_proc(
     }
 }
 
-// 'C' wrapper for the partial data callback method
+
 static int32_t oboe_aaudio_partial_data_callback_proc(
         AAudioStream *stream,
         void *userData,
@@ -67,14 +54,12 @@ static int32_t oboe_aaudio_partial_data_callback_proc(
     if (oboeStream != nullptr) {
         return oboeStream->callOnPartialAudioReady(stream, audioData, numFrames);
     } else {
-        // Return negative number to stop the stream.
+
         return -1;
     }
 }
 
-// This runs in its own thread.
-// Only one of these threads will be launched from internalErrorCallback().
-// It calls app error callbacks from a static function in case the stream gets deleted.
+
 static void oboe_aaudio_error_thread_proc_common(AudioStreamAAudio *oboeStream,
                                           Result error) {
 #if 0
@@ -83,19 +68,19 @@ static void oboe_aaudio_error_thread_proc_common(AudioStreamAAudio *oboeStream,
     LOGD("%s() - woke up -------------------------", __func__);
 #endif
     AudioStreamErrorCallback *errorCallback = oboeStream->getErrorCallback();
-    if (errorCallback == nullptr) return; // should be impossible
+    if (errorCallback == nullptr) return;
     bool isErrorHandled = errorCallback->onError(oboeStream, error);
 
     if (!isErrorHandled) {
         oboeStream->requestStop();
         errorCallback->onErrorBeforeClose(oboeStream, error);
         oboeStream->close();
-        // Warning, oboeStream may get deleted by this callback.
+
         errorCallback->onErrorAfterClose(oboeStream, error);
     }
 }
 
-// Callback thread for raw pointers.
+
 static void oboe_aaudio_error_thread_proc(AudioStreamAAudio *oboeStream,
                                           Result error) {
     LOGD("%s(,%d) - entering >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>", __func__, error);
@@ -103,11 +88,11 @@ static void oboe_aaudio_error_thread_proc(AudioStreamAAudio *oboeStream,
     LOGD("%s() - exiting <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<", __func__);
 }
 
-// Callback thread for shared pointers.
+
 static void oboe_aaudio_error_thread_proc_shared(std::shared_ptr<AudioStream> sharedStream,
                                           Result error) {
     LOGD("%s(,%d) - entering >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>", __func__, error);
-    // Hold the shared pointer while we use the raw pointer.
+
     AudioStreamAAudio *oboeStream = reinterpret_cast<AudioStreamAAudio*>(sharedStream.get());
     oboe_aaudio_error_thread_proc_common(oboeStream, error);
     LOGD("%s() - exiting <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<", __func__);
@@ -115,18 +100,18 @@ static void oboe_aaudio_error_thread_proc_shared(std::shared_ptr<AudioStream> sh
 
 static void oboe_aaudio_presentation_thread_proc_common(AudioStreamAAudio *oboeStream) {
     auto presentationCallback = oboeStream->getPresentationCallback();
-    if (presentationCallback == nullptr) return; // should be impossible
+    if (presentationCallback == nullptr) return;
     presentationCallback->onPresentationEnded(oboeStream);
 }
 
-// Callback thread for raw pointers
+
 static void oboe_aaudio_presentation_thread_proc(AudioStreamAAudio *oboeStream) {
     LOGD("%s() - entering >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>", __func__);
     oboe_aaudio_presentation_thread_proc_common(oboeStream);
     LOGD("%s() - exiting <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<", __func__);
 }
 
-// Callback thread for shared pointers
+
 static void oboe_aaudio_presentation_end_thread_proc_shared(
         std::shared_ptr<AudioStream> sharedStream) {
     LOGD("%s() - entering >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>", __func__);
@@ -137,9 +122,7 @@ static void oboe_aaudio_presentation_end_thread_proc_shared(
 
 namespace oboe {
 
-/*
- * Create a stream that uses Oboe Audio API.
- */
+
 AudioStreamAAudio::AudioStreamAAudio(const AudioStreamBuilder &builder)
     : AudioStream(builder)
     , mAAudioStream(nullptr) {
@@ -153,10 +136,7 @@ bool AudioStreamAAudio::isSupported() {
     return openResult == 0;
 }
 
-// Static method for the error callback.
-// We use a method so we can access protected methods on the stream.
-// Launch a thread to handle the error.
-// That other thread can safely stop, close and delete the stream.
+
 void AudioStreamAAudio::internalErrorCallback(
         AAudioStream *stream,
         void *userData,
@@ -164,8 +144,7 @@ void AudioStreamAAudio::internalErrorCallback(
     oboe::Result oboeResult = static_cast<Result>(error);
     AudioStreamAAudio *oboeStream = reinterpret_cast<AudioStreamAAudio*>(userData);
 
-    // Coerce the error code if needed to workaround a regression in RQ1A that caused
-    // the wrong code to be passed when headsets plugged in. See b/173928197.
+
     if (OboeGlobals::areWorkaroundsEnabled()
             && getSdkVersion() == __ANDROID_API_R__
             && oboeResult == oboe::Result::ErrorTimeout) {
@@ -175,21 +154,20 @@ void AudioStreamAAudio::internalErrorCallback(
 
     oboeStream->mErrorCallbackResult = oboeResult;
 
-    // Prevents deletion of the stream if the app is using AudioStreamBuilder::openStream(shared_ptr)
+
     std::shared_ptr<AudioStream> sharedStream = oboeStream->lockWeakThis();
 
-    // These checks should be enough because we assume that the stream close()
-    // will join() any active callback threads and will not allow new callbacks.
-    if (oboeStream->wasErrorCallbackCalled()) { // block extra error callbacks
+
+    if (oboeStream->wasErrorCallbackCalled()) {
         LOGE("%s() multiple error callbacks called!", __func__);
     } else if (stream != oboeStream->getUnderlyingStream()) {
-        LOGW("%s() stream already closed or closing", __func__); // might happen if there are bugs
+        LOGW("%s() stream already closed or closing", __func__);
     } else if (sharedStream) {
-        // Handle error on a separate thread using shared pointer.
+
         std::thread t(oboe_aaudio_error_thread_proc_shared, sharedStream, oboeResult);
         t.detach();
     } else {
-        // Handle error on a separate thread.
+
         std::thread t(oboe_aaudio_error_thread_proc, oboeStream, oboeResult);
         t.detach();
     }
@@ -199,7 +177,7 @@ void AudioStreamAAudio::beginPerformanceHintInCallback() {
     if (isPerformanceHintEnabled()) {
         if (!mAdpfOpenAttempted) {
             int64_t targetDurationNanos = (mFramesPerBurst * 1e9) / getSampleRate();
-            // This has to be called from the callback thread so we get the right TID.
+
             int adpfResult = mAdpfWrapper.open(gettid(), targetDurationNanos);
             if (adpfResult < 0) {
                 LOGW("WARNING ADPF not supported, %d\n", adpfResult);
@@ -218,10 +196,10 @@ void AudioStreamAAudio::beginPerformanceHintInCallback() {
 
 void AudioStreamAAudio::endPerformanceHintInCallback(int32_t numFrames) {
     if (mAdpfWrapper.isOpen()) {
-        // Scale the measured duration based on numFrames so it is normalized to a full burst.
+
         double durationScaler = static_cast<double>(mFramesPerBurst) / numFrames;
-        // Skip this callback if numFrames is very small.
-        // This can happen when buffers wrap around, particularly when doing sample rate conversion.
+
+
         if (durationScaler < 2.0) {
             mAdpfWrapper.onEndCallback(durationScaler);
         }
@@ -231,7 +209,7 @@ void AudioStreamAAudio::endPerformanceHintInCallback(int32_t numFrames) {
 void AudioStreamAAudio::logUnsupportedAttributes() {
     int sdkVersion = getSdkVersion();
 
-    // These attributes are not supported pre Android "P"
+
     if (sdkVersion < __ANDROID_API_P__) {
         if (mUsage != Usage::Media) {
             LOGW("Usage [AudioStreamBuilder::setUsage()] "
@@ -268,14 +246,9 @@ Result AudioStreamAAudio::open() {
         return result;
     }
 
-    // Do not set INPUT capacity below 4096 because that prevents us from getting a FAST track
-    // when using the Legacy data path.
-    // If the app requests > 4096 then we allow it but we are less likely to get LowLatency.
-    // See internal bug b/80308183 for more details.
-    // Fixed in Q but let's still clip the capacity because high input capacity
-    // does not increase latency.
+
     int32_t capacity = mBufferCapacityInFrames;
-    constexpr int kCapacityRequiredForFastLegacyTrack = 4096; // matches value in AudioFinger
+    constexpr int kCapacityRequiredForFastLegacyTrack = 4096;
     if (OboeGlobals::areWorkaroundsEnabled()
             && mDirection == oboe::Direction::Input
             && capacity != oboe::Unspecified
@@ -290,7 +263,7 @@ Result AudioStreamAAudio::open() {
     if (mLibLoader->builder_setSessionId != nullptr) {
         mLibLoader->builder_setSessionId(aaudioBuilder,
                                          static_cast<aaudio_session_id_t>(mSessionId));
-        // Output effects do not support PerformanceMode::LowLatency.
+
         if (OboeGlobals::areWorkaroundsEnabled()
                 && mSessionId != SessionId::None
                 && mDirection == oboe::Direction::Output
@@ -301,12 +274,7 @@ Result AudioStreamAAudio::open() {
         }
     }
 
-    // Channel mask was added in SC_V2. Given the corresponding channel count of selected channel
-    // mask may be different from selected channel count, the last set value will be respected.
-    // If channel count is set after channel mask, the previously set channel mask will be cleared.
-    // If channel mask is set after channel count, the channel count will be automatically
-    // calculated from selected channel mask. In that case, only set channel mask when the API
-    // is available and the channel mask is specified.
+
     if (mLibLoader->builder_setChannelMask != nullptr && mChannelMask != ChannelMask::Unspecified) {
         mLibLoader->builder_setChannelMask(aaudioBuilder,
                                            static_cast<aaudio_channel_mask_t>(mChannelMask));
@@ -322,7 +290,7 @@ Result AudioStreamAAudio::open() {
     mLibLoader->builder_setPerformanceMode(aaudioBuilder,
                                            static_cast<aaudio_performance_mode_t>(mPerformanceMode));
 
-    // These were added in P so we have to check for the function pointer.
+
     if (mLibLoader->builder_setUsage != nullptr) {
         mLibLoader->builder_setUsage(aaudioBuilder,
                                      static_cast<aaudio_usage_t>(mUsage));
@@ -337,13 +305,13 @@ Result AudioStreamAAudio::open() {
         aaudio_input_preset_t inputPreset = mInputPreset;
         if (getSdkVersion() <= __ANDROID_API_P__ && inputPreset == InputPreset::VoicePerformance) {
             LOGD("InputPreset::VoicePerformance not supported before Q. Using VoiceRecognition.");
-            inputPreset = InputPreset::VoiceRecognition; // most similar preset
+            inputPreset = InputPreset::VoiceRecognition;
         }
         mLibLoader->builder_setInputPreset(aaudioBuilder,
                                            static_cast<aaudio_input_preset_t>(inputPreset));
     }
 
-    // These were added in S so we have to check for the function pointer.
+
     if (mLibLoader->builder_setPackageName != nullptr && !mPackageName.empty()) {
         mLibLoader->builder_setPackageName(aaudioBuilder,
                                            mPackageName.c_str());
@@ -354,7 +322,7 @@ Result AudioStreamAAudio::open() {
                                            mAttributionTag.c_str());
     }
 
-    // This was added in Q so we have to check for the function pointer.
+
     if (mLibLoader->builder_setAllowedCapturePolicy != nullptr && mDirection == oboe::Direction::Output) {
         mLibLoader->builder_setAllowedCapturePolicy(aaudioBuilder,
                                            static_cast<aaudio_allowed_capture_policy_t>(mAllowedCapturePolicy));
@@ -371,7 +339,7 @@ Result AudioStreamAAudio::open() {
     }
 
     if (mLibLoader->builder_setSpatializationBehavior != nullptr) {
-        // Override Unspecified as Never to reduce latency.
+
         if (mSpatializationBehavior == SpatializationBehavior::Unspecified) {
             mSpatializationBehavior = SpatializationBehavior::Never;
         }
@@ -387,8 +355,8 @@ Result AudioStreamAAudio::open() {
                     aaudioBuilder, oboe_aaudio_data_callback_proc, this);
         } else if (isPartialDataCallbackSpecified()) {
             if (mLibLoader->builder_setPartialDataCallback == nullptr) {
-                // This must not happen. The stream should fail open from the builder.
-                // But having a check here to avoid crashing.
+
+
                 LOGE("Using partial data callback while it is not available");
                 return Result::ErrorIllegalArgument;
             }
@@ -398,14 +366,13 @@ Result AudioStreamAAudio::open() {
         mLibLoader->builder_setFramesPerDataCallback(aaudioBuilder, getFramesPerDataCallback());
 
         if (!isErrorCallbackSpecified()) {
-            // The app did not specify a callback so we should specify
-            // our own so the stream gets closed and stopped.
+
+
             mErrorCallback = &mDefaultErrorCallback;
         }
         mLibLoader->builder_setErrorCallback(aaudioBuilder, internalErrorCallback, this);
     }
-    // Else if the data callback is not being used then the write method will return an error
-    // and the app can stop and close the stream.
+
 
     if (isPresentationCallbackSpecified() &&
         mLibLoader->builder_setPresentationEndCallback != nullptr) {
@@ -414,14 +381,14 @@ Result AudioStreamAAudio::open() {
                                                        this);
     }
 
-    // ============= OPEN THE STREAM ================
+
     {
         AAudioStream *stream = nullptr;
         result = static_cast<Result>(mLibLoader->builder_openStream(aaudioBuilder, &stream));
         mAAudioStream.store(stream);
     }
     if (result != Result::OK) {
-        // Warn developer because ErrorInternal is not very informative.
+
         if (result == Result::ErrorInternal && mDirection == Direction::Input) {
             LOGW("AudioStreamAAudio.open() may have failed due to lack of "
                  "audio recording permission.");
@@ -429,7 +396,7 @@ Result AudioStreamAAudio::open() {
         goto error2;
     }
 
-    // Query and cache the stream properties
+
     mChannelCount = mLibLoader->stream_getChannelCount(mAAudioStream);
     mSampleRate = mLibLoader->stream_getSampleRate(mAAudioStream);
     mFormat = static_cast<AudioFormat>(mLibLoader->stream_getFormat(mAAudioStream));
@@ -440,7 +407,7 @@ Result AudioStreamAAudio::open() {
     mBufferSizeInFrames = mLibLoader->stream_getBufferSize(mAAudioStream);
     mFramesPerBurst = mLibLoader->stream_getFramesPerBurst(mAAudioStream);
 
-    // These were added in P so we have to check for the function pointer.
+
     if (mLibLoader->stream_getUsage != nullptr) {
         mUsage = static_cast<Usage>(mLibLoader->stream_getUsage(mAAudioStream));
     }
@@ -456,7 +423,7 @@ Result AudioStreamAAudio::open() {
         mSessionId = SessionId::None;
     }
 
-    // This was added in Q so we have to check for the function pointer.
+
     if (mLibLoader->stream_getAllowedCapturePolicy != nullptr && mDirection == oboe::Direction::Output) {
         mAllowedCapturePolicy = static_cast<AllowedCapturePolicy>(mLibLoader->stream_getAllowedCapturePolicy(mAAudioStream));
     } else {
@@ -505,11 +472,11 @@ Result AudioStreamAAudio::open() {
 error2:
     mLibLoader->builder_delete(aaudioBuilder);
     if (static_cast<int>(result) > 0) {
-        // Possibly due to b/267531411
+
         LOGW("AudioStreamAAudio.open: AAudioStream_Open() returned positive error = %d",
              static_cast<int>(result));
         if (OboeGlobals::areWorkaroundsEnabled()) {
-            result = Result::ErrorInternal; // Coerce to negative error.
+            result = Result::ErrorInternal;
         }
     } else {
         LOGD("AudioStreamAAudio.open: AAudioStream_Open() returned %s = %d",
@@ -524,7 +491,7 @@ Result AudioStreamAAudio::release() {
         return Result::ErrorUnimplemented;
     }
 
-    // AAudioStream_release() is buggy on Android R.
+
     if (OboeGlobals::areWorkaroundsEnabled() && getSdkVersion() == __ANDROID_API_R__) {
         LOGW("Skipping release() on Android R");
         return Result::ErrorUnimplemented;
@@ -534,8 +501,8 @@ Result AudioStreamAAudio::release() {
     AAudioStream *stream = mAAudioStream.load();
     if (stream != nullptr) {
         if (OboeGlobals::areWorkaroundsEnabled()) {
-            // Make sure we are really stopped. Do it under mLock
-            // so another thread cannot call requestStart() right before the close.
+
+
             requestStop_l(stream);
         }
         return static_cast<Result>(mLibLoader->stream_release(stream));
@@ -545,24 +512,23 @@ Result AudioStreamAAudio::release() {
 }
 
 Result AudioStreamAAudio::close() {
-    // Prevent two threads from closing the stream at the same time and crashing.
-    // This could occur, for example, if an application called close() at the same
-    // time that an onError callback was being executed because of a disconnect.
+
+
     std::lock_guard<std::mutex> lock(mLock);
 
     AudioStream::close();
 
     AAudioStream *stream = nullptr;
     {
-        // Wait for any methods using mAAudioStream to finish.
+
         std::unique_lock<std::shared_mutex> lock2(mAAudioStreamLock);
-        // Closing will delete *mAAudioStream so we need to null out the pointer atomically.
+
         stream = mAAudioStream.exchange(nullptr);
     }
     if (stream != nullptr) {
         if (OboeGlobals::areWorkaroundsEnabled()) {
-            // Make sure we are really stopped. Do it under mLock
-            // so another thread cannot call requestStart() right before the close.
+
+
             requestStop_l(stream);
             sleepBeforeClose();
         }
@@ -579,15 +545,15 @@ static void oboe_stop_thread_proc(AudioStream *oboeStream) {
 }
 
 void AudioStreamAAudio::launchStopThread() {
-    // Prevent multiple stop threads from being launched.
+
     if (mStopThreadAllowed.exchange(false)) {
-        // Stop this stream on a separate thread
+
         std::thread t(oboe_stop_thread_proc, this);
         t.detach();
     }
 }
 
-DataCallbackResult AudioStreamAAudio::callOnAudioReady(AAudioStream * /*stream*/,
+DataCallbackResult AudioStreamAAudio::callOnAudioReady(AAudioStream * ,
                                                        void *audioData,
                                                        int32_t numFrames) {
     DataCallbackResult result = fireDataCallback(audioData, numFrames);
@@ -600,17 +566,17 @@ DataCallbackResult AudioStreamAAudio::callOnAudioReady(AAudioStream * /*stream*/
             LOGE("Oboe callback returned unexpected value. Error: %d", static_cast<int>(result));
         }
 
-        // Returning Stop caused various problems before S. See #1230
+
         if (OboeGlobals::areWorkaroundsEnabled() && getSdkVersion() <= __ANDROID_API_R__) {
             launchStopThread();
             return DataCallbackResult::Continue;
         } else {
-            return DataCallbackResult::Stop; // OK >= API_S
+            return DataCallbackResult::Stop;
         }
     }
 }
 
-int32_t AudioStreamAAudio::callOnPartialAudioReady(AAudioStream * /*stream*/,
+int32_t AudioStreamAAudio::callOnPartialAudioReady(AAudioStream * ,
                                                    void *audioData,
                                                    int32_t numFrames) {
     return firePartialDataCallback(audioData, numFrames);
@@ -620,11 +586,11 @@ Result AudioStreamAAudio::requestStart() {
     std::lock_guard<std::mutex> lock(mLock);
     AAudioStream *stream = mAAudioStream.load();
     if (stream != nullptr) {
-        // Avoid state machine errors in O_MR1.
+
         if (getSdkVersion() <= __ANDROID_API_O_MR1__) {
             StreamState state = static_cast<StreamState>(mLibLoader->stream_getState(stream));
             if (state == StreamState::Starting || state == StreamState::Started) {
-                // WARNING: On P, AAudio is returning ErrorInvalidState for Output and OK for Input.
+
                 return Result::OK;
             }
         }
@@ -643,7 +609,7 @@ Result AudioStreamAAudio::requestPause() {
     std::lock_guard<std::mutex> lock(mLock);
     AAudioStream *stream = mAAudioStream.load();
     if (stream != nullptr) {
-        // Avoid state machine errors in O_MR1.
+
         if (getSdkVersion() <= __ANDROID_API_O_MR1__) {
             StreamState state = static_cast<StreamState>(mLibLoader->stream_getState(stream));
             if (state == StreamState::Pausing || state == StreamState::Paused) {
@@ -660,7 +626,7 @@ Result AudioStreamAAudio::requestFlush() {
     std::lock_guard<std::mutex> lock(mLock);
     AAudioStream *stream = mAAudioStream.load();
     if (stream != nullptr) {
-        // Avoid state machine errors in O_MR1.
+
         if (getSdkVersion() <= __ANDROID_API_O_MR1__) {
             StreamState state = static_cast<StreamState>(mLibLoader->stream_getState(stream));
             if (state == StreamState::Flushing || state == StreamState::Flushed) {
@@ -683,9 +649,9 @@ Result AudioStreamAAudio::requestStop() {
     }
 }
 
-// Call under mLock
+
 Result AudioStreamAAudio::requestStop_l(AAudioStream *stream) {
-    // Avoid state machine errors in O_MR1.
+
     if (getSdkVersion() <= __ANDROID_API_O_MR1__) {
         StreamState state = static_cast<StreamState>(mLibLoader->stream_getState(stream));
         if (state == StreamState::Stopping || state == StreamState::Stopped) {
@@ -724,15 +690,11 @@ ResultWithValue<int32_t>   AudioStreamAAudio::read(void *buffer,
 }
 
 
-// AAudioStream_waitForStateChange() can crash if it is waiting on a stream and that stream
-// is closed from another thread.  We do not want to lock the stream for the duration of the call.
-// So we call AAudioStream_waitForStateChange() with a timeout of zero so that it will not block.
-// Then we can do our own sleep with the lock unlocked.
 Result AudioStreamAAudio::waitForStateChange(StreamState currentState,
                                         StreamState *nextState,
                                         int64_t timeoutNanoseconds) {
     Result oboeResult = Result::ErrorTimeout;
-    int64_t sleepTimeNanos = 20 * kNanosPerMillisecond; // arbitrary
+    int64_t sleepTimeNanos = 20 * kNanosPerMillisecond;
     aaudio_stream_state_t currentAAudioState = static_cast<aaudio_stream_state_t>(currentState);
 
     aaudio_result_t result = AAUDIO_OK;
@@ -740,7 +702,7 @@ Result AudioStreamAAudio::waitForStateChange(StreamState currentState,
 
     mLock.lock();
     while (true) {
-        // Do we still have an AAudio stream? If not then stream must have been closed.
+
         AAudioStream *stream = mAAudioStream.load();
         if (stream == nullptr) {
             if (nextState != nullptr) {
@@ -750,14 +712,14 @@ Result AudioStreamAAudio::waitForStateChange(StreamState currentState,
             break;
         }
 
-        // Update and query state change with no blocking.
+
         aaudio_stream_state_t aaudioNextState;
         result = mLibLoader->stream_waitForStateChange(
                 mAAudioStream,
                 currentAAudioState,
                 &aaudioNextState,
-                0); // timeout=0 for non-blocking
-        // AAudio will return AAUDIO_ERROR_TIMEOUT if timeout=0 and the state does not change.
+                0);
+
         if (result != AAUDIO_OK && result != AAUDIO_ERROR_TIMEOUT) {
             oboeResult = static_cast<Result>(result);
             break;
@@ -767,24 +729,24 @@ Result AudioStreamAAudio::waitForStateChange(StreamState currentState,
             && aaudioNextState == static_cast<aaudio_stream_state_t >(StreamState::Starting)) {
             aaudioNextState = static_cast<aaudio_stream_state_t >(StreamState::Started);
         }
-#endif // OBOE_FIX_FORCE_STARTING_TO_STARTED
+#endif
         if (nextState != nullptr) {
             *nextState = static_cast<StreamState>(aaudioNextState);
         }
-        if (currentAAudioState != aaudioNextState) { // state changed?
+        if (currentAAudioState != aaudioNextState) {
             oboeResult = Result::OK;
             break;
         }
 
-        // Did we timeout or did user ask for non-blocking?
+
         if (timeLeftNanos <= 0) {
             break;
         }
 
-        // No change yet so sleep.
-        mLock.unlock(); // Don't sleep while locked.
+
+        mLock.unlock();
         if (sleepTimeNanos > timeLeftNanos) {
-            sleepTimeNanos = timeLeftNanos; // last little bit
+            sleepTimeNanos = timeLeftNanos;
         }
         AudioClock::sleepForNanos(sleepTimeNanos);
         timeLeftNanos -= sleepTimeNanos;
@@ -800,14 +762,14 @@ ResultWithValue<int32_t> AudioStreamAAudio::setBufferSizeInFrames(int32_t reques
     if (adjustedFrames > mBufferCapacityInFrames) {
         adjustedFrames = mBufferCapacityInFrames;
     }
-    // This calls getBufferSize() so avoid recursive lock.
+
     adjustedFrames = QuirksManager::getInstance().clipBufferSize(*this, adjustedFrames);
 
     std::shared_lock<std::shared_mutex> lock(mAAudioStreamLock);
     AAudioStream *stream = mAAudioStream.load();
     if (stream != nullptr) {
         int32_t newBufferSize = mLibLoader->stream_setBufferSize(mAAudioStream, adjustedFrames);
-        // Cache the result if it's valid
+
         if (newBufferSize > 0) mBufferSizeInFrames = newBufferSize;
         return ResultWithValue<int32_t>::createBasedOnSign(newBufferSize);
     } else {
@@ -825,7 +787,7 @@ StreamState AudioStreamAAudio::getState() {
             && aaudioState == AAUDIO_STREAM_STATE_STARTING) {
             aaudioState = AAUDIO_STREAM_STATE_STARTED;
         }
-#endif // OBOE_FIX_FORCE_STARTING_TO_STARTED
+#endif
         return static_cast<StreamState>(aaudioState);
     } else {
         return StreamState::Closed;
@@ -844,16 +806,14 @@ int32_t AudioStreamAAudio::getBufferSizeInFrames() {
 void AudioStreamAAudio::updateFramesRead() {
     std::shared_lock<std::shared_mutex> lock(mAAudioStreamLock);
     AAudioStream *stream = mAAudioStream.load();
-// Set to 1 for debugging race condition #1180 with mAAudioStream.
-// See also DEBUG_CLOSE_RACE in OboeTester.
-// This was left in the code so that we could test the fix again easily in the future.
-// We could not trigger the race condition without adding these get calls and the sleeps.
+
+
 #define DEBUG_CLOSE_RACE 0
 #if DEBUG_CLOSE_RACE
-    // This is used when testing race conditions with close().
-    // See DEBUG_CLOSE_RACE in OboeTester
+
+
     AudioClock::sleepForNanos(400 * kNanosPerMillisecond);
-#endif // DEBUG_CLOSE_RACE
+#endif
     if (stream != nullptr) {
         mFramesRead = mLibLoader->stream_getFramesRead(stream);
     }
@@ -894,7 +854,7 @@ Result AudioStreamAAudio::getTimestamp(clockid_t clockId,
 }
 
 ResultWithValue<double> AudioStreamAAudio::calculateLatencyMillis() {
-    // Get the time that a known audio frame was presented.
+
     int64_t hardwareFrameIndex;
     int64_t hardwareFrameHardwareTime;
     auto result = getTimestamp(CLOCK_MONOTONIC,
@@ -904,27 +864,26 @@ ResultWithValue<double> AudioStreamAAudio::calculateLatencyMillis() {
         return ResultWithValue<double>(static_cast<Result>(result));
     }
 
-    // Get counter closest to the app.
+
     bool isOutput = (getDirection() == oboe::Direction::Output);
     int64_t appFrameIndex = isOutput ? getFramesWritten() : getFramesRead();
 
-    // Assume that the next frame will be processed at the current time
+
     using namespace std::chrono;
     int64_t appFrameAppTime =
             duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
 
-    // Calculate the number of frames between app and hardware
+
     int64_t frameIndexDelta = appFrameIndex - hardwareFrameIndex;
 
-    // Calculate the time which the next frame will be or was presented
+
     int64_t frameTimeDelta = (frameIndexDelta * oboe::kNanosPerSecond) / getSampleRate();
     int64_t appFrameHardwareTime = hardwareFrameHardwareTime + frameTimeDelta;
 
-    // The current latency is the difference in time between when the current frame is at
-    // the app and when it is at the hardware.
+
     double latencyNanos = static_cast<double>(isOutput
-                          ? (appFrameHardwareTime - appFrameAppTime) // hardware is later
-                          : (appFrameAppTime - appFrameHardwareTime)); // hardware is earlier
+                          ? (appFrameHardwareTime - appFrameAppTime)
+                          : (appFrameAppTime - appFrameHardwareTime));
     double latencyMillis = latencyNanos / kNanosPerMillisecond;
 
     return ResultWithValue<double>(latencyMillis);
@@ -940,25 +899,21 @@ bool AudioStreamAAudio::isMMapUsed() {
     }
 }
 
-// static
-// Static method for the presentation end callback.
-// We use a method so we can access protected methods on the stream.
-// Launch a thread to handle the error.
-// That other thread can safely stop, close and delete the stream.
+
 void AudioStreamAAudio::internalPresentationEndCallback(AAudioStream *stream, void *userData) {
     AudioStreamAAudio *oboeStream = reinterpret_cast<AudioStreamAAudio*>(userData);
 
-    // Prevents deletion of the stream if the app is using AudioStreamBuilder::openStream(shared_ptr)
+
     std::shared_ptr<AudioStream> sharedStream = oboeStream->lockWeakThis();
 
     if (stream != oboeStream->getUnderlyingStream()) {
-        LOGW("%s() stream already closed or closing", __func__); // might happen if there are bugs
+        LOGW("%s() stream already closed or closing", __func__);
     } else if (sharedStream) {
-        // Handle error on a separate thread using shared pointer.
+
         std::thread t(oboe_aaudio_presentation_end_thread_proc_shared, sharedStream);
         t.detach();
     } else {
-        // Handle error on a separate thread.
+
         std::thread t(oboe_aaudio_presentation_thread_proc, oboeStream);
         t.detach();
     }
@@ -1016,7 +971,7 @@ Result AudioStreamAAudio::setOffloadEndOfStream() {
 }
 
 void AudioStreamAAudio::updateDeviceIds() {
-    // If stream_getDeviceIds is not supported, use stream_getDeviceId.
+
     if (mLibLoader->stream_getDeviceIds == nullptr) {
         mDeviceIds.clear();
         int32_t deviceId = mLibLoader->stream_getDeviceId(mAAudioStream);
@@ -1024,10 +979,7 @@ void AudioStreamAAudio::updateDeviceIds() {
             mDeviceIds.push_back(deviceId);
         }
     } else {
-        // Allocate a temp vector with 16 elements. This should be enough to cover all cases.
-        // Please file a bug on Oboe if you discover that this returns AAUDIO_ERROR_OUT_OF_RANGE.
-        // When AAUDIO_ERROR_OUT_OF_RANGE is returned, the actual size will be still returned as the
-        // value of deviceIdSize but deviceIds will be empty.
+
 
         static constexpr int kDefaultDeviceIdSize = 16;
         int deviceIdSize = kDefaultDeviceIdSize;
@@ -1046,7 +998,7 @@ void AudioStreamAAudio::updateDeviceIds() {
         }
     }
 
-    // This should not happen in most cases. Please file a bug on Oboe if you see this happening.
+
     if (mDeviceIds.empty()) {
         LOGW("updateDeviceIds() returns an empty array.");
     }
@@ -1062,7 +1014,7 @@ ResultWithValue<int64_t> AudioStreamAAudio::flushFromFrame(FlushFromAccuracy acc
     if (stream == nullptr) {
         return ResultWithValue<int64_t>(positionInFrames, Result::ErrorClosed);
     }
-    // TODO: use aaudio_flush_from_frame_accuracy_t when it is defined.
+
     auto result = static_cast<Result>(mLibLoader->stream_flushFromFrame(
                     stream, static_cast<int32_t>(accuracy), &positionInFrames));
     return ResultWithValue<int64_t>(positionInFrames, result);
@@ -1137,7 +1089,7 @@ ResultWithValue<PlaybackParameters> aaudio2oboe_AAudioPlaybackParameters_Playbac
     return ResultWithValue<PlaybackParameters>(playbackParameters);
 }
 
-} // namespace
+}
 
 Result AudioStreamAAudio::setPlaybackParameters(const PlaybackParameters &parameters) {
     if (mLibLoader->stream_setPlaybackParameters == nullptr) {
@@ -1183,4 +1135,4 @@ ResultWithValue<PlaybackParameters> AudioStreamAAudio::getPlaybackParameters() {
     return aaudio2oboe_AAudioPlaybackParameters_PlaybackParameters(aaudioPlaybackParameters);
 }
 
-} // namespace oboe
+}

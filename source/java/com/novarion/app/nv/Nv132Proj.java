@@ -29,18 +29,11 @@ import java.util.Comparator;
 import java.util.List;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.22 vc32 (task 9): saved Buat Proyek projects.
- * One JSON file per project ("*.nvproj"); photos / videos / songs are stored as references (Uri, song id), never copied.
- * Location (Pengaturan › Penyimpanan › Lokasi simpan proyek): Folder HP = Documents/NovarioN (default, stays after
- * uninstall) or Di dalam aplikasi (app files, removed with the app). Switching moves the existing projects.
- * After a reinstall Android 11+ no longer lets the app read files the old install created there, so the user is asked
- * once to allow the folder (system folder picker, SAF); the projects are then read and written through that grant.
- */
+
 final class Nv132Proj {
     static final String TAG = "NvProj", PREF = "nv132_proj", EXT = ".nvproj";
     static final int LOC_PHONE = 0, LOC_APP = 1;
-    static final String T_POSTER = "poster", T_LV = "lv", T_PV = "pv", T_VID = "vid";   // 1.01 vc38: vid = merged Video
+    static final String T_POSTER = "poster", T_LV = "lv", T_PV = "pv", T_VID = "vid";
 
     static void init() {
         Nv105T.p("pj132_saved", "Saved projects", "Proyek tersimpan", "Projets enregistrés", "Mentett projektek", "保存したプロジェクト", "已儲存的專案");
@@ -79,7 +72,7 @@ final class Nv132Proj {
 
     static File phoneDir() { return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "NovarioN"); }
     static File appDir(Context c) { return new File(c.getFilesDir(), "projects"); }
-    /** Folder HP needs direct file access to Documents (Android 11+, or 8–9 with the storage permission). */
+
     static boolean phoneOk(Context c) {
         if (Build.VERSION.SDK_INT == 29) return false;
         if (Build.VERSION.SDK_INT < 29 && c.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
@@ -92,7 +85,7 @@ final class Nv132Proj {
     }
     static Uri tree(Context c) { String s = sp(c).getString("tree", null); return s == null ? null : Uri.parse(s); }
 
-    // =================================================================== entries
+
     static final class Meta {
         String id, type, name; long updated, size; File file; Uri doc;
     }
@@ -105,7 +98,7 @@ final class Nv132Proj {
         if (fs != null) for (File x : fs) {
             if (!x.getName().endsWith(EXT)) continue;
             Meta m = new Meta(); m.file = x; m.id = x.getName().substring(0, x.getName().length() - EXT.length()); m.size = x.length(); m.updated = x.lastModified();
-            if (!x.canRead()) continue;   // made by an earlier install -> read through the folder grant below
+            if (!x.canRead()) continue;
             if (head(c, m)) { out.add(m); seen.add(m.id); }
         }
         if (loc(c) == LOC_PHONE && tree(c) != null) for (Meta m : listTree(c)) if (!seen.contains(m.id) && head(c, m)) out.add(m);
@@ -151,14 +144,14 @@ final class Nv132Proj {
 
     static JSONObject load(Context c, Meta m) throws Exception { return new JSONObject(read(c, m)); }
 
-    /** Saves (new id when id == null); returns the id. */
+
     static String save(Context c, String id, String type, String name, JSONObject state) throws Exception {
         if (id == null) id = type + "-" + System.currentTimeMillis();
         JSONObject j = new JSONObject();
         j.put("v", 1); j.put("type", type); j.put("name", name == null ? "" : name); j.put("updated", System.currentTimeMillis()); j.put("state", state);
         byte[] data = j.toString().getBytes("UTF-8");
         if (loc(c) == LOC_PHONE && !phoneOk(c)) { sp(c).edit().putInt("loc", LOC_APP).apply(); NvUtil.toast(t("pj132_phone_na")); }
-        // an old-install file in the phone folder: write through the folder grant
+
         for (Meta m : loc(c) == LOC_PHONE ? listTree(c) : new ArrayList<Meta>()) {
             if (id.equals(m.id)) {
                 OutputStream o = c.getContentResolver().openOutputStream(m.doc, "wt");
@@ -181,7 +174,7 @@ final class Nv132Proj {
 
     static long size(Context c) { long s = 0; for (Meta m : list(c)) s += m.size; return s; }
 
-    /** Moves every project to the other location (Pengaturan › Penyimpanan). */
+
     static void move(Context c, int to) {
         if (to == loc(c)) return;
         if (to == LOC_PHONE && !phoneOk(c)) { NvUtil.toast(t("pj132_phone_na")); return; }
@@ -198,7 +191,7 @@ final class Nv132Proj {
                 ok++;
             } catch (Throwable e) { Log.w(TAG, "move write", e); }
         }
-        if (ok == data.size()) for (Meta m : all) delete(c, m);   // remove the old copies only when every copy succeeded
+        if (ok == data.size()) for (Meta m : all) delete(c, m);
         NvUtil.toast(t("pj132_moved"));
     }
 
@@ -208,7 +201,7 @@ final class Nv132Proj {
         return String.format(java.util.Locale.ROOT, "%.1f MB", b / 1048576.0);
     }
 
-    // =================================================================== after a reinstall: one-time folder access (SAF)
+
     static void checkOld(final Activity a) {
         try {
             if (a == null || Build.VERSION.SDK_INT < 30 || loc(a) != LOC_PHONE || tree(a) != null || sp(a).getBoolean("saf_asked", false)) return;
@@ -216,7 +209,7 @@ final class Nv132Proj {
             boolean foreign = false;
             if (fs != null) for (File x : fs) if (x.getName().endsWith(EXT) && !x.canRead()) { foreign = true; break; }
             if (!foreign) {
-                // listFiles hides files of other installs on some Android versions: also try a cheap existence probe
+
                 String[] names = phoneDir().list();
                 if (names == null || names.length == 0) return;
             }
@@ -258,8 +251,7 @@ final class Nv132Proj {
         void done() { try { getFragmentManager().beginTransaction().remove(this).commitAllowingStateLoss(); } catch (Throwable ignored) {} }
     }
 
-    // =================================================================== UI
-    /** "Simpan / Batalkan proyek / Lanjut edit" when leaving an editor. */
+
     static void exitAsk(Activity a, final Runnable save, final Runnable discard) {
         Nv120.Th th = Nv120.th(a);
         LinearLayout col = Nv120Pl.col(a);
@@ -275,7 +267,7 @@ final class Nv132Proj {
         d[0].show();
     }
 
-    /** Adds the "Proyek tersimpan" list to the Buat Proyek chooser. */
+
     static void addSaved(final Activity a, final Nv120.Th th, LinearLayout col, final Dialog[] d) {
         List<Meta> l;
         try { l = list(a); } catch (Throwable e) { Log.w(TAG, "list", e); return; }
@@ -286,7 +278,7 @@ final class Nv132Proj {
         java.text.DateFormat df = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT);
         for (final Meta m : l) {
             String icon = T_POSTER.equals(m.type) ? "image" : "play";
-            String kind = T_POSTER.equals(m.type) ? t("po131_title") : t("vd138_title");   // 1.01 vc38: lv / pv / vid = Video
+            String kind = T_POSTER.equals(m.type) ? t("po131_title") : t("vd138_title");
             String nm = m.name == null || m.name.length() == 0 ? kind : m.name;
             col.addView(Nv120Pl.row(a, th, icon, nm, kind + " \u00B7 " + df.format(new java.util.Date(m.updated)), new View.OnClickListener() { public void onClick(View v) {
                 Nv120Pl.dismiss(d[0]);
@@ -323,7 +315,7 @@ final class Nv132Proj {
         } catch (Throwable e) { Log.w(TAG, "open", e); NvUtil.toast(t("lv121_fail")); }
     }
 
-    /** Settings row text: location · count · size. */
+
     static String locSub(Context c) {
         List<Meta> l = list(c);
         long s = 0; for (Meta m : l) s += m.size;
@@ -351,7 +343,7 @@ final class Nv132Proj {
         d[0].show();
     }
 
-    /** Takes a persistable read grant for a picked photo / video so a saved project can open it again later. */
+
     static void keep(Context c, Uri u) {
         try { c.getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Throwable ignored) {}
     }

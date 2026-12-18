@@ -20,21 +20,11 @@ import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.23 r5 (worker vid): frames of the video OVERLAYS for the MP4 export, as Bitmaps, so the overlays are drawn by
- * the same Canvas renderer as the preview (exact time range, transform, opacity and z-order with photos / texts).
- *
- * Runs on the export thread inside Nv121Export's Frame.draw(), where Nv121Export's EGL context is current: each decoder
- * renders MediaCodec output (SurfaceTexture) into its own small FBO and reads it back (size capped to the overlay's size on
- * the output, never above the source). It only decodes forward; a jump back / far ahead seeks to the previous sync frame.
- * GL state touched here (framebuffer, viewport, program, blend) is restored for Nv121Export (framebuffer 0, viewport W x H).
- * Without a current EGL context a slow MediaMetadataRetriever fallback is used. Decoders are pooled per Uri so a split
- * part 2 (which continues the source time) reuses part 1's decoder.
- */
+
 final class Nv156VidDec implements SurfaceTexture.OnFrameAvailableListener {
     static final String TAG = "Nv156VidDec";
 
-    // ------------------------------------------------------------------ pool (one per export)
+
     static final class Pool {
         final Context c; final List<Nv156VidDec> all = new ArrayList<Nv156VidDec>();
         final java.util.Map<Integer, Nv156VidDec> byLayer = new java.util.HashMap<Integer, Nv156VidDec>();
@@ -55,7 +45,7 @@ final class Nv156VidDec implements SurfaceTexture.OnFrameAvailableListener {
             }
         }
 
-        /** Frame of layer l at source ms (null = not available; the renderer then shows the thumbnail). */
+
         Bitmap frame(Nv156VidLay l, long srcMs, int outW, int outH) {
             used.add(l.id);
             if (l.u == null) return null;
@@ -68,7 +58,7 @@ final class Nv156VidDec implements SurfaceTexture.OnFrameAvailableListener {
                     if (d != null) byLayer.put(l.id, d);
                 }
                 if (d != null && !d.broken) {
-                    // the exporter's GL state is put back exactly as it was (framebuffer, viewport, program, clear colour, blend)
+
                     int[] vp = new int[4], fbB = new int[1], pr = new int[1]; float[] cc = new float[4]; boolean bl = true;
                     try {
                         GLES20.glGetIntegerv(GLES20.GL_VIEWPORT, vp, 0);
@@ -91,7 +81,7 @@ final class Nv156VidDec implements SurfaceTexture.OnFrameAvailableListener {
                     }
                 }
             }
-            // fallback: MediaMetadataRetriever (slow, exact frame)
+
             try {
                 MediaMetadataRetriever r = mmr.get(l.id);
                 if (r == null) { r = new MediaMetadataRetriever(); r.setDataSource(c, l.u); mmr.put(l.id, r); }
@@ -101,7 +91,7 @@ final class Nv156VidDec implements SurfaceTexture.OnFrameAvailableListener {
             } catch (Throwable e) { Log.w(TAG, "mmr frame", e); return null; }
         }
 
-        /** Free decoder of the same Uri whose position is just before t (split part 2), else a new one. */
+
         Nv156VidDec acquire(Uri u, long tUs) {
             Nv156VidDec best = null;
             for (Nv156VidDec d : all) {
@@ -114,7 +104,7 @@ final class Nv156VidDec implements SurfaceTexture.OnFrameAvailableListener {
             catch (Throwable e) { Log.w(TAG, "decoder", e); return null; }
         }
 
-        /** After a frame: layers that were not drawn give their decoder back; decoders nobody needs any more are released. */
+
         void end(List<Nv156VidLay> ls, long rel) {
             java.util.Iterator<java.util.Map.Entry<Integer, Nv156VidDec>> it = byLayer.entrySet().iterator();
             while (it.hasNext()) { java.util.Map.Entry<Integer, Nv156VidDec> e = it.next(); if (!used.contains(e.getKey())) it.remove(); }
@@ -146,12 +136,12 @@ final class Nv156VidDec implements SurfaceTexture.OnFrameAvailableListener {
         }
     }
 
-    // ------------------------------------------------------------------ one decoder
+
     static final String VS = "attribute vec4 aPos; attribute vec4 aTex; uniform mat4 uTex; varying vec2 v;\n"
             + "void main(){ gl_Position = aPos; v = (uTex * aTex).xy; }";
     static final String FS = "#extension GL_OES_EGL_image_external : require\nprecision mediump float; varying vec2 v; uniform samplerExternalOES s;\n"
             + "void main(){ gl_FragColor = texture2D(s, v); }";
-    // upside-down quad: glReadPixels starts at the bottom row, so the bitmap comes out upright
+
     static final float[] POS_FLIP = {-1, 1, 1, 1, -1, -1, 1, -1};
     static final float[] TEX = {0, 0, 1, 0, 0, 1, 1, 1};
 
@@ -193,7 +183,7 @@ final class Nv156VidDec implements SurfaceTexture.OnFrameAvailableListener {
             vw = f.getInteger(MediaFormat.KEY_WIDTH); vh = f.getInteger(MediaFormat.KEY_HEIGHT);
             if (rot == 90 || rot == 270) { float x = vw; vw = vh; vh = x; }
             dec = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME));
-            dec.configure(f, sf, null, 0);   // same as Nv121Export.Vid: rotation applied through the SurfaceTexture matrix
+            dec.configure(f, sf, null, 0);
             dec.start();
             prog = program();
             posB = fb(POS_FLIP); texB = fb(TEX);
@@ -212,12 +202,12 @@ final class Nv156VidDec implements SurfaceTexture.OnFrameAvailableListener {
         }
     }
 
-    /** Decodes forward until the frame shown at source time tUs is on the texture; returns the read-back bitmap. */
+
     Bitmap frameAt(long tUs, int w, int h, long stepUs) throws Exception {
         if (broken) return null;
         long half = Math.max(2000, stepUs / 2);
         if (durUs > 0) tUs = Math.min(tUs, Math.max(0, durUs - 1000));
-        // jump back, or far ahead: seek to the sync frame before the target
+
         if ((lastPts >= 0 && tUs < lastPts - half) || (tUs - Math.max(0, lastPts) > 2500000L) || (lastPts < 0 && tUs > 500000L)) {
             ex.seekTo(tUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
             dec.flush(); inEos = false; outEos = false; lastPts = -1;
@@ -243,7 +233,7 @@ final class Nv156VidDec implements SurfaceTexture.OnFrameAvailableListener {
                     if (awaitFrame()) { timeouts = 0; lastPts = pts; }
                     else if (++timeouts >= 3) { broken = true; return null; }
                 } else if (bi.size > 0) lastPts = Math.max(lastPts, pts);
-                if (eos) { outEos = true; break; }   // past the source end: keep the last frame
+                if (eos) { outEos = true; break; }
             }
         }
         if (out != null && shownPts == lastPts && fw == w && fh == h) return out;

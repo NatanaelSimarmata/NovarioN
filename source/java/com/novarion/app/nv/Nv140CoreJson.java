@@ -6,12 +6,11 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** 1.03 vc40 core: shape-agnostic JSON helpers for InnerTube responses (pure Java + org.json, no Android).
- *  Also runs in the desktop harness qa140/core. Never throws. */
+
 public final class Nv140CoreJson {
     private Nv140CoreJson() {}
 
-    /** Ad / promo / merch / statement renderers: never descended into, never rendered. */
+
     static final String[] ADS = {
         "adSlotRenderer", "promotedVideoRenderer", "compactPromotedVideoRenderer", "promotedSparklesWebRenderer",
         "promotedSparklesTextSearchRenderer", "searchPyvRenderer", "inFeedAdLayoutRenderer", "adSlotAndLayoutRenderer",
@@ -50,7 +49,7 @@ public final class Nv140CoreJson {
         return null;
     }
 
-    /** Path walk; numeric segments index arrays. */
+
     public static Object get(Object o, String... path) {
         Object cur = o;
         for (String p : path) {
@@ -63,7 +62,7 @@ public final class Nv140CoreJson {
         return cur;
     }
 
-    /** Text of simpleText / runs / content / plain string. */
+
     public static String text(Object o) {
         if (o == null || o == JSONObject.NULL) return null;
         if (o instanceof String) return (String) o;
@@ -93,7 +92,7 @@ public final class Nv140CoreJson {
 
     public static String textAt(Object o, String... path) { return text(get(o, path)); }
 
-    /** Best (widest) thumbnail URL from {thumbnails:[...]} / {sources:[...]} / {image:{sources}} / array. */
+
     public static String thumb(Object o) {
         if (o == null) return null;
         JSONArray a = null;
@@ -124,7 +123,7 @@ public final class Nv140CoreJson {
         return u;
     }
 
-    /** First value under key anywhere in the tree (depth-first, ads skipped). */
+
     public static Object findFirst(Object o, String key) {
         if (o instanceof JSONObject) {
             JSONObject j = (JSONObject) o;
@@ -156,7 +155,7 @@ public final class Nv140CoreJson {
         return v instanceof String ? (String) v : null;
     }
 
-    /** All values under key (not descending into matches), ads skipped. */
+
     public static List<Object> findAll(Object o, String key) {
         List<Object> out = new ArrayList<Object>();
         findAll(o, key, out);
@@ -180,13 +179,13 @@ public final class Nv140CoreJson {
         }
     }
 
-    /** Browse id from a navigationEndpoint-ish object (any depth). */
+
     public static String browseId(Object o) {
         JSONObject be = findObj(o, "browseEndpoint");
         return be == null ? null : be.optString("browseId", null);
     }
 
-    /** Last continuation token in a tree: continuationItemRenderer / nextContinuationData / continuationCommand. */
+
     public static String cont(Object o) {
         List<Object> l = findAll(o, "continuationItemRenderer");
         String t = null;

@@ -9,16 +9,7 @@ import android.graphics.Shader;
 import android.os.SystemClock;
 import com.metrolist.music.utils.StreakTier;
 
-/**
- * NovarioN 1.12 item 11 (Nova 16:53, video tasks/tugas112-11-api-streak.mp4): "Gaya api" redesign.
- *  3 Membara = orange flame + ripple rings, 4 Berkobar = orange flame + orbiting ring with glowing dots,
- *  5 Inferno = purple flame + small lightning sparks, 6 Api Biru = blue ice-crystal cluster,
- *  7 Plasma = violet flame + circling electric arcs + pulsing bright core (clearly different from Inferno),
- *  8 Legenda = golden flame on a crown with light rays, 9 Abadi = rainbow/white phoenix wings.
- *  0-2 (not in the video) keep the polished smoking wick / sparks / candle, only slower.
- * Every loop is longer than 1.10: own clock, 6 s cycle (1.10 followed the caller's ~1-2 s phase).
- * Called from Nv110Flame.draw (the FlameArt.draw hook) so gallery, Home card and share poster all use it.
- */
+
 final class Nv112Flame {
     private Nv112Flame() {}
 
@@ -51,13 +42,12 @@ final class Nv112Flame {
         return true;
     }
 
-    // ------------------------------------------------------------------ shared: layered cartoon flame
-    /** Flame with two side tongues + main body + bright core. cols = outer, mid, inner, core. */
+
     static void flame(Canvas c, Paint p, float cx, float by, float hgt, float hw, float ph, int[] cols, boolean lit) {
         float sw = hw * 0.35f * sn(ph * TAU);
         float sw2 = hw * 0.3f * sn(ph * TAU * 2 + 1f);
         Nv110Flame.glow(c, p, cx, by - hgt * 0.42f, hgt * 0.85f, cols[1], lit);
-        // side tongues
+
         Path l = Nv110Flame.drop(cx - hw * 0.55f, by - hgt * 0.06f, hgt * (0.58f + 0.05f * sn(ph * TAU * 3)), hw * 0.42f, -hw * 0.35f + sw2);
         Path r = Nv110Flame.drop(cx + hw * 0.55f, by - hgt * 0.06f, hgt * (0.62f + 0.05f * sn(ph * TAU * 3 + 2f)), hw * 0.42f, hw * 0.35f - sw2);
         Nv110Flame.fillGrad(c, p, l, by - hgt * 0.7f, by, cols[1], cols[0], cols[0], lit);
@@ -96,7 +86,7 @@ final class Nv112Flame {
         }
     }
 
-    // ------------------------------------------------------------------ 3 Membara: orange flame + ripple rings
+
     static final int[] ORANGE = {0xFFE8401A, 0xFFFF8A1E, 0xFFFFC23A, 0xFFFFF6D8};
 
     static void membara(Canvas c, Paint p, float cx, float base, float s, boolean lit, float ph) {
@@ -109,16 +99,16 @@ final class Nv112Flame {
         sparkles(c, p, cx, base - s * 0.45f, s, ph, 0xFFFFD27A, 4, lit);
     }
 
-    // ------------------------------------------------------------------ 4 Berkobar: orange flame + orbiting ring with glowing dots
+
     static void berkobar(Canvas c, Paint p, float cx, float base, float s, boolean lit, float ph) {
         float ry = base - s * 0.2f, rx = s * 0.44f, rh = s * 0.1f;
-        // back half of the ring
+
         p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.03f);
         p.setColor(a(g(0xFFFFE3C0, lit), 0.55f));
         c.drawArc(cx - rx, ry - rh, cx + rx, ry + rh, 180f, 180f, false, p);
         orbitDots(c, p, cx, ry, rx, rh, s, ph, lit, true);
         flame(c, p, cx, base - s * 0.08f, s * 0.82f, s * 0.22f, ph * 2f, ORANGE, lit);
-        // front half
+
         p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.034f);
         p.setColor(a(g(0xFFFFF3E0, lit), 0.95f));
         c.drawArc(cx - rx, ry - rh, cx + rx, ry + rh, 0f, 180f, false, p);
@@ -135,12 +125,12 @@ final class Nv112Flame {
         }
     }
 
-    // ------------------------------------------------------------------ 5 Inferno: purple flame + small lightning sparks
+
     static final int[] PURPLE = {0xFF6A1FD8, 0xFFA552FF, 0xFFD9A8FF, 0xFFFFFFFF};
 
     static void inferno(Canvas c, Paint p, float cx, float base, float s, boolean lit, float ph) {
         flame(c, p, cx, base - s * 0.05f, s * 0.86f, s * 0.24f, ph * 2f, PURPLE, lit);
-        // small lightning sparks that flash briefly at a few spots
+
         for (int k = 0; k < 3; k++) {
             float t = (ph * 3f + k * 0.37f) % 1f;
             if (t > 0.22f) continue;
@@ -164,19 +154,19 @@ final class Nv112Flame {
         p.setStrokeWidth(sw); p.setColor(col); c.drawPath(q, p);
     }
 
-    // ------------------------------------------------------------------ 6 Api Biru: blue ice crystal cluster
+
     static void apiBiru(Canvas c, Paint p, float cx, float base, float s, boolean lit, float ph) {
         float by = base - s * 0.08f;
         float pulse = 0.5f + 0.5f * sn(ph * TAU);
         Nv110Flame.glow(c, p, cx, by - s * 0.35f, s * (0.55f + 0.05f * pulse), 0xFF5CB8FF, lit);
-        // shards: angle (deg from vertical), length, half width, x offset
+
         float[][] sh = {
                 {-62, 0.36f, 0.06f, -0.05f}, {62, 0.36f, 0.06f, 0.05f},
                 {-40, 0.5f, 0.075f, -0.04f}, {40, 0.52f, 0.075f, 0.04f},
                 {-18, 0.64f, 0.085f, -0.02f}, {20, 0.62f, 0.085f, 0.02f},
                 {0, 0.8f, 0.1f, 0f}};
         for (float[] d : sh) shard(c, p, cx + d[3] * s, by, (float) Math.toRadians(d[0]), d[1] * s, d[2] * s, lit, ph);
-        // twinkles at shard tips + glints
+
         sparkles(c, p, cx, by - s * 0.4f, s, ph, 0xFFDDF2FF, 5, lit);
         float gl = (ph * 1.5f) % 1f;
         if (gl < 0.3f) Nv110Flame.star4(c, p, cx - s * 0.02f, by - s * (0.3f + gl), s * 0.05f * sn(gl / 0.3f * 3.14159f), a(g(0xFFFFFFFF, lit), 0.95f));
@@ -201,35 +191,35 @@ final class Nv112Flame {
         c.drawLine(x, y, tx, ty, p);
     }
 
-    // ------------------------------------------------------------------ 7 Plasma: violet flame + circling electric arcs + pulsing core
+
     static final int[] VIOLET = {0xFF4B1FB8, 0xFF8A4BFF, 0xFFC7A6FF, 0xFFFFFFFF};
 
     static void plasma(Canvas c, Paint p, float cx, float base, float s, boolean lit, float ph) {
         float cy = base - s * 0.34f;
         float pulse = 0.5f + 0.5f * sn(ph * TAU * 3);
-        // pulsing plasma core sphere behind the flame
+
         p.setStyle(Paint.Style.FILL);
         float cr = s * (0.26f + 0.04f * pulse);
         p.setShader(new RadialGradient(cx, cy, cr * 1.8f, new int[]{a(g(0xFFF0E2FF, lit), 0.9f), a(g(0xFF9B5CFF, lit), 0.45f), a(g(0xFF5A2AE0, lit), 0f)}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
         c.drawCircle(cx, cy, cr * 1.8f, p);
         p.setShader(null);
         flame(c, p, cx, base - s * 0.05f, s * 0.8f, s * 0.22f, ph * 2f, VIOLET, lit);
-        // electric arcs circling around (two tilted orbits)
+
         for (int o = 0; o < 2; o++) {
             float rot = o == 0 ? 0.35f : -0.35f;
             float start = ph * TAU * (o == 0 ? 1f : -1f) + o * 2f;
             arc(c, p, cx, cy, s * 0.42f, s * 0.15f, rot, start, 1.6f, s, ph, lit, o);
         }
-        // orbiting energy orbs
+
         for (int k = 0; k < 2; k++) {
             float ang = -ph * TAU * 2 + k * 3.14159f;
             dot(c, p, cx + cs(ang) * s * 0.4f, cy + sn(ang) * s * 0.14f, s * 0.026f, 0xFFC9A8FF, lit);
         }
-        // bright pulsing core
+
         Nv110Flame.glow(c, p, cx, base - s * 0.2f, s * (0.12f + 0.06f * pulse), 0xFFFFFFFF, lit);
     }
 
-    /** Jagged electric arc along an ellipse segment. */
+
     static void arc(Canvas c, Paint p, float cx, float cy, float rx, float ry, float rot, float start, float span, float s, float ph, boolean lit, int seed) {
         Path q = new Path();
         int n = 14;
@@ -246,12 +236,12 @@ final class Nv112Flame {
         p.setStrokeWidth(s * 0.014f); p.setColor(a(g(0xFFF3EAFF, lit), 0.95f)); c.drawPath(q, p);
     }
 
-    // ------------------------------------------------------------------ 8 Legenda: golden flame on a crown with light rays
+
     static final int[] GOLD = {0xFFFF8A00, 0xFFFFC21A, 0xFFFFE680, 0xFFFFFFF0};
 
     static void legenda(Canvas c, Paint p, float cx, float base, float s, boolean lit, float ph) {
         float cy = base - s * 0.16f;
-        // light rays
+
         p.setShader(null); p.setStyle(Paint.Style.FILL);
         for (int k = 0; k < 10; k++) {
             float ang = k * TAU / 10f + ph * TAU * 0.25f;
@@ -264,7 +254,7 @@ final class Nv112Flame {
             p.setColor(a(g(0xFFFFE9A0, lit), 0.22f));
             c.drawPath(r, p);
         }
-        // horizontal lens flare
+
         p.setShader(new LinearGradient(cx - s * 0.6f, 0, cx + s * 0.6f, 0, new int[]{a(0xFFFFE08A, 0f), a(g(0xFFFFF2C0, lit), 0.8f), a(0xFFFFE08A, 0f)}, null, Shader.TileMode.CLAMP));
         c.drawRect(cx - s * 0.6f, cy - s * 0.012f, cx + s * 0.6f, cy + s * 0.012f, p);
         p.setShader(null);
@@ -290,7 +280,7 @@ final class Nv112Flame {
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.012f); p.setColor(g(0xFFFFF6D0, lit));
         c.drawPath(q, p);
-        // band + gems
+
         p.setStyle(Paint.Style.FILL); p.setColor(g(0xFFE29A10, lit));
         c.drawRect(cx - w / 2, bot - s * 0.05f, cx + w / 2, bot, p);
         float tw = 0.5f + 0.5f * sn(ph * TAU * 2);
@@ -302,7 +292,7 @@ final class Nv112Flame {
         Nv110Flame.star4(c, p, cx, top - s * 0.04f, s * 0.04f * (0.6f + 0.4f * tw), a(g(0xFFFFFFFF, lit), 0.9f));
     }
 
-    // ------------------------------------------------------------------ 9 Abadi: rainbow/white phoenix wings
+
     static final int[] RAINBOW = {0xFFFF6EC7, 0xFFFFB36B, 0xFFFFF27A, 0xFF7CFFB2, 0xFF6EC8FF, 0xFFB38CFF};
 
     static void abadi(Canvas c, Paint p, float cx, float base, float s, boolean lit, float ph) {
@@ -310,7 +300,7 @@ final class Nv112Flame {
         float flap = sn(ph * TAU * 1.5f);
         Nv110Flame.glow(c, p, cx, cy, s * 0.62f, 0xFFFFFFFF, lit);
         for (int side = -1; side <= 1; side += 2) wing(c, p, cx, cy, s, side, flap, lit, ph);
-        // body: white flame-like phoenix body + tail
+
         Path body = Nv110Flame.drop(cx, cy + s * 0.2f, s * 0.42f, s * 0.07f, 0f);
         Nv110Flame.fillGrad(c, p, body, cy - s * 0.22f, cy + s * 0.2f, 0xFFFFFFFF, 0xFFF4F0FF, 0xFFD9D2FF, lit);
         Path tail = new Path();
@@ -332,9 +322,9 @@ final class Nv112Flame {
         int n = 6;
         float lift = flap * 0.12f;
         for (int i = 0; i < n; i++) {
-            // feathers fanning out from the shoulder, outer ones longer and higher
+
             float f = i / (float) (n - 1);
-            float ang = (float) Math.toRadians(-70 + 62 * f) - lift; // from up-out to out-down
+            float ang = (float) Math.toRadians(-70 + 62 * f) - lift;
             float len = s * (0.56f - 0.2f * f);
             float wdt = s * 0.07f;
             float sx = cx + side * s * 0.05f, sy = cy - s * 0.05f + f * s * 0.08f;

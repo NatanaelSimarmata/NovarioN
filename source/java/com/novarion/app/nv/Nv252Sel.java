@@ -27,17 +27,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 252 (Nova 2026-12-16 14:54): mode pilih banyak (multi-select) di Disukai, playlist dan Musik lokal.
- * Satu modul bersama: bilah aksi bawah, centang, pemilih tujuan (Tambah ke playlist / Pindah ke playlist,
- * termasuk Disukai/Favorit), buat playlist baru dari pilihan, konfirmasi hapus per konteks, hapus file
- * Musik lokal yang jujur (MediaStore + izin Android 11+, SAF, server tidak pernah dihapus) dan
- * "sembunyikan dari daftar saja" (file tetap ada, bisa ditampilkan lagi dari pengaturan Musik lokal).
- * Semua jalur data memakai yang sudah ada: Nv120.addAll/create (anti-duplikat), Nv147Hs.unlikeAll
- * (batal suka + YouTube), DELETE playlist_song_map per mapId, likeAll ala Nv146FxSave.
- * Masuk mode: tahan lama lagu, tombol centang di bilah atas (Disukai/playlist), atau pil
- * "Pilih banyak" di baris aksi Musik lokal. Back/Chord/Api Petir tidak disentuh.
- */
+
 public final class Nv252Sel {
     private Nv252Sel() {}
 
@@ -86,8 +76,7 @@ public final class Nv252Sel {
     static int dp(Context c, float v) { return Nv120.dp(c, v); }
     static int red(Nv120.Th th) { try { return Nv147HsPure.red(th.card | 0xFF000000, th.card | 0xFF000000); } catch (Throwable e) { return 0xFFE5484D; } }
 
-    // =================================================================== centang
-    /** Lingkaran centang jelas: kosong = ring, terpilih = aksen penuh + centang putih. */
+
     public static View check(final Activity a, final Nv120.Th th, final boolean on) {
         View v = new View(a) {
             @Override protected void onDraw(Canvas cv) {
@@ -111,7 +100,7 @@ public final class Nv252Sel {
         return v;
     }
 
-    // =================================================================== bilah aksi bawah
+
     public static final class Bar {
         public LinearLayout view;
         TextView count, bAll, bDel, bPl, bNew, bCancel;
@@ -138,7 +127,7 @@ public final class Nv252Sel {
         return v;
     }
 
-    /** Bilah: jumlah terpilih + Pilih semua / Hapus / Playlist / Buat playlist / Batal (geser bila sempit). */
+
     public static Bar makeBar(final Activity a, final Nv120.Th th, Runnable all, Runnable del, Runnable pl, Runnable create, Runnable cancel) {
         Bar b = new Bar(a, th);
         LinearLayout root = new LinearLayout(a);
@@ -175,7 +164,7 @@ public final class Nv252Sel {
         return b;
     }
 
-    // =================================================================== konfirmasi bertema
+
     public static void confirm(final Activity a, String title, String body, String note, String ok, boolean danger, final Runnable yes) {
         Nv120.Th th = Nv120.th(a);
         LinearLayout c = Nv120Pl.col(a);
@@ -206,14 +195,7 @@ public final class Nv252Sel {
         d[0].show();
     }
 
-    // =================================================================== tambah / pindah / buat playlist
-    /**
-     * Pemilih tujuan untuk pilihan yang sudah jadi MediaMetadata.
-     * canMove (asal playlist): lembar pertama membedakan Tambah (tetap di sini) vs Pindah (keluar dari asal);
-     * removeFromSource dijalankan di thread IO hanya setelah tambah berhasil. afterMain di thread utama
-     * setelah berhasil, argumen true = pindah (halaman asal perlu dimuat ulang), false = tambah saja.
-     * Gagal: pilihan tetap, toast jujur.
-     */
+
     public static void pickAndAdd(final Activity a, final List<MediaMetadata> mds, final String excludePlId,
                                   final boolean allowLiked, final boolean canMove,
                                   final Runnable removeFromSource, final Nv120List.Cb<Boolean> afterMain) {
@@ -299,7 +281,7 @@ public final class Nv252Sel {
         }});
     }
 
-    /** plId null = Disukai/Favorit. Thread IO; pindah hanya mengeluarkan dari asal setelah tambah terbukti jalan. */
+
     static void addTo(final Activity a, final List<MediaMetadata> mds, final String plId, final String name,
                       final boolean move, final Runnable removeFromSource, final Nv120List.Cb<Boolean> afterMain) {
         Nv120.IO.execute(new Runnable() { public void run() {
@@ -323,7 +305,7 @@ public final class Nv252Sel {
         }});
     }
 
-    /** Buat playlist baru dari pilihan: nama dari pengguna, isi = pilihan, anti-duplikat lewat addAll. */
+
     public static void createAndAdd(final Activity a, final List<MediaMetadata> mds, final Runnable afterMain) {
         if (a == null || mds == null || mds.isEmpty()) return;
         Nv120Pl.ask(a, t("pl120_new"), t("pl120_name"), "", t("pm119_create"), new Nv120List.Cb<String>() {
@@ -346,11 +328,7 @@ public final class Nv252Sel {
         });
     }
 
-    /**
-     * Suka semua (anti-duplikat), sinkron di thread IO — jalur sama dengan Nv146FxSave.likeAll,
-     * kecuali lagu lokal (LOCAL_/nvl:) cukup ditandai liked di DB, tidak dikirim ke YouTube.
-     * @return {ditambah, sudah disukai} atau null bila DB tidak ada.
-     */
+
     static int[] likeAllSync(List<MediaMetadata> mds) {
         MusicDatabase db = Nv120.db();
         if (db == null) return null;
@@ -375,13 +353,7 @@ public final class Nv252Sel {
         return new int[]{added, already};
     }
 
-    // =================================================================== pengendali halaman Disukai / playlist
-    /**
-     * Keadaan pilih banyak untuk satu halaman Nv120Pl (Disukai atau playlist pengguna).
-     * Kunci baris: playlist = mapId (entri ganda tetap beda), Disukai = id lagu.
-     * redraw menggambar ulang baris yang sedang terlihat (termasuk filter chip);
-     * reopen memuat ulang halaman + Playlist Kamu setelah hapus/pindah.
-     */
+
     public static final class PageSel {
         public final Bar bar;
         public boolean active;
@@ -447,7 +419,7 @@ public final class Nv252Sel {
                 pickAndAdd(a, mds, liked ? null : plId, !liked, !liked,
                         liked ? null : new Runnable() { public void run() { removeEntries(); } },
                         new Nv120List.Cb<Boolean>() { public void on(Boolean move) {
-                            if (Boolean.TRUE.equals(move)) reopen.run(); else exit();   // tambah saja: posisi scroll tetap
+                            if (Boolean.TRUE.equals(move)) reopen.run(); else exit();
                         }});
             }});
         }
@@ -457,7 +429,7 @@ public final class Nv252Sel {
                 createAndAdd(a, mds, new Runnable() { public void run() { exit(); } });
             }});
         }
-        /** Thread IO: keluarkan entri terpilih dari playlist asal (per mapId, posisi dirapikan). */
+
         void removeEntries() {
             List<Nv120.Row> rows = selected();
             if (Nv120.q(Nv147HsPure.OWN_PL_SQL, plId).isEmpty()) throw new RuntimeException("not own playlist");
@@ -514,7 +486,7 @@ public final class Nv252Sel {
         }
     }
 
-    // =================================================================== Musik lokal: sembunyikan dari daftar
+
     static final String HIDDEN_KEY = "hidden252";
 
     public static Set<String> hidden(Context c) {
@@ -523,7 +495,7 @@ public final class Nv252Sel {
     public static int hiddenCount(Context c) { return hidden(c).size(); }
     public static void clearHidden(Context c) { Nv149LmStore.putList(c, HIDDEN_KEY, new ArrayList<String>()); }
 
-    /** Sembunyikan dari Musik lokal saja; file dan playlist/Disukai tidak berubah. Mengembalikan jumlah baru disembunyikan. */
+
     public static int hideLocal(Context c, List<Nv149LmLib.Song> songs) {
         Set<String> h = hidden(c);
         int n = 0;
@@ -532,7 +504,7 @@ public final class Nv252Sel {
         return n;
     }
 
-    // =================================================================== Musik lokal: hapus file sungguhan
+
     public static final class DelResult {
         public int deleted, failed, server;
         public boolean cancelled;
@@ -548,13 +520,7 @@ public final class Nv252Sel {
         DelState(Activity a, Nv120List.Cb<DelResult> cb) { this.a = a; this.cb = cb; }
     }
 
-    /**
-     * Hapus file pilihan Musik lokal. File HP lewat MediaStore (Android 11+ meminta izin sistem sekali
-     * untuk semua file; Android 10 per file lewat RecoverableSecurityException, maks 20 putaran),
-     * file folder SAF lewat DocumentsContract (gagal jujur bila izin folder hanya baca),
-     * file server tidak pernah dihapus. Lagu yang filenya terhapus dikeluarkan dari playlist + Disukai.
-     * Callback di thread utama dengan hitungan sebenarnya.
-     */
+
     public static void deleteLocalFiles(Activity a, List<Nv149LmLib.Song> songs, Nv120List.Cb<DelResult> cb) {
         DelState st = new DelState(a, cb);
         for (Nv149LmLib.Song s : songs) {
@@ -615,7 +581,7 @@ public final class Nv252Sel {
             }
             final IntentSender send = sender29;
             NvUtil.MAIN.post(new Runnable() { public void run() {
-                // Android 11+: satu permintaan izin mencakup semua file; masih gagal sesudahnya = hitung gagal, jangan minta lagi
+
                 if (consent.isEmpty() || st.passes >= 20 || (Build.VERSION.SDK_INT >= 30 && st.passes >= 1)) {
                     if (!consent.isEmpty()) st.failed += consent.size();
                     finishDelete(st);
@@ -632,7 +598,7 @@ public final class Nv252Sel {
                     if (Boolean.TRUE.equals(ok)) attemptDelete(st);
                     else {
                         st.cancelled = true;
-                        // file yang masih ada = tidak terhapus; yang sudah hilang tetap dihitung di putaran berikut
+
                         Nv149LmLib.IO.execute(new Runnable() { public void run() {
                             Context cc = st.a.getApplicationContext();
                             for (Nv149LmLib.Song s : st.ms)
@@ -647,7 +613,7 @@ public final class Nv252Sel {
 
     static void finishDelete(final DelState st) {
         Nv149LmLib.IO.execute(new Runnable() { public void run() {
-            // rapikan DB untuk lagu yang filenya benar-benar hilang
+
             if (!st.deletedIds.isEmpty()) {
                 List<String> ids = new ArrayList<String>(st.deletedIds);
                 String[] sql = new String[ids.size() * 2];
@@ -674,7 +640,7 @@ public final class Nv252Sel {
         }});
     }
 
-    /** Fragmen izin hapus Android (pola sama dengan Nv149Lm.Perm/Tree). */
+
     public static final class Consent extends android.app.Fragment {
         static final int RQ = 0x4E97;
         static IntentSender sender;

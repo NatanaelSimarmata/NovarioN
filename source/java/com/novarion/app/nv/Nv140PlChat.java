@@ -17,12 +17,7 @@ import com.novarion.app.nv.Nv140Yt.*;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * 1.03 vc40 worker "player": live chat panel under the player during a livestream.
- * Polls Nv140YtApi.liveChat(cont) every pollMs (clamped 1–10 s), dedupes by id, keeps the last 200 messages,
- * auto-scrolls only when the user is already at the bottom. Send box via sendChat(sendParams); when YouTube gives
- * no sendParams the box is disabled and sendBlockedReason (or a generic text) is shown.
- */
+
 final class Nv140PlChat {
     static final int MAX = 200;
     final Activity a; final Nv140PlKit.Pal p;
@@ -92,7 +87,7 @@ final class Nv140PlChat {
                 long next = 5000;
                 if (r == null || !r.ok || r.v == null) {
                     status.setText(Nv140PlKit.errText(r));
-                    if (r != null && "todo".equals(r.code)) return;   // API not available: stop polling
+                    if (r != null && "todo".equals(r.code)) return;
                     next = 8000;
                 } else {
                     ChatPage cp = r.v;
@@ -153,7 +148,7 @@ final class Nv140PlChat {
                 input.setEnabled(sendParams != null);
                 if (r == null || !r.ok) { Nv140PlKit.toast(Nv140PlKit.errText(r)); return; }
                 input.setText("");
-                // the sent message comes back through the next poll; poll sooner
+
                 view.removeCallbacks(poll);
                 if (!busy) view.postDelayed(poll, 800);
             }});

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """202 (Nova 2026-12-15 14:08 + 14:09): Clasic blur + song colours + Efisien unlock.
 Compared side by side: Clasic 1.15e (Blinding Lights) vs BitChord (Blinding
 Lights + STAY). 1.15e bottom blur was patchy dark/red blobs with an orange
@@ -22,7 +22,7 @@ def edit(name, pairs):
         s = s.replace(old, new, 1)
     open(p, 'w').write(s); print('OK202', name)
 
-# ---- Nv145PlView: Clasic palette + smooth blur + coloured bars/artist/icons
+
 edit('Nv145PlView.java', [
     ("    Bitmap cover, blur, centerBmp;\n    int accent = 0xFF6FA8B8;",
      "    Bitmap cover, blur, centerBmp;\n    int accent = 0xFF6FA8B8;\n"
@@ -65,7 +65,7 @@ edit('Nv145PlView.java', [
                     gamBlur = fgbl;   // 202: palette + blur follow the song
                     if (fgpal != null) { gamA = fgpal[0]; gamB = fgpal[1]; gamC = fgpal[2]; gamTint = fgpal[3]; }
                     face.barGrad = null; gamShade = null;"""),
-    # palette extractor, inserted after liven()
+
     ("""    File centerFile() {""",
      """    /** 202 Clasic palette: vibrant hue buckets of the cover (the average colour
      *  was dull grey-brown). Returns {barLeft, barMid(light), barRight, paleTint}.
@@ -112,7 +112,7 @@ edit('Nv145PlView.java', [
     }
 
     File centerFile() {"""),
-    # background: Clasic uses its smooth blur stretched full-screen
+
     ("    LinearGradient gamFade, gamTop, gamBot; int gamH = -1; float gamCh = -1;   // 200 Gambar fades",
      "    LinearGradient gamFade, gamTop, gamBot; int gamH = -1; float gamCh = -1;   // 200 Gambar fades\n"
      "    LinearGradient gamShade; int gamShadeA;   // 202 palette shade over the Clasic blur\n"
@@ -127,7 +127,7 @@ edit('Nv145PlView.java', [
             bgP.setAlpha(255);
             c.drawBitmap(gamBlur, null, gamDst, bgP);
         } else if (b != null) {"""),
-    # palette shade + softer black scrim in the Gambar block
+
     ("""            if (gamH != h) {
                 gamH = h;
                 gamTop = new LinearGradient(0, 0, 0, h * 0.20f,
@@ -162,7 +162,7 @@ edit('Nv145PlView.java', [
             scP.setShader(gamBot);
             c.drawRect(0, h * 0.52f, w, h, scP);
             scP.setShader(null);"""),
-    # drawGambar colours
+
     ('            text(c, fit(now.artist, dp(17), tw, false), pad, yArtist, dp(17), 0xCCFFFFFF, false, Paint.Align.LEFT);',
      '            text(c, fit(now.artist, dp(17), tw, false), pad, yArtist, dp(17),\n'
      '                    (gamTint & 0x00FFFFFF) | 0xE6000000, false, Paint.Align.LEFT);   // 202: artist = pale cover tint'),
@@ -210,7 +210,7 @@ edit('Nv145PlView.java', [
                     (gamTint & 0x00FFFFFF) | 0xCC000000, false, Paint.Align.CENTER);   // 202"""),
 ])
 
-# ---- Nv145Pl: clasicShown() for the edge-wave gate
+
 edit('Nv145Pl.java', [
     ("    static Nv145PlView view() { return VIEW.get(); }",
      "    static Nv145PlView view() { return VIEW.get(); }\n\n"
@@ -224,14 +224,14 @@ edit('Nv145Pl.java', [
      "    }"),
 ])
 
-# ---- Nv109W: no wavy edge frame over Clasic
+
 edit('Nv109W.java', [
     ("            if (!e.outside && NvVis.Out.shown) return true;",
      "            if (!e.outside && NvVis.Out.shown) return true;\n"
      "            if (!e.outside && Nv145Pl.clasicShown()) return true;   // 202: clean Clasic, no edge frame"),
 ])
 
-# ---- Nv149CastUi: Cast icon in the Clasic row takes the cover tint
+
 edit('Nv149CastUi.java', [
     ("            int col = on ? TEAL : 0xF2FFFFFF;",
      "            int col = on ? TEAL : 0xF2FFFFFF;\n"
@@ -240,7 +240,7 @@ edit('Nv149CastUi.java', [
      "            }"),
 ])
 
-# ---- Efisien unlock (14:09): Clasic selectable in Efisien, saved choice kept
+
 edit('Nv176PlayerPure.java', [
     ("        return efisienLocked ? Nv147PtPure.VIEW_VINYL : Nv147PtPure.view(rawView);   // 197: Efisien locks Piringan",
      "        return Nv147PtPure.view(rawView);   // 202: Efisien no longer locks Clasic (legacy Video lock removed)"),

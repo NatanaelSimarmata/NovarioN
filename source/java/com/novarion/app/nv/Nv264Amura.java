@@ -28,34 +28,7 @@ import java.util.zip.CRC32;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
-/**
- * NovarioN 264: Amura (Steam Audio by Valve) engine download, per device ABI.
- *
- * libphonon.so no longer ships in the APK (4 ABIs were 28.9 MB; NOTES-263).
- * Only this device's ABI downloads, SHA-256 pinned per ABI in
- * Nv264AmuraPure and verified before the file is ever loaded; the installed
- * copy is read-only (Android 14+ dynamic code rule, same as the AI engine
- * jar). Managed in Penyimpanan > Alat AI (Nv262AiTools) like every other
- * download; nowhere else duplicates it.
- *
- * 270: the "amura-1" release was not published yet, so 1.17's download
- * answered 404 and the old toast wrongly said "check the connection".
- * Source 1 is still amura-1 (stripped, ~7.0-7.4 MB); on 404 (or a hash
- * mismatch) source 2 fetches only this ABI's entry from Valve's official
- * Steam Audio 4.8.1 SDK zip with HTTP Range (~9.0-9.2 MB on the wire, not
- * the whole 181 MB zip), verifies size/CRC/SHA-256, strips the debug
- * sections and verifies the result again before installing. Failures are
- * classified (not published / HTTP / network / verify / storage), shown
- * specifically in the toast and on the Alat AI card, retried automatically
- * when transient, and Resonance keeps rendering meanwhile.
- *
- * Not downloaded yet: Amura is unavailable and Audio 3D honestly falls back
- * to Resonance (Nv152A3d.effectiveEngine) without touching the saved engine
- * choice. The first time Audio 3D is on with Amura chosen and the library
- * missing, a one-time permission dialog offers: download now, only on
- * Wi-Fi/unmetered, or later — never a silent download. After the background
- * download finishes, Amura becomes active by itself.
- */
+
 public final class Nv264Amura {
     private Nv264Amura() {}
 
@@ -159,8 +132,8 @@ public final class Nv264Amura {
                 "Amura letöltése a háttérben…",
                 "Amura をバックグラウンドでダウンロード中…",
                 "正在背景下載 Amura…");
-        // 270: specific failure reasons (never a generic "check connection"
-        // when the server actually answered), source note, approximate need
+
+
         Nv105T.p("amu270_err_404", "Amura download failed: the engine file is not on the server yet (HTTP 404) · using Resonance · tap Download to try again",
                 "Unduh Amura gagal: berkas mesin belum ada di server (HTTP 404) · memakai Resonance · ketuk Unduh untuk coba lagi",
                 "Échec du téléchargement d'Amura : le fichier du moteur n'est pas encore sur le serveur (HTTP 404) · Resonance utilisé · touchez Télécharger pour réessayer",
@@ -205,7 +178,7 @@ public final class Nv264Amura {
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
     static void init() {}
 
-    // ------------------------------------------------------------------ device / files
+
     public static int abiIndex() {
         try { return Nv264AmuraPure.pickAbi(Build.SUPPORTED_ABIS); }
         catch (Throwable t) { return -1; }
@@ -227,19 +200,19 @@ public final class Nv264Amura {
     public static File libFile(Context c) { return new File(dir(c), Nv264AmuraPure.LIB_FILE); }
     static File licenseFile(Context c) { return new File(dir(c), Nv264AmuraPure.LICENSE_FILE); }
 
-    /** Downloaded libphonon.so, exact size + SHA-256 verified, or null. */
+
     public static File verifiedLib(Context c) {
         if (c == null) return null;
         int i = abiIndex();
         if (i < 0) return null;
         File x = libFile(c);
         if (!x.exists()) return null;
-        String sha = Nv264AmuraPure.shaForSize(i, x.length());   // either source's pinned variant
+        String sha = Nv264AmuraPure.shaForSize(i, x.length());
         if (sha == null) return null;
         return Nv138Ai.verified(c, x, sha) ? x : null;
     }
 
-    /** libphonon.so still inside this APK (builds up to 1.37): no download needed. */
+
     public static boolean bundled(Context c) {
         try {
             String d = c.getApplicationInfo().nativeLibraryDir;
@@ -247,12 +220,12 @@ public final class Nv264Amura {
         } catch (Throwable t) { return false; }
     }
 
-    /** Amura can really run: verified download present, or bundled in this build. */
+
     public static boolean ready(Context c) {
         return c != null && (verifiedLib(c) != null || bundled(c));
     }
 
-    /** Downloaded file on disk at the exact pinned size (card state). */
+
     public static boolean filePresent(Context c) {
         int i = abiIndex();
         if (c == null || i < 0) return false;
@@ -265,7 +238,7 @@ public final class Nv264Amura {
         return lic.exists() && lic.length() == Nv264AmuraPure.LICENSE_SIZE;
     }
 
-    /** Storage actually used by the Amura download folder (exact bytes). */
+
     public static long installedBytes(Context c) {
         long s = 0;
         File x = libFile(c);
@@ -275,7 +248,7 @@ public final class Nv264Amura {
         return s;
     }
 
-    /** Exact bytes still to download for this device's ABI. */
+
     public static long needBytes(Context c) {
         return Nv264AmuraPure.needBytes(abiIndex(), verifiedLib(c) != null, licenseOk(c));
     }
@@ -285,9 +258,9 @@ public final class Nv264Amura {
         return i >= 0 ? Math.max(Nv264AmuraPure.SIZES[i], Nv264AmuraPure.STRIP_SIZES[i]) : 0;
     }
 
-    // ------------------------------------------------------------------ download / delete
+
     static volatile Nv259Beat.Job job;
-    static volatile Nv138Ai.Job carrier;   // progress/cancel bridge into Nv138Ai.fetch
+    static volatile Nv138Ai.Job carrier;
     public interface Cb { void done(boolean ok); }
 
     public static boolean downloading() { return job != null; }
@@ -297,7 +270,7 @@ public final class Nv264Amura {
         Nv138Ai.Job c = carrier; if (c != null) c.cancel.set(true);
     }
 
-    /** One classified download failure (270: specific, never generic). */
+
     static final class DlFail extends Exception {
         final int err, http;
         DlFail(int err, int http) { super("amura err=" + err + " http=" + http); this.err = err; this.http = http; }
@@ -313,7 +286,7 @@ public final class Nv264Amura {
         }
     }
 
-    /** Last failure, kept for the Alat AI card (null when none / ready). */
+
     public static String lastErrorText(Context c) {
         SharedPreferences p = sp(c);
         if (p == null) return null;
@@ -326,13 +299,12 @@ public final class Nv264Amura {
         if (p != null) p.edit().putInt(K_ERR, err).putInt(K_ERR_HTTP, http).apply();
     }
 
-    /** Starts the background download (this device's ABI only). False when it
-     *  could not start (unsupported ABI, already running, another AI download). */
+
     public static boolean download(final Context c, final Cb cb) {
         if (c == null || job != null) return false;
         final int idx = abiIndex();
         if (idx < 0) { NvUtil.toast(t("amu264_na")); return false; }
-        // one download at a time on the Alat AI page, like the AI models
+
         if (Nv138Ai.job != null || Nv259Beat.job != null || Nv260Btc.downloading()) {
             NvUtil.toast(Nv105T.t("ai262_wait"));
             return false;
@@ -351,16 +323,14 @@ public final class Nv264Amura {
                     try {
                         fetchAmura(ac, idx, j, total);
                     } catch (DlFail f) {
-                        // 270: amura-1 not published (404) or its file does not
-                        // match the pin -> the same official engine from Valve.
-                        // Network/5xx failures stay on source 1 (resume + retry)
-                        // instead of silently spending another ~9 MB.
+
+
                         if (f.err != Nv264AmuraPure.ERR_NOT_PUBLISHED
                                 && f.err != Nv264AmuraPure.ERR_VERIFY) throw f;
                         Log.i(TAG, "amura-1 unavailable (err=" + f.err + "), using Valve SDK");
                         fetchUpstream(ac, idx, j, total);
                     }
-                    libFile(ac).setReadOnly();   // Android 14+: loaded code must not be writable
+                    libFile(ac).setReadOnly();
                 }
                 installLicense(ac);
                 ok = ready(ac);
@@ -383,7 +353,7 @@ public final class Nv264Amura {
                 markAsked(ac);
                 Nv152A3d.noteAmuraReady();
             } else if (!cancelled) {
-                // honest fallback: Resonance renders, saved choice untouched
+
                 Nv152A3d.noteAmuraGone(bundled(ac));
             }
             NvUtil.MAIN.post(new Runnable() { public void run() {
@@ -396,8 +366,7 @@ public final class Nv264Amura {
         return true;
     }
 
-    /** Source 1: stripped libphonon-<abi>.so from the amura-1 release, with
-     *  resume (Nv138Ai.fetch Range) and retries on transient failures. */
+
     static void fetchAmura(Context ac, int idx, Nv259Beat.Job j, long total) throws Exception {
         File part = new File(dir(ac), Nv264AmuraPure.LIB_FILE + ".part");
         DlFail last = new DlFail(Nv264AmuraPure.ERR_NETWORK, 0);
@@ -431,8 +400,7 @@ public final class Nv264Amura {
         throw last;
     }
 
-    /** Classify a fetch exception: "http NNN" from Nv138Ai.fetch, IO errors
-     *  are network, anything else is storage/local. */
+
     static DlFail classify(Throwable ex) {
         String m = ex.getMessage();
         if (m != null && m.startsWith("http ")) {
@@ -445,7 +413,7 @@ public final class Nv264Amura {
         return new DlFail(Nv264AmuraPure.ERR_STORAGE, 0);
     }
 
-    /** Move a verified .part into place as libphonon.so. */
+
     static void installLib(Context ac, File part, String sha) throws Exception {
         File fin = libFile(ac);
         fin.setWritable(true); fin.delete();
@@ -453,9 +421,7 @@ public final class Nv264Amura {
         Nv138Ai.verified(ac, fin, sha);
     }
 
-    // ---------------------------------------------------- source 2: Valve SDK
-    /** Fetch only this ABI's libphonon.so entry from Valve's official
-     *  steamaudio_4.8.1.zip via HTTP Range, verify, strip, verify, install. */
+
     static void fetchUpstream(Context ac, int idx, Nv259Beat.Job j, long total) throws Exception {
         long[] fetched = {0};
         byte[] tail = rangeBytes(Nv264AmuraPure.UP_ZIP_SIZE - Nv264AmuraPure.UP_TAIL,
@@ -494,8 +460,7 @@ public final class Nv264Amura {
         }
     }
 
-    /** Inflate the compressed entry to raw, verifying size + CRC + SHA-256
-     *  of the official upstream file while streaming (no 21 MB heap copy). */
+
     static void inflateVerify(File up, File raw, int idx, Nv259Beat.Job j) throws Exception {
         InputStream in = null;
         OutputStream out = null;
@@ -524,8 +489,8 @@ public final class Nv264Amura {
         } catch (DlFail | InterruptedException e) {
             throw e;
         } catch (IOException e) {
-            // corrupt deflate stream / truncated entry: the bytes are wrong,
-            // not the network (they were already fully downloaded)
+
+
             throw new DlFail(Nv264AmuraPure.ERR_VERIFY, 0);
         } finally {
             try { if (out != null) out.close(); } catch (Throwable ignored) {}
@@ -533,7 +498,7 @@ public final class Nv264Amura {
         }
     }
 
-    /** Apply the pure strip plan file-to-file (prefix copied streaming). */
+
     static void stripFile(File raw, File part, Nv259Beat.Job j) throws Exception {
         RandomAccessFile raf = null;
         OutputStream out = null;
@@ -575,9 +540,7 @@ public final class Nv264Amura {
         }
     }
 
-    /** One Range GET (manual https redirects, host allowlist like every AI
-     *  download). Expects 206: a 200 would mean downloading the whole
-     *  181 MB zip, so it aborts before reading the body. */
+
     static HttpURLConnection rangeConn(long start, long end) throws Exception {
         String url = Nv264AmuraPure.UP_URL;
         for (int hop = 0; hop < 6; hop++) {
@@ -600,7 +563,7 @@ public final class Nv264Amura {
             }
             if (code == 206) return h;
             h.disconnect();
-            if (code == 200) throw new DlFail(Nv264AmuraPure.ERR_HTTP, 200);   // Range ignored
+            if (code == 200) throw new DlFail(Nv264AmuraPure.ERR_HTTP, 200);
             throw new DlFail(Nv264AmuraPure.classifyHttp(code), code);
         }
         throw new DlFail(Nv264AmuraPure.ERR_HTTP, 0);
@@ -611,7 +574,7 @@ public final class Nv264Amura {
         j.pct = (int) Math.min(99, fetched[0] * 100 / Math.max(1, total));
     }
 
-    /** Range-fetch a small slice into memory, retrying transient failures. */
+
     static byte[] rangeBytes(long start, long end, Nv259Beat.Job j,
                              long[] fetched, long total) throws Exception {
         int want = (int) (end - start + 1);
@@ -647,8 +610,7 @@ public final class Nv264Amura {
         throw last;
     }
 
-    /** Range-fetch the compressed entry into a file (append = resume),
-     *  retrying transient failures from wherever the file left off. */
+
     static void rangeToFile(long start, long end, File dest, Nv259Beat.Job j,
                             long[] fetched, long total) throws Exception {
         long want = end - start + 1;
@@ -656,7 +618,7 @@ public final class Nv264Amura {
         for (int attempt = 0; attempt < 3; attempt++) {
             if (j.cancel.get()) throw new InterruptedException("cancel");
             if (attempt > 0) Thread.sleep(1500L * attempt);
-            long done0 = dest.length();   // slice bytes already on disk (resume)
+            long done0 = dest.length();
             if (done0 >= want) return;
             HttpURLConnection h = null;
             OutputStream out = null;
@@ -681,9 +643,8 @@ public final class Nv264Amura {
                 last = f;
                 if (!Nv264AmuraPure.retryable(f.err, f.http)) throw f;
             } catch (IOException e) {
-                // write-side failures are storage, read-side are network;
-                // dest length tells them apart only roughly, so keep network
-                // (a full disk then fails again on retry and is reported)
+
+
                 last = new DlFail(Nv264AmuraPure.ERR_NETWORK, 0);
             } finally {
                 try { if (out != null) out.close(); } catch (Throwable ignored) {}
@@ -693,9 +654,7 @@ public final class Nv264Amura {
         throw last;
     }
 
-    /** Licence next to the library: copied from the APK assets (the same
-     *  text as the Lisensi page), verified; amura-1 copy as a fallback.
-     *  Never blocks the engine itself. */
+
     static void installLicense(Context ac) {
         if (licenseOk(ac)) return;
         File lic = licenseFile(ac);
@@ -741,13 +700,13 @@ public final class Nv264Amura {
         if (lic.exists()) { lic.setWritable(true); lic.delete(); }
         new File(dir(c), Nv264AmuraPure.LICENSE_FILE + ".part").delete();
         setWifiOnly(c, false);
-        // if the library is already loaded in this process Amura keeps working
-        // until restart; otherwise the Resonance fallback takes over at once
+
+
         Nv152A3d.noteAmuraGone(bundled(c));
         NvUtil.toast(Nv105T.f("bt259_del", Nv264AmuraPure.NAME));
     }
 
-    // ------------------------------------------------------------------ first-time permission
+
     static SharedPreferences sp(Context c) {
         try { return NvCtx.prefs(); } catch (Throwable t) { return null; }
     }
@@ -780,12 +739,7 @@ public final class Nv264Amura {
         } catch (Throwable t) { return false; }
     }
 
-    /**
-     * Background state check (called when Audio 3D settings load / Amura is
-     * chosen / Audio 3D is switched on): refresh the ready state off the main
-     * thread, honour a pending Wi-Fi-only choice, and show the one-time
-     * permission dialog when it is due. Never downloads without permission.
-     */
+
     public static void checkAsync() {
         new Thread(new Runnable() { public void run() {
             try {
@@ -808,7 +762,7 @@ public final class Nv264Amura {
         }});
     }
 
-    /** One-time permission dialog (force = the user just tapped Amura). Main thread. */
+
     public static void maybeAsk(boolean force) {
         try {
             Context c = NvCtx.ctx();
@@ -817,9 +771,9 @@ public final class Nv264Amura {
             if (Nv152A3d.amuraState() == 1) return;
             if (Nv152A3d.amuraState() < 0 && ready(c)) { Nv152A3d.noteAmuraReady(); return; }
             if (!force && asked(c)) return;
-            if (wifiOnly(c)) return;   // already chose: download waits for Wi-Fi
+            if (wifiOnly(c)) return;
             Activity a = NvCtx.activity();
-            if (a == null || a.isFinishing()) return;   // asked flag stays unset; sheet re-checks
+            if (a == null || a.isFinishing()) return;
             ask(a);
         } catch (Throwable t) { Log.w(TAG, "maybeAsk", t); }
     }
@@ -878,7 +832,7 @@ public final class Nv264Amura {
         d[0].show();
     }
 
-    // ------------------------------------------------------------------ Wi-Fi-only waiting
+
     static volatile ConnectivityManager.NetworkCallback wifiCb;
 
     static void watchWifi(final Context c) {

@@ -16,10 +16,7 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.style.ForegroundColorSpan;
 
-/**
- * NovarioN 1.21: one Canvas renderer for the lyric video — the preview draws it at screen size and the exporter at
- * 1080x1920 (or 1080x1080), so the saved video looks exactly like the preview. All sizes are relative to the width.
- */
+
 final class Nv121Render {
     static final String[] FONTS = {"sans-serif-medium", "sans-serif-condensed", "sans-serif-black", "serif", "monospace", "casual", "cursive"};
     static final int[] FONT_STYLE = {Typeface.BOLD, Typeface.BOLD, Typeface.NORMAL, Typeface.BOLD, Typeface.BOLD, Typeface.NORMAL, Typeface.BOLD};
@@ -29,7 +26,7 @@ final class Nv121Render {
     static final class Style {
         int font = 0, color = 0xFFFFFFFF, anim = A_GLOW;
         boolean sticker = true, square = false;
-        float sx = 0.5f, sy = 0.16f, ss = 1f;   // sticker centre (0..1) and scale
+        float sx = 0.5f, sy = 0.16f, ss = 1f;
         String custom = "";
     }
 
@@ -37,7 +34,7 @@ final class Nv121Render {
     final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     final Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
     Bitmap blurCover;
-    // r7-perf: layout/typeface/gradient caches (rebuilt every frame before)
+
     private final String[] layTxt = new String[8];
     private final StaticLayout[] layVal = new StaticLayout[8];
     private final long[] layKey = new long[8];
@@ -58,14 +55,10 @@ final class Nv121Render {
         c.drawBitmap(b, null, new RectF((W - w) / 2, (H - h) / 2, (W + w) / 2, (H + h) / 2), p);
     }
 
-    /**
-     * @param bg       photo / video frame drawn as background, or null
-     * @param drawBg   false when the background is drawn underneath by someone else (video preview / GL export)
-     * @param tMs      position in the song (absolute ms)
-     */
+
     void draw(Canvas c, int W, int H, Nv121Lrc.Lyrics L, long tMs, long segStart, Bitmap bg, boolean drawBg, Bitmap cover,
               String title, String artist, Style st) {
-        // ---------------- background
+
         if (drawBg) {
             if (bg != null) crop(c, bg, W, H, bp);
             else if (cover != null) {
@@ -93,10 +86,10 @@ final class Nv121Render {
                 c.restoreToCount(sv);
             } else c.drawColor(0xFF101018);
         }
-        // readability scrim behind the lyrics (keeps light text >= 4.5:1 on bright photos)
+
         boolean darkText = Nv120.rl(st.color) < 0.2;
         int scrim = darkText ? 0x00FFFFFF : 0x00000000;
-        if (scrimGrad == null || scrimW != W || scrimH != H || scrimDark != darkText) {   // r7-perf
+        if (scrimGrad == null || scrimW != W || scrimH != H || scrimDark != darkText) {
             scrimW = W; scrimH = H; scrimDark = darkText;
             scrimGrad = new LinearGradient(0, H * 0.35f, 0, H, scrim, darkText ? 0x8CFFFFFF : 0x99000000, Shader.TileMode.CLAMP);
         }
@@ -106,9 +99,9 @@ final class Nv121Render {
 
         if (st.anim == A_GLOW) sparkles(c, W, H, tMs);
 
-        // ---------------- lyrics
+
         float size = W * (st.square ? 0.064f : 0.07f);
-        int fi = Math.max(0, Math.min(FONTS.length - 1, st.font));   // r7-perf: typeface cached
+        int fi = Math.max(0, Math.min(FONTS.length - 1, st.font));
         if (tfCache == null || tfFont != fi) { tfFont = fi; tfCache = Typeface.create(FONTS[fi], FONT_STYLE[fi]); }
         tp.setTypeface(tfCache);
         tp.setTextSize(size);
@@ -121,7 +114,7 @@ final class Nv121Render {
                 if (tMs < ln.end) drawLine(c, W, boxW, cy, ln, tMs, st, false);
                 else if (st.anim == A_GLOW && tMs < ln.end + 500) drawLine(c, W, boxW, cy, ln, tMs, st, true);
             }
-            // previous line still shattering while the next one fades in
+
             if (st.anim == A_GLOW && i > 0) {
                 Nv121Lrc.Line pv = L.lines.get(i - 1);
                 if (tMs >= pv.end && tMs < pv.end + 500 && L.lines.get(i).t - pv.end < 500) shatter(c, W, boxW, cy, pv, tMs - pv.end, st);
@@ -135,7 +128,7 @@ final class Nv121Render {
             }
         }
 
-        // ---------------- song sticker
+
         if (st.sticker) sticker(c, W, H, cover, title, artist, st);
     }
 
@@ -147,7 +140,7 @@ final class Nv121Render {
     }
 
     StaticLayout layout(CharSequence s, int w) {
-        // r7-perf: plain strings cached (karaoke spannable bypasses, as in Nv122LvR.lay)
+
         if (!(s instanceof String)) return new StaticLayout(s, tp, w, Layout.Alignment.ALIGN_CENTER, 1.08f, 0f, false);
         String txt = (String) s;
         long key = ((long) w << 20) ^ Float.floatToIntBits(tp.getTextSize()) ^ System.identityHashCode(tp.getTypeface());
@@ -192,7 +185,7 @@ final class Nv121Render {
         tp.setAlpha(Math.round(255 * alpha));
         glowPaint(st, W, alpha);
         StaticLayout sl = layout(text, boxW);
-        // keep the block position stable while typing: measure the full line
+
         StaticLayout full = st.anim == A_TYPE ? layout(ln.text, boxW) : sl;
         int sv = c.save();
         float top = cy - full.getHeight() / 2f + dy;
@@ -204,7 +197,7 @@ final class Nv121Render {
         tp.setAlpha(255);
     }
 
-    /** Karaoke: sung part in the chosen colour, the rest dimmed. Word timing when the lyrics have it, else by line progress. */
+
     CharSequence karaoke(Nv121Lrc.Line ln, long tMs, int col) {
         SpannableString s = new SpannableString(ln.text);
         int sung;
@@ -226,7 +219,7 @@ final class Nv121Render {
         return s;
     }
 
-    /** Glow & shatter exit (ref1 style): the line breaks into drifting sparks. */
+
     void shatter(Canvas c, int W, int boxW, float cy, Nv121Lrc.Line ln, long dt, Style st) {
         float x = clamp(dt / 480f);
         if (x >= 1f) return;
@@ -239,7 +232,7 @@ final class Nv121Render {
         sl.draw(c);
         c.restoreToCount(sv);
         tp.clearShadowLayer(); tp.setAlpha(255);
-        // sparks
+
         long seed = ln.t * 31 + ln.text.hashCode();
         int n = 46;
         float h = sl.getHeight();
@@ -257,7 +250,7 @@ final class Nv121Render {
         }
     }
 
-    /** Slow twinkling stars (ref1 background feel), deterministic so preview and export match. */
+
     void sparkles(Canvas c, int W, int H, long tMs) {
         long seed = 77;
         for (int i = 0; i < 28; i++) {
@@ -273,7 +266,7 @@ final class Nv121Render {
         }
     }
 
-    /** Sticker bounds at the current position / scale. */
+
     static RectF stickerRect(int W, int H, Style st) {
         float w = W * 0.66f * st.ss, h = W * 0.17f * st.ss;
         float cx = st.sx * W, cy = st.sy * H;
@@ -307,7 +300,7 @@ final class Nv121Render {
         String t1 = android.text.TextUtils.ellipsize(title == null ? "" : title, p, tw, android.text.TextUtils.TruncateAt.END).toString();
         c.drawText(t1, tx, r.top + r.height() * 0.46f, p);
         p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        p.setColor(0xFF4A4C57);   // 8.6:1 on the white card
+        p.setColor(0xFF4A4C57);
         p.setTextSize(r.height() * 0.19f);
         String t2 = android.text.TextUtils.ellipsize(artist == null ? "" : artist, p, tw, android.text.TextUtils.TruncateAt.END).toString();
         c.drawText(t2, tx, r.top + r.height() * 0.74f, p);

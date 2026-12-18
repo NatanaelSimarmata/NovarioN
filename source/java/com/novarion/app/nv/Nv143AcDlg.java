@@ -24,11 +24,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/**
- * NovarioN 1.06 vc43 worker "acct" — new "Dua akun" dialog (Nova 15:31 WIB, replaces Pakai/Tetap):
- * themed card (same style as the vc41 guest-lock card), the Google account's photo, name, ID, join date, streak,
- * the Cadangkan reminder and ONLY two buttons: "Batal" and "Hapus akun tamu".
- */
+
 final class Nv143AcDlg {
     private Nv143AcDlg() {}
 
@@ -56,7 +52,7 @@ final class Nv143AcDlg {
         } catch (Throwable t) { return ""; }
     }
 
-    /** Main thread. curGoogle = the phone's current account is Google-linked (not deleted, other text). */
+
     static void show(final Activity a, Nv143Ac.Info g, boolean curGoogle, final Cb cb) {
         try {
             Nv120.Th th = Nv120.th(a);
@@ -81,7 +77,7 @@ final class Nv143AcDlg {
             hd.setPadding(0, Math.round(6 * dn), 0, Math.round(12 * dn));
             l.addView(hd);
 
-            // account card: photo + name / ID / joined / streak
+
             LinearLayout card = new LinearLayout(a);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);

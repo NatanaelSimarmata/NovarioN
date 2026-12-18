@@ -20,17 +20,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * r23 task 12: chat "+" = multi-song picker. Search "Cari lagu...", tabs YouTube / Spotify
- * (Deezer data, labelled) / Favorit / Lagu / Unduhan / Riwayat / Playlist / Musik lokal.
- * Multi-select, send selected as song cards. Reuses existing sources: Nv106.searchSongs,
- * Nv106Sp Deezer search, song.db via Nv120 rows/queries.
- */
+
 public final class Nv179Pick {
     private Nv179Pick() {}
 
     public interface Sender { void send(List<String> songJsons); }
-    public interface Attach { void attach(int which); }   // 0 photo 1 video 2 location 3 sticker
+    public interface Attach { void attach(int which); }
 
     static final class Song { String id, title, artist, thumb; }
 
@@ -61,7 +56,7 @@ public final class Nv179Pick {
         search.setBackground(Nv120.box(th.card, dp1 * 14, 0, 0));
         search.setPadding(dp1 * 14, dp1 * 10, dp1 * 14, dp1 * 10);
         root.addView(search);
-        // attach chips (photo/video/location/sticker stay reachable; + itself is the picker)
+
         if (attach != null) {
             LinearLayout chips = new LinearLayout(a);
             chips.setPadding(0, dp1 * 8, 0, 0);
@@ -115,7 +110,7 @@ public final class Nv179Pick {
             list.removeAllViews();
             String q = search.getText().toString();
             if ("playlist".equals(tab[0]) && playlistId[0] == null) {
-                // playlist chooser
+
                 Nv114.SOC.execute(new Runnable() { public void run() {
                     final List<Nv120.Pl> pls = Nv120.playlists(false);
                     a.runOnUiThread(new Runnable() { public void run() {
@@ -219,7 +214,7 @@ public final class Nv179Pick {
             public void onTextChanged(CharSequence s, int x, int y, int z) {}
             public void afterTextChanged(Editable s) {
                 search.removeCallbacks(render[0]);
-                search.postDelayed(render[0], 600);   // debounce online search
+                search.postDelayed(render[0], 600);
             }
         });
         sendBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
@@ -258,7 +253,7 @@ public final class Nv179Pick {
         return out;
     }
 
-    /** Background thread. */
+
     static List<Song> load(String tab, String q, String playlistId) {
         List<Song> out = new ArrayList<Song>();
         try {
@@ -276,8 +271,8 @@ public final class Nv179Pick {
                 if (q == null || q.trim().length() == 0) return out;
                 Nv106Sp.Res r = Nv106Sp.search(q.trim());
                 if (r != null && r.tracks != null) for (Nv106Sp.It it : r.tracks) {
-                    // Deezer track -> resolve to a YouTube song card when matched; else keep
-                    // title/artist with a search id placeholder is dishonest, so match first.
+
+
                     Song s = match(it);
                     if (s != null) out.add(s);
                 }

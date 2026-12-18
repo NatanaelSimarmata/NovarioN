@@ -20,12 +20,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** NovarioN 1.21: song audio for the lyric video — downloaded file, or a temporary app download that is removed afterwards. */
+
 public final class Nv121Audio {
     static final String TAG = "Nv121Audio";
     private Nv121Audio() {}
 
-    /** Song ids downloaded only for a lyric video (skipped by the Music/NovarioN export, removed when done). */
+
     static final Set<String> TEMP = Collections.synchronizedSet(new HashSet<String>());
 
     interface Prog { void on(int pct); }
@@ -47,10 +47,10 @@ public final class Nv121Audio {
         return out;
     }
 
-    /** Worker thread. Returns the audio file or throws. */
+
     static File fetch(final Context c, final String id, Prog prog, AtomicBoolean cancel) throws Exception { return fetch(c, id, null, prog, cancel); }
 
-    /** 1.22c: extra = metadata to use when the song is not in the database yet (instrumental found on YouTube Music). */
+
     static File fetch(final Context c, final String id, final com.metrolist.music.models.MediaMetadata extra, Prog prog, AtomicBoolean cancel) throws Exception {
         File[] have = dir(c).listFiles();
         if (have != null) for (File f : have) if (f.getName().startsWith("src-" + Nv105Dl.clean(id) + ".") && f.length() > 0) return f;
@@ -58,7 +58,7 @@ public final class Nv121Audio {
         if (u == null || u.downloadManager == null) throw new Exception("NO_UTIL");
         Download d = Nv119.get(u, id);
         if (d != null && d.state == 3) return copySpans(c, u, d, id);
-        // temporary download through the app's own downloader (same stream logic as normal downloads)
+
         boolean mine = d == null;
         if (mine) {
             com.metrolist.music.models.MediaMetadata m0 = Nv120.md(id);
@@ -94,9 +94,9 @@ public final class Nv121Audio {
         }
     }
 
-    // ------------------------------------------------------------------ decoding
+
     static final class Pcm {
-        short[] data;     // interleaved
+        short[] data;
         int rate, ch;
     }
 
@@ -110,14 +110,14 @@ public final class Nv121Audio {
 
     interface Sink { void pcm(short[] s, int n, int rate, int ch, long ptsUs); }
 
-    /** Decode [fromUs, toUs) (toUs <= 0 = to the end) to 16-bit PCM blocks. */
+
     static void decode(File f, long fromUs, long toUs, AtomicBoolean cancel, Sink sink) throws Exception {
         MediaExtractor ex = new MediaExtractor();
         try { ex.setDataSource(f.getPath()); } catch (Exception e) { ex.release(); throw e; }
         decode(ex, fromUs, toUs, cancel, sink);
     }
 
-    /** 1.22c task 4: the sound of a picked video (content Uri). */
+
     static void decodeUri(Context c, android.net.Uri u, long fromUs, long toUs, AtomicBoolean cancel, Sink sink) throws Exception {
         MediaExtractor ex = new MediaExtractor();
         try { ex.setDataSource(c, u, null); } catch (Exception e) { ex.release(); throw e; }
@@ -175,7 +175,7 @@ public final class Nv121Audio {
                         }
                         long pts = bi.presentationTimeUs;
                         if (pts + (long) (n / Math.max(1, ch)) * 1000000L / rate >= fromUs && (toUs <= 0 || pts < toUs)) {
-                            // trim the head of the first block
+
                             int skip = 0;
                             if (pts < fromUs) { skip = (int) ((fromUs - pts) * rate / 1000000L) * ch; skip = Math.min(skip, n); pts = fromUs; }
                             int len = n - skip;
@@ -198,7 +198,7 @@ public final class Nv121Audio {
         }
     }
 
-    /** Peak envelope of the whole song, one value (0..1) per 100 ms. */
+
     static float[] wave(File f, final int durSec, AtomicBoolean cancel) throws Exception {
         final int n = Math.max(10, (durSec > 0 ? durSec : 600) * 10);
         final float[] w = new float[n];
@@ -218,7 +218,7 @@ public final class Nv121Audio {
         return w;
     }
 
-    /** PCM of a segment (stereo or mono 16-bit), for the AAC encoder. */
+
     static Pcm segment(File f, long fromMs, long toMs, AtomicBoolean cancel) throws Exception {
         final ByteArrayOutputStream bo = new ByteArrayOutputStream();
         final int[] fm = {44100, 2};
@@ -238,7 +238,7 @@ public final class Nv121Audio {
             int k = (i * srcCh + c) * 2;
             p.data[i * p.ch + c] = (short) ((raw[k] & 255) | (raw[k + 1] << 8));
         }
-        // 0.3 s fade in / out
+
         int fade = Math.min(frames / 3, (int) (p.rate * 0.3));
         for (int i = 0; i < fade; i++) {
             float g = i / (float) fade;

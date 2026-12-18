@@ -16,21 +16,7 @@ import java.lang.ref.WeakReference;
 import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * NovarioN 1.23 vc23 C12 (Nova 2026-12-11 22:32): "Perbarui data" in Akun NovarioN › Akun Google (below
- * "Tertaut dengan Google ✓" + e-mail, Google-linked accounts only; guests see nothing).
- *  - button: uploads all synced parts now (Nv139Sync.upload), disabled + stage text while running (no double run)
- *  - "Terakhir diperbarui: <date time>" (local time, 6 languages)
- *  - subtle reminder line when not updated for 7+ days / never; at most one reminder toast per 7 days on opening the page
- *  - hint when the previous upload was cut off by a process death
- * The automatic background upload is OFF (Nv139Sync); restore on login stays automatic.
- *
- * 309 (Nova 2026-12-17 13:19): opt-in "Otomatis" switch under Perbarui data (default OFF, per Google account).
- * When on, one period choice shows (Perhari / Mingguan / Bulanan, remembered). The schedule is checked on the
- * existing app-open/background lifecycle (Nv139Sync.foreground/background, no new permission, no exact alarm);
- * when due it runs the exact same press() upload path (Nv139Sync.upload, all its merge/empty guards intact),
- * silently, and writes the same "Terakhir diperbarui" stamp. Manual button unchanged.
- */
+
 public final class Nv152Sync {
     private Nv152Sync() {}
 
@@ -85,14 +71,14 @@ public final class Nv152Sync {
                 "サーバーからデータを復元中です。少ししてからもう一度お試しください。", "仲喺度由伺服器還原資料。請稍後再試。");
         Nv105T.p("sync152_err", "Update failed. Try again.", "Pembaruan gagal. Coba lagi.", "Échec de la mise à jour. Réessayez.",
                 "A frissítés nem sikerült. Próbáld újra.", "更新に失敗しました。もう一度お試しください。", "更新失敗。請再試。");
-        // r16 upload guard: empty local parts were not uploaded, so the server copy cannot be wiped
+
         Nv105T.p("sync152_guard", "Some data is empty on this phone, so it was NOT uploaded — your server copy is safe. Reopen the app / sign in again to restore it, then try again.",
                 "Sebagian data kosong di HP ini, jadi TIDAK diunggah agar data di server tidak hilang. Buka lagi aplikasi / masuk ulang untuk memulihkannya, lalu coba lagi.",
                 "Certaines données sont vides sur ce téléphone, elles n'ont donc PAS été envoyées — votre copie serveur est en sécurité. Rouvrez l'app / reconnectez-vous pour la restaurer, puis réessayez.",
                 "Néhány adat üres ezen a telefonon, ezért NEM töltöttük fel — a szerveren lévő másolat biztonságban van. Nyisd meg újra az appot / jelentkezz be újra a visszaállításhoz, majd próbáld újra.",
                 "このスマホで一部のデータが空のため、アップロードしませんでした。サーバーのコピーは安全です。アプリを開き直す／再ログインして復元してから、もう一度お試しください。",
                 "呢部手機有啲資料係空嘅,所以冇上載 — 伺服器嘅副本好安全。請重新開 App / 再登入嚟還原,然後再試。");
-        // 309 Otomatis (opt-in automatic Perbarui data)
+
         Nv105T.p("sync309_auto", "Automatic", "Otomatis", "Automatique", "Automatikus", "自動", "自動");
         Nv105T.p("sync309_auto_d", "Update Google data automatically on this schedule, checked when the app opens",
                 "Perbarui data Google secara otomatis sesuai jadwal ini, dicek saat aplikasi dibuka",
@@ -110,11 +96,11 @@ public final class Nv152Sync {
     static final AtomicBoolean RUN = new AtomicBoolean();
     static volatile int stage;
 
-    /** Views of the row currently on screen (the account page rebuilds itself on every onResume). */
+
     static final class Row {
         final WeakReference<Activity> a;
         TextView btn, info, warn;
-        LinearLayout autoBox;          // 309 period chips, visible only while Otomatis is on
+        LinearLayout autoBox;
         TextView[] chips;
         int acc, cfg2;
         Row(Activity x) { a = new WeakReference<Activity>(x); }
@@ -127,10 +113,7 @@ public final class Nv152Sync {
         try { return !Nv137Guest.isGuest(); } catch (Throwable t) { return false; }
     }
 
-    /**
-     * Called by Nv113Acct.build() inside the "Akun Google" card, right after the e-mail line, only in the linked branch.
-     * cfg2 = secondary card text colour, acc = accent (same colours as Nv113Acct.desc / btn(filled)).
-     */
+
     public static void addTo(Activity a, LinearLayout g, int cfg2, int acc) {
         try {
             if (a == null || g == null || !visibleFor()) return;
@@ -153,18 +136,15 @@ public final class Nv152Sync {
             warn.setPadding(0, dp(a, 2), 0, 0);
             g.addView(warn, new LinearLayout.LayoutParams(-1, -2));
             r.btn = b; r.info = info; r.warn = warn;
-            addAuto(a, g, r);   // 309 Otomatis switch + period chips (below Terakhir diperbarui)
+            addAuto(a, g, r);
             ROW = new WeakReference<Row>(r);
             render(r);
             maybeToast(a);
-            maybeAuto(a, 0);    // 309 opening this page is an app-open check too (gated: off/not due = no-op)
+            maybeAuto(a, 0);
         } catch (Throwable t) { Log.w(TAG, "addTo", t); }
     }
 
-    // ================================================================== 309 Otomatis (opt-in, default off)
-    // Per Google account in the nv139sync store (same file as the last-updated stamp; a different account
-    // never inherits the switch, and a Cadangkan restore cannot fake it). Keys: auto_on_<me>,
-    // auto_period_<me> (1 daily / 2 weekly / 3 monthly), auto_try_<me> (last failed automatic attempt).
+
     static boolean autoOn() {
         try {
             String me = Nv139Sync.localMe();
@@ -189,7 +169,7 @@ public final class Nv152Sync {
         } catch (Throwable t) { Log.w(TAG, "309 setAuto", t); }
     }
 
-    /** Switch row "Otomatis" + description + period chips (chips only while the switch is on). */
+
     static void addAuto(final Activity a, LinearLayout g, final Row r) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -201,14 +181,14 @@ public final class Nv152Sync {
         Switch sw = new Switch(a);
         sw.setChecked(autoOn());
         sw.setContentDescription(t("sync309_auto"));
-        try {   // same switch colours as Nv113Acct.styledSwitch (Mode Privat / Status aktivitas above)
+        try {
             int[][] states = {{android.R.attr.state_checked}, {}};
             sw.setThumbTintList(new android.content.res.ColorStateList(states, new int[]{0xFFFFFFFF, 0xFFFFFFFF}));
             sw.setTrackTintList(new android.content.res.ColorStateList(states, new int[]{0xFF2EC4B6, 0xFFB9C4CC}));
         } catch (Throwable ignored) {}
         sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             public void onCheckedChanged(CompoundButton b, boolean on) {
-                setAuto(on, on ? autoPeriod() : 0);   // turning on remembers the shown period (daily first time)
+                setAuto(on, on ? autoPeriod() : 0);
                 if (r.autoBox != null) r.autoBox.setVisibility(on ? View.VISIBLE : View.GONE);
                 renderChips(r);
             }
@@ -272,7 +252,7 @@ public final class Nv152Sync {
         String w = null;
         if (!run) {
             if (Nv139Sync.interrupted()) w = t("sync152_cut");
-            else if (Nv152SyncPure.remind(last, now) && (last > 0 || Nv139Sync.merged()))   // before restore: time unknown
+            else if (Nv152SyncPure.remind(last, now) && (last > 0 || Nv139Sync.merged()))
                 w = last > 0 ? Nv105T.f("sync152_old", Nv152SyncPure.daysSince(last, now)) : t("sync152_first");
         }
         r.warn.setText(w == null ? "" : w);
@@ -296,19 +276,13 @@ public final class Nv152Sync {
         } });
     }
 
-    /** Button press: one run at a time (button disabled + AtomicBoolean), work on the Nv139Sync thread. */
+
     static void press(Context c) { run(c, true); }
 
-    /**
-     * The one and only Perbarui data run (309: manual press and due automatic update share it exactly —
-     * Nv139Sync.upload with its merge-first / empty-guard rules, same Terakhir diperbarui stamp).
-     * Manual: result toast as before. Automatic: silent (log only), a network-reaching failure marks
-     * auto_try_<me> so the next app-open/background check waits AUTO_RETRY_MS instead of hammering;
-     * offline never marks, so reconnecting + reopening retries at once.
-     */
+
     static void run(final Context c, final boolean manual) {
         if (c == null) return;
-        if (!Nv144AiNet.online(c)) { if (manual) toast(c, t("sync152_offline")); return; }   // clear message, button stays usable
+        if (!Nv144AiNet.online(c)) { if (manual) toast(c, t("sync152_offline")); return; }
         if (!RUN.compareAndSet(false, true)) return;
         stage = 1;
         renderCur();
@@ -334,20 +308,14 @@ public final class Nv152Sync {
                     }
                 }
             } });
-        } catch (Throwable t) {   // executor refused (should not happen): never leave the button disabled
+        } catch (Throwable t) {
             RUN.set(false); stage = 0; renderCur(); if (manual) toast(c, t("sync152_err"));
         }
     }
 
     static final AtomicBoolean AUTO_QUEUED = new AtomicBoolean();
 
-    /**
-     * 309 schedule check, called from the existing lifecycle only: Nv139Sync.foreground (app opened,
-     * delayed so the restore/merge lands first), Nv139Sync.background (app left, immediate), and opening
-     * this account page. No new permission, no exact alarm. Cheap no-op unless Otomatis is on for the
-     * current Google account, the period since the last successful update has passed, and a failed
-     * attempt is not still in its retry gap. The upload itself is run(c, false) — the manual path.
-     */
+
     public static void maybeAuto(final Context c, int delaySec) {
         try {
             if (c == null || RUN.get() || !visibleFor() || !autoOn()) return;
@@ -360,19 +328,19 @@ public final class Nv152Sync {
             if (!AUTO_QUEUED.compareAndSet(false, true)) return;
             Nv139Sync.EX.schedule(new Runnable() { public void run() {
                 AUTO_QUEUED.set(false);
-                maybeAuto(c, 0);   // re-check everything at fire time (switch may have been turned off)
+                maybeAuto(c, 0);
             } }, delaySec, java.util.concurrent.TimeUnit.SECONDS);
         } catch (Throwable t) { Log.w(TAG, "309 maybeAuto", t); }
     }
 
-    /** At most once per 7 days, when the reminder is due, on opening the account page. */
+
     static void maybeToast(Activity a) {
         try {
             if (RUN.get()) return;
             String me = Nv139Sync.localMe();
             if (me == null) return;
             SharedPreferences p = Nv139Sync.sp();
-            if (!p.getBoolean("m_" + me, false)) return;   // restore from the server not finished yet: time unknown
+            if (!p.getBoolean("m_" + me, false)) return;
             long now = System.currentTimeMillis();
             if (!Nv152SyncPure.toastDue(Nv139Sync.lastAt(), p.getLong("rt_" + me, 0), now)) return;
             p.edit().putLong("rt_" + me, now).apply();

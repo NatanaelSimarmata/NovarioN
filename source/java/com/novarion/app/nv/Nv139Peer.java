@@ -29,17 +29,7 @@ import kotlin.jvm.functions.Function1;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.02 vc39 (worker social), tasks 3 + 4: real profile photos in Dengar Bersama.
- *  - Peer data: public profiles/{id} (name, avatar 96 px JPEG, frame "gold", award "wh"/"l" from rules 1.23).
- *    Cached in memory 5 min (fail: 2 min), one GET per person, masked to the 4 fields (free Spark).
- *  - LT username -> NovarioN id: ltchat/{room}/members (u, lt). Every vc39 app in a room writes its own member
- *    doc (Nv132Chat.tick auto-join), so the list works without opening the chat. Cached 60 s per room.
- *  - Face: View drawing photo / White Holes animation / first letter + Ultimate Supporter gold frame.
- *    Self = local data (instant). Others = cache, invalidated when the lookup arrives.
- *  - Compose hook: ListenTogetherScreenKt.UserAvatar's 56 dp circle Surface is replaced by circle() (AndroidView,
- *    same modifier, one replace group, always the same structure). The crown Surface stays untouched.
- */
+
 public final class Nv139Peer {
     private Nv139Peer() {}
 
@@ -47,7 +37,7 @@ public final class Nv139Peer {
     static final ExecutorService EX = Executors.newSingleThreadExecutor();
     static final long TTL = 5 * 60000L, FAIL_TTL = 2 * 60000L, MEM_TTL = 60000L;
 
-    // ================================================================== peer cache
+
     static final class Peer {
         String id, name; Bitmap bmp; boolean gold, award, letter; long at; boolean ok;
     }
@@ -60,7 +50,7 @@ public final class Nv139Peer {
         for (WeakReference<View> w : VIEWS) { View v = w.get(); if (v == null) VIEWS.remove(w); else v.postInvalidate(); }
     }
 
-    /** Cached peer or null; starts a background lookup when missing/stale. Main thread safe. */
+
     static Peer peer(final String id) {
         if (id == null || id.length() == 0) return null;
         long now = System.currentTimeMillis();
@@ -90,7 +80,7 @@ public final class Nv139Peer {
                     n.award = "wh".equals(aw);
                     n.letter = "l".equals(aw);
                     n.ok = true;
-                } else if (r.code == 404) n.ok = true;   // no profile: letter
+                } else if (r.code == 404) n.ok = true;
             } catch (Throwable t) { Log.w(TAG, "139 peer " + t); }
             synchronized (PEERS) { Peer old = PEERS.get(id); if (n.ok || old == null) PEERS.put(id, n); else old.at = n.at; LOADING.remove(id); }
             NvUtil.MAIN.post(new Runnable() { public void run() { changed(); } });
@@ -98,7 +88,7 @@ public final class Nv139Peer {
         return p;
     }
 
-    // ================================================================== LT username -> NovarioN id (room members)
+
     static String memRoom; static long memAt, memTry;
     static final Map<String, String> MEM = new HashMap<String, String>();
 
@@ -120,7 +110,7 @@ public final class Nv139Peer {
                 if (NvFb.disabled()) return;
                 String rk = Nv132Chat.key(room);
                 Nv132Chat.Res r = Nv132Chat.req("GET", Nv132Chat.FS() + Nv132Chat.roomPath(rk) + "/members?pageSize=100&mask.fieldPaths=u&mask.fieldPaths=lt", null);
-                if (r.code >= 300) return;   // not joined yet / rules: letters stay
+                if (r.code >= 300) return;
                 JSONArray a = r.obj().optJSONArray("documents");
                 Map<String, String> m = new HashMap<String, String>();
                 if (a != null) for (int i = 0; i < a.length(); i++) {
@@ -135,30 +125,30 @@ public final class Nv139Peer {
         return id;
     }
 
-    // ================================================================== profile field (Nv112Friends.publish)
+
     static volatile long awardDeniedAt;
 
-    /** 'award': "wh" = White Holes owned + applied, "l" = letter only. Not sent otherwise (rules 1.22 key list). */
+
     static void awardField(JSONObject f) throws Exception {
-        if (System.currentTimeMillis() - awardDeniedAt < 30 * 60000L) return;   // rules 1.23 not published yet
+        if (System.currentTimeMillis() - awardDeniedAt < 30 * 60000L) return;
         String v = null;
         try { if (Nv134.awardOn()) v = "wh"; else if (Nv134.letterOnly()) v = "l"; } catch (Throwable ignored) {}
         if (v != null) f.put("award", Nv112Friends.sv(v));
     }
 
-    // ================================================================== the face view
+
     static final class Face extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF fr = new RectF(), ho = new RectF();
-        Bitmap shBmp; BitmapShader shCache; float shCx, shCy, shR = -1f;   // r19-perf
-        final Rect bb = new Rect();   // r19-perf: was a new Rect per letter draw
-        boolean self;          // own account: local photo / award / frame
-        String id;             // other user: NovarioN id (chat) ...
-        String lt;             // ... or LT username (connected list)
-        String label;          // for the first letter
-        int bg = 0;            // letter background (0 = accent)
-        float circleDp;        // unframed circle diameter (0 = fill)
+        Bitmap shBmp; BitmapShader shCache; float shCx, shCy, shR = -1f;
+        final Rect bb = new Rect();
+        boolean self;
+        String id;
+        String lt;
+        String label;
+        int bg = 0;
+        float circleDp;
 
         Face(Context c) {
             super(c);
@@ -202,9 +192,9 @@ public final class Nv139Peer {
             }
             if (award) {
                 Nv134.drawWhCircle(cv, cx, cy, r);
-                if (isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(50));   // r19-perf: Efisien half rate
+                if (isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(50));
             } else if (b != null) {
-                // r19-perf: cached shader (bitmap identity + geometry), same transform
+
                 if (shBmp != b || shCx != cx || shCy != cy || shR != r) {
                     shBmp = b; shCx = cx; shCy = cy; shR = r;
                     BitmapShader sh = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
@@ -233,17 +223,17 @@ public final class Nv139Peer {
         }
     }
 
-    /** Chat: avatar slot for another sender (NovarioN id). */
+
     static Face chatFace(Context c, String id, String name) {
         Face v = new Face(c);
         v.id = id; v.label = name; v.circleDp = 36f;
         return v;
     }
 
-    // ================================================================== Compose hook (ListenTogetherScreenKt.UserAvatar)
+
     static volatile String curName; static volatile boolean curMe;
 
-    /** smali: right before the circle Surface call (v1 = UserInfo, v2 = isCurrentUser). */
+
     public static void cur(com.metrolist.music.listentogether.proto.Listentogether.UserInfo u, boolean me) {
         String n = null;
         try { n = u == null ? null : u.getUsername(); } catch (Throwable ignored) {}
@@ -251,7 +241,7 @@ public final class Nv139Peer {
     }
 
     static long argb(long c) {
-        // Compose Color (sRGB: colour space id 0 in the low 6 bits, ARGB in the high 32 bits)
+
         return (c & 0x3FL) == 0 ? (c >>> 32) : 0;
     }
 
@@ -265,13 +255,13 @@ public final class Nv139Peer {
                     if ((nm.equals("requiredSize-VpY3zN4") || nm.equals("requiredSize_VpY3zN4")) && mm.getParameterTypes().length == 3) { REQ = mm; break; }
                 }
             }
-            // 56 dp circle slot stays 56 dp for the layout; the view draws 96 x 72 dp around it (gold frame room).
+
             if (REQ != null) return (androidx.compose.ui.Modifier) REQ.invoke(null, m, 96f, 72f);
         } catch (Throwable t) { Log.w(TAG, "139 big " + t); }
         return m;
     }
 
-    /** Same signature as SurfaceKt.Surface-T9BRK9s (replaces the 56 dp circle in UserAvatar). */
+
     public static void circle(androidx.compose.ui.Modifier mod, androidx.compose.ui.graphics.Shape shape, long color, long contentColor,
                               float tonal, float shadow, androidx.compose.foundation.BorderStroke border,
                               androidx.compose.runtime.internal.ComposableLambdaImpl content, Composer composer, int ch, int def) {

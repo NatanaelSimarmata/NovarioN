@@ -9,15 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 
-/**
- * NovarioN 1.23 r22 worker A (tasks 2/3/5) — "Menyatu di tepi" (merged/flush) Dynamic Island position
- * settings + prefs. The pill itself is Nv175DiView; placement/drag live in Nv137Di; pure rules Nv175DiPure.
- * Own prefs (persisted): di175_anim (lyric animation, default Karaoke like the reference),
- * di175_content (Lirik / Terjemahan / Keduanya), di175_follow (Ikuti lanskap, default on),
- * di175_mfx/di175_mfy (dragged portrait position fractions). Translation reuses the expanded card's
- * language + cache (Nv153DiCard) — no duplicate language setting. Efisien still locks the whole
- * island off in Nv137Di.tick / Nv145Di.page (unchanged).
- */
+
 public final class Nv175Di {
     private Nv175Di() {}
 
@@ -59,17 +51,16 @@ public final class Nv175Di {
     static SharedPreferences sp() { return NvCtx.prefs(); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // ================================================================== prefs
-    /** Merged lyric animation (same 8 as the card); unset = Karaoke (the reference look). */
-    public static int anim() { return Nv149DiPure.A_KARAOKE; }   // r23 task 1: menu deleted, karaoke default
-    public static int content() { return Nv175DiPure.C_LYR; }    // r29: merged pill = lyrics only, NO translation (Nova)
-    /** Ikuti lanskap (task 5), default on. */
+
+    public static int anim() { return Nv149DiPure.A_KARAOKE; }
+    public static int content() { return Nv175DiPure.C_LYR; }
+
     public static boolean followLandscape() {
         try { return sp().getBoolean(Nv175DiPure.K_FOLLOW, true); } catch (Throwable e) { return true; }
     }
     public static float mfx() { try { return sp().getFloat(Nv175DiPure.K_MFX, -1f); } catch (Throwable e) { return -1f; } }
     public static float mfy() { try { return sp().getFloat(Nv175DiPure.K_MFY, -1f); } catch (Throwable e) { return -1f; } }
-    /** Remember the dragged portrait position; home (fused centre) clears it. */
+
     public static void saveMerged(float fx, float fy, boolean home) {
         try {
             if (home) sp().edit().remove(Nv175DiPure.K_MFX).remove(Nv175DiPure.K_MFY).apply();
@@ -77,10 +68,9 @@ public final class Nv175Di {
         } catch (Throwable ignored) {}
     }
 
-    // ================================================================== settings rows (DI page)
-    /** Section for Nv145Di.page (inserted after the Position card). changed may be null. */
+
     public static View rows(final Activity a, final Nv120.Th th, final Runnable changed) {
-        try { Nv153DiCard.touch(); } catch (Throwable ignored) {}   // dic153_m_* labels
+        try { Nv153DiCard.touch(); } catch (Throwable ignored) {}
         final LinearLayout wrap = new LinearLayout(a);
         wrap.setOrientation(LinearLayout.VERTICAL);
         TextView lab = Nv120.tv(a, t("di175_sec"), 16f, th.fg2, true);
@@ -108,8 +98,8 @@ public final class Nv175Di {
     static void fill(final Activity a, final Nv120.Th th, LinearLayout card, final Runnable rebuild, final Runnable changed) {
         card.removeAllViews();
         final SharedPreferences sp = sp();
-        // r23 task 1: lyric animation/content menu deleted (Nova "hapus ae menunya").
-        // r23 task 2: Ikuti lanskap applies to ALL 4 DI positions.
+
+
         card.addView(Nv120.tv(a, t("di175_drag_d"), 12.5f, th.fg2, false));
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -139,6 +129,6 @@ public final class Nv175Di {
     static void after(Runnable rebuild, Runnable changed) {
         try { if (rebuild != null) rebuild.run(); } catch (Throwable ignored) {}
         try { if (changed != null) changed.run(); } catch (Throwable ignored) {}
-        try { Nv137Di.demo(); } catch (Throwable ignored) {}   // live island / preview follows at once
+        try { Nv137Di.demo(); } catch (Throwable ignored) {}
     }
 }

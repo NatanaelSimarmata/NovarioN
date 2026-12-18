@@ -3,11 +3,11 @@ package com.novarion.app.nv;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 1.07 vc44 worker "off": pure helpers of the licence page (VM-tested). */
+
 public final class Nv144LcPure {
     private Nv144LcPure() {}
 
-    /** Splits s into pieces of at most max chars, preferring a line break; never loses or duplicates a character. */
+
     public static List<String> chunks(String s, int max) {
         List<String> out = new ArrayList<String>();
         if (s == null || s.length() == 0) return out;

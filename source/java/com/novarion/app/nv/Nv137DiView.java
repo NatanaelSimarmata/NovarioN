@@ -20,53 +20,38 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/**
- * NovarioN Dynamic Island views. 1.00 vc37 original (pill + expanded card, pure Views); 1.08 vc45 redesign (worker di):
- * every surface is drawn by Nv145DiArt in the chosen preset (Runtutan T3..T8 / Yin-Yang / Ombak / Dinamis / Neon),
- * animated (~30 fps cap, paused while hidden / not shown), corner radius from "Kelengkungan sudut".
- * Collapsed pill: emblem orb (Dinamis: cover) | title | camera gap | remaining time | waveform | thin progress.
- * Expanded card: cover with themed ring + emblem badge | title / artist / 2 synced lyric lines | waveform;
- * time | progress with themed thumb | -remaining; ✦ AI | prev | play-pause | next | lyrics (opens NovarioN).
- * Gestures (1.09 vc46): pill single tap = expand the card IMMEDIATELY (no double-tap wait, guests too); a double tap still
- * ends on the controls card (2nd tap inside the guard window is ignored); ✦ on the card = AI panel (Nv146Di);
- * long-press / fling up = hide; card tap = collapse.
- * 1.23 vc23 (worker di): C20b pill metrics proportional to "Tinggi pulau" (Nv152DiPure: orb 0.80 h concentric, title /
- * time / waveform / glow scale with it, default 225 x 45 dp); C19 "Menempel di samping": a compact side card docked to the
- * left / right screen edge (flat on the edge side, rounded inside) with cover, battery %, title + artist, waveform, progress
- * and prev / play-pause / next. Side card: tap = full controls card, double tap = same as the pill, hold = hide,
- * drag = move along the edge / to the other side (Nv137Di snaps + remembers). Used by Nv137Di (overlay window) and by the settings page previews (preview = true, no gestures).
- */
+
 final class Nv137DiView extends FrameLayout {
 
     interface Act { void tap(); void hide(); void prev(); void pp(); void next(); void open(); void touched(); void ai(); void lyrics(); void seek(long ms); void openPlayer();
-        /** 1.23 C19: side card dragged; phase 0 start / 1 move / 2 release; dx, dy = finger offset from the start (px). */
+
         void sideDrag(int phase, float dx, float dy);
-        /** 1.23 r2 task 5: floating pill dragged anywhere; phase 0 start / 1 move / 2 release (snap + remembered). */
-        void floatDrag(int phase, float dx, float dy); }   // openPlayer: 1.11 vc48   // seek: 1.10 vc47
+
+        void floatDrag(int phase, float dx, float dy); }
 
     final Context c;
     final boolean preview;
     Act act;
     boolean expanded;
-    float expScale = 1f;   // r27: landscape shrink scale the expand animation must END at (was animating to 1 -> clipped)
-    boolean voiceTap;   // 1.05 vc42 (unused since 1.09 vc46: single tap expands, AI only via ✦ on the card)
+    float expScale = 1f;
+    boolean voiceTap;
     long expandedAt;
-    int pillW;            // 1.11 vc48: fixed pill width px (0 = natural width)
-    // 1.23 C19: "Menempel di samping" (replaces 1.11 "Menempel di bawah" / fromBottom)
+    int pillW;
+
     boolean sideMode, sideRight = true;
     int sideW, sideH;
-    float sideU;          // side card art unit (dp x sideK)
-    float pillU;          // pill art unit (dp x Nv152DiPure.k)
-    Runnable onShape;     // collapsed <-> expanded: the overlay window re-places itself (side card -> centred card)
+    float sideU;
+    float pillU;
+    Runnable onShape;
     int batPct = -1, batState;
-    int acc = 0xFF8A5CFF;   // kept for API compatibility (1.00); the art uses the preset palette
+    int acc = 0xFF8A5CFF;
     int pillH, gap, cardW, cardTop;
     int theme = Nv145DiPure.TH_YINYANG, radPct = 100;
     boolean animOn = true;
     float energy = 1f;
     final long t0 = SystemClock.uptimeMillis() - 3300;
 
-    // collapsed
+
     final Body pill;
     final ImageView cover;
     final Orb orb;
@@ -74,16 +59,16 @@ final class Nv137DiView extends FrameLayout {
     final Wave bars;
     final TextView remain;
     final Prog pillLine;
-    // expanded
+
     final Body card;
     final ImageView bigCover;
     final Orb bigOrb;
     final TextView bTitle, bArtist, lyr2, tPos, tDur;
-    final Nv149DiLy lyr1;   // 1.12 vc49: animated 2-line lyric line (was a marquee TextView)
+    final Nv149DiLy lyr1;
     final Wave cardWave;
     final Prog line;
     final Icon bAi, bPrev, bPp, bNext, bLyr;
-    // 1.23 C19 side card (collapsed view in "Menempel di samping")
+
     final Body side;
     final ImageView sCover;
     final Orb sOrb;
@@ -95,25 +80,23 @@ final class Nv137DiView extends FrameLayout {
     final LinearLayout sCol, sTop, sCtl;
     final FrameLayout sCv;
     boolean sDragging;
-    // 1.23 r2 task 5: "Mengambang" pill drag
+
     boolean floatDrag, fDragging;
-    // 1.23 r2 task 6: "Menempel di atas" top panel (panel hanging from the top edge; the card body is laid inside it)
+
     boolean topMode;
     Nv153DiPure.Top topC, topE;
     int topW, topH, topSb, topCx, topCy;
-    int topWdp, topHdp;   // 1.23 r4 (di155): stored "Lebar" / "Tinggi pulau" (dp, <= 0 = default 225 x 45) applied to the top panel
+    int topWdp, topHdp;
     final TopBg topBg;
     final ImageView tCover, tPillCover;
     final FrameLayout tPill;
     final Wave tWave;
     final Squig tSq;
-    // r22 task 2: "Menyatu di tepi" merged pill (collapsed view in POS_MERGED)
+
     boolean mergedMode;
     final Nv175DiView merged;
-    // r25 task 1: portrait-lock (Ikuti lanskap OFF in landscape). The window is the swapped
-    // rect ph x pw; children keep portrait coordinates (lockPw x lockPh) and dispatchDraw
-    // rotates the canvas inside the window. Rotating the root view itself (r24) was clipped
-    // by the window surface to a tiny strip.
+
+
     boolean lockMode;
     int lockPw, lockPh, lockDeg;
     void setLock(int pw, int ph, int deg) {
@@ -129,7 +112,7 @@ final class Nv137DiView extends FrameLayout {
         requestLayout(); invalidate();
     }
     @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
-        // canvas rotation does not transform touch: while locked the root tap/hold handler owns touches
+
         return lockMode && !expanded ? true : super.onInterceptTouchEvent(e);
     }
     @Override protected void dispatchDraw(android.graphics.Canvas cv) {
@@ -145,7 +128,7 @@ final class Nv137DiView extends FrameLayout {
     String lastId;
     boolean playing, hasCover;
     float frac;
-    // 1.10 vc47: draggable card progress (thumb follows the finger, seek on release)
+
     boolean dragging;
     float dragFrac;
     long lastPos, lastDur;
@@ -156,7 +139,7 @@ final class Nv137DiView extends FrameLayout {
         c = ctx;
         this.preview = preview;
         setClipChildren(false);
-        // ---------------- collapsed pill
+
         pill = new Body(ctx, false);
         pill.setClipChildren(false);
         LinearLayout row = new LinearLayout(ctx);
@@ -193,7 +176,7 @@ final class Nv137DiView extends FrameLayout {
         pill.addView(pillLine, new FrameLayout.LayoutParams(-1, dp(2), Gravity.BOTTOM));
         addView(pill, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
 
-        // ---------------- expanded card
+
         card = new Body(ctx, true);
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -213,17 +196,17 @@ final class Nv137DiView extends FrameLayout {
         LinearLayout tx = new LinearLayout(ctx);
         tx.setOrientation(LinearLayout.VERTICAL);
         tx.setPadding(dp(12), 0, dp(8), 0);
-        bTitle = new Nv149DiTitle(ctx);   // 1.12 vc49 (Nova 14:08): max 2 lines, font fits, no marquee
+        bTitle = new Nv149DiTitle(ctx);
         bTitle.setTextColor(0xFFFFFFFF);
         bTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         bTitle.setShadowLayer(6f, 0f, 1f, 0x88000000);
         bArtist = new TextView(ctx);
         bArtist.setTextColor(0xFFC9C2E6); bArtist.setTextSize(13f);
         bArtist.setSingleLine(true); bArtist.setEllipsize(TextUtils.TruncateAt.END);
-        lyr1 = new Nv149DiLy(ctx, preview);   // 1.12 vc49: wraps to 2 lines (never scrolls) + chosen "Animasi lirik"
+        lyr1 = new Nv149DiLy(ctx, preview);
         lyr2 = lyricTv(ctx, 0xB3FFFFFF);
         tx.addView(bTitle); tx.addView(bArtist);
-        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(-1, -2); l1.topMargin = dp(2);   // 1.12: slot has 3 dp own room
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(-1, -2); l1.topMargin = dp(2);
         tx.addView(lyr1, l1); tx.addView(lyr2);
         top.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
         cardWave = new Wave(ctx);
@@ -232,7 +215,7 @@ final class Nv137DiView extends FrameLayout {
         col.addView(top);
         prow = new LinearLayout(ctx);
         prow.setGravity(Gravity.CENTER_VERTICAL);
-        prow.setPadding(0, dp(6), 0, dp(6));   // 1.10 vc47: taller touch strip for dragging; margins below compensate (same look)
+        prow.setPadding(0, dp(6), 0, dp(6));
         tPos = timeTv(ctx); tDur = timeTv(ctx); tDur.setGravity(Gravity.END);
         line = new Prog(ctx, false);
         prow.addView(tPos, new LinearLayout.LayoutParams(dp(36), -2));
@@ -260,9 +243,9 @@ final class Nv137DiView extends FrameLayout {
         card.addView(col, new FrameLayout.LayoutParams(-1, -2));
         card.setVisibility(GONE);
         addView(card, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
-        lyr2.setVisibility(GONE);   // 1.12 vc49: lyr1 is a fixed 2-line slot, empty (drawn blank) until synced lyrics arrive
+        lyr2.setVisibility(GONE);
 
-        // ---------------- 1.23 C19 side card (sizes set in setSide)
+
         side = new Body(ctx, true);
         side.flat = Nv152DiPure.SIDE_RIGHT;
         sCol = new LinearLayout(ctx); sCol.setOrientation(LinearLayout.VERTICAL);
@@ -311,7 +294,7 @@ final class Nv137DiView extends FrameLayout {
         side.setVisibility(GONE);
         addView(side, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT));
 
-        // ---------------- 1.23 r2 task 6 top panel (sizes set in setTop / topLayout); topBg is the bottom-most child
+
         topBg = new TopBg(ctx);
         topBg.setVisibility(GONE);
         addView(topBg, 0, new FrameLayout.LayoutParams(-1, -1));
@@ -334,10 +317,10 @@ final class Nv137DiView extends FrameLayout {
         tSq = new Squig(ctx);
         tSq.setVisibility(GONE);
         addView(tSq, 3, new FrameLayout.LayoutParams(dp(22), dp(10), Gravity.TOP | Gravity.LEFT));
-        merged = new Nv175DiView(ctx, preview);   // r22 task 2
+        merged = new Nv175DiView(ctx, preview);
         merged.setVisibility(GONE);
         addView(merged, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
-        Nv153DiHook.style(lyr1, preview);   // 1.23 r2: dic's lyric style (animation / colour) for the card line
+        Nv153DiHook.style(lyr1, preview);
 
         if (!preview) {
             bPrev.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (act != null) { act.touched(); act.prev(); } } });
@@ -345,15 +328,13 @@ final class Nv137DiView extends FrameLayout {
             bPp.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (act != null) { act.touched(); act.pp(); } } });
             bAi.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (act != null) { act.touched(); act.ai(); } } });
             bLyr.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (act != null) act.lyrics(); } });
-            sPrev.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (act != null) { act.touched(); act.prev(); } } });   // 1.23 C19
+            sPrev.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (act != null) { act.touched(); act.prev(); } } });
             sNext.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (act != null) { act.touched(); act.next(); } } });
             sPp.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (act != null) { act.touched(); act.pp(); } } });
             final GestureDetector gd = new GestureDetector(ctx, new GestureDetector.SimpleOnGestureListener() {
                 @Override public boolean onDown(MotionEvent e) { return true; }
-                // 1.09 vc46: collapsed pill — 1 tap expands at once (on finger-up, no ~300 ms double-tap wait); expanded card —
-                // tap collapses, except a tap within the guard window right after expanding (2nd tap of a double tap).
-                // 1.11 vc48 (Nova 12:35): on the OPEN card a single tap collapses only after the double-tap window
-                // (onSingleTapConfirmed), so a quick double tap can open NovarioN's now-playing screen instead.
+
+
                 @Override public boolean onSingleTapUp(MotionEvent e) {
                     if (act != null && Nv148DiTap.onTapUp(expanded) == Nv148DiTap.EXPAND) act.tap();
                     return true;
@@ -362,8 +343,8 @@ final class Nv137DiView extends FrameLayout {
                     if (act != null && Nv148DiTap.onTapConfirmed(expanded, SystemClock.uptimeMillis() - expandedAt) == Nv148DiTap.COLLAPSE) act.tap();
                     return true;
                 }
-                // pill double tap = controls card (old behaviour: the 1st tap already expanded it, the 2nd does nothing);
-                // double tap on an already-open card = open the now-playing screen + collapse (1.11)
+
+
                 @Override public boolean onDoubleTap(MotionEvent e) {
                     if (act == null) return true;
                     int d = Nv148DiTap.onDoubleTap(expanded, SystemClock.uptimeMillis() - expandedAt);
@@ -378,9 +359,9 @@ final class Nv137DiView extends FrameLayout {
             });
             final OnTouchListener tl2 = new OnTouchListener() { public boolean onTouch(View v, MotionEvent e) { return gd.onTouchEvent(e); } };
             card.setOnTouchListener(tl2);
-            topBg.setOnTouchListener(tl2);   // 1.23 r2 task 6: tap / double tap / hold / fling up on the top panel
-            // 1.23 r2 task 5: floating pill — beyond the touch slop the finger moves the island anywhere (Act.floatDrag,
-            // Nv137Di snaps + remembers); taps / double tap / hold stay with the gesture detector; a FAST flick up still hides.
+            topBg.setOnTouchListener(tl2);
+
+
             final float pslop = android.view.ViewConfiguration.get(ctx).getScaledTouchSlop() * 1.2f;
             pill.setOnTouchListener(new OnTouchListener() {
                 float x0, y0;
@@ -412,7 +393,7 @@ final class Nv137DiView extends FrameLayout {
                             if (fDragging) {
                                 fDragging = false;
                                 if (act == null) return true;
-                                if (e.getActionMasked() == MotionEvent.ACTION_UP && vy < -dp(1400) && Math.abs(vy) > 2 * Math.abs(vx)) act.hide();   // flick up = hide (position not saved)
+                                if (e.getActionMasked() == MotionEvent.ACTION_UP && vy < -dp(1400) && Math.abs(vy) > 2 * Math.abs(vx)) act.hide();
                                 else act.floatDrag(2, e.getRawX() - x0, e.getRawY() - y0);
                                 return true;
                             }
@@ -422,8 +403,8 @@ final class Nv137DiView extends FrameLayout {
                     return fDragging || gd.onTouchEvent(e);
                 }
             });
-            // r22 task 4: merged pill drag (portrait movable; Nv137Di snaps flush/centre + remembers);
-            // taps / double tap / hold / fling-up hide stay with the gesture detector, like the pill.
+
+
             merged.setOnTouchListener(new OnTouchListener() {
                 float x0, y0;
                 public boolean onTouch(View v, MotionEvent e) {
@@ -455,13 +436,12 @@ final class Nv137DiView extends FrameLayout {
                     return fDragging || gd.onTouchEvent(e);
                 }
             });
-            // 1.23 r2: waveform on the card = dic's Detail / EQ / Gaya suara panel (only when dic registered a handler)
+
             if (Nv153DiHook.hasWave()) {
                 cardWave.setClickable(true);
                 cardWave.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (act != null) act.touched(); Nv153DiHook.waveTap(v); } });
-                // 257: the drawn waveform is only 30x20 dp — widen its touch area to
-                // ~48x44 dp (delegate on the top row; layout/look unchanged, taps
-                // elsewhere on the card still collapse / double-tap as before)
+
+
                 cardWave.addOnLayoutChangeListener(new OnLayoutChangeListener() {
                     public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int orr, int ob) {
                         View p = (View) v.getParent();
@@ -471,8 +451,8 @@ final class Nv137DiView extends FrameLayout {
                     }
                 });
             }
-            // 1.23 C19: side card = same tap / double tap / hold as the pill (no fling-hide: a swipe there moves the card)
-            // + drag beyond the touch slop moves it along the edge / to the other side (Act.sideDrag, Nv137Di snaps).
+
+
             final float slop = android.view.ViewConfiguration.get(ctx).getScaledTouchSlop() * 1.2f;
             side.setOnTouchListener(new OnTouchListener() {
                 float x0, y0;
@@ -486,7 +466,7 @@ final class Nv137DiView extends FrameLayout {
                             float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                             if (!sDragging && Nv152DiPure.dragStarts(dx, dy, slop)) {
                                 sDragging = true;
-                                MotionEvent c2 = MotionEvent.obtain(e); c2.setAction(MotionEvent.ACTION_CANCEL); gd.onTouchEvent(c2); c2.recycle();   // no tap / long-press after a drag
+                                MotionEvent c2 = MotionEvent.obtain(e); c2.setAction(MotionEvent.ACTION_CANCEL); gd.onTouchEvent(c2); c2.recycle();
                                 if (act != null) act.sideDrag(0, dx, dy);
                             }
                             if (sDragging) { if (act != null) act.sideDrag(1, dx, dy); return true; }
@@ -501,7 +481,7 @@ final class Nv137DiView extends FrameLayout {
                 }
             });
             sLine.setOnTouchListener(new OnTouchListener() { public boolean onTouch(View v, MotionEvent e) { return sideSeek(e); } });
-            prow.setOnTouchListener(new OnTouchListener() { public boolean onTouch(View v, MotionEvent e) { return dragTouch(e); } });   // 1.10 vc47
+            prow.setOnTouchListener(new OnTouchListener() { public boolean onTouch(View v, MotionEvent e) { return dragTouch(e); } });
         } else {
             for (View v : new View[]{bAi, bPrev, bPp, bNext, bLyr, sPrev, sPp, sNext}) { v.setClickable(false); v.setBackground(null); }
         }
@@ -536,12 +516,12 @@ final class Nv137DiView extends FrameLayout {
         v.setClipToOutline(true);
     }
 
-    /** Sizes from the camera cutout: pill height hugs the camera, the middle gap leaves the camera free. */
+
     void geometry(int pillH, int gap, int cardW, int accent) { geometry(pillH, gap, cardW, accent, Math.max(pillH, dp(30)) + dp(6)); }
 
     void geometry(int pillH, int gap, int cardW, int accent, int cardTopPad) {
         this.pillH = pillH; this.gap = gap; this.acc = accent | 0xFF000000; this.cardW = cardW; this.cardTop = cardTopPad;
-        // 1.23 C20b: every part of the pill is proportional to its height (Nv152DiPure; 45 dp = the 1.23 default)
+
         float d = dpf(), hdp = pillH / d, tk = Nv152DiPure.textK(hdp);
         pillU = Nv152DiPure.artUnit(d, hdp);
         int cs = Nv152DiPure.orb(pillH), ins = Nv152DiPure.orbInset(pillH);
@@ -550,7 +530,7 @@ final class Nv137DiView extends FrameLayout {
         row.findViewWithTag("orb").setLayoutParams(new LinearLayout.LayoutParams(cs, cs));
         title.setTextSize(Nv152DiPure.titleSp(hdp));
         remain.setTextSize(Nv152DiPure.remainSp(hdp));
-        LinearLayout.LayoutParams tl = pillW > 0 ? new LinearLayout.LayoutParams(0, -2, 1f) : new LinearLayout.LayoutParams(Math.round(dp(86) * tk), -2); tl.leftMargin = Math.round(dp(8) * tk);   // 1.11: fixed width -> title fills
+        LinearLayout.LayoutParams tl = pillW > 0 ? new LinearLayout.LayoutParams(0, -2, 1f) : new LinearLayout.LayoutParams(Math.round(dp(86) * tk), -2); tl.leftMargin = Math.round(dp(8) * tk);
         title.setLayoutParams(tl);
         View gv = row.findViewWithTag("gap");
         gv.setLayoutParams(new LinearLayout.LayoutParams(gap, 1));
@@ -561,26 +541,20 @@ final class Nv137DiView extends FrameLayout {
         pill.unit = pillU; orb.unit = pillU; bars.unit = pillU; pillLine.unit = pillU;
         pillLine.setLayoutParams(new FrameLayout.LayoutParams(-1, Math.max(dp(2), Math.round(2f * pillU)), Gravity.BOTTOM));
         row.setLayoutParams(new FrameLayout.LayoutParams(pillW > 0 ? -1 : -2, -1));
-        int pwEff = pillW > 0 ? Nv155DiPure.floatW(pillW, pillH, gap, d, 0) : -2;   // r32: no stale-metric cap; slider width is the size   // 1.23 r4: never clips the row, never wider than the screen
-        pill.setLayoutParams(new FrameLayout.LayoutParams(pwEff, pillH, Gravity.CENTER_HORIZONTAL | Gravity.TOP));   // 1.11 "Lebar pulau"
+        int pwEff = pillW > 0 ? Nv155DiPure.floatW(pillW, pillH, gap, d, 0) : -2;
+        pill.setLayoutParams(new FrameLayout.LayoutParams(pwEff, pillH, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
         card.setPadding(dp(16), cardTopPad, dp(16), dp(12));
         card.setLayoutParams(new FrameLayout.LayoutParams(cardW, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
         applyRadius();
         requestLayout();
     }
 
-    /**
-     * 1.23 C19: side card on (collapsed view = side card instead of the pill) / off; right = docked to the right edge.
-     * Wdp / Hdp = "Lebar pulau" / "Tinggi pulau" (stored values; the card is 70 % as wide, content scaled by the height).
-     * Layout in dp x k (same numbers as qa152/di/Preview152.side): pad 11 inside / 7 edge side, top 9, cover 40,
-     * text 8 after the cover, battery 8 high + "82%" 10 sp, waveform 24 x 12, title 12.5 sp, artist 11 sp, progress 14,
-     * controls 34 / 52 / 34 x 32, bottom 8 -> height 111 dp at k = 1.
-     */
+
     void setSide(boolean on, boolean right, int Wdp, int Hdp) {
         sideMode = on; sideRight = right;
         float k = Nv152DiPure.sideK(Hdp), d = dpf(), u = d * k;
         sideU = u;
-        sideW = Nv155DiPure.sideWpx(Wdp, Hdp, d, 0);   // r32: no stale-metric cap   // 1.23 r4: never narrower than its controls (was dp(sideWdp))
+        sideW = Nv155DiPure.sideWpx(Wdp, Hdp, d, 0);
         sideH = Math.round(Nv152DiPure.sideHdp(Hdp) * d);
         side.flat = right ? Nv152DiPure.SIDE_RIGHT : Nv152DiPure.SIDE_LEFT;
         int pin = Math.round(11 * u), pe = Math.round(7 * u);
@@ -617,10 +591,10 @@ final class Nv137DiView extends FrameLayout {
         invalidateAll();
     }
 
-    /** 1.23 r2: 0 floating pill, 1 side card, 2 top panel (Nv137Di.place g[7]); r22: 3 merged pill. */
+
     int mode() { return mergedMode ? 3 : topMode ? 2 : sideMode ? 1 : 0; }
 
-    /** r22 task 2: "Menyatu di tepi" on/off (collapsed view = merged pill instead of the floating pill). */
+
     void setMerged(boolean on, int screenW) {
         mergedMode = on;
         merged.setScreenW(screenW);
@@ -633,17 +607,11 @@ final class Nv137DiView extends FrameLayout {
         invalidateAll();
     }
 
-    /**
-     * 1.23 r2 task 6: "Menempel di atas" = a panel hanging from the top screen edge (Nv153DiPure.top geometry, art
-     * Nv153DiTopArt): collapsed = cover left (under the clock row) | long black camera pill with waveform + round cover |
-     * themed squiggle under the status icons; expanded = the same panel grows down and holds the card body (cover,
-     * title / artist, lyric line, waveform, progress with -remaining, ✦ prev play/pause next lyrics) without its own
-     * background. screenW / sb / camera centre in px (camera 0 = none).
-     */
+
     void setTop(boolean on, int screenW, int sb, int camX, int camY) { setTop(on, screenW, 0, sb, camX, camY); }
     void setTop(boolean on, int screenW, int screenH, int sb, int camX, int camY) {
         topMode = on; topW = screenW; topH = screenH; topSb = sb; topCx = camX; topCy = camY;
-        try { topWdp = Nv137Di.sp().getInt(Nv148DiGeo.K_W, 0); topHdp = Nv137Di.sp().getInt(Nv148DiGeo.K_H, 0); } catch (Throwable ignored) { topWdp = 0; topHdp = 0; }   // 1.23 r4 di155
+        try { topWdp = Nv137Di.sp().getInt(Nv148DiGeo.K_W, 0); topHdp = Nv137Di.sp().getInt(Nv148DiGeo.K_H, 0); } catch (Throwable ignored) { topWdp = 0; topHdp = 0; }
         card.bare = on;
         card.setElevation(on ? 0f : 8 * dpf());
         card.setClipToOutline(!on);
@@ -654,7 +622,7 @@ final class Nv137DiView extends FrameLayout {
             requestLayout();
             return;
         }
-        topC = Nv155DiPure.top(screenW, screenH, dpf(), sb, camX, camY, false, radPct, topWdp, topHdp);   // 1.23 r4: size sliders apply here too
+        topC = Nv155DiPure.top(screenW, screenH, dpf(), sb, camX, camY, false, radPct, topWdp, topHdp);
         topE = Nv155DiPure.top(screenW, screenH, dpf(), sb, camX, camY, true, radPct, topWdp, topHdp);
         pill.setVisibility(GONE); side.setVisibility(GONE); merged.setVisibility(GONE);
         topBg.setVisibility(VISIBLE); tPill.setVisibility(VISIBLE);
@@ -662,7 +630,7 @@ final class Nv137DiView extends FrameLayout {
         invalidateAll();
     }
 
-    /** Lays the top panel out collapsed or expanded (window = WRAP_CONTENT, it follows the minimum size). */
+
     void topLayout(boolean e) {
         Nv153DiPure.Top T = e ? topE : topC;
         if (T == null) return;
@@ -671,7 +639,7 @@ final class Nv137DiView extends FrameLayout {
         setMinimumHeight(T.h + pad);
         topBg.T = T;
         topBg.setPadding(0, 0, 0, pad);
-        topBg.setLayoutParams(new FrameLayout.LayoutParams(T.viewW, -2, Gravity.TOP | Gravity.LEFT));   // 1.23 r3 item 2: WRAP (was MATCH_PARENT -> screen-tall window), height from onMeasure
+        topBg.setLayoutParams(new FrameLayout.LayoutParams(T.viewW, -2, Gravity.TOP | Gravity.LEFT));
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(T.cov, T.cov, Gravity.TOP | Gravity.LEFT);
         cl.leftMargin = T.covL; cl.topMargin = T.covT;
         tCover.setLayoutParams(cl);
@@ -697,20 +665,16 @@ final class Nv137DiView extends FrameLayout {
         requestLayout();
     }
 
-    /**
-     * 1.23 r3 item 2: in "Menempel di atas" the panel wraps its content. The card body is measured first (content width,
-     * unbounded height) and the background gets exactly contentT + card + 6 dp (expanded / animating) or the collapsed
-     * height; the window (WRAP_CONTENT) then follows the tallest child (card, or dif's waveform panel under the card).
-     */
+
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        // r25 task 1: locked = lay children out in portrait space; dispatchDraw rotates them
+
         if (lockMode) super.onLayout(changed, 0, 0, lockPw, lockPh);
         else super.onLayout(changed, l, t, r, b);
     }
 
     @Override protected void onMeasure(int ws, int hs) {
         if (lockMode) {
-            // measure children with portrait specs, report the swapped window size
+
             int pws = MeasureSpec.makeMeasureSpec(lockPw, MeasureSpec.EXACTLY);
             int phs = MeasureSpec.makeMeasureSpec(lockPh, MeasureSpec.EXACTLY);
             if (topMode && topC != null && topE != null && topBg != null && topBg.getVisibility() != GONE) {
@@ -741,7 +705,7 @@ final class Nv137DiView extends FrameLayout {
                     int cw = kl != null && kl.width > 0 ? kl.width : topE.contentW;
                     int m = (kl != null ? kl.topMargin + kl.bottomMargin : 0) + getPaddingTop() + getPaddingBottom();
                     int hsC = MeasureSpec.getMode(hs) == MeasureSpec.UNSPECIFIED ? MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-                            : MeasureSpec.makeMeasureSpec(Math.max(0, MeasureSpec.getSize(hs) - m), MeasureSpec.AT_MOST);   // same spec as measureChildWithMargins
+                            : MeasureSpec.makeMeasureSpec(Math.max(0, MeasureSpec.getSize(hs) - m), MeasureSpec.AT_MOST);
                     card.measure(MeasureSpec.makeMeasureSpec(cw, MeasureSpec.EXACTLY), hsC);
                     cardH = card.getMeasuredHeight();
                 } catch (Throwable ignored) {}
@@ -752,7 +716,7 @@ final class Nv137DiView extends FrameLayout {
         super.onMeasure(ws, hs);
     }
 
-    /** 1.23 C19: battery shown on the side card (Nv137Di reads BatteryManager, no permission). */
+
     void setBattery(int pct, int state) {
         if (pct == batPct && state == batState) return;
         batPct = pct; batState = state;
@@ -760,13 +724,13 @@ final class Nv137DiView extends FrameLayout {
         sBat.invalidate();
     }
 
-    /** 1.08 vc45: preset look + corner radius (0..100 %). */
+
     void setTheme(int th, int pct) {
         theme = th; radPct = Nv145DiPure.clampPct(pct);
         int t2 = Nv145DiArt.pal(th).txt2;
         bArtist.setTextColor(t2);
-        sArtist.setTextColor(t2);   // 1.23 C19
-        lyr1.setFace(Typeface.DEFAULT);   // 257: White Holes preset (th18 serif-italic lyrics) deleted
+        sArtist.setTextColor(t2);
+        lyr1.setFace(Typeface.DEFAULT);
         lyr2.setTypeface(Typeface.DEFAULT);
         cover.setVisibility(th == Nv145DiPure.TH_DINAMIS ? VISIBLE : INVISIBLE);
         applyRadius();
@@ -777,62 +741,55 @@ final class Nv137DiView extends FrameLayout {
         float d = dpf();
         pill.radius = Nv145DiPure.radius(radPct, 7 * d, pillH > 0 ? pillH / 2f : 16 * d);
         card.radius = Nv145DiPure.radius(radPct, 9 * d, 30 * d);
-        side.radius = Nv152DiPure.sideRadius(radPct, d, sideU > 0 ? sideU / d : 1f);   // 1.23 C19: inner corners only
+        side.radius = Nv152DiPure.sideRadius(radPct, d, sideU > 0 ? sideU / d : 1f);
         pill.invalidateOutline(); card.invalidateOutline(); side.invalidateOutline();
-        if (topMode && topC != null) {   // 1.23 r2: bottom corner radius of the top panel follows "Kelengkungan sudut"
-            topC = Nv155DiPure.top(topW, topH, d, topSb, topCx, topCy, false, radPct, topWdp, topHdp);   // 1.23 r4 di155
+        if (topMode && topC != null) {
+            topC = Nv155DiPure.top(topW, topH, d, topSb, topCx, topCy, false, radPct, topWdp, topHdp);
             topE = Nv155DiPure.top(topW, topH, d, topSb, topCx, topCy, true, radPct, topWdp, topHdp);
             topLayout(expanded);
         }
     }
 
-    /** Animation gate (r22: fullscreen/landscape no longer hide the island; gate kept for pause/screen-off). */
+
     void setAnimOn(boolean on) {
         if (animOn == on) return;
         animOn = on;
-        try { lyr1.setOn(on); } catch (Throwable ignored) {}   // 1.12 vc49
-        if (on) invalidateAll(); else stopFrameLoop();   // r18-perf: idle stop
+        try { lyr1.setOn(on); } catch (Throwable ignored) {}
+        if (on) invalidateAll(); else stopFrameLoop();
     }
 
-    View[] allViews;   // r14-perf: built once, was a new View[24] per call
+    View[] allViews;
     void invalidateAll() {
         if (allViews == null) allViews = new View[]{pill, card, orb, bigOrb, bars, cardWave, pillLine, line, bAi, bPrev, bPp, bNext, bLyr,
                 side, sOrb, sWave, sLine, sBat, sPrev, sPp, sNext, topBg, tPill, tWave, tSq, merged};
         for (View v : allViews) if (v != null) v.invalidate();
-        ensureFrameLoop();   // r18-perf
+        ensureFrameLoop();
     }
 
-    // r15-perf: screen off stops the ~30 fps invalidate loops (overlay isShown stays true with the
-    // display off); Nv137Di tick heartbeat + invalidateAll on wake restarts them. Nothing visible changes.
+
     boolean anim(View v) { return animOn && v.isShown() && v.getWindowToken() != null && Nv166Perf.screenOn(getContext()); }
 
-    // r18-perf (DI v+ frame pacing, NOTES-169): paused art breathes at 100 ms even expanded
-    // (was 33 ms forever); playing unchanged 33 ms; Efisien still doubles (r6-set).
+
     long delay() { return Nv157Mode.frameDelay(Nv169PerfPure.framePeriodMs(playing, expanded)); }
 
-    // r18-perf: ONE Choreographer frame callback replaces the up-to-6 staggered
-    // self-scheduling invalidate loops of the sub-views (Body/Orb/Wave/Prog/TopBg/Squig):
-    // invalidates coalesce into a single vsync-aligned traversal at the same nominal
-    // rate, and the loop stops when hidden / screen-off / detached (idle stop).
-    // Restarted (flag-guarded, cheap) from invalidateAll, setAnimOn(true), update(),
-    // onAttachedToWindow and any sub-view draw.
+
     boolean framePending;
     long lastFrameAt;
     final android.view.Choreographer.FrameCallback frameCb = new android.view.Choreographer.FrameCallback() {
         @Override public void doFrame(long frameTimeNanos) {
             framePending = false;
-            if (!anim(Nv137DiView.this)) return;   // idle stop; a restart trigger re-arms
+            if (!anim(Nv137DiView.this)) return;
             long now = SystemClock.uptimeMillis();
             energy = Nv169PerfPure.energyStep(energy, playing ? 1f : 0.35f, lastFrameAt == 0 ? delay() : now - lastFrameAt);
             lastFrameAt = now;
             boolean waveLive = playing || energy > 0.37f;
-            // only the shown animated surfaces; wave/squig rest once energy settles,
-            // the Dinamis pill orb is static art (ring orb keeps its sweep)
+
+
             if (pill.isShown()) pill.invalidate();
             if (card.isShown()) card.invalidate();
             if (side.isShown()) side.invalidate();
             if (topBg.isShown()) topBg.invalidate();
-            if (merged.isShown()) merged.invalidate();   // r22: karaoke / equalizer / red dot
+            if (merged.isShown()) merged.invalidate();
             if (orb.isShown() && theme != Nv145DiPure.TH_DINAMIS) orb.invalidate();
             if (bigOrb.isShown()) bigOrb.invalidate();
             if (sOrb.isShown()) sOrb.invalidate();
@@ -844,7 +801,7 @@ final class Nv137DiView extends FrameLayout {
                 if (tSq.isShown()) tSq.invalidate();
             }
             if (line.isShown()) line.invalidate();
-            if (sLine.isShown()) sLine.invalidate();   // r18-perf: side progress shine
+            if (sLine.isShown()) sLine.invalidate();
             ensureFrameLoop();
         }
     };
@@ -862,8 +819,7 @@ final class Nv137DiView extends FrameLayout {
         try { android.view.Choreographer.getInstance().removeFrameCallback(frameCb); } catch (Throwable ignored) {}
     }
 
-    /** r28 task 4: full expanded content in every position — AI logo, controls and
-     *  lyrics icon visible (same card as Mengambang), never hidden by side/merged. */
+
     void ensureCardControls() {
         for (View v : new View[]{bAi, bPrev, bPp, bNext, bLyr, cardWave, prow, line}) {
             if (v != null && v.getVisibility() != VISIBLE) v.setVisibility(VISIBLE);
@@ -873,38 +829,38 @@ final class Nv137DiView extends FrameLayout {
 
     void setExpanded(boolean e) {
         if (e == expanded) return;
-        if (!e && dragging) return;   // 1.10 vc47: never collapse under a dragging finger
+        if (!e && dragging) return;
         expanded = e;
-        if (e) expandedAt = SystemClock.uptimeMillis();   // 1.09 vc46
-        if (topMode) { topExpand(e); return; }   // 1.23 r2 task 6
-        View small = mergedMode ? merged : sideMode ? side : pill;   // 1.23 C19 side card; r22 merged pill
+        if (e) expandedAt = SystemClock.uptimeMillis();
+        if (topMode) { topExpand(e); return; }
+        View small = mergedMode ? merged : sideMode ? side : pill;
         View show = e ? card : small, hide = e ? small : card;
         hide.setVisibility(GONE);
         show.setVisibility(VISIBLE);
         if ((sideMode || mergedMode) && !e) pill.setVisibility(GONE);
-        if (e) ensureCardControls();   // r28 task 4
-        // r28 task 4: animation ends at expScale in every position/orientation
-        // (Ukuran pulau user scale x landscape shrink), never back at 1.0.
+        if (e) ensureCardControls();
+
+
         float tgt = e ? expScale : 1f;
         show.setAlpha(0f); show.setScaleX(e ? 0.6f * tgt : 0.85f); show.setScaleY(e ? 0.4f * tgt : 0.85f);
-        if (sideMode) { show.setPivotX(e ? cardW / 2f : (sideRight ? sideW : 0f)); show.setPivotY(e ? 0f : sideH / 2f); }   // side card grows out of its edge
+        if (sideMode) { show.setPivotX(e ? cardW / 2f : (sideRight ? sideW : 0f)); show.setPivotY(e ? 0f : sideH / 2f); }
         else { show.setPivotX(show.getWidth() > 0 ? show.getWidth() / 2f : (e ? cardW / 2f : 0f)); show.setPivotY(0f); }
-        if (onShape != null) try { onShape.run(); } catch (Throwable ignored) {}   // window re-placed (side -> centred card and back)
-        // r27: shape() may have just set the landscape shrink; end the animation THERE,
-        // not at 1.0 (full-size card in a shrunk window was the clipping root cause).
-        tgt = e ? expScale : 1f;   // r28: shape() just set the final scale
+        if (onShape != null) try { onShape.run(); } catch (Throwable ignored) {}
+
+
+        tgt = e ? expScale : 1f;
         show.animate().alpha(1f).scaleX(tgt).scaleY(tgt).setDuration(e ? 300 : 220)
-                .setInterpolator(Nv169Perf.SPRING).start();   // r18-perf: spring fluidity, same durations
+                .setInterpolator(Nv169Perf.SPRING).start();
         invalidateAll();
     }
 
-    /** 1.23 r2 task 6: the panel grows down (drawn height / width animate), the card body fades in; collapse = reverse. */
+
     void topExpand(final boolean e) {
         if (e) {
             topLayout(true);
             card.setVisibility(VISIBLE);
             card.setAlpha(0f); card.setScaleX(1f); card.setScaleY(1f); card.setTranslationY(-dp(10));
-            card.animate().alpha(1f).translationY(0f).setStartDelay(90).setDuration(240).setInterpolator(Nv169Perf.SPRING).start();   // r18-perf
+            card.animate().alpha(1f).translationY(0f).setStartDelay(90).setDuration(240).setInterpolator(Nv169Perf.SPRING).start();
             topBg.grow(0f, 1f, 300);
         } else {
             card.animate().cancel();
@@ -937,45 +893,40 @@ final class Nv137DiView extends FrameLayout {
             title.setText(t == null ? "" : t);
             bTitle.setText(t == null ? "" : t);
             bArtist.setText(artist == null ? "" : artist);
-            sTitle.setText(t == null ? "" : t);              // 1.23 C19 side card
+            sTitle.setText(t == null ? "" : t);
             sArtist.setText(artist == null ? "" : artist);
             hasCover = thumb != null;
             if (thumb != null) {
                 try { NvUtil.image(cover, thumb, 160); } catch (Throwable ignored) {}
                 try { NvUtil.image(bigCover, thumb, 240); } catch (Throwable ignored) {}
                 try { NvUtil.image(sCover, thumb, 160); } catch (Throwable ignored) {}
-                try { NvUtil.image(tCover, thumb, 160); NvUtil.image(tPillCover, thumb, 120); } catch (Throwable ignored) {}   // 1.23 r2 top panel
+                try { NvUtil.image(tCover, thumb, 160); NvUtil.image(tPillCover, thumb, 120); } catch (Throwable ignored) {}
             }
             bigOrb.invalidate(); sOrb.invalidate();
         }
         lastPos = pos; lastDur = dur;
-        if (mergedMode) merged.update(id, t, playing, pos, dur);   // r22
+        if (mergedMode) merged.update(id, t, playing, pos, dur);
         float nf = dur > 0 ? Math.max(0f, Math.min(1f, pos / (float) dur)) : 0f;
-        // r14-perf: update() runs every DI tick (250 ms expanded / 1000 ms collapsed); while paused
-        // (or inside the same second) frac and the time texts are unchanged, so skip the invalidates
-        // and setText calls (each forces a redraw/layout pass) instead of repeating them.
+
+
         boolean moved = Math.abs(nf - frac) > 0.0005f || was != playing;
         frac = nf;
         if (moved) { pillLine.frac = frac; pillLine.invalidate(); }
         setTextIf(remain, dur > 0 ? "-" + mmss(dur - pos) : "");
-        if (!sDragSeek && moved) { sLine.frac = frac; sLine.invalidate(); }   // 1.23 C19
-        if (!dragging) {   // 1.10 vc47: while the finger drags, the thumb and the times follow the finger, not the player
+        if (!sDragSeek && moved) { sLine.frac = frac; sLine.invalidate(); }
+        if (!dragging) {
             if (moved) { line.frac = frac; line.invalidate(); }
             setTextIf(tPos, mmss(pos));
             setTextIf(tDur, dur > 0 ? "-" + mmss(dur - pos) : "--:--");
         }
-        ensureFrameLoop();   // r18-perf: re-arm after idle stop (wake / play state)
+        ensureFrameLoop();
         int k = playing ? Nv145DiArt.IC_PAUSE : Nv145DiArt.IC_PLAY;
         if (bPp.kind != k) { bPp.kind = k; bPp.invalidate(); }
         if (sPp.kind != k) { sPp.kind = k; sPp.invalidate(); }
         if (was != playing) invalidateAll();
     }
 
-    /**
-     * 1.10 vc47: drag on the card's progress row. DOWN on (or near) the track starts the drag (the card's tap / long-press
-     * detector then gets nothing, so the card neither collapses nor hides); MOVE moves the thumb + times and keeps the card
-     * open (7 s auto-collapse timer reset); UP seeks (ExoPlayerImpl.seekTo via Act.seek); CANCEL restores without seeking.
-     */
+
     boolean dragTouch(MotionEvent e) {
         if (act == null || !expanded) return false;
         float lx = e.getX() - line.getLeft();
@@ -1015,7 +966,7 @@ final class Nv137DiView extends FrameLayout {
         return dragging;
     }
 
-    /** 1.23 C19: drag on the side card's progress bar (same rules as the card: thumb follows, seek on release). */
+
     boolean sDragSeek;
     boolean sideSeek(MotionEvent e) {
         if (act == null || expanded || lastDur <= 0) return false;
@@ -1054,20 +1005,18 @@ final class Nv137DiView extends FrameLayout {
         try { act.touched(); } catch (Throwable ignored) {}
     }
 
-    /** Untimed line (settings preview demo line): shown in the 2-line slot with the chosen animation as a looping demo;
-     *  b is ignored (lyr2 stays hidden). Empty = blank slot (keeps its height, no jump). 1.12 vc49 (was a marquee in 1.11). */
+
     void setLyrics(String a, String b) {
         if (lyr2.getVisibility() != GONE) lyr2.setVisibility(GONE);
         lyr1.setStatic(a);
-        if (mergedMode) { merged.title = a == null ? "" : a; merged.measureWant(); merged.invalidate(); }   // r22 preview line
+        if (mergedMode) { merged.title = a == null ? "" : a; merged.measureWant(); merged.invalidate(); }
     }
 
-    /** 1.12 vc49: timed lyrics of the playing song (null = none yet / no synced lyrics) + player position, from the island
-     *  tick; Nv149DiLy draws the line being sung (2 lines max, chosen Animasi lirik) on its own smooth clock. */
+
     void setLyricsTimed(String id, Nv121Lrc.Lyrics L, long pos, boolean playing, long dur) {
         if (lyr2.getVisibility() != GONE) lyr2.setVisibility(GONE);
         lyr1.setTimed(id, L, pos, playing, dur);
-        if (mergedMode) merged.setTimed(id, L, pos, playing, dur);   // r22: collapsed merged pill sings too
+        if (mergedMode) merged.setTimed(id, L, pos, playing, dur);
     }
 
     static void set(TextView v, String s) {
@@ -1076,18 +1025,14 @@ final class Nv137DiView extends FrameLayout {
         if (v.getVisibility() != VISIBLE) v.setVisibility(VISIBLE);
     }
 
-    // r18-perf: energy smoothing moved to the central frame loop (time-based, once per
-    // frame); it used to step inside Body/TopBg onDraw, so speed depended on draw count.
 
-    // ================================================================ drawing views
-    /** Island / card body: full themed art. */
     final class Body extends FrameLayout {
         final boolean isCard;
         final Nv145DiCanvas g = new Nv145DiCanvas();
         float radius = 40f;
-        float unit;       // 1.23: art unit (0 = dp)
-        int flat = -1;    // 1.23 C19: side card -> Nv152DiPure.SIDE_LEFT / SIDE_RIGHT edge is flat
-        boolean bare;     // 1.23 r2: card body inside the top panel -> no own background (the panel draws it)
+        float unit;
+        int flat = -1;
+        boolean bare;
         Body(Context cx, boolean isCard) {
             super(cx);
             this.isCard = isCard;
@@ -1096,14 +1041,14 @@ final class Nv137DiView extends FrameLayout {
             setOutlineProvider(new ViewOutlineProvider() {
                 @Override public void getOutline(View v, Outline o) {
                     if (flat < 0) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius); return; }
-                    float[] ex = Nv152DiPure.flatExt(flat, radius);   // corners on the screen-edge side fall outside the view
+                    float[] ex = Nv152DiPure.flatExt(flat, radius);
                     o.setRoundRect(-Math.round(ex[0]), 0, v.getWidth() + Math.round(ex[1]), v.getHeight(), radius);
                 }
             });
             setClipToOutline(true);
         }
         @Override protected void onDraw(Canvas cv) {
-            if (bare) { ensureFrameLoop(); return; }   // r18-perf: panel body is bare, TopBg draws
+            if (bare) { ensureFrameLoop(); return; }
             float u = unit > 0 ? unit : dpf();
             try {
                 if (flat < 0) Nv145DiArt.body(g.on(cv), getWidth(), getHeight(), radius, theme, now(), isCard, energy, u);
@@ -1115,16 +1060,16 @@ final class Nv137DiView extends FrameLayout {
                     cv.restoreToCount(sc);
                 }
             } catch (Throwable ignored) {}
-            ensureFrameLoop();   // r18-perf: central frame loop
+            ensureFrameLoop();
         }
     }
 
-    /** Emblem orb (pill) / cover ring + emblem badge (card). */
+
     final class Orb extends View {
         final boolean ring;
         final Nv145DiCanvas g = new Nv145DiCanvas();
-        final int[] sweepCols = new int[4];   // r14-perf: was a new int[4] per draw
-        float unit;   // 1.23 (0 = dp)
+        final int[] sweepCols = new int[4];
+        float unit;
         Orb(Context cx, boolean ring) { super(cx); this.ring = ring; }
         @Override protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2f, d = unit > 0 ? unit : dpf();
@@ -1141,39 +1086,39 @@ final class Nv137DiView extends FrameLayout {
                 }
             } catch (Throwable ignored) {}
             boolean moving = theme != Nv145DiPure.TH_DINAMIS || ring;
-            if (moving) ensureFrameLoop();   // r18-perf: central frame loop
+            if (moving) ensureFrameLoop();
         }
     }
 
-    /** Themed waveform. */
+
     final class Wave extends View {
         final Nv145DiCanvas g = new Nv145DiCanvas();
-        float unit;   // 1.23 (0 = dp)
+        float unit;
         Wave(Context cx) { super(cx); }
         void kick() { invalidate(); }
         @Override protected void onDraw(Canvas cv) {
             try { Nv145DiArt.wave(g.on(cv), getWidth(), getHeight(), theme, now(), energy, unit > 0 ? unit : dpf()); } catch (Throwable ignored) {}
-            if (playing || energy > 0.37f) ensureFrameLoop();   // r18-perf: central frame loop
+            if (playing || energy > 0.37f) ensureFrameLoop();
         }
     }
 
-    /** Progress: thin line in the pill, track + gradient + themed thumb in the card. */
+
     final class Prog extends View {
         final boolean thin;
         final Nv145DiCanvas g = new Nv145DiCanvas();
         float frac;
-        float unit;   // 1.23 (0 = dp)
+        float unit;
         Prog(Context cx, boolean thin) { super(cx); this.thin = thin; }
         @Override protected void onDraw(Canvas cv) {
             try { Nv145DiArt.progress(g.on(cv), getWidth(), getHeight(), theme, frac, now(), thin, unit > 0 ? unit : dpf()); } catch (Throwable ignored) {}
-            if (!thin) ensureFrameLoop();   // r18-perf: central frame loop
+            if (!thin) ensureFrameLoop();
         }
     }
 
-    /** Control icon (glass 0 none / 1 circle / 2 pill). */
+
     final class Icon extends View {
         int kind; final int glass;
-        float unit;   // 1.23 (0 = dp)
+        float unit;
         final Nv145DiCanvas g = new Nv145DiCanvas();
         Icon(Context cx, int k, int glass) {
             super(cx); kind = k; this.glass = glass; setClickable(true);
@@ -1188,7 +1133,7 @@ final class Nv137DiView extends FrameLayout {
         }
     }
 
-    /** 1.23 C19: battery glyph on the side card. */
+
     final class Bat extends View {
         final Nv145DiCanvas g = new Nv145DiCanvas();
         float unit;
@@ -1199,7 +1144,7 @@ final class Nv137DiView extends FrameLayout {
         }
     }
 
-    /** 1.23 r2 task 6: top panel background (Nv153DiTopArt.panel), drawn height animates between collapsed / expanded. */
+
     final class TopBg extends View {
         final Nv145DiCanvas g = new Nv145DiCanvas();
         final Nv153DiTopArt.Cache pc = new Nv153DiTopArt.Cache();
@@ -1212,24 +1157,24 @@ final class Nv137DiView extends FrameLayout {
             growF = from;
             ga = android.animation.ValueAnimator.ofFloat(from, to);
             ga.setDuration(ms);
-            ga.setInterpolator(Nv169Perf.SPRING);   // r18-perf: spring grow, same duration
+            ga.setInterpolator(Nv169Perf.SPRING);
             ga.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
                 public void onAnimationUpdate(android.animation.ValueAnimator a) { growF = (Float) a.getAnimatedValue(); invalidate(); }
             });
             ga.start();
         }
-        int bodyH;   // 1.23 r3 item 2: panel body height (no shadow pad) computed by Nv137DiView.onMeasure (wrap content)
-        @Override protected void onMeasure(int ws, int hs) {   // 1.23 r3 item 2: exactly the panel, never the whole AT_MOST screen height
+        int bodyH;
+        @Override protected void onMeasure(int ws, int hs) {
             if (!topMode || topC == null) { super.onMeasure(ws, hs); return; }
             int b = bodyH > 0 ? bodyH : topC.h;
-            // r32: EXACT panel width. getDefaultSize(AT_MOST) returned the full screen
-            // width -> collapsed Menempel-di-atas stretched almost full-width landscape.
+
+
             int wantW = expanded ? topE.viewW : topC.viewW;
             setMeasuredDimension(resolveSize(wantW, ws), resolveSize(b + getPaddingBottom(), hs));
         }
         @Override protected void onDraw(Canvas cv) {
-            if (T == null || topC == null || topE == null) { ensureFrameLoop(); return; }   // r18-perf
-            int hC = topC.h, hE = bodyH > 0 ? bodyH : hC;   // 1.23 r3 item 2: measured content height, not getHeight()
+            if (T == null || topC == null || topE == null) { ensureFrameLoop(); return; }
+            int hC = topC.h, hE = bodyH > 0 ? bodyH : hC;
             float f = expanded || (ga != null && ga.isRunning()) ? growF : 0f;
             float h = Nv154DiPure.drawnH(hC, hE, f, expanded || f > 0f);
             float w = topC.viewW + (getWidth() - topC.viewW) * (getWidth() > topC.viewW ? f : 0f);
@@ -1241,11 +1186,11 @@ final class Nv137DiView extends FrameLayout {
                 Nv153DiTopArt.panel(g.on(cv), pc, w, h, T.flare, T.rBottom, theme, now(), energy, dpf());
                 cv.restoreToCount(sc);
             } catch (Throwable ignored) {}
-            ensureFrameLoop();   // r18-perf: central frame loop
+            ensureFrameLoop();
         }
     }
 
-    /** 1.23 r2 task 6: the long black camera pill in the top panel (children: waveform + round cover). */
+
     final class PillBg extends FrameLayout {
         final Nv145DiCanvas g = new Nv145DiCanvas();
         PillBg(Context cx) { super(cx); setWillNotDraw(false); }
@@ -1254,19 +1199,19 @@ final class Nv137DiView extends FrameLayout {
         }
     }
 
-    /** 1.23 r2 task 6: small themed squiggle at the right of the collapsed top panel. */
+
     final class Squig extends View {
         final Nv145DiCanvas g = new Nv145DiCanvas();
         Squig(Context cx) { super(cx); }
         @Override protected void onDraw(Canvas cv) {
             try { Nv153DiTopArt.squiggle(g.on(cv), getWidth(), getHeight(), theme, now(), energy, dpf()); } catch (Throwable ignored) {}
-            if (playing || energy > 0.37f) ensureFrameLoop();   // r18-perf: central frame loop
+            if (playing || energy > 0.37f) ensureFrameLoop();
         }
     }
 
-    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); invalidateAll(); }   // r18-perf: invalidateAll re-arms the frame loop
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); invalidateAll(); }
 
-    @Override protected void onDetachedFromWindow() { stopFrameLoop(); super.onDetachedFromWindow(); }   // r18-perf: idle stop
+    @Override protected void onDetachedFromWindow() { stopFrameLoop(); super.onDetachedFromWindow(); }
 
     @Override protected void onConfigurationChanged(Configuration cfg) {
         super.onConfigurationChanged(cfg);

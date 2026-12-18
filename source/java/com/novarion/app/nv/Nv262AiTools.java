@@ -11,19 +11,7 @@ import android.widget.TextView;
 
 import java.io.File;
 
-/**
- * NovarioN 262 (Nova 2026-12-16 22:04): ONE place manages every downloadable
- * AI model — Pengaturan > Penyimpanan > Alat AI. Instrumental models
- * (SCNet / SCNet-large / Mel-Band RoFormer from the nvai-pack manifest),
- * Smart AutoMix Beat This! Tinggi/Ultra, the BTC chord model, and the shared
- * ONNX Runtime + engine jar. Everywhere else (Audio Lanjutan, panel Chord,
- * editor Musik latar) only shows status and opens this page; no download /
- * delete entry is duplicated there.
- *
- * Sizes are exact bytes (download still needed, and storage actually used).
- * The shared runtime is downloaded once for all models and can only be
- * deleted when no installed model file needs it.
- */
+
 public final class Nv262AiTools {
     private Nv262AiTools() {}
 
@@ -151,8 +139,7 @@ public final class Nv262AiTools {
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
     static void init() {}
 
-    // ------------------------------------------------------------------ inventory
-    /** Model files present on disk (ready or not): instrumental + Beat Tinggi/Ultra + BTC. */
+
     static int installedModelFiles(Context c) {
         int n = 0;
         try { for (Nv138Ai.Model md : Nv138Ai.man(c).models) if (Nv138Ai.modelFilePresent(c, md)) n++; } catch (Throwable ignored) {}
@@ -163,21 +150,21 @@ public final class Nv262AiTools {
     }
 
     static int totalModels(Context c) {
-        int n = 3;   // Beat Tinggi + Beat Ultra + BTC
+        int n = 3;
         try { n += Nv138Ai.man(c).models.size(); } catch (Throwable ignored) {}
         return n;
     }
 
     static boolean anyJob() {
         return Nv138Ai.job != null || Nv259Beat.job != null || Nv260Btc.downloading()
-                || Nv264Amura.downloading();   // 264: Amura engine download redraws the page too
+                || Nv264Amura.downloading();
     }
 
-    /** Actual storage used by every AI download folder (partial downloads included, manifest excluded). */
+
     static long totalUsedBytes(Context c) {
         long s = 0;
         File[] dirs = {new File(c.getFilesDir(), Nv138Ai.TAG2), Nv138Ai.dir1(c),
-                Nv259Beat.dir(c), Nv260Btc.dir(c), Nv264Amura.dir(c)};   // 264
+                Nv259Beat.dir(c), Nv260Btc.dir(c), Nv264Amura.dir(c)};
         for (File d : dirs) {
             File[] l = d.listFiles();
             if (l != null) for (File x : l)
@@ -186,7 +173,7 @@ public final class Nv262AiTools {
         return s;
     }
 
-    /** Download still needed for everything missing, shared runtime counted once. */
+
     static long allNeedBytes(Context c) {
         java.util.ArrayList<Long> needs = new java.util.ArrayList<Long>();
         try {
@@ -198,7 +185,7 @@ public final class Nv262AiTools {
                 needs.add(Nv259BeatPure.MODEL_SIZE[lvl] + licenceNeed(Nv259Beat.dir(c),
                         Nv259BeatPure.LICENSE_FILE, Nv259BeatPure.LICENSE_SIZE));
         if (Nv260BtcPure.MODEL_PINNED && Nv260Btc.locateModel(c) == null)
-            needs.add(Nv260BtcPure.CKPT_SIZE + licenceNeed(Nv260Btc.dir(c),   // 280 wire size
+            needs.add(Nv260BtcPure.CKPT_SIZE + licenceNeed(Nv260Btc.dir(c),
                     Nv260BtcPure.LICENSE_FILE, Nv260BtcPure.LICENSE_SIZE));
         long[] arr = new long[needs.size()];
         for (int i = 0; i < arr.length; i++) arr[i] = needs.get(i);
@@ -211,13 +198,13 @@ public final class Nv262AiTools {
         return (!lic.exists() || lic.length() != size) ? size : 0;
     }
 
-    /** Penyimpanan row subtitle: every model, not just the instrumental pack. */
+
     public static String summary(Context c) {
         if (c == null) return "";
         if (Nv264Amura.downloading())
             return f("amu264_dl_status", Nv264Amura.downloadPct());
         if (!Nv132Pack.supported()) {
-            // 264: AI models need arm64, but the Amura engine download still lives here
+
             if (!Nv264Amura.supported()) return t("ai132_na");
             return Nv264Amura.ready(c)
                     ? f("amu264_row_ready", Nv262AiToolsPure.shortSize(Nv264Amura.installedBytes(c)))
@@ -234,8 +221,7 @@ public final class Nv262AiTools {
                 Nv262AiToolsPure.shortSize(totalUsedBytes(c)));
     }
 
-    // ------------------------------------------------------------------ page
-    /** The one management page, as a bottom sheet (Penyimpanan row and status entries open this). */
+
     public static void open(final Activity a, final Runnable onChange) {
         if (a == null || a.isFinishing()) return;
         init(); Nv138Ai.init(); Nv264Amura.init();
@@ -262,14 +248,14 @@ public final class Nv262AiTools {
         follow(root, rebuild[0]);
     }
 
-    /** Open from any context (status entries elsewhere); resolves the current activity. */
+
     public static void openFrom(Context c, Runnable onChange) {
         Activity a = c instanceof Activity ? (Activity) c : Nv120.act();
         if (a != null) open(a, onChange);
         else NvUtil.toast(t("ai262_open"));
     }
 
-    /** Redraw while any AI download runs and the page is on screen (progress / cancel state). */
+
     static void follow(final View root, final Runnable rebuild) {
         if (root.getTag() != null) return;
         root.setTag(Boolean.TRUE);
@@ -290,7 +276,7 @@ public final class Nv262AiTools {
         sub.setPadding(0, Nv120.dp(a, 4), 0, Nv120.dp(a, 2));
         root.addView(sub);
         if (!Nv132Pack.supported()) {
-            // 264: AI models need arm64; the Amura engine (per-ABI) still downloads here
+
             section(a, root, th, t("ai262_sec_a3d"));
             root.addView(amuraCard(a, th, changed));
             TextView na = Nv120.tv(a, t("ai132_na"), 12.5f, th.fg2, false);
@@ -306,8 +292,7 @@ public final class Nv262AiTools {
         if (allNeed > 0) root.addView(Nv120.tv(a, f("ai262_allneed",
                 Nv262AiToolsPure.exact(allNeed)), 12.5f, th.fg2, false));
 
-        // Instrumental models (SCNet / SCNet-large / Mel-Band + Gabungkan + Pakai):
-        // the existing picker, now only ever shown on this page.
+
         root.addView(Nv138Ai.buildPicker(a, changed));
 
         section(a, root, th, t("ai262_sec_mix"));
@@ -355,7 +340,7 @@ public final class Nv262AiTools {
         return r;
     }
 
-    /** Download / progress+cancel / delete buttons shared by the Beat and BTC cards. */
+
     static void modelButtons(final Activity a, LinearLayout c, final Nv120.Th th,
                              final String name, final boolean have, final boolean ready,
                              final long need, final long used, final boolean downloading,
@@ -380,7 +365,7 @@ public final class Nv262AiTools {
                         }});
             }});
             r.addView(del);
-            if (!ready) {   // model present, shared engine missing: offer only the engine part
+            if (!ready) {
                 TextView dl = Nv120Pl.pill(a, th, t("ai138_dl") + " · "
                         + Nv262AiToolsPure.shortSize(need), true);
                 dl.setOnClickListener(new View.OnClickListener() {
@@ -465,8 +450,7 @@ public final class Nv262AiTools {
         return c;
     }
 
-    /** 264: Amura (Steam Audio) engine — only this device's ABI, exact size,
-     *  Apache 2.0. Without it Audio 3D honestly falls back to Resonance. */
+
     static View amuraCard(final Activity a, final Nv120.Th th, final Runnable changed) {
         boolean have = Nv264Amura.filePresent(a);
         boolean ready = Nv264Amura.ready(a);
@@ -484,7 +468,7 @@ public final class Nv262AiTools {
         if (!ready) {
             info(a, c, th, f("amu270_need", Nv262AiToolsPure.exact(need)));
             info(a, c, th, t("amu270_src"));
-            String err = Nv264Amura.lastErrorText(a);   // 270: specific reason, tap Download = retry
+            String err = Nv264Amura.lastErrorText(a);
             if (err != null) info(a, c, th, err);
         }
         if (Nv152A3d.amuraLoaded() && !have) info(a, c, th, t("amu264_loaded_note"));
@@ -520,7 +504,7 @@ public final class Nv262AiTools {
                 if (Nv131Ai.running()) { NvUtil.toast(t("ai138_busy")); return; }
                 Nv120Pl.confirm(a, f("ai262_rt_del_q", Nv262AiToolsPure.exact(fUsed)),
                         t("ai138_del"), new Runnable() { public void run() {
-                            // re-check at tap time: a model may have appeared meanwhile
+
                             if (!Nv262AiToolsPure.canDeleteRuntime(
                                     installedModelFiles(a), anyJob())) {
                                 NvUtil.toast(f("ai262_rt_used_by", installedModelFiles(a)));

@@ -34,7 +34,7 @@ import android.widget.TextView;
 import com.metrolist.music.models.MediaMetadata;
 import com.metrolist.music.playback.MusicService;
 
-/** NovarioN 1.19 (task 8): Ambient mode — calm full-screen now-playing view; tap anywhere to exit. */
+
 public final class Nv119Ambient {
     private Nv119Ambient() {}
 
@@ -58,7 +58,7 @@ public final class Nv119Ambient {
             final ImageView back = new ImageView(a);
             back.setScaleType(ImageView.ScaleType.CENTER_CROP);
             back.setAlpha(0.75f);
-            if (Build.VERSION.SDK_INT >= 31 && Nv157Mode.blur()) {   // r6-set: Efisien = no blur (pre-31 look)
+            if (Build.VERSION.SDK_INT >= 31 && Nv157Mode.blur()) {
                 try { back.setRenderEffect(RenderEffect.createBlurEffect(90f, 90f, Shader.TileMode.CLAMP)); } catch (Throwable ignored) {}
             } else {
                 back.setScaleX(1.3f); back.setScaleY(1.3f); back.setAlpha(0.35f);
@@ -77,7 +77,7 @@ public final class Nv119Ambient {
             GradientDrawable gd = new Nv225Gd();
             gd.setGradientType(GradientDrawable.RADIAL_GRADIENT);
             gd.setGradientRadius(sz * 0.75f);
-            gd.setColors(new int[]{0x662E8C9B, 0x332E8C9B, 0x00000000});   // 237 bukan ungu kosong
+            gd.setColors(new int[]{0x662E8C9B, 0x332E8C9B, 0x00000000});
             glow.setBackground(gd);
             int gs = Math.round(sz * 1.5f);
             art.addView(glow, new FrameLayout.LayoutParams(gs, gs, Gravity.CENTER));
@@ -90,11 +90,11 @@ public final class Nv119Ambient {
             cover.setClipToOutline(true);
             cover.setElevation(Nv119Menu.dp(a, 12));
             art.addView(cover, new FrameLayout.LayoutParams(sz, sz, Gravity.CENTER));
-            // 233 Nova 19:41: ambient mengikuti layer aktif
+
             final int ambMode = Nv147Pt.view();
             final AmbientView amb = new AmbientView(a, ambMode, cover, d);
             if (ambMode != Nv147PtPure.VIEW_GAMBAR) {
-                cover.setVisibility(View.INVISIBLE);   // tetap memuat sampul
+                cover.setVisibility(View.INVISIBLE);
                 art.addView(amb, new FrameLayout.LayoutParams(gs, gs, Gravity.CENTER));
             }
             col.addView(art, new LinearLayout.LayoutParams(gs, gs));
@@ -157,13 +157,12 @@ public final class Nv119Ambient {
         } catch (Throwable t) { Log.w(NvCtx.TAG, "119 ambient", t); }
     }
 
-    /** 233: ambient per layer — Kartu 3D interaktif, Piringan berputar
-     *  dengan foto/video tengah pengguna, Clasic biasa (sampul tengah). */
+
     static final class AmbientView extends View {
         final int mode; final ImageView coverIv; final Dialog dialog;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         float rotX = -8f, rotY = -14f, lastX, lastY, downX, downY, spin;
-        float spinVel, lastAng; long lastT, lastDraw;   // 239 inersia piringan ambient
+        float spinVel, lastAng; long lastT, lastDraw;
         boolean dragging;
         Bitmap centerBmp; boolean centerTried;
         AmbientView(Activity a, int mode, ImageView coverIv, Dialog d) {
@@ -196,9 +195,8 @@ public final class Nv119Ambient {
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (mode == Nv147PtPure.VIEW_VINYL) {
-                // 239 Nova 21:11: ambient piringan bisa diinteraksi,
-                // seret memutar, lepas melambat perlahan (inersia)
-                // sampai kecepatan normal. Bukan 3D.
+
+
                 float cx = getWidth() / 2f, cy = getHeight() / 2f;
                 double ang = Math.toDegrees(Math.atan2(e.getY() - cy, e.getX() - cx));
                 switch (e.getAction()) {
@@ -213,13 +211,13 @@ public final class Nv119Ambient {
                             if (dAng > 180) dAng -= 360; else if (dAng < -180) dAng += 360;
                             spin = (float) ((spin + dAng) % 360);
                             long dt = Math.max(1, e.getEventTime() - lastT);
-                            spinVel = (float) (dAng * 16.7 / dt);   // derajat per frame
+                            spinVel = (float) (dAng * 16.7 / dt);
                             invalidate();
                         }
                         lastAng = (float) ang; lastT = e.getEventTime();
                         return true;
                     case MotionEvent.ACTION_UP:
-                        if (!dragging) dialog.dismiss();   // ketuk keluar tetap
+                        if (!dragging) dialog.dismiss();
                         else postInvalidateDelayed(16);
                         return true;
                 }
@@ -244,8 +242,8 @@ public final class Nv119Ambient {
                     }
                     return true;
                 case MotionEvent.ACTION_UP:
-                    if (!dragging) dialog.dismiss();   // ketuk keluar tetap
-                    else { rotX = -8f; rotY = -14f; invalidate(); }   // pegas balik
+                    if (!dragging) dialog.dismiss();
+                    else { rotX = -8f; rotY = -14f; invalidate(); }
                     return true;
             }
             return true;
@@ -258,8 +256,8 @@ public final class Nv119Ambient {
                 boolean playing = false;
                 try { playing = Nv119Menu.player() != null && Nv119Menu.player().isPlaying(); }
                 catch (Throwable ignored) {}
-                // 239 inersia: kecepatan seret melambat perlahan ke
-                // kecepatan normal (0.55/frame saat main, 0 saat jeda)
+
+
                 float base = playing ? 0.55f : 0f;
                 long nowMs = System.currentTimeMillis();
                 float frames = lastDraw == 0 ? 1f
@@ -279,7 +277,7 @@ public final class Nv119Ambient {
                     p.setColor(i % 2 == 0 ? 0x33FFFFFF : 0x1AFFFFFF);
                     c.drawCircle(cx, cy, r * (0.55f + i * 0.06f), p);
                 }
-                // kilau berputar mengikuti spin agar putaran kelihatan
+
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.10f);
                 p.setColor(0x2EFFFFFF);
                 c.drawArc(new RectF(cx - r * 0.82f, cy - r * 0.82f, cx + r * 0.82f, cy + r * 0.82f),
@@ -287,13 +285,13 @@ public final class Nv119Ambient {
                 c.drawArc(new RectF(cx - r * 0.82f, cy - r * 0.82f, cx + r * 0.82f, cy + r * 0.82f),
                         spin + 180f, 70f, false, p);
                 Bitmap cb = center() != null ? center() : bmp;
-                float lr = r * 0.52f;   // 237 label wajar, foto tengah jelas
+                float lr = r * 0.52f;
                 if (cb != null) {
                     int sc = c.save();
                     Path clip = new Path(); clip.addCircle(cx, cy, lr, Path.Direction.CW);
                     c.clipPath(clip);
                     c.rotate(spin, cx, cy);
-                    // crop tengah persegi agar foto tidak gepeng/hitam
+
                     int bw = cb.getWidth(), bh = cb.getHeight(), side = Math.min(bw, bh);
                     android.graphics.Rect src = new android.graphics.Rect(
                             (bw - side) / 2, (bh - side) / 2, (bw + side) / 2, (bh + side) / 2);
@@ -312,8 +310,8 @@ public final class Nv119Ambient {
                 if (playing || Math.abs(spinVel) > 0.02f) postInvalidateDelayed(33);
                 return;
             }
-            // 237 Kartu ambient: kartu utuh di tengah, 2.5D manual
-            // (Camera lama mendistorsi sampai terpotong kanan + oval abu)
+
+
             float cw = Math.min(w * 0.80f, h * 0.62f), ch = cw;
             float bob = (float) Math.sin(System.currentTimeMillis() / 900.0) * 4 * d;
             float top = cy - ch / 2f + bob;
@@ -322,7 +320,7 @@ public final class Nv119Ambient {
             float shear = (float) Math.sin(ry) * 0.16f;
             float squashY = 1f - (float) Math.abs(Math.sin(rx)) * 0.18f;
             boolean backFace = Math.abs(rotY) > 90f;
-            // kabut lembut gradien radial, bukan oval abu solid
+
             for (int i = 0; i < 3; i++) {
                 float fx = cx + (i - 1) * cw * 0.30f, fy = top + ch + 16 * d;
                 Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -331,24 +329,24 @@ public final class Nv119Ambient {
                         new float[]{0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
                 c.drawOval(new RectF(fx - cw * 0.42f, fy - 26 * d, fx + cw * 0.42f, fy + 26 * d), fp);
             }
-            // pantulan air cerminan memudar mengikuti lebar kartu
+
             if (bmp != null && !backFace) {
                 int sc = c.save();
                 c.translate(cx, top + ch + 8 * d);
                 c.scale(Math.max(0.12f, Math.abs(sx)), -0.34f);
-                p.setAlpha(120);   // 239 pantulan ambient jelas
+                p.setAlpha(120);
                 c.drawBitmap(bmp, null, new RectF(-cw / 2f, 0, cw / 2f, ch), p);
                 p.setAlpha(255);
                 c.restoreToCount(sc);
             }
-            // bayangan sinkron arah putar
+
             Paint shp = new Paint(Paint.ANTI_ALIAS_FLAG);
             shp.setShader(new android.graphics.RadialGradient(
                     cx - (float) Math.sin(ry) * cw * 0.22f, top + ch + 20 * d, cw * 0.55f,
                     new int[]{0x8C000000, 0x00000000}, null, Shader.TileMode.CLAMP));
             c.drawOval(new RectF(cx - cw * 0.55f, top + ch + 2 * d,
                     cx + cw * 0.55f, top + ch + 40 * d), shp);
-            // kartu: skala X cos + geser vertikal tepi, ketebalan sisi
+
             int sc = c.save();
             c.translate(cx, top + ch / 2f);
             c.scale(Math.max(0.10f, Math.abs(sx)), squashY);
@@ -374,12 +372,11 @@ public final class Nv119Ambient {
                 p.setTextAlign(Paint.Align.CENTER);
                 c.drawText("NovarioN", 0, -6 * d, p);
                 p.setTextAlign(Paint.Align.LEFT);
-                // 244 badge kualitas stiker belakang kartu ambient,
-                // di bawah teks, ikut transformasi kartu (skala/skew).
-                // 306 permukaan Kartu: Medium/High/Lossless tetap tampil.
+
+
                 try {
-                    float bw244 = Nv158Pl.badgeW(d * 1.25f, true);   // 306 Kartu
-                    if (bw244 > 0f) Nv158Pl.drawBadge(c, bw244 / 2f, 30 * d, d * 1.25f, true);   // 306
+                    float bw244 = Nv158Pl.badgeW(d * 1.25f, true);
+                    if (bw244 > 0f) Nv158Pl.drawBadge(c, bw244 / 2f, 30 * d, d * 1.25f, true);
                 } catch (Throwable ignored) {}
             } else if (bmp != null) {
                 int bw = bmp.getWidth(), bh = bmp.getHeight(), side = Math.min(bw, bh);
@@ -392,7 +389,7 @@ public final class Nv119Ambient {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.2f * d);
             p.setColor(0xCCFFFFFF); c.drawRoundRect(card, 18 * d, 18 * d, p);
             c.restoreToCount(sc);
-            // 244 badge bawah kartu ambient dihapus; kini di belakang kartu
+
             postInvalidateDelayed(50);
         }
     }

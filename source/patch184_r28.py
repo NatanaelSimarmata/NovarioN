@@ -1,4 +1,4 @@
-# NovarioN 1.23 r28 (7 tasks). Own-code Java + 2 smali hooks (Fokus Musik).
+
 import os as _os184
 def _rd184(rel):
     return open(_os184.path.join(B, rel), encoding='utf-8').read()
@@ -29,7 +29,7 @@ assert 'Nv184Focus.addRow' in _hub and 'MODE_SUARA' in _hub, '184 Fokus Musik ro
 _foc = _rd184(_J184 + 'Nv184Focus.java')
 assert 'fokus184_title' in _foc and 'getMode()' in _foc and 'focusIgnore' in _foc, '184 focus call detection'
 
-# --- smali hook 1: Fokus Musik swallows focus loss/duck at the coordinator entry
+
 _p184 = smali('com/metrolist/music/playback/AudioFocusCoordinator$$ExternalSyntheticLambda0')
 prepend(_p184, 'public final onAudioFocusChange(I)V',
         '    invoke-static {p1}, Lcom/novarion/app/nv/Nv184Focus;->ignore(I)Z\n'
@@ -39,9 +39,7 @@ prepend(_p184, 'public final onAudioFocusChange(I)V',
         '    :cond_nv184\n',
         tag='184 Fokus Musik ignore focus loss/duck (calls still pause)')
 
-# --- smali hook 2: willPauseWhenDucked(true) so ducking is delivered to our
-# listener (which already ducks via multiplier when Fokus Musik is OFF, and
-# swallows it when ON) instead of the system silently lowering the volume.
+
 _p184b = smali('com/metrolist/music/playback/AudioManagerFocusPort')
 rep(_p184b,
     '    invoke-virtual {p1}, Landroid/media/AudioFocusRequest$Builder;->build()Landroid/media/AudioFocusRequest;\n',

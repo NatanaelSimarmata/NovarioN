@@ -14,15 +14,7 @@ import java.net.URL;
 import java.util.Collections;
 import java.util.Map;
 
-/**
- * 1.03 vc40 worker "player": own media3 DataSource for direct googlevideo URLs (and local files for openFile).
- * googlevideo is read in BOUNDED Range chunks (default 4 MB): the app clients' URLs are meant to be fetched in
- * ranges, and a bounded request also never stalls on an open-ended range. A 403/410 (expired/rejected URL) ends
- * with Nv140PlHttp.Expired so the engine re-resolves and resumes at the same position.
- * Implemented against the R8-shaped interface in the app (addTransferListener(DefaultBandwidthMeter) — merged
- * TransferListener; no checked exceptions in the dex signatures, so IOExceptions are thrown "sneakily"; media3's
- * Loader catches IOException as usual).
- */
+
 final class Nv140PlHttp implements DataSource {
     static final String TAG = "Nv140Pl";
     static final long CHUNK = 4L * 1024 * 1024;
@@ -37,10 +29,10 @@ final class Nv140PlHttp implements DataSource {
 
     final String ua;
     Uri uri;
-    // http state
+
     long pos, end = -1, total = -1, chunkEnd = -1;
     HttpURLConnection conn; InputStream in;
-    // file state
+
     RandomAccessFile raf; long fileLeft;
 
     Nv140PlHttp(String ua) { this.ua = ua; }
@@ -58,7 +50,7 @@ final class Nv140PlHttp implements DataSource {
         try {
             uri = spec.uri;
             pos = spec.position;
-            long len = spec.length;   // -1 = unset
+            long len = spec.length;
             String sc = uri.getScheme();
             if ("file".equals(sc) || sc == null) {
                 File f = new File(uri.getPath());
@@ -92,7 +84,7 @@ final class Nv140PlHttp implements DataSource {
         if (code == 403 || code == 410 || code == 401) { c.disconnect(); throw new Expired(code); }
         if (code == 416) { c.disconnect(); chunkEnd = pos - 1; in = null; conn = null; total = pos; return; }
         if (code / 100 != 2) { c.disconnect(); throw new IOException("HTTP " + code); }
-        String cr = c.getHeaderField("Content-Range");   // bytes a-b/total
+        String cr = c.getHeaderField("Content-Range");
         if (cr != null) {
             int sl = cr.lastIndexOf('/');
             if (sl > 0) try { String t = cr.substring(sl + 1).trim(); if (!"*".equals(t)) total = Long.parseLong(t); } catch (Throwable ignored) {}
@@ -103,7 +95,7 @@ final class Nv140PlHttp implements DataSource {
                 if (start != pos) Log.w(TAG, "range start mismatch " + start + " != " + pos);
             } catch (Throwable t) { chunkEnd = want; }
         } else if (code == 200) {
-            // server ignored Range: whole body from 0
+
             long cl = c.getContentLengthLong();
             if (cl >= 0) total = cl;
             InputStream s = c.getInputStream();

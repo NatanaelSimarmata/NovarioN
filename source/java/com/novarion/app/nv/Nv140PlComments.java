@@ -13,10 +13,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import com.novarion.app.nv.Nv140Yt.*;
 
-/**
- * 1.03 vc40 worker "player": comments sheet (85% height). Pages via continuation (auto when scrolled near the end),
- * replies expand inline (their own continuation), write box at the bottom: new comment or reply ("Membalas @x").
- */
+
 final class Nv140PlComments {
     private Nv140PlComments() {}
 
@@ -63,7 +60,7 @@ final class Nv140PlComments {
             col.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
             more = new ProgressBar(act);
 
-            // write box
+
             replyTag = Nv140PlKit.tv(act, "", 12, p.text2, false);
             replyTag.setPadding(pad, pad / 3, pad, 0);
             replyTag.setVisibility(View.GONE);
@@ -214,7 +211,7 @@ final class Nv140PlComments {
                     if (c == null) { c = new Comment(); c.text = t; c.author = "Kamu"; c.published = Nv105T.t("tx152_yt_justnow"); }
                     if (parent == null) { list.addView(item(c, false), 0); sv.smoothScrollTo(0, 0); }
                     else {
-                        // into the parent's replies box when it has one, else right after the parent
+
                         int i = indexOf(parent);
                         View pv = i >= 0 ? list.getChildAt(i) : null;
                         if (pv != null && pv.getTag() instanceof LinearLayout) ((LinearLayout) pv.getTag()).addView(item(c, true), 0);

@@ -1,11 +1,11 @@
-#!/usr/bin/env python3
+
 """1.23 C1: regenerate Nv105T.TEXT_CLASSES from every nv class that registers texts (p(" / Nv105T.p( / Nv105T.o(),
 so a key used before its class was loaded never shows raw (ai142_name …). Run by build105.sh before javac.
 250 (1.33B): also match the wrapper registrations P(" (Nv149Lm/Nv153Loc), reg(" (Nv242Audio) and bare o("
 (Nv152Tx) — a class registering only through a wrapper was missing from TEXT_CLASSES, so its keys showed
 raw when used before the owner class happened to load."""
 import os,re,sys
-D=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'java/com/novarion/app/nv')  # 1.20 task 242: was hard-coded to build-1.19
+D=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'java/com/novarion/app/nv')
 cls=[]
 for f in sorted(os.listdir(D)):
     if not f.endswith('.java') or f=='Nv105T.java': continue

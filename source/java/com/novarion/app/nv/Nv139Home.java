@@ -25,22 +25,12 @@ import com.metrolist.music.utils.StreakState;
 import com.metrolist.music.utils.StreakTier;
 import java.lang.reflect.Method;
 
-/**
- * NovarioN 1.02 vc39 worker "home" (Nova 2026-12-10 00:13 / 00:14 / 00:16 / 00:18).
- *  (8) Runtutan &amp; Pencapaian is reachable ONLY from the account menu: a "(¡)" button on the streak card of Akun
- *      (Nv112Akun) opens this native screen (current flame + days + status, Terpanjang / Total hari / Pemulihan,
- *      "Bagikan streak", then the Nv134 gallery: 2x3 flames + Mahkota Emas + Pencapaian Langka). The Runtutan card is
- *      gone from Perpustakaan › Statistik (smali, patch139_set.py); the Perpustakaan entry is now just "Statistik" (Recap stays).
- *  (9) Beranda header: the small flame after the greeting emoji is gone (NvHome.decorate no longer calls Nv134.decor);
- *      a big animated flame (Nova's video tiles, same packs as Runtutan) the size of the profile circle sits directly LEFT
- *      of the profile photo, with the day count beside it (Duolingo style). None for guests / 0 days. Tap = Runtutan &amp;
- *      Pencapaian. The greeting Text gets an end padding (greetMod) so a long name ellipsizes before flame + photo.
- */
+
 public final class Nv139Home {
     private Nv139Home() {}
 
     static final String TAG = "Nv139Home";
-    static final float AV_DP = 38f, AV_FR_W = 76f, AV_MARGIN = 4f;   // same as Nv112.homeView
+    static final float AV_DP = 38f, AV_FR_W = 76f, AV_MARGIN = 4f;
     static final float FL_DP = 38f, GAP_DP = 6f, NUM_SP = 19f, TEXT_GAP_DP = 8f;
 
     static {
@@ -54,8 +44,7 @@ public final class Nv139Home {
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // ================================================================== state
-    /** Google account (guest = no flame, no Runtutan). */
+
     static boolean allowed() {
         try { return Nv139Guest.streakAllowed(); } catch (Throwable t) {
             try { return !Nv137Guest.isGuest(); } catch (Throwable t2) { return true; }
@@ -71,15 +60,14 @@ public final class Nv139Home {
         } catch (Throwable t) { return null; }
     }
 
-    /** Current flame tier for the Beranda chip (0 = no flame). */
+
     static int homeTier() {
         if (!allowed()) return 0;
-        int d = Nv112.streakTierDays(Nv112.streakDays());   // 269 Nova \u221E: api tidak hilang karena reset
+        int d = Nv112.streakTierDays(Nv112.streakDays());
         return d > 0 ? Nv134.tierOf(d) : 0;
     }
 
-    // ================================================================== (8) open Runtutan & Pencapaian
-    /** "(¡)" on the Akun streak card + tap on the Beranda flame. Guests get the "Tautkan dengan Google" dialog. */
+
     public static void open(Context c) {
         try {
             try { if (Nv139Guest.blockRuntutan(c)) return; } catch (Throwable t) { if (!allowed()) return; }
@@ -90,7 +78,7 @@ public final class Nv139Home {
         } catch (Throwable t) { Log.w(TAG, "open", t); }
     }
 
-    /** The "(¡)" round button (added to the right end of the Akun streak card). */
+
     public static View infoButton(final Activity a, int fg, int line) {
         TextView b = new TextView(a);
         b.setText("\u00A1");
@@ -127,7 +115,7 @@ public final class Nv139Home {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(page);
         root.setFitsSystemWindows(true);
-        // top bar
+
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = tv(a, "\u2039", 34f, fg, false);
@@ -148,9 +136,9 @@ public final class Nv139Home {
 
         ListeningStreak st = streak();
         int days = Nv112.streakDays();
-        int tier = Nv134.tierOf(Nv112.streakTierDays(days));   // 269
+        int tier = Nv134.tierOf(Nv112.streakTierDays(days));
 
-        // current flame card (was the Runtutan card of Perpustakaan › Statistik)
+
         LinearLayout hc = new LinearLayout(a);
         hc.setOrientation(LinearLayout.VERTICAL);
         hc.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 16));
@@ -161,11 +149,11 @@ public final class Nv139Home {
         top.addView(fl, new LinearLayout.LayoutParams(dp(a, 92), dp(a, 92)));
         LinearLayout tc = new LinearLayout(a);
         tc.setOrientation(LinearLayout.VERTICAL);
-        tc.addView(tv(a, Nv112.streakDaysText("hm139_days_n", days), 26f, cfg, true));   // 269 Nova \u221E
+        tc.addView(tv(a, Nv112.streakDaysText("hm139_days_n", days), 26f, cfg, true));
         String fname = null;
         try {
             StreakTier tr = Nv112.tier(Nv112.streakTierDays(days));
-            if (tr != null && (days > 0 || Nv112.streakInf())) { fname = Nv152Tx.str(tr.nameRes); if (fname == null) fname = a.getString(tr.nameRes); }   // 1.23 C8: app language
+            if (tr != null && (days > 0 || Nv112.streakInf())) { fname = Nv152Tx.str(tr.nameRes); if (fname == null) fname = a.getString(tr.nameRes); }
         } catch (Throwable ignored) {}
         if (fname != null) tc.addView(tv(a, fname, 15f, acc, true));
         LinearLayout.LayoutParams tcl = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -188,17 +176,17 @@ public final class Nv139Home {
                 } catch (Throwable ignored) {}
             }
         }
-        // stats
+
         LinearLayout sr = new LinearLayout(a);
         sr.setPadding(0, dp(a, 14), 0, 0);
         int longest = st != null ? st.longest : days, total = st != null ? st.totalDays : days;
         String rec;
         try { rec = Nv134.recText(st != null ? st.recoveriesLeft : Nv134.lastLeft); } catch (Throwable e) { rec = "–"; }
-        sr.addView(stat(a, Nv152Tx.res("novarion_streak_stat_longest", "tx152_longest"), Nv112.streakText(longest), cfg, cfg2), new LinearLayout.LayoutParams(0, -2, 1f));   // 269 terpanjang Nova \u221E
+        sr.addView(stat(a, Nv152Tx.res("novarion_streak_stat_longest", "tx152_longest"), Nv112.streakText(longest), cfg, cfg2), new LinearLayout.LayoutParams(0, -2, 1f));
         sr.addView(stat(a, Nv152Tx.res("novarion_streak_stat_total", "tx152_total"), String.valueOf(total), cfg, cfg2), new LinearLayout.LayoutParams(0, -2, 1f));
         sr.addView(stat(a, Nv152Tx.res("novarion_streak_stat_recoveries", "tx152_recov"), rec, cfg, cfg2), new LinearLayout.LayoutParams(0, -2, 1f));
         hc.addView(sr);
-        // share (same poster as the old card: StreakPosterRenderer)
+
         if (st != null && days > 0) {
             final ListeningStreak fst = st;
             TextView sh = tv(a, Nv152Tx.res("novarion_streak_share", "tx152_share"), 15f, Nv111.on(acc), true);
@@ -276,7 +264,7 @@ public final class Nv139Home {
         return g;
     }
 
-    /** StreakPosterRenderer.share is a suspend fun: own continuation chain (completion = no-op sink). */
+
     static void share(final Context c, final ListeningStreak st) {
         try {
             final kotlin.coroutines.Continuation sink = new kotlin.coroutines.Continuation() {
@@ -293,13 +281,13 @@ public final class Nv139Home {
         }
     }
 
-    // ================================================================== (9) Beranda: big flame + day count left of the photo
+
     static final Paint NP = new Paint(Paint.ANTI_ALIAS_FLAG);
     static { NP.setTypeface(Typeface.DEFAULT_BOLD); }
 
-    /** Width of the chip for d days in px (0 = nothing shown). */
+
     static int chipW(Context c, int d) {
-        if (d <= 0 && !Nv112.streakInf()) return 0;   // 269 chip Nova tetap tampil
+        if (d <= 0 && !Nv112.streakInf()) return 0;
         synchronized (NP) {
             NP.setTextSize(NUM_SP * c.getResources().getDisplayMetrics().scaledDensity);
             return dp(c, FL_DP) + dp(c, 2) + Math.round(NP.measureText(Nv112.streakText(d))) + dp(c, 2);
@@ -316,12 +304,12 @@ public final class Nv139Home {
         return 0xFFFF9600;
     }
 
-    /** From Nv112.homeView, after the avatar was added (avatarW / margin = the avatar's layout params). */
+
     public static void attach(Context c, FrameLayout f, int avatarW, int avatarMargin) {
         final Chip ch = new Chip(c);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, dp(c, FL_DP + 4), Gravity.END | Gravity.CENTER_VERTICAL);
         lp.rightMargin = avatarMargin + avatarW + dp(c, GAP_DP);
-        try { lp.rightMargin += Nv142AiUi.homeW(c); } catch (Throwable ignored) {}   // 1.05 vc42: api · ✦ · foto
+        try { lp.rightMargin += Nv142AiUi.homeW(c); } catch (Throwable ignored) {}
         f.addView(ch, lp);
         final Runnable open = new Runnable() { public void run() { if (ch.tier > 0) open(ch.getContext()); } };
         ch.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { open.run(); } });
@@ -331,11 +319,10 @@ public final class Nv139Home {
     static final class Chip extends View {
         int days = -1, tier = 0;
         final Rect vis = new Rect();
-        final RectF fr = new RectF();          // r14-perf: reused, was Nv134.fit() alloc per draw
+        final RectF fr = new RectF();
         String flameName; int flameTier = -1, numCol;
-        // r14-perf: skip the refresh work while the window is hidden (app in background); the poll
-        // itself stays so the chip is fresh within 1.5 s of returning.
-        // r19-perf: 1.5 s visible (unchanged); hidden heartbeat 5 s
+
+
         final Runnable poll = new Runnable() { public void run() {
             boolean vis = getWindowVisibility() == View.VISIBLE;
             if (vis) refresh();
@@ -352,7 +339,7 @@ public final class Nv139Home {
             if (d != days || t != tier) {
                 boolean size = chipW(getContext(), d) != chipW(getContext(), days);
                 days = d; tier = t;
-                setContentDescription(t > 0 ? Nv112.streakDaysText("hm139_flame_cd", d) : null);   // 269
+                setContentDescription(t > 0 ? Nv112.streakDaysText("hm139_flame_cd", d) : null);
                 setClickable(t > 0);
                 if (size) requestLayout();
             }
@@ -366,7 +353,7 @@ public final class Nv139Home {
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); removeCallbacks(poll); refresh(); postDelayed(poll, 1500); }
         @Override protected void onWindowVisibilityChanged(int v) {
             super.onWindowVisibilityChanged(v);
-            if (v == View.VISIBLE && isAttachedToWindow()) { removeCallbacks(poll); refresh(); postDelayed(poll, 1500); }   // r19-perf
+            if (v == View.VISIBLE && isAttachedToWindow()) { removeCallbacks(poll); refresh(); postDelayed(poll, 1500); }
         }
         @Override protected void onDetachedFromWindow() { removeCallbacks(poll); super.onDetachedFromWindow(); }
 
@@ -383,12 +370,12 @@ public final class Nv139Home {
             float top = (h - fs) / 2f;
             if (tier != flameTier) { flameTier = tier; flameName = "flame_" + tier + ".nvf"; numCol = numColor(tier); }
             try {
-                // same pack + fit as the Runtutan tiles; glow kept (pack already has the glow, no card background)
-                float fh = fs * 142f / 144f;   // = Nv134.fit(fs, fs, 144/142, 1) + offset(0, top), into the reused RectF
+
+                float fh = fs * 142f / 144f;
                 fr.set(0, top + (fs - fh) / 2f, fs, top + (fs + fh) / 2f);
                 Nv134.drawPack(cv, flameName, fr, false, 255);
             } catch (Throwable ignored) {}
-            String s = Nv112.streakText(days);   // 269 Nova \u221E
+            String s = Nv112.streakText(days);
             synchronized (NP) {
                 NP.setTextSize(NUM_SP * c.getResources().getDisplayMetrics().scaledDensity);
                 NP.setColor(numCol);
@@ -398,16 +385,16 @@ public final class Nv139Home {
                 cv.drawText(s, fs + dp(c, 2), y, NP);
                 NP.clearShadowLayer();
             }
-            if (onScreen()) postInvalidateDelayed(Nv157Mode.frameDelay(66));   // stops off-screen / paused; poll restarts it (r14-perf: Efisien half rate)
+            if (onScreen()) postInvalidateDelayed(Nv157Mode.frameDelay(66));
         }
     }
 
-    // ================================================================== (9) greeting Text: end padding (long names ellipsize)
+
     static Method PAD;
     static volatile float lastEnd = -1;
     static volatile Object lastMod;
 
-    /** Modifier for the greeting Text of LargeTitleHeaderGreeting (smali): padding(end = photo + flame + gaps). */
+
     public static androidx.compose.ui.Modifier greetMod() {
         androidx.compose.ui.Modifier base = androidx.compose.ui.Modifier$Companion.$$INSTANCE;
         try {
@@ -416,7 +403,7 @@ public final class Nv139Home {
             boolean fr = false;
             try { fr = Nv113.frameOn(); } catch (Throwable ignored) {}
             float endPx = dp(c, fr ? AV_FR_W : AV_DP) + dp(c, AV_MARGIN) + dp(c, TEXT_GAP_DP);
-            try { endPx += Nv142AiUi.homeW(c); } catch (Throwable ignored) {}   // 1.05 vc42: ✦ before the photo
+            try { endPx += Nv142AiUi.homeW(c); } catch (Throwable ignored) {}
             int t = homeTier();
             if (t > 0) endPx += dp(c, GAP_DP) + chipW(c, Nv112.streakDays());
             float end = endPx / dn;

@@ -1,6 +1,6 @@
-#!/bin/bash
-# NovarioN 1.23 (vc23) C15 — configure + build OpenAL Soft 1.24.3 as a static, backend-less library (loopback only).
-# Usage: bash openal_build.sh <abi|host>   -> lib152/a3d/build/<abi>/openal/ (libopenal.a + deps)
+
+
+
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ABI="$1"

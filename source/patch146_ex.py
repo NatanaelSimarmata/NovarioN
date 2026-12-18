@@ -1,12 +1,6 @@
-# 1.09 vc46 worker ex (task 9: Jelajahi Spotify-style picture cards). exec()'d at the end of patch137.py with
-# patch105.py globals (W, smali, rd, wr, rep, prepend, method_span, LOG).
-# (a) NvDiscoverView.fillMoods(LinearLayout, JSONObject): first line -> Nv146Ex.moods(this, row, json); true = return.
-#     (2-column picture-card grid in the same "Mood & aktivitas" section; old chip strip not built -> no duplicate.)
-# (b) NvDiscoverView.moodTitle(Item): Nv146Ex.moodTitle(item) first; non-null = return it (Nova's Indonesian names in
-#     cards, mood sheet title and queue title alike).
-# (c) SearchDiscoveryContent: the genre-chip Section ("Browse all", lambda6 key 0x2450c784, NvGenreUi card) call is
-#     replaced in place by Nv146Ex.genres(onSearch p5, composer) = one AndroidView (same slot, one composable call for
-#     one composable call -> groups stay balanced). The remembered lambda before it is still created (harmless).
+
+
+
 p = smali('com/novarion/app/nv/NvDiscoverView')
 assert rd(p).count('.method fillMoods(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V\n') == 1, '146-ex fillMoods sig'
 prepend(p, 'fillMoods(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V',
@@ -31,7 +25,7 @@ _sec = '    invoke-static {v9, v13, v10, v0, v11}, Lcom/metrolist/music/ui/scree
 assert _body.count(_sec) == 1, '146-ex genre Section anchor %d' % _body.count(_sec)
 _k = _body.find(_sec)
 _pre = _body[:_k]
-# structural checks: this Section is the one right after NvDiscoverUi.content, fed by lambda6 (genre chips) with p5 in v6
+
 assert _pre.rfind('Lcom/novarion/app/nv/NvDiscoverUi;->content(') > _pre.rfind('->Section('), '146-ex Section is not the one after NvDiscoverUi'
 assert _pre.rfind('invoke-direct {v10, v15, v6}, Lcom/metrolist/music/ui/screens/search/SearchDiscoveryKt$$ExternalSyntheticLambda6;') > _pre.rfind('NvDiscoverUi;->content('), '146-ex lambda6 not between'
 assert '    move-object/from16 v6, p5\n' in _body, '146-ex v6 = p5 (onSearch)'

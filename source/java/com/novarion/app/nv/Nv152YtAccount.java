@@ -22,18 +22,7 @@ import android.widget.TextView;
 import com.novarion.app.nv.Nv140Yt.*;
 import java.util.List;
 
-/**
- * 1.23 vc23 worker "yt" (C3): the YouTube mode Account tab, laid out like the official YouTube app's "Anda" page
- * (tasks/next-1.23-yt-account-official.jpg) instead of the plain list:
- *   big round photo + large bold name + @handle, dark filled "Lihat channel" pill (own channel page inside the mode),
- *   "Histori ›" header (opens the full history list, remove still available) + horizontal shelf (16:9 thumb, duration badge,
- *   2-line title, channel, ⋯ = the usual video menu + "Hapus dari histori tontonan"),
- *   "Koleksi" rows with a stacked-card thumbnail of the newest item: Video yang disukai, Tonton nanti, Video Anda, Download.
- * Not shown (Nova / decision 21:39): "Dapatkan Premium", YouTube's own Recap banner. "Sign out of YouTube" is deleted (C4, Nova).
- * Data: the same Nv140YtApi calls the old list used (history / liked / watchLater), "Video Anda" = the user's uploads playlist
- * (UU + channel id, signed-in browse so private/unlisted uploads of the owner are included when YouTube returns them),
- * Downloads = Nv140DlStore. Everything loads in the background; refreshed when the tab is shown again after 60 s.
- */
+
 final class Nv152YtAccount {
     private Nv152YtAccount() {}
 
@@ -43,7 +32,7 @@ final class Nv152YtAccount {
     static int dp(Context c, float v) { return Nv140UiKit.dp(c, v); }
     static String t(String k) { return Nv105T.t(k); }
 
-    /** Root view of the tab body (replaces Nv140UiPages.account's list). */
+
     static View build(final Nv140UiPages.Host h) {
         final Activity a = h.act();
         final Nv140UiKit.Pal p = h.pal();
@@ -62,7 +51,7 @@ final class Nv152YtAccount {
         Page(Nv140UiPages.Host host) {
             super(host.act());
             h = host; a = host.act(); p = host.pal(); c = a.getApplicationContext();
-            Nv177YtTheme.apply(this, p.bg, p.dark);   // r22 task 10: full theme imagery
+            Nv177YtTheme.apply(this, p.bg, p.dark);
             ScrollView sv = new ScrollView(a);
             sv.setFillViewport(true);
             sv.setVerticalScrollBarEnabled(false);
@@ -71,11 +60,11 @@ final class Nv152YtAccount {
             col.setOrientation(LinearLayout.VERTICAL);
             sv.addView(col, new ScrollView.LayoutParams(-1, -2));
 
-            // ---- header with the soft top gradient of the official page
+
             LinearLayout head = new LinearLayout(a);
             head.setOrientation(LinearLayout.VERTICAL);
             head.setBackground(new Nv225Gd(GradientDrawable.Orientation.TOP_BOTTOM,
-                    p.dark ? new int[]{0xCC1C2A31, p.bg & 0x00FFFFFF} : new int[]{0xCCE3F3FA, p.bg & 0x00FFFFFF}));   // r22: fade into imagery
+                    p.dark ? new int[]{0xCC1C2A31, p.bg & 0x00FFFFFF} : new int[]{0xCCE3F3FA, p.bg & 0x00FFFFFF}));
             head.setPadding(dp(a, 16), dp(a, 18), dp(a, 16), dp(a, 8));
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -100,7 +89,7 @@ final class Nv152YtAccount {
             head.addView(vc, vl);
             col.addView(head);
 
-            // ---- Histori ›
+
             LinearLayout hh = header(t("yt140_history"), true);
             hh.setOnClickListener(new OnClickListener() { public void onClick(View v) { openList(0); } });
             col.addView(hh);
@@ -119,7 +108,7 @@ final class Nv152YtAccount {
             shelfBox.addView(shelfMsg, new LayoutParams(-1, -2));
             col.addView(shelfBox, new LinearLayout.LayoutParams(-1, -2));
 
-            // ---- Koleksi
+
             LinearLayout kh = header(t("yt152_coll"), false);
             LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-1, -2); kl.topMargin = dp(a, 14);
             col.addView(kh, kl);
@@ -169,7 +158,7 @@ final class Nv152YtAccount {
             liked.load(g); wl.load(g); yours.load(g); dl.load(g);
         }
 
-        // ---------------------------------------------------------------- account header
+
         void fillAccount() {
             Account ac = Nv140UiPages.ACCOUNT;
             if (ac != null) { showAccount(ac); return; }
@@ -183,7 +172,7 @@ final class Nv152YtAccount {
 
         void showAccount(Account ac) {
             name.setText(ac.name == null ? "" : ac.name);
-            String hd = ac.handle != null && ac.handle.length() > 0 ? ac.handle : ac.email;   // channelHandle already carries the "@"
+            String hd = ac.handle != null && ac.handle.length() > 0 ? ac.handle : ac.email;
             handle.setText(hd == null ? "" : hd);
             handle.setVisibility(hd == null || hd.length() == 0 ? GONE : VISIBLE);
             Nv140UiKit.img(photo, ac.thumb, dp(a, 72));
@@ -195,7 +184,7 @@ final class Nv152YtAccount {
             try { h.push(Nv140UiPages.channel(h, ac.channelId)); } catch (Throwable e) { Log.w(TAG, "channel", e); Nv140UiKit.toast(t("yt140_notyet")); }
         }
 
-        // ---------------------------------------------------------------- Histori shelf
+
         void placeholders() {
             shelf.removeAllViews();
             for (int i = 0; i < 3; i++) {
@@ -273,7 +262,7 @@ final class Nv152YtAccount {
             }});
         }
 
-        // ---------------------------------------------------------------- lists (same pages + removers as before)
+
         void openList(int which) {
             try {
                 if (which == 0) h.push(Nv140UiPages.page(h, t("yt140_history"), Nv140UiPages.listOf(h,
@@ -326,7 +315,7 @@ final class Nv152YtAccount {
         v.setClipToOutline(true);
     }
 
-    // ==================================================================== a "Koleksi" row
+
     static final class Coll {
         final Page pg; final int which; final LinearLayout root; final ImageView thumb; final TextView title, sub; final View back1;
         Video first;
@@ -337,7 +326,7 @@ final class Nv152YtAccount {
             root.setGravity(Gravity.CENTER_VERTICAL);
             root.setPadding(dp(a, 16), dp(a, 8), dp(a, 4), dp(a, 8));
             Nv140UiKit.press(root, p, 0, 0);
-            // stacked-card thumbnail: a lighter card peeking above the 16:9 image (official look)
+
             FrameLayout box = new FrameLayout(a);
             back1 = new View(a);
             back1.setBackground(Nv140UiKit.round(p.dark ? 0xFF3A3A3A : 0xFFD9D2C8, dp(a, 8)));
@@ -378,7 +367,7 @@ final class Nv152YtAccount {
             if (which == 4) sub.setText(t("yt152_dl_sub"));
         }
 
-        /** ⋯ of a Koleksi row: Buka (the list) / Putar (newest video of the list). */
+
         void menu() {
             final Activity a = pg.a; final Nv140UiKit.Pal p = pg.p;
             try {

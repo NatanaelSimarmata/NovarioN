@@ -1,9 +1,6 @@
-# NovarioN 1.23 r2 (vc23 fix build) — worker "loc" (exec'd from patch137.py; helpers rd/wr/LOG/W from patch105.py)
-# Task 10/10b: Buat Proyek › Pilih lagu › Perangkat › Video and Pustaka › Musik lokal › Video list the phone's videos.
-# Android 13+ (API 33) only lets an app list other apps' videos in MediaStore with READ_MEDIA_VIDEO (READ_MEDIA_AUDIO covers
-# audio only). Android <= 12 is already covered by READ_EXTERNAL_STORAGE (maxSdkVersion 32). Without the permission the user
-# can still convert a video picked with the system file picker ("Pilih file video…"), so the app keeps working if it is denied.
-# No other manifest / smali change: everything else is Java (Nv153Loc*, Nv149Lm, Nv122).
+
+
+
 import os as _os153l
 
 def _l153_fail(msg):

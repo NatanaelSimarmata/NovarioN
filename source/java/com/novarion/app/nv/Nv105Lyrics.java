@@ -43,7 +43,7 @@ import kotlin.jvm.functions.Function3;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** TUGAS 10 (free): sung words -> speech-to-text -> lyrics search, and "Songs matching lyrics" in search results. */
+
 public final class Nv105Lyrics {
     private Nv105Lyrics() {}
 
@@ -58,7 +58,7 @@ public final class Nv105Lyrics {
         public float score;
     }
 
-    // ------------------------------------------------------------------ text helpers
+
     static String norm(String s) {
         if (s == null) return "";
         String n = Normalizer.normalize(s, Normalizer.Form.NFKD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
@@ -74,21 +74,21 @@ public final class Nv105Lyrics {
                 || Character.UnicodeScript.of(cp) == Character.UnicodeScript.HIRAGANA || Character.UnicodeScript.of(cp) == Character.UnicodeScript.KATAKANA);
         if (cjk) {
             String c = n.replace(" ", "");
-            for (int i = 0; i + 1 < c.length(); i++) t.add(c.substring(i, i + 2)); // bigrams for CJK
+            for (int i = 0; i + 1 < c.length(); i++) t.add(c.substring(i, i + 2));
             return t;
         }
         for (String w : n.split(" ")) if (!w.isEmpty()) t.add(w);
         return t;
     }
 
-    /** true when the text looks like a lyric fragment rather than a title / artist search. */
+
     static boolean lyricLike(String q) {
         List<String> t = tokens(q);
         if (t.size() >= 4) return true;
         return t.size() >= 3 && norm(q).length() >= 14;
     }
 
-    /** best matching line + score (0..1 share of query tokens found, in order bonus). */
+
     static Object[] bestLine(String lyrics, List<String> q) {
         if (lyrics == null || q.isEmpty()) return null;
         String[] lines = lyrics.split("\n");
@@ -96,7 +96,7 @@ public final class Nv105Lyrics {
         for (int i = 0; i < lines.length; i++) {
             String raw = lines[i].replaceAll("^\\[[0-9:.]+\\]\\s*", "").trim();
             if (raw.isEmpty()) continue;
-            // window of this line + next to allow fragments spanning two lines
+
             String win = raw + (i + 1 < lines.length ? " " + lines[i + 1].replaceAll("^\\[[0-9:.]+\\]\\s*", "") : "");
             List<String> lt = tokens(win);
             if (lt.isEmpty()) continue;
@@ -151,17 +151,14 @@ public final class Nv105Lyrics {
         return b;
     }
 
-    /** Typed lyrics in the search box: LRCLIB only (normal YouTube Music results are already on screen). */
+
     public static List<Hit> search(String q) {
         List<String> one = new ArrayList<String>();
         one.add(q);
         return find(one, false);
     }
 
-    /**
-     * Blocking: speech alternatives (or typed text) -> LRCLIB (whole phrase + word windows, so one misheard word
-     * doesn't kill the search) + YouTube Music search with the transcript, fuzzy-ranked and merged, resolved to songs.
-     */
+
     public static List<Hit> find(List<String> input, boolean sung) {
         List<String> alts = Nv105LyricsCore.alts(input);
         List<Hit> out = new ArrayList<Hit>();
@@ -179,7 +176,7 @@ public final class Nv105Lyrics {
                 List<String[]> rows = lrclib(v);
                 if (!rows.isEmpty()) netOk = true;
                 all.addAll(Nv105LyricsCore.fromLrclib(rows, alt));
-                if (best(all) >= 1.0f && calls >= 1 && ai == 0 && v.equals(alt)) break; // whole phrase matched well
+                if (best(all) >= 1.0f && calls >= 1 && ai == 0 && v.equals(alt)) break;
             }
             if (best(all) >= 0.95f) break;
         }
@@ -225,11 +222,11 @@ public final class Nv105Lyrics {
             h.item = song; h.line = c.line; h.score = c.score;
             out.add(h);
         }
-        if (netOk) synchronized (CACHE) { CACHE.put(key, out); } // offline -> don't cache, retry later
+        if (netOk) synchronized (CACHE) { CACHE.put(key, out); }
         return out;
     }
 
-    // ------------------------------------------------------------------ result rows
+
     static View row(final Context c, final List<Hit> hits, final int i) {
         Hit h = hits.get(i);
         int fg = NvUtil.fg(c), fg2 = NvUtil.fg2(c);
@@ -272,14 +269,14 @@ public final class Nv105Lyrics {
         return r;
     }
 
-    // ------------------------------------------------------------------ search results section
+
     static final class Section extends LinearLayout {
         String shown;
         boolean shownWant;
         Section(Context c) { super(c); setOrientation(VERTICAL); setVisibility(GONE); }
         void bind(final String q) {
-            // r10 (BitChord title+lyrics): also run when Nv161Srch forces this query
-            // (title search found no exact song), not only for lyricLike queries.
+
+
             boolean want = q != null && (Nv105LyricsCore.lyricLike(q)
                     || q.equals(Nv161Srch.forceLyricQuery));
             if (q == null || (q.equals(shown) && want == shownWant)) return;
@@ -310,9 +307,8 @@ public final class Nv105Lyrics {
     }
 
     static final Function1 SEC_FACTORY = new Function1() { public Object invoke(Object o) { Section s = new Section((Context) o); s.bind(query); return s; } };
-    // r19 (NOTES-170): fresh update lambda per invoke — a static update
-    // constant is skipped forever by AndroidView, so a new query in a
-    // retained result entry kept the old lyric section.
+
+
     public static final ComposableLambdaImpl SECTION = new ComposableLambdaImpl(true, 0x4e5d1051, new Function3() {
         public Object invoke(Object scope, Object composer, Object flags) {
             AndroidView_androidKt.AndroidView(SEC_FACTORY, SizeKt.fillMaxWidth(androidx.compose.ui.Modifier$Companion.$$INSTANCE, 1.0f),
@@ -322,7 +318,7 @@ public final class Nv105Lyrics {
         }
     });
 
-    // ------------------------------------------------------------------ recognition "no match" state
+
     public static void noMatch(final String message, final Function0 retry, Composer composer) {
         Function1 factory = new Function1() { public Object invoke(Object o) { return new NoMatch((Context) o, message, retry); } };
         Function1 update = new Function1() { public Object invoke(Object o) { try { ((NoMatch) o).retry = retry; } catch (Throwable ignored) {} return Unit.INSTANCE; } };
@@ -417,7 +413,7 @@ public final class Nv105Lyrics {
 
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            // build 2: no extra tap needed - after "no match by sound" NovarioN starts listening for the sung words itself
+
             if (autoTried) return;
             autoTried = true;
             postDelayed(new Runnable() { public void run() {
@@ -474,7 +470,7 @@ public final class Nv105Lyrics {
                     public void onBufferReceived(byte[] b) {}
                     public void onEndOfSpeech() {}
                     public void onError(int e) {
-                        // singing often ends with ERROR_NO_MATCH / SPEECH_TIMEOUT although words were heard: use them
+
                         ArrayList<String> p = partial;
                         stop();
                         if (p != null && !p.isEmpty() && p.get(0).trim().length() > 0) { found(p); return; }
@@ -494,7 +490,7 @@ public final class Nv105Lyrics {
                         stop();
                         ArrayList<String> all = new ArrayList<String>();
                         if (r != null) all.addAll(r);
-                        if (p != null) all.addAll(p); // longest partial can hold words the final result dropped
+                        if (p != null) all.addAll(p);
                         if (all.isEmpty() || all.get(0).trim().isEmpty()) {
                             if (p != null && !p.isEmpty()) { found(p); return; }
                             say(Nv105T.t("ly_noheard")); return;
@@ -506,7 +502,7 @@ public final class Nv105Lyrics {
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                 i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
                 i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-                // songs are mostly English even on Indonesian phones: English first, phone language + Indonesian as extra
+
                 String dev = devTag(c);
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-US");

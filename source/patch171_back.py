@@ -1,34 +1,6 @@
-# NovarioN 1.23 r20 worker A: Vinyl slow-drag jitter + Back minimise delay
-# (Nova r19: Back T but delay, Vinyl Nt vibrates/jitters on slow hand drag;
-# NOTES-171-back.md). exec'd from patch137.py after patch170_back.py
-# (globals: smali, rd, wr, LOG, B, os, re). Idempotent, read-only guard:
-# the fix is Java-side, this patch asserts the smali hooks it relies on and
-# the Java wiring are present exactly once. COORDINATOR: register in
-# patch137.py right after the patch170_back.py block (same pattern).
-#
-# Proven Vinyl mechanism: Face measured drag distance with LOCAL e.getY()
-# while the overlay containing Face is translated down by the follow loop;
-# local dy = finger dy - overlay translation, so driving the sheet by
-# appliedDy(local dy) feeds back into itself and oscillates around the
-# touch slop on a slow drag (all display sizes; fast drag outruns it).
-# Release velocity had the same error. r20: RAW screen coordinates for
-# drag distance + VelocityTracker, sheet dispatch coalesced to one
-# dispatchRawDelta per frame (total dispatched unchanged), owed delta
-# flushed synchronously on release so a late flush cannot cancel the
-# release spring.
-#
-# Proven Back-delay mechanism: collapseSoft spring starts immediately, but
-# the Vinyl overlay neither followed it nor re-derived alpha per frame —
-# alpha is sampled by the 120 ms controller step and only fades in the
-# progress band 0.90..1.00, so the overlay sat static/opaque up to 120 ms
-# then vanished over a sheet already >65% travelled (stiffness 400).
-# r20: player-sheet collapse (Nv169Back.collapseVerified, the single
-# funnel for Back/⌄/drag release) starts the per-frame follow loop and
-# kicks the controller immediately; queue/at-mini collapses filtered out.
-# No Compose group change (qa162-safe), no permission/manifest change,
-# no duplicate UI, data-safety paths untouched.
 
-# ---- smali hooks from patch166/167/168 intact, exactly once, in BottomSheet
+
+
 _p171 = smali('com/metrolist/music/ui/component/BottomSheetKt')
 _s171 = rd(_p171)
 _i171 = _s171.index('.method public static final BottomSheet(')
@@ -47,7 +19,7 @@ assert _body171.count('0x16700001') == 1 and _body171.count('0x16700002') == 1, 
 assert _body171.count('BackHandlerKt;->BackHandler') == 1, \
     '171-back: sheet BackHandler count != 1'
 
-# ---- Java wiring, exactly once each; new members public (cross-package safe)
+
 def _rd171(name):
     return open(os.path.join(B, 'java/com/novarion/app/nv/' + name),
                 encoding='utf-8').read()
@@ -69,7 +41,7 @@ for _n171 in ['public static float rawDy(float rawY, float downRawY)',
               'public static boolean enabledChangeDue(int enabledApplied, boolean armed)']:
     assert _pure171.count(_n171) == 1, '171-back: Nv171BackPure missing ' + _n171
 
-# Vinyl drag: RAW coordinates, never local dy; coalesced dispatch + release flush
+
 assert _view171.count('Nv171BackPure.rawDy(e.getRawY(), downRawY)') == 2, \
     '171-back: MOVE+UP drag distance must be raw'
 assert _view171.count('Nv171BackPure.rawDx(e.getRawX(), downRawX)') == 2, \
@@ -89,7 +61,7 @@ assert 'if (dragDown) flushDrag();' in _view171, \
 assert _view171.count('Nv145Pl.dragSheet(delta)') == 1, \
     '171-back: single sheet-dispatch site (flushDrag)'
 
-# Back instant: collapse funnel starts follow + kick, player sheet only
+
 assert 'public static void onSheetCollapseStarted(BottomSheetState state)' in _pl171, \
     '171-back: onSheetCollapseStarted must be public'
 assert _ver171.count('Nv145Pl.onSheetCollapseStarted(state)') == 1, \
@@ -100,7 +72,7 @@ assert 'Nv171BackPure.followOnCollapse(isPlayer, progress)' in _pl171, \
     '171-back: follow gate must filter queue/at-mini collapses'
 assert 'v.startFollow()' in _pl171 and 'kick();' in _pl171, \
     '171-back: collapse start must follow + kick controller'
-# r19 determinism intact
+
 assert _cb171.count('Nv169Back.collapseVerified(state)') == 1, \
     '171-back: Back collapse must stay verified, exactly once'
 assert 'ACT_NONE' not in _cb171, '171-back: silent-consume ACT_NONE must not return'
@@ -109,7 +81,7 @@ assert _pl171.count('Nv169Back.collapseVerified(s)') == 1, \
 assert _pl171.count('Nv169Back.expandVerified(s)') == 1, \
     '171-back: Vinyl partial-release expand must stay verified, exactly once'
 
-# touch() fast path + cached reflection (per-recomposition cost)
+
 assert 'Nv171BackPure.touchFastPath(slot.registered, slot.state == state,' in _cb171, \
     '171-back: touch fast path not wired'
 assert 'Nv171BackPure.enabledChangeDue(slot.enabledApplied, enabled)' in _cb171, \

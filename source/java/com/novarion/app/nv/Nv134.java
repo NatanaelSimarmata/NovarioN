@@ -55,22 +55,12 @@ import java.util.TimeZone;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
-/**
- * NovarioN 1.22 vc33 (go-signal 2026-12-09 14:52, + task 10 at 15:18).
- *  (4) Runtutan: 7 flames (1/3/7/28/50/100/300 days) + hidden "no flame" tier 0; recoveries per flame session.
- *  (5) flame animations cut from Nova's video (assets nv134/flame_N.nvf, approved key), locked = greyscale.
- *  (6) White Holes (137 consecutive days, day 137·k, 08:08–18:08 in the locked timezone, trusted time),
- *      greeting card, award profile photo; Border Avatar renamed "Ultimate Supporter" (never translated).
- *      1.10 vc47 st: never auto-granted any more — "Klaim" button on the White Holes tile (claimHint/claim/grantWH);
- *      locked symbols swapped (Ultimate Supporter {!}/{!}/{∞}, White Holes [?]/[?]/[∞]); ∞-only "Atur runtutan (uji)".
- *  (7) Beranda: flame card gone, current flame drawn right after the greeting emoji.
- *  (8)(10) settings removed + locked, Pemutar dan audio regrouped, Tampilan Pemutar rows ordered.
- */
+
 public final class Nv134 {
     private Nv134() {}
 
     static final String TAG = NvCtx.TAG;
-    static final String WH = "White Holes", US = "Ultimate Supporter";   // never translated (Nova 14:13)
+    static final String WH = "White Holes", US = "Ultimate Supporter";
 
     static {
         Nv105T.p("g134_rare", "Rare achievements", "Pencapaian Langka", "Succès rares", "Ritka eredmények", "レアな実績", "稀有成就");
@@ -94,16 +84,15 @@ public final class Nv134 {
     static SharedPreferences prefs() { return NvCtx.prefs(); }
     static String t(String k) { return Nv105T.t(k); }
 
-    // =================================================================== (4) tiers
-    /** index 0 = no flame (0 days), 1..7 = the seven flames. */
+
     static final int[] DAYS = {0, 1, 3, 7, 28, 50, 100, 300};
     static final int[] REC = {0, 0, 1, 2, 3, 4, 5, 8};
-    /** Old tier used for name resource + colours (old: 0 Sumbu 1 Kilau 2 Lilin 3 Gelombang 4 Cincin 5 Petir 6 Kristal 7 Badai 8 Mahkota 9 Phoenix). */
+
     static final int[] OLD = {0, 0, 1, 2, 3, 5, 6, 8};
     static final int WH_DAYS = 137;
     static final int INF = 999;
 
-    /** End of StreakTiers.<clinit>: the 10 old tiers -> 8 entries (0 = none, 1..7 flames). */
+
     public static List tiers(List old) {
         try {
             if (old == null || old.size() < 9) return old;
@@ -122,14 +111,14 @@ public final class Nv134 {
         return k;
     }
 
-    // =================================================================== (4) recoveries per flame session
+
     static volatile long[] DAYSET = new long[0];
     static volatile int lastQuota = 0, lastLeft = 0;
-    /** 1.10 vc47 st: run length ending on RUN_DAY (0 = RUN_DAY not counted yet), RUN_DAY = the streak manager's today. */
+
     static volatile int RUN_TODAY = 0;
     static volatile long RUN_DAY = Long.MIN_VALUE;
 
-    /** Before StreakRecoveries.left in the streak computation: listening days (epoch days). */
+
     public static void days(List l) {
         try {
             if (l == null) return;
@@ -144,14 +133,14 @@ public final class Nv134 {
 
     static boolean has(long[] s, Set<Long> extra, long d) { return Arrays.binarySearch(s, d) >= 0 || extra.contains(d); }
 
-    /** Run length ending at day e (listening days + recovered missed days). */
+
     static int runLen(long[] s, Set<Long> extra, long e) {
         int L = 0;
         while (has(s, extra, e - L) && L < 100000) L++;
         return L;
     }
 
-    /** Replaces StreakRecoveries.left(entries, today). */
+
     public static int left(ArrayList entries, long today) {
         try {
             long[] s = DAYSET;
@@ -160,13 +149,13 @@ public final class Nv134 {
             long e;
             if (has(s, rec, today)) e = today;
             else if (has(s, rec, today - 1)) e = today - 1;
-            else if (has(s, rec, today - 2)) e = today - 2;   // yesterday missed: the run before it decides the quota
+            else if (has(s, rec, today - 2)) e = today - 2;
             else { lastQuota = 0; lastLeft = 0; RUN_TODAY = 0; RUN_DAY = today; try { lockedTz(); } catch (Throwable ignored) {} return 0; }
             int L = runLen(s, rec, e);
             long runStart = e - L + 1;
             int tier = tierOf(L);
             int quota = whOwned() ? INF : REC[tier];
-            long reach = runStart + DAYS[tier] - 1;   // the day this flame was reached
+            long reach = runStart + DAYS[tier] - 1;
             int used = 0;
             if (entries != null) for (Object o : entries) {
                 if (!(o instanceof StreakRecoveries.Entry)) continue;
@@ -175,20 +164,20 @@ public final class Nv134 {
             }
             int left = Math.max(0, quota - used);
             lastQuota = quota; lastLeft = left;
-            // 1.10 vc47 st (Nova 07:38): White Holes is never auto-granted; only remember the run ending today for "Klaim"
+
             RUN_TODAY = e == today ? L : 0; RUN_DAY = today;
             try { lockedTz(); } catch (Throwable ignored) {}
             return left;
         } catch (Throwable t) { Log.w(TAG, "134 left", t); return 0; }
     }
 
-    /** Value of the "Pemulihan" stat (was "N/5"). */
+
     public static String recText(int left) {
         if (whOwned()) return "\u221E";
         return left + "/" + lastQuota;
     }
 
-    // =================================================================== (5)(6) frame packs
+
     static final class Pack {
         int n, fps, w, h; int[] off; byte[] data; int base;
     }
@@ -197,12 +186,8 @@ public final class Nv134 {
     static final LruCache<String, Bitmap> FR = new LruCache<String, Bitmap>(16 * 1024 * 1024) {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
-    // r19-perf: drawPack runs per flame draw (Beranda chip+greet 15/s, gallery
-    // 9 tiles 20/s, award avatar 20/s). pack() was a synchronized HashMap
-    // contains+get and frame() built a "name#i" string + LruCache lookup,
-    // twice per draw. Single-entry pack cache + direct-mapped frame cache
-    // (validated by name+index+not-recycled) make the hot path lock-free;
-    // misses fall through to the exact old code.
+
+
     static volatile String lastPackName;
     static volatile Pack lastPack;
     static final int FR_SLOTS = 32;
@@ -244,7 +229,7 @@ public final class Nv134 {
     static int u32(byte[] d, int i) { return (d[i] & 0xFF) | ((d[i + 1] & 0xFF) << 8) | ((d[i + 2] & 0xFF) << 16) | ((d[i + 3] & 0xFF) << 24); }
 
     static Bitmap frame(String name, Pack p, int i) {
-        int slot = Nv170PerfPure.frameSlot(name, i, FR_SLOTS);   // r19-perf
+        int slot = Nv170PerfPure.frameSlot(name, i, FR_SLOTS);
         Bitmap cb = frBmp[slot];
         if (cb != null && frIdx[slot] == i && name.equals(frName[slot]) && !cb.isRecycled()) return cb;
         String k = name + "#" + i;
@@ -267,7 +252,7 @@ public final class Nv134 {
         GREY = new ColorMatrixColorFilter(m);
     }
 
-    /** Draws the looping pack into dst (crossfade between frames so 5 fps still moves smoothly). */
+
     static boolean drawPack(Canvas c, String name, RectF dst, boolean grey, int alpha) {
         Pack p = pack(name);
         if (p == null || p.n <= 0) return false;
@@ -293,21 +278,18 @@ public final class Nv134 {
         return new RectF((w - fw) / 2f, (h - fh) / 2f, (w + fw) / 2f, (h + fh) / 2f);
     }
 
-    /** From Nv110Flame.draw (FlameArt.draw everywhere: gallery, cards, share poster, widget). true = drawn. */
+
     public static boolean draw(Canvas c, float w, float h, StreakTier t, boolean lit, float ph) {
         try {
             if (c == null || t == null || w <= 0 || h <= 0) return false;
             int i = t.index;
             if (i < 0 || i > 7) return false;
-            if (i == 0) return true;   // 0 days: no flame
+            if (i == 0) return true;
             return drawPack(c, "flame_" + i + ".nvf", fit(w, h, 144f / 142f, 1.08f), !lit, lit ? 255 : 170);
         } catch (Throwable e) { Log.w(TAG, "134 draw", e); return false; }
     }
 
-    /** White Hole animation in a circle (tile, profile photo, card). */
-    // r19-perf: reused clip path + dst (award avatar redraws at 20/s);
-    // main-thread draw only in practice, and FP-synchronised drawPack below
-    // does not touch these. Poster/widget draws use drawPack directly.
+
     static final Path whClip = new Path();
     static final RectF whDst = new RectF();
     static void drawWhCircle(Canvas c, float cx, float cy, float r) {
@@ -322,10 +304,10 @@ public final class Nv134 {
         c.restoreToCount(sv);
     }
 
-    // =================================================================== (6) White Holes
-    static boolean whOwned() { try { if (Nv137Guest.isGuest()) return false; /* 1.00 vc37 guest */ return prefs().getBoolean("nv134_wh", false); } catch (Throwable t) { return false; } }
 
-    /** Timezone locked at the first start of this version (kept forever, restored from the account backup). */
+    static boolean whOwned() { try { if (Nv137Guest.isGuest()) return false;  return prefs().getBoolean("nv134_wh", false); } catch (Throwable t) { return false; } }
+
+
     static String lockedTz() {
         SharedPreferences p = prefs();
         String z = p.getString("nv134_tz", null);
@@ -333,17 +315,16 @@ public final class Nv134 {
         return z;
     }
 
-    /** 0 = gallery photo / letter, 1 = White Holes award (owners only), 2 = first letter. */
+
     static int photoMode() { return prefs().getInt("nv134_pm", 0); }
     static void setPhotoMode(int m) { prefs().edit().putInt("nv134_pm", m).apply(); syncLater(); }
     public static boolean awardOn() { return whOwned() && photoMode() == 1; }
     public static boolean letterOnly() { return photoMode() == 2; }
 
-    // 1.10 vc47 st (Nova 2026-12-11 07:38, all users): NO auto-grant. On an eligible day (unbroken run ending today = 137·k)
-    // the White Holes tile shows "Klaim", active 08:08–18:08 in the locked timezone; the tap checks trusted time and grants.
+
     static volatile boolean claiming;
 
-    /** Tile state: -1 = no Klaim, Nv147StPure.OK = active, BEFORE/AFTER/WRONG_DAY = disabled with the window text. */
+
     static int claimHint() {
         try {
             boolean g = Nv137Guest.isGuest();
@@ -351,7 +332,7 @@ public final class Nv134 {
         } catch (Throwable t) { return -1; }
     }
 
-    /** "Klaim" tapped: trusted time -> decision -> grant (same grant as before) + greeting card. done runs on MAIN. */
+
     static void claim(final Runnable done) {
         if (claiming) return;
         claiming = true;
@@ -374,17 +355,17 @@ public final class Nv134 {
         } });
     }
 
-    /** The only White Holes grant (was the old automatic check on day 137): ∞ recoveries, award photo, greeting card. */
+
     static void grantWH(long srv, int L) {
         prefs().edit().putBoolean("nv134_wh", true).putBoolean("nv134_card", true).putInt("nv134_pm", 1)
                 .putLong("nv134_wh_at", srv).apply();
         Log.i(TAG, "134 White Holes claimed on day " + L);
         syncLater();
-        try { Nv147St.kick(); } catch (Throwable ignored) {}   // streak recompute -> recoveries quota ∞
+        try { Nv147St.kick(); } catch (Throwable ignored) {}
         NvUtil.MAIN.post(new Runnable() { public void run() { maybeCard(); invalidateAvatars(); } });
     }
 
-    /** Trusted time: HTTP Date header of Google (the app already talks to Google), never the device clock. */
+
     static long serverTime() {
         String[] urls = {"https://www.google.com/generate_204", "https://www.gstatic.com/generate_204"};
         for (String u : urls) {
@@ -410,7 +391,7 @@ public final class Nv134 {
 
     static void invalidateAvatars() { try { Nv112.avatarChanged(); } catch (Throwable ignored) {} }
 
-    /** Account backup (Nv116 private/{me}.set): owned flag, locked timezone, photo mode. */
+
     static void putSettings(org.json.JSONObject o) {
         try {
             if (whOwned()) o.put("wh", true);
@@ -428,7 +409,7 @@ public final class Nv134 {
         } catch (Throwable ignored) {}
     }
 
-    // ------------------------------------------------------------------ greeting card (once)
+
     static String cardText() {
         try {
             InputStream in = NvCtx.ctx().getAssets().open("nv134/wh_card.txt");
@@ -449,7 +430,7 @@ public final class Nv134 {
 
     static void showCard(final Activity a) {
         cardShowing = true;
-        // 1.08 vc45 fx: card drawn like Nova's mockup (Nv145FxCard) + Bagikan for owners; old simple card = fallback
+
         try {
             if (Nv145FxCard.show(a, new Runnable() { public void run() { cardShowing = false; prefs().edit().putBoolean("nv134_card", false).apply(); } })) return;
         } catch (Throwable t) { Log.w(TAG, "145 card", t); }
@@ -497,31 +478,31 @@ public final class Nv134 {
 
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // =================================================================== animated view (tile / card / greeting)
+
     static final class Anim extends View {
         static final int FLAME = 0, WHITE_HOLE = 1, BORDER = 2;
         final int kind; int tier; boolean grey;
-        String flameName; int flameTier = -1;   // r14-perf: cached pack name
-        final RectF dst = new RectF();   // r19-perf: was fit() alloc per draw (9 tiles x 20/s)
+        String flameName; int flameTier = -1;
+        final RectF dst = new RectF();
         Anim(Context c, int kind, int tier) { super(c); this.kind = kind; this.tier = tier; }
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             try {
                 if (kind == WHITE_HOLE) drawWhCircle(c, w / 2f, h / 2f, Math.min(w, h) * 0.46f);
                 else if (kind == BORDER) Nv113.drawSecret(c, w, h, true, (android.os.SystemClock.uptimeMillis() % 4000) / 4000f);
-                else if (tier > 0) { if (tier != flameTier) { flameTier = tier; flameName = "flame_" + tier + ".nvf"; } float fw = w, fh = w / (144f / 142f); if (fh > h) { fh = h; fw = h * (144f / 142f); }   // fit(w,h,144/142,1) inline
+                else if (tier > 0) { if (tier != flameTier) { flameTier = tier; flameName = "flame_" + tier + ".nvf"; } float fw = w, fh = w / (144f / 142f); if (fh > h) { fh = h; fw = h * (144f / 142f); }
                     dst.set((w - fw) / 2f, (h - fh) / 2f, (w + fw) / 2f, (h + fh) / 2f);
                     drawPack(c, flameName, dst, grey, grey ? 170 : 255); }
             } catch (Throwable ignored) {}
-            if (isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(50));   // r14-perf: Efisien half rate
+            if (isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(50));
         }
     }
 
-    // =================================================================== (4)(6) gallery "Runtutan & Pencapaian"
+
     static final Function1 G_FACTORY = new Function1() { public Object invoke(Object o) { return new Gallery((Context) o); } };
     static final Function1 G_UPDATE = new Function1() { public Object invoke(Object o) { try { ((Gallery) o).bind(); } catch (Throwable ignored) {} return Unit.INSTANCE; } };
 
-    /** Replaces the chunked FlameTile rows of FlameGallerySheet (title + subtitle above stay). */
+
     public static void gallery(Composer composer) {
         GapComposer g = (GapComposer) composer;
         g.startReplaceGroup(0x4e563134);
@@ -535,7 +516,7 @@ public final class Nv134 {
         int boundDays = -1; boolean boundWh, boundSup, boundAdm; int boundClaim = -2;
         Gallery(Context c) { super(c); setOrientation(VERTICAL); }
 
-        // 1.10 vc47 st: re-check every 15 s while shown (Klaim window opens/closes, streak changes after "Atur runtutan")
+
         final Runnable tick = new Runnable() { public void run() {
             if (!isAttachedToWindow()) return;
             try { bind(); } catch (Throwable ignored) {}
@@ -554,11 +535,11 @@ public final class Nv134 {
             boundDays = days; boundWh = wh; boundSup = sup; boundAdm = adm; boundClaim = cl;
             removeAllViews();
             Context c = getContext();
-            int cur = tierOf(Nv112.streakTierDays(days));   // 269 Nova \u221E
+            int cur = tierOf(Nv112.streakTierDays(days));
             int gap = dp(c, 10);
             List all = null;
             try { all = com.metrolist.music.utils.StreakTiers.all; } catch (Throwable ignored) {}
-            // flames 1..6: 2 columns x 3 rows
+
             for (int r = 0; r < 3; r++) {
                 LinearLayout row = new LinearLayout(c);
                 for (int k = 0; k < 2; k++) {
@@ -570,7 +551,7 @@ public final class Nv134 {
                 LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); rl.topMargin = r == 0 ? dp(c, 6) : gap;
                 addView(row, rl);
             }
-            // Mahkota Emas alone, centred
+
             LinearLayout r4 = new LinearLayout(c);
             r4.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 0.5f));
             LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, -2, 1f); ml.leftMargin = gap / 2; ml.rightMargin = gap / 2;
@@ -578,7 +559,7 @@ public final class Nv134 {
             r4.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 0.5f));
             LinearLayout.LayoutParams r4l = new LinearLayout.LayoutParams(-1, -2); r4l.topMargin = gap;
             addView(r4, r4l);
-            // Pencapaian Langka
+
             TextView h = new TextView(c);
             h.setText(t("g134_rare"));
             h.setTextSize(18f); h.setTypeface(Typeface.DEFAULT_BOLD);
@@ -589,16 +570,16 @@ public final class Nv134 {
             r5.addView(tile(c, Anim.BORDER, 0, false, sup ? US : "{!}", "{!}", "{\u221E}", null, sup), new LinearLayout.LayoutParams(0, -2, 1f));
             LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, -2, 1f); wl.leftMargin = gap;
             View whTile = tile(c, Anim.WHITE_HOLE, 0, false, wh ? WH : "[?]", "[?]", "[\u221E]", null, wh);
-            if (wh) whTile.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {   // 1.08 vc45 fx: reopen the greeting card (owners)
+            if (wh) whTile.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 try { Activity a = NvCtx.activity(); if (a != null && !a.isFinishing() && !cardShowing) showCard(a); } catch (Throwable t) { Log.w(TAG, "145 reopen", t); }
             }});
-            if (!wh && cl >= 0 && whTile instanceof LinearLayout) {   // 1.10 vc47 st: Klaim (eligible day only)
+            if (!wh && cl >= 0 && whTile instanceof LinearLayout) {
                 try { ((LinearLayout) whTile).addView(Nv147St.claimButton(c, cl, this)); } catch (Throwable t) { Log.w(TAG, "147 klaim", t); }
             }
             r5.addView(whTile, wl);
             LinearLayout.LayoutParams r5l = new LinearLayout.LayoutParams(-1, -2); r5l.topMargin = dp(c, 6); r5l.bottomMargin = dp(c, 8);
             addView(r5, r5l);
-            if (adm) {   // 1.10 vc47 st: ∞ account only, small test panel at the very bottom
+            if (adm) {
                 try {
                     LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2); tl.topMargin = dp(c, 18); tl.bottomMargin = dp(c, 8);
                     addView(Nv147St.panel(c, this), tl);
@@ -652,23 +633,23 @@ public final class Nv134 {
         }
     }
 
-    // =================================================================== (7) greeting: flame right after the emoji
+
     static final String SUF = "\u2002\u2003\u2002";
     static volatile boolean greetOn;
     static volatile float gx = -1, gTop, gBot, gTextH;
     static volatile WeakReference<View> GREET = new WeakReference<View>(null);
 
-    /** End of NvHome.decorate: room for the flame (only when there is a flame). */
+
     public static String decor(String s) {
         if (s == null) return null;
         try {
-            int d = Nv112.streakTierDays(Nv112.streakDays());   // 269
+            int d = Nv112.streakTierDays(Nv112.streakDays());
             greetOn = tierOf(d) > 0;
             return greetOn ? s + SUF : s;
         } catch (Throwable t) { return s; }
     }
 
-    /** onTextLayout of the greeting Text (LargeTitleHeaderGreeting). */
+
     public static final Function1 TEXT_LAYOUT = new Function1() {
         public Object invoke(Object o) {
             try {
@@ -687,17 +668,17 @@ public final class Nv134 {
         }
     };
 
-    /** Added (under the avatar) to the greeting header overlay of Nv112.homeView; draws, never takes touches. */
+
     static View greetView(Context c) {
         View v = new View(c) {
-            final RectF dst = new RectF();   // r19-perf: was a new RectF + name concat per draw
+            final RectF dst = new RectF();
             String flameName; int flameTier = -1;
             @Override protected void onDraw(Canvas cv) {
                 boolean drawn = false;
                 try {
                     if (greetOn && gx >= 0) {
                         int d = Nv112.streakDays();
-                        int tr = tierOf(Nv112.streakTierDays(d));   // 269
+                        int tr = tierOf(Nv112.streakTierDays(d));
                         if (tr > 0) {
                             float lh = gBot - gTop;
                             float top0 = (getHeight() - gTextH) / 2f;
@@ -710,10 +691,8 @@ public final class Nv134 {
                         }
                     }
                 } catch (Throwable ignored) {}
-                // r19-perf: was a flat 66 ms loop forever on Beranda, even with
-                // no flame to draw, and ignored Efisien. Flame: same 66 ms
-                // (Efisien half); nothing drawn: 1 s heartbeat (the greeting
-                // text-layout hook invalidates us when a flame appears).
+
+
                 if (isShown()) postInvalidateDelayed(drawn
                         ? Nv157Mode.frameDelay(Nv170PerfPure.greetFrameMs(true))
                         : Nv170PerfPure.greetFrameMs(false));
@@ -725,30 +704,30 @@ public final class Nv134 {
         return v;
     }
 
-    // =================================================================== (8) removed settings
+
     static final String AS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$AppearanceSettingsKt";
     static final String PS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$PlayerSettingsKt";
     static final String[][] BANNED = {
-            {AS, "lambda$1327984601"},   // Sembunyikan label bilah navigasi bawah -> OFF terkunci (269: label 5 tab tampil)
-            {AS, "lambda$326928730"},    // Ukuran sel grid -> Kecil
-            {AS, "lambda$-674127141"},   // Skala tampilan -> 85 %
-            {AS, "lambda$36184918"},     // Geser ke kiri/kanan (antrean / putar berikutnya) -> OFF
-            {AS, "lambda$-964870953"},   // Geser untuk menghapus lagu dari playlist -> OFF
-            {AS, "lambda$676184949"},    // Streak di Beranda (already hidden since 1.07)
-            {PS, "lambda$931302178"},    // Aktifkan varispeed -> OFF
-            {PS, "lambda$478659339"},    // Lompatan progresif -> OFF
-            {AS, "lambda$-366266780"},  // 323 Gaya ikon aplikasi: pilihan diabaikan applyIcon
-            {AS, "lambda$-1268330971"}, // 323 Desain mini-player baru: dipaksa ON forceStyles
+            {AS, "lambda$1327984601"},
+            {AS, "lambda$326928730"},
+            {AS, "lambda$-674127141"},
+            {AS, "lambda$36184918"},
+            {AS, "lambda$-964870953"},
+            {AS, "lambda$676184949"},
+            {PS, "lambda$931302178"},
+            {PS, "lambda$478659339"},
+            {AS, "lambda$-366266780"},
+            {AS, "lambda$-1268330971"},
     };
     static final Set<String> HIDDEN = new HashSet<String>(Arrays.asList(
             "slim_navbar", "grid_cell_size", "display_density", "swipe_song_to_add", "swipe_song_to_remove",
             "varispeed", "varispeed_description", "seek_seconds_addup", "seek_seconds_addup_description",
             "novarion_streak_home_setting", "novarion_streak_home_setting_desc",
-            // 1.23 vc23 (set, C21): deleted Sampul & video rows
+
             "animated_artwork", "animated_artwork_desc", "spotify_canvas_title", "spotify_canvas_connect_hint",
             "video3_mode", "video3_auto_from_search"));
 
-    /** From Nv109.moreBanned. */
+
     public static void moreBanned(Set set) {
         if (set == null) return;
         for (String[] b : BANNED) { Object v = field(b[0], b[1]); if (v != null) set.add(v); }
@@ -766,9 +745,9 @@ public final class Nv134 {
         }
     }
 
-    /** From Nv107Lock.lockNow (every start; writes only when different). */
+
     static void lock(Context ctx, Map<String, Object> m) {
-        off(ctx, m, "slimNavBar");   // 269 Nova 22:52: label Beranda/Obrolan/Jelajah/Perpustakaan/Pengaturan tampil, tidak disembunyikan
+        off(ctx, m, "slimNavBar");
         str(ctx, m, "gridItemSize", "SMALL");
         off(ctx, m, "SwipeToSong");
         off(ctx, m, "SwipeToRemoveSong");
@@ -776,9 +755,9 @@ public final class Nv134 {
         off(ctx, m, "seekExtraSeconds");
         off(ctx, m, "showStreakOnHome");
         Float d = readFloat(ctx, "density_scale_factor");
-        float dw = 1.0625f; try { dw = Nv157Set.density(); } catch (Throwable ignored) {}   // r6-set/r13: Ukuran tampilan (new 100 % = 1.0625 = old 125 % look; 85 % = 0.85)
+        float dw = 1.0625f; try { dw = Nv157Set.density(); } catch (Throwable ignored) {}
         if (d == null || Math.abs(d.floatValue() - dw) > 0.001f) m.put("density_scale_factor", Float.valueOf(dw));
-        try { Nv152Set.lock(ctx, m); } catch (Throwable t) { Log.w(TAG, "152 lock", t); }   // 1.23 vc23 (set): C21 locks + C17/C18 once
+        try { Nv152Set.lock(ctx, m); } catch (Throwable t) { Log.w(TAG, "152 lock", t); }
     }
 
     private static void str(Context ctx, Map<String, Object> m, String key, String val) {
@@ -797,7 +776,7 @@ public final class Nv134 {
         if (cur == null || !cur.booleanValue()) m.put(key, Boolean.TRUE);
     }
 
-    /** Float value from the DataStore preferences file (protobuf: map<string, Value>, Value.float = field 2). */
+
     static Float readFloat(Context ctx, String key) {
         try {
             File dir = new File(ctx.getFilesDir(), "datastore");
@@ -818,9 +797,9 @@ public final class Nv134 {
                 for (int j = 0; j < kb.length; j++) if (best[i + 2 + j] != kb[j]) { eq = false; break; }
                 if (!eq) continue;
                 int p = i + 2 + kb.length;
-                if (best[p] != 0x12) continue;          // value
+                if (best[p] != 0x12) continue;
                 int vl = best[p + 1] & 0xFF;
-                if (vl < 5 || best[p + 2] != 0x15) continue;   // float (field 2, fixed32)
+                if (vl < 5 || best[p + 2] != 0x15) continue;
                 int bits = u32(best, p + 3);
                 return Float.valueOf(Float.intBitsToFloat(bits));
             }
@@ -828,7 +807,7 @@ public final class Nv134 {
         return null;
     }
 
-    /** After Nv133.search: entries of the removed rows dropped. */
+
     public static List search(List list) {
         if (list == null) return null;
         try {
@@ -845,20 +824,19 @@ public final class Nv134 {
         } catch (Throwable t) { Log.w(TAG, "134 search", t); return list; }
     }
 
-    // =================================================================== (10) regroup "Pemutar dan audio" + order Tampilan > Pemutar
-    /** Sections of Pemutar dan audio (title lambdas of ComposableSingletons$PlayerSettingsKt), most used first. */
+
     static final String[] PS_KEYS = {"ps134_play", "ps134_queue", "ps134_look", "ps134_ctrl"};
     static final String[][] PS_ROWS = {
             {"lambda$525426267", "lambda$732003455", "lambda$583408540", "lambda$833684342", "lambda$992295597",
-                    "lambda$989284451", "lambda$1259327761"},   // Mode hemat data (+ seluler), Crossfade (+ durasi, tanpa jeda), Pemrosesan audio perangkat keras, Lewati otomatis jika error
-            {"lambda$1767270206", "lambda$-1949545918", "lambda$-731266301", "lambda$-1177231473", "lambda$41048144"},   // Antrean persisten, Putar otomatis tanpa berulang, Nonaktifkan muat otomatis saat ulangi semua, Acak playlist dulu, Cegah lagu sama
-            {"lambda$1536882531", "lambda$-1539805148", "lambda$206874825", "lambda$-321525531", "lambda$896754086", "lambda$318602914"},   // Sampul animasi, Spotify canvas (+ hint), Mode video, Video otomatis dari hasil Video, Layar tetap menyala
-            {"lambda$958731359", "lambda$-259548258", "lambda$-899676703", "lambda$-1477827875"},   // Bluetooth, dibisukan, game, aplikasi ditutup
+                    "lambda$989284451", "lambda$1259327761"},
+            {"lambda$1767270206", "lambda$-1949545918", "lambda$-731266301", "lambda$-1177231473", "lambda$41048144"},
+            {"lambda$1536882531", "lambda$-1539805148", "lambda$206874825", "lambda$-321525531", "lambda$896754086", "lambda$318602914"},
+            {"lambda$958731359", "lambda$-259548258", "lambda$-899676703", "lambda$-1477827875"},
     };
-    /** Original group -> section that takes its rows not listed above. */
+
     static final String[] PS_GROUPS = {"player", "sleep_timer", "queue", "misc"};
-    static final int[] PS_FALLBACK = {0, -1, 1, 3};   // -1 = stays in Timer tidur
-    static final String[] AS_PLAYER = {"lambda$-1916479928", "lambda$-1431843097", "lambda$1893850537", "lambda$22067396"};   // Sampul layar penuh, Pangkas sampul, Sembunyikan thumbnail, Geser untuk ganti lagu
+    static final int[] PS_FALLBACK = {0, -1, 1, 3};
+    static final String[] AS_PLAYER = {"lambda$-1916479928", "lambda$-1431843097", "lambda$1893850537", "lambda$22067396"};
     static final String[] CS_UMUM = {"lambda$1488644893", "lambda$-1588042786", "lambda$-369763169", "lambda$848516448", "lambda$2066796065"};
 
     static volatile boolean psActive;
@@ -866,7 +844,7 @@ public final class Nv134 {
     static volatile boolean alarmPending;
 
     static String res(String name) {
-        try { String s152 = Nv152Tx.res(name); if (s152 != null) return s152; } catch (Throwable ignored) {}   // 1.23 C8: app language
+        try { String s152 = Nv152Tx.res(name); if (s152 != null) return s152; } catch (Throwable ignored) {}
         try {
             Context c = NvCtx.ctx();
             int id = c.getResources().getIdentifier(name, "string", c.getPackageName());
@@ -892,25 +870,21 @@ public final class Nv134 {
 
     static boolean isPs(List l) {
         for (String[] r : PS_ROWS) if (containsAny(l, PS, r)) return true;
-        return containsAny(l, PS, new String[]{"lambda$1769201549"});   // auto sleep timer
+        return containsAny(l, PS, new String[]{"lambda$1769201549"});
     }
 
-    /**
-     * From Nv109.group (normal mode only), list already filtered. true = handled here.
-     * Pemutar dan audio: its four groups are collected; at the last one ("Lainnya") all sections are drawn in the new order,
-     * then Timer tidur and the Alarm section. Any row not in the plan keeps its place in the matching section (nothing lost).
-     */
+
     public static boolean group(String title, List out, androidx.compose.ui.Modifier m, Composer c, int a, int b) {
         try {
             if (out == null || out.isEmpty()) return false;
-            // 1.23 vc23 (set, C21): rows Sampul animasi / Spotify / Mode video / Putar video otomatis deleted everywhere
+
             List rows = Nv152Set.dropDeleted(out);
-            if (rows == null || rows.isEmpty()) return true;   // nothing left -> nothing drawn
+            if (rows == null || rows.isEmpty()) return true;
             String ti = title;
-            // Tampilan > Umum (embedded from the old Konten screen): clearer header
+
             if (Nv109.mode == Nv109.MODE_NORMAL && Nv133.emb()
                     && containsAny(rows, "com.metrolist.music.ui.screens.settings.ComposableSingletons$ContentSettingsKt", CS_UMUM)) ti = t("ap134_lang");
-            // 1.23 vc23 (set, C2): uniform spacing — every drawn group except the first of the screen gets the gap on top
+
             boolean pad = Nv152Set.pad(ti, rows);
             androidx.compose.ui.Modifier mm = m;
             int aa = a, bb = b;
@@ -919,7 +893,7 @@ public final class Nv134 {
                 androidx.compose.ui.Modifier p = Nv152Set.padTop(base);
                 if (p != null) { mm = p; bb = b & ~4; aa = a & ~0x380; }
             }
-            if (mm == m && ti == title && rows == out) return false;   // unchanged -> original path in Nv109.group
+            if (mm == m && ti == title && rows == out) return false;
             Material3SettingsGroupKt.Material3SettingsGroup(ti, rows, mm, c, aa, bb);
             return true;
         } catch (Throwable t) { Log.w(TAG, "134 group", t); psActive = false; }
@@ -983,17 +957,17 @@ public final class Nv134 {
         alarmPending = false;
     }
 
-    /** Replaces the two Spacers between the first groups of PlayerSettings (spacing is drawn by renderPs). */
+
     public static void psSpacer(Composer c, androidx.compose.ui.Modifier m) {
-        // 1.23 vc23 (set, C2): 0 dp — the gap comes from the next drawn group (Nv152Set); one Spacer always (stable)
+
         try { androidx.compose.foundation.layout.OffsetKt.Spacer(c, androidx.compose.ui.Modifier$Companion.$$INSTANCE); } catch (Throwable t) { Log.w(TAG, "134 spacer", t); }
     }
 
-    /** Replaces AlarmSettingsSection(Z,Composer,I) in PlayerSettings: moved to the end while regrouping. */
+
     public static void psAlarm(boolean z, Composer c, int ch) {
-        int md = Nv109.mode;   // 1.00 vc37: Alarm lives in Timer & Alarm only (full screen keeps it too)
+        int md = Nv109.mode;
         boolean vis = md == Nv109.MODE_NORMAL || md == Nv109.MODE_TIMER;
-        Nv152Set.alarmGap(c, vis);   // 1.23 vc23 (set, C2): uniform gap above the Alarm card
+        Nv152Set.alarmGap(c, vis);
         if (!vis) return;
         com.metrolist.music.ui.screens.settings.AlarmSettingsKt.AlarmSettingsSection(z, c, ch);
     }

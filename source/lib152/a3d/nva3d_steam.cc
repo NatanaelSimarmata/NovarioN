@@ -1,12 +1,6 @@
-// NovarioN 1.32 (249) — "Dol by Amura" engine 2 "Amura": Steam Audio by Valve (Apache-2.0).
-// Own wrapper (GPL-3.0 with the app). The official libphonon.so (Steam Audio SDK 4.8.1,
-// github.com/ValveSoftware/steam-audio) is NOT linked at build time: it is dlopen()ed at runtime
-// (Java also System.loadLibrary("phonon") first), so a missing/incompatible library fails honestly
-// (ok()==false -> dry sound) instead of breaking the whole libnva3d. Headers: ext/steam-audio-4.8.1/include.
-// Rendering: 4 virtual sources (shared Layout) through IPLBinauralEffect (bilinear HRTF interpolation),
-// plus IPLReflectionEffect parametric room reflections fed by the front pair (real room-acoustics
-// simulation, mixed low). Custom HRTF: if Java set a .sofa path (amura/hrtf.sofa) it is loaded via
-// IPL_HRTFTYPE_SOFA, falling back to the built-in HRTF when the file is invalid.
+
+
+
 #include "nva3d_core.h"
 #include <dlfcn.h>
 #include <math.h>
@@ -45,7 +39,7 @@ template <typename T> bool sym(void* lib, const char* name, T& out) {
     return out != nullptr;
 }
 
-/** Loads libphonon.so once. Returns true when every needed entry point resolved. */
+
 bool loadApi() {
     std::lock_guard<std::mutex> lock(apiMutex());
     Api& a = api();
@@ -65,7 +59,7 @@ bool loadApi() {
         && sym(a.lib, "iplReflectionEffectRelease", a.ReflectionEffectRelease)
         && sym(a.lib, "iplReflectionEffectReset", a.ReflectionEffectReset)
         && sym(a.lib, "iplReflectionEffectApply", a.ReflectionEffectApply);
-    if (!ok) a.lib = nullptr;   // keep the handle mapped; just report unavailable
+    if (!ok) a.lib = nullptr;
     return ok;
 }
 
@@ -86,7 +80,7 @@ public:
         IPLAudioSettings as;
         as.samplingRate = rate;
         as.frameSize = B;
-        // HRTF: custom .sofa when Java provided an existing file, else built-in.
+
         std::string sofa;
         { std::lock_guard<std::mutex> lock(apiMutex()); sofa = sofaPath(); }
         if (!sofa.empty()) {
@@ -112,11 +106,11 @@ public:
             es.hrtf = hrtf_;
             if (a.BinauralEffectCreate(ctx_, &as, &es, &fx_[i]) != IPL_STATUS_SUCCESS || !fx_[i]) return;
         }
-        // Parametric room reflections (optional: binaural alone still counts as the real engine).
+
         IPLReflectionEffectSettings rs;
         memset(&rs, 0, sizeof(rs));
         rs.type = IPL_REFLECTIONEFFECTTYPE_PARAMETRIC;
-        rs.irSize = rate;          // 1 s
+        rs.irSize = rate;
         rs.numChannels = 2;
         if (a.ReflectionEffectCreate(ctx_, &as, &rs, &refl_) != IPL_STATUS_SUCCESS) refl_ = nullptr;
         const Layout& lay = layout();
@@ -124,7 +118,7 @@ public:
             float az = lay.az[i] * (float)M_PI / 180.f, el = lay.el[i] * (float)M_PI / 180.f;
             dir_[i].x = sinf(az) * cosf(el);
             dir_[i].y = sinf(el);
-            dir_[i].z = -cosf(az) * cosf(el);   // Steam Audio: -z is ahead
+            dir_[i].z = -cosf(az) * cosf(el);
         }
         ok_ = true;
     }
@@ -139,7 +133,7 @@ public:
     }
 
     bool ok() const override { return ok_; }
-    int status() const override { return sofa_ ? 2 : 1; }   // 2 = custom .sofa HRTF loaded
+    int status() const override { return sofa_ ? 2 : 1; }
 
     void reset() override {
         if (!ok_) return;
@@ -163,7 +157,7 @@ public:
             IPLBinauralEffectParams p;
             memset(&p, 0, sizeof(p));
             p.direction = dir_[i];
-            p.interpolation = IPL_HRTFINTERPOLATION_BILINEAR;   // quality; part of why Amura is heavier
+            p.interpolation = IPL_HRTFINTERPOLATION_BILINEAR;
             p.spatialBlend = 1.0f;
             p.hrtf = hrtf_;
             a.BinauralEffectApply(fx_[i], &p, &src, &out);
@@ -177,7 +171,7 @@ public:
             IPLReflectionEffectParams p;
             memset(&p, 0, sizeof(p));
             p.type = IPL_REFLECTIONEFFECTTYPE_PARAMETRIC;
-            p.reverbTimes[0] = 1.10f; p.reverbTimes[1] = 0.90f; p.reverbTimes[2] = 0.55f;   // small room
+            p.reverbTimes[0] = 1.10f; p.reverbTimes[1] = 0.90f; p.reverbTimes[2] = 0.55f;
             p.eq[0] = p.eq[1] = p.eq[2] = 1.0f;
             p.numChannels = 2;
             p.irSize = rate_;
@@ -198,10 +192,10 @@ private:
     float tmpL_[B], tmpR_[B], mono_[B];
 };
 
-}  // namespace
+}
 
 Engine* makeSteam(int rate) {
-    // iplHRTFCreate is documented not thread-safe: serialize engine creation.
+
     static std::mutex createMutex;
     std::lock_guard<std::mutex> lock(createMutex);
     return new SteamEngine(rate);
@@ -214,4 +208,4 @@ void setSofaPath(const char* path) {
     sofaPath() = path ? path : "";
 }
 
-}  // namespace nva3d
+}

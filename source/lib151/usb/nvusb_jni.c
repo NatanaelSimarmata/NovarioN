@@ -1,4 +1,4 @@
-/* NovarioN 1.22 (vc22) — JNI glue for com.novarion.app.nv.Nv151UsbN (libnvusb). */
+
 #include <jni.h>
 #include <stdlib.h>
 #include <errno.h>
@@ -10,7 +10,7 @@
 JNIEXPORT jlong JNICALL F(nOpen)(JNIEnv *e, jclass c, jint fd) { return (jlong)(intptr_t)nv_open(fd); }
 JNIEXPORT jint JNICALL F(nSpeed)(JNIEnv *e, jclass c, jlong h) { return nv_speed(DEV(h)); }
 
-/* p = {ep_out, max_packet, interval_us, hs, fb_ep, fb_max, rate, dac_ch, subslot, bits, src_enc, src_ch, gain_q16, ring_ms, prime_ms, dop} */
+
 JNIEXPORT jint JNICALL F(nStart)(JNIEnv *e, jclass c, jlong h, jintArray arr) {
     if (!h || !arr || (*e)->GetArrayLength(e, arr) < 16) return -EINVAL;
     jint v[16];

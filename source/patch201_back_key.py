@@ -1,9 +1,6 @@
-# NovarioN 1.15 patch201: MainActivity.dispatchKeyEvent -> Nv201Back.dispatch
-# FIRST, before window/dispatcher (Nova video 2026-12-15 13:47: repeated Back
-# presses, player shrank only after ~6 s). One press while the player is
-# visibly expanded starts the verified collapse immediately; everything else
-# falls through to super unchanged. Registered at END of patch137.py.
-# Nv201Back.dispatch is PUBLIC (access_check). No Compose group touched.
+
+
+
 _p201 = smali('com/metrolist/music/MainActivity')
 _s201 = rd(_p201)
 assert 'Nv201Back' not in _s201, '201 already patched'

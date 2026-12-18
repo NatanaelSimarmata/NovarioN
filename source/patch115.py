@@ -1,9 +1,9 @@
-# NovarioN 1.15 (vc18) smali hooks — exec'd from the end of patch114.py (same globals: smali, rd, wr, rep, method_span, LOG, W, B)
-#  (1) NvFb.readConfig() -> Nv115.readConfig()  (gate config/app2 + admin/{userId} + private/{userId})
-#  (2) name dialog notice: name, device and Google email (if linked) are sent to the developer (7 languages)
+
+
+
 import re
 
-# ---------------------------------------------------------------- (1) gate
+
 p = smali('com/novarion/app/nv/NvFb')
 s = rd(p)
 i, j = method_span(s, 'static readConfig()V')
@@ -14,7 +14,7 @@ s = s[:i] + new + s[j:]
 assert s.count('documents/config/app"') == 0, '115-1 old config URL still used'
 wr(p, s); LOG.append('OK 115-1 NvFb.readConfig -> Nv115.readConfig (config/app2)')
 
-# ---------------------------------------------------------------- (2) notice texts
+
 p = smali('com/novarion/app/nv/NvText')
 s = rd(p)
 k = s.index('const-string v7, "name_notice"')
@@ -37,5 +37,4 @@ s = s[:a] + seg + s[b:]
 wr(p, s); LOG.append('OK 115-2 name_notice: device + Google email notice (7 languages)')
 
 
-# ---------------------------------------------------------------- chain: 1.16
 exec(open(os.path.join(B, "patch116.py")).read())

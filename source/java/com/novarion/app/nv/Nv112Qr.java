@@ -2,10 +2,7 @@ package com.novarion.app.nv;
 
 import android.graphics.Bitmap;
 
-/**
- * NovarioN 1.12 item 12: tiny QR encoder (byte mode, ECC level M, versions 1-10) for the "Tambah Teman" QR.
- * The bundled zxing was shrunk by R8 (no encoder left), so this is a small port of the standard algorithm.
- */
+
 final class Nv112Qr {
     private Nv112Qr() {}
 
@@ -24,7 +21,7 @@ final class Nv112Qr {
 
     static int dataCodewords(int ver) { return rawModules(ver) / 8 - ECC_PER_BLOCK[ver] * NUM_BLOCKS[ver]; }
 
-    /** Returns modules [y][x] (true = dark) or null when the text is too long. */
+
     static boolean[][] encode(String text) {
         byte[] data;
         try { data = text.getBytes("UTF-8"); } catch (Throwable t) { return null; }
@@ -67,7 +64,7 @@ final class Nv112Qr {
         boolean get(int i) { return b[i]; }
     }
 
-    // ------------------------------------------------------------------ Reed-Solomon
+
     static int mul(int x, int y) {
         int z = 0;
         for (int i = 7; i >= 0; i--) {
@@ -128,7 +125,7 @@ final class Nv112Qr {
         return out;
     }
 
-    // ------------------------------------------------------------------ layout
+
     static void set(boolean[][] m, boolean[][] fn, int x, int y, boolean dark) { m[y][x] = dark; fn[y][x] = true; }
 
     static void finder(boolean[][] m, boolean[][] fn, int cx, int cy, int size) {
@@ -153,7 +150,7 @@ final class Nv112Qr {
                     set(m, fn, pos[i] + dx, pos[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) != 1);
             }
         }
-        // reserve format areas (real bits drawn later)
+
         drawFormat(m, fn, 0, size);
         if (ver >= 7) {
             int rem = ver;
@@ -168,7 +165,7 @@ final class Nv112Qr {
     }
 
     static void drawFormat(boolean[][] m, boolean[][] fn, int mask, int size) {
-        int data = (0 << 3) | mask; // ECC M = 0
+        int data = (0 << 3) | mask;
         int rem = data;
         for (int i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
         int bits = (data << 10 | rem) ^ 0x5412;
@@ -215,7 +212,7 @@ final class Nv112Qr {
         }
     }
 
-    /** QR as a bitmap with a 4-module quiet zone; dark/light colours given. */
+
     static Bitmap bitmap(String text, int px, int dark, int light) {
         boolean[][] q = encode(text);
         if (q == null) return null;

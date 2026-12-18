@@ -19,14 +19,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/**
- * NovarioN 1.20 task 3: the plain-white screens follow the 7 app themes.
- *  - NvUtil.dark() follows the NovarioN theme mode (it read Metrolist's own dark-mode setting, so light Krem / Blue Frost
- *    themes got plain white boxes and dark themes could still get white ones).
- *  - the fixed dialog boxes (#F7F7FA / #1E1E22) in "Sambungkan perangkat / Connect a device", name step, gate and Discover
- *    now use the theme's card colour (only when the dialog's text keeps >= 4.5:1 on it).
- *  - Tentang › Traktir Kopi: QR stays dark on a white tile (scannable); frame, card and page follow the theme.
- */
+
 public final class Nv120Ui {
     private Nv120Ui() {}
 
@@ -37,19 +30,19 @@ public final class Nv120Ui {
                 "Olvasd be bármely pénztárca- vagy banki appal (QRIS)", "電子マネー・銀行アプリで読み取り（QRIS）", "用任何電子錢包或銀行 App 掃描（QRIS）");
     }
 
-    /** true when the NovarioN theme is set (then NvUtil.dark follows it). */
+
     public static boolean known() {
         try { return Nv105Theme.configured(); } catch (Throwable t) { return false; }
     }
 
     public static boolean dark(Context c) {
-        try { return Nv160Set.effDark(false); } catch (Throwable t) { return false; }   // r9-set
+        try { return Nv160Set.effDark(false); } catch (Throwable t) { return false; }
     }
 
-    /** Replaces the fixed light dialog box colour #F7F7FA. Text there is #1B1B1F (NvUtil.fg light). */
+
     public static int bgLight() { return themed(0xFFF7F7FA, 0xFF1B1B1F); }
 
-    /** Replaces the fixed dark dialog box colour #1E1E22. Text there is white. */
+
     public static int bgDark() { return themed(0xFF1E1E22, 0xFFFFFFFF); }
 
     static int themed(int orig, int fg) {
@@ -61,10 +54,10 @@ public final class Nv120Ui {
         } catch (Throwable t) { return orig; }
     }
 
-    // =================================================================== Tentang › Traktir Kopi (QRIS)
+
     static volatile Dialog qrDlg;
 
-    /** Shown instead of Metrolist's white SupportDialog. */
+
     public static void supportQr(final Activity a) {
         if (a == null) return;
         try { if (qrDlg != null && qrDlg.isShowing()) return; } catch (Throwable ignored) {}
@@ -88,7 +81,7 @@ public final class Nv120Ui {
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         if (qr != null) iv.setImageBitmap(qr);
         int side = Math.min(Nv120.dp(a, 280), a.getResources().getDisplayMetrics().widthPixels - Nv120.dp(a, 100));
-        // 1.20 vc24 fix 4: QR tile centred, frame wraps it evenly on every side
+
         frame.addView(iv, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
         fl.gravity = Gravity.CENTER_HORIZONTAL;

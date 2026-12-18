@@ -22,12 +22,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function4;
 
-/**
- * NovarioN 1.20 (vc24) fix 2: the Playlist Kamu / Favorit / playlist pages are a normal NavHost screen (route "nv120page")
- * instead of a full-screen window, so the mini player, Buat poster and every other screen/sheet sit above / around it
- * like on any other page. Keeps the Dialog API (show / dismiss / isShowing / setOnDismissListener) so callers are unchanged.
- * If the NavHost is not reachable it falls back to the old full-screen window.
- */
+
 public final class Nv120Pg extends Dialog {
     static final String TAG = "Nv120Pg";
     public static final String ROUTE = "nv120page";
@@ -48,7 +43,7 @@ public final class Nv120Pg extends Dialog {
         this.th = th;
         holder = new FrameLayout(a);
         holder.setBackgroundColor(th.bg);
-        holder.setClickable(true); // touches never fall through to the screen below
+        holder.setClickable(true);
     }
 
     static int dp(Context c, float v) { return Nv120.dp(c, v); }
@@ -73,7 +68,7 @@ public final class Nv120Pg extends Dialog {
 
     @Override public void show() {
         if (alive || dead) return;
-        // page padding: below the status bar; at the bottom room for the mini player + navigation bar
+
         holder.setPadding(0, Nv120.statusBar(a), 0, navBar(a) + dp(a, 76));
         pending = this;
         boolean ok = false;
@@ -88,16 +83,14 @@ public final class Nv120Pg extends Dialog {
         if (!ok) { pending = null; showWindow(); }
     }
 
-    /** 1.11 vc48 task 7: open as its own full-screen window ABOVE a dialog that is already on screen (e.g. the
-     *  "Volume Suara & Equalizer" window). The NavHost route would be drawn in the activity BEHIND that dialog, so the
-     *  page was only visible after Back closed the EQ screen. A window: on top at once, Back closes only this page. */
+
     public void showAbove() {
         if (alive || dead) return;
         if (pending == this) pending = null;
         showWindow();
     }
 
-    /** Old behaviour (1.20 vc23): full-screen window. Only when the NavHost cannot be reached. */
+
     void showWindow() {
         fallback = true;
         holder.setPadding(0, Nv120.statusBar(a), 0, navBar(a));
@@ -125,19 +118,13 @@ public final class Nv120Pg extends Dialog {
         if (pending == this) pending = null;
         if (dead) return;
         dead = true;
-        // vc25 bug 1: pop our own entry when it is on top (the "<" button and every dismiss(page) call). When it is not on
-        // top (another screen above it), it is popped later only once it is on top again (see content()).
+
+
         if (alive) popIfTop(entryId);
         fire();
     }
 
-    /**
-     * vc25 root cause (bugs 1, 2, 6, 7): NavHostController.getBackStackEntry() in this R8 build is not the "current entry"
-     * getter - it is an inlined getBackStackEntry("search_input") lookup, so isTop() was always false: the "<" button never
-     * popped the page (dead page stayed on screen), and content() later posted a blind popBackStack() that popped whatever
-     * screen was on top at that moment (tab jumped back to Pengaturan, blank / blended tab screens, faded page after a
-     * new cover). Now: the real current entry (NavControllerImpl.getCurrentBackStackEntry) and pops only of our own entry.
-     */
+
     static NavHostController navc() {
         NavHostController n = NAVH.get();
         if (n == null) {
@@ -171,14 +158,14 @@ public final class Nv120Pg extends Dialog {
         return e != null && entryId != null && entryId.equals(e.id);
     }
 
-    /** Same page entry, new content (e.g. Playlist Kamu refreshed after creating a playlist). */
+
     boolean replace(View content) {
         if (fallback ? !super.isShowing() : (dead || !(alive || pending == this))) return false;
         setContentView(content);
         return true;
     }
 
-    // =================================================================== NavHost content of "nv120page"
+
     static Nv120Pg bind(String id, NavBackStackEntry e) {
         Nv120Pg p = BY_ID.get(id);
         if (p == null && pending != null) {
@@ -221,8 +208,8 @@ public final class Nv120Pg extends Dialog {
             NavBackStackEntry e = (NavBackStackEntry) entry;
             final Nv120Pg p = bind(e.id, e);
             if (p == null || p.dead) {
-                // restored after the app was closed, or already dismissed: leave the empty page
-                // vc25: only ever pop OUR entry, and only while it is still the top screen when the post runs
+
+
                 final String eid = e.id;
                 NvUtil.MAIN.post(new Runnable() { public void run() { popIfTop(eid); } });
             }
@@ -237,7 +224,7 @@ public final class Nv120Pg extends Dialog {
         g.end(false);
     }
 
-    /** Function4 registered for the route (scope, entry, composer, changed). */
+
     public static final class Host implements Function4 {
         final NavHostController nav;
         public Host(NavHostController nav) { this.nav = nav; }

@@ -10,26 +10,12 @@ import android.util.Log;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 1.23 r8 #9 (worker qs): microphone foreground service behind the QS tile "Penelusuran Lagu".
- * Declared by patch159_qs.py (exported=false, foregroundServiceType=microphone). No new
- * permission: FOREGROUND_SERVICE + FOREGROUND_SERVICE_MICROPHONE + RECORD_AUDIO already exist.
- *
- * Reuses the exact Kenali lagu engine from Nv146Rc (same package): Ambient (AudioRecord 16 kHz,
- * Shazam attempts at 5/8/12 s) -> no match -> Speech catch-the-lyrics -> LRCLIB chips -> Jelajahi
- * search results; nothing heard -> Jelajahi search page with an honest hint. Never a dead end,
- * never Google. The in-app panel is untouched and keeps its Nyanyikan hand-off chain.
- *
- * Started only from the transparent trampoline activity (tile tap) or from our fallback
- * notification tap — both are contexts where creating a microphone FGS is allowed on
- * Android 14/15 (visible activity / notification interaction). startForeground is called
- * immediately in onStartCommand with the microphone type (API 29+ typed overload).
- */
+
 public final class Nv159QsSvc extends Service {
     static final String ACT_START = "qs159.START";
     static final String ACT_STOP = "qs159.STOP";
 
-    private int gen;                 // generation: stale callbacks from a cancelled run are ignored
+    private int gen;
     private int origin = Nv159QsPure.ORIGIN_TRAMPOLINE;
     private Nv146Rc.Ambient amb;
     private Nv146Rc.Speech speech;
@@ -44,7 +30,7 @@ public final class Nv159QsSvc extends Service {
     @Override public int onStartCommand(Intent i, int flags, int startId) {
         String act = i == null ? null : i.getAction();
         if (ACT_STOP.equals(act)) { cancelRun(); stopSelf(); return START_NOT_STICKY; }
-        if (Nv159Qs.svcRunning && !finishing) { Nv159Qs.serviceForeground(); return START_NOT_STICKY; } // one capture only
+        if (Nv159Qs.svcRunning && !finishing) { Nv159Qs.serviceForeground(); return START_NOT_STICKY; }
         origin = i == null ? Nv159QsPure.ORIGIN_TRAMPOLINE
                 : i.getIntExtra(Nv159Qs.X_ORIGIN, Nv159QsPure.ORIGIN_TRAMPOLINE);
         finishing = false;
@@ -58,21 +44,19 @@ public final class Nv159QsSvc extends Service {
                 startForeground(Nv159QsPure.NOTIF_LISTEN, n);
             }
         } catch (Throwable e) {
-            // Android 14/15 while-in-use refusal (SecurityException) or FGS-start refusal:
-            // never crash, hand over to the notification/panel fallback.
+
+
             Log.w(Nv159Qs.TAG, "startForeground blocked origin=" + origin, e);
             Nv159Qs.svcRunning = false;
-            Nv159Qs.serviceForeground(); // release the trampoline either way
+            Nv159Qs.serviceForeground();
             Nv159Qs.startFailed(this, origin, null);
             stopSelf();
             return START_NOT_STICKY;
         }
         Nv159Qs.svcRunning = true;
         Nv159Qs.serviceForeground();
-        // 301: listens that never passed the trampoline (direct tile start, a
-        // pre-301 notification tap) previously had no animation at all, even
-        // with the overlay grant. Show the same overlay here; the trampoline
-        // path already decided its surface (overlay up, or panel instead).
+
+
         if (origin != Nv159QsPure.ORIGIN_TRAMPOLINE && !Nv169Qs.isShowing()) {
             Log.i(Nv159Qs.TAG, "301 service overlay origin=" + origin
                     + " shown=" + Nv169Qs.show(this));
@@ -103,7 +87,7 @@ public final class Nv159QsSvc extends Service {
         Nv158Qs.notifyListening(this, false);
     }
 
-    // ------------------------------------------------------------------ phases
+
     private void startAmbient(final int g) {
         maxLevel = 0f;
         capturedMs = 0;
@@ -111,7 +95,7 @@ public final class Nv159QsSvc extends Service {
             public void level(float l, long ms) {
                 if (l > maxLevel) maxLevel = l;
                 capturedMs = ms;
-                Nv169Qs.setLevel(l); // 298: bars follow real mic amplitude
+                Nv169Qs.setLevel(l);
             }
             public void done(String[] m, boolean cut) { ambientDone(g, m, cut); }
         });
@@ -133,7 +117,7 @@ public final class Nv159QsSvc extends Service {
             return;
         }
         if (next == Nv159QsPure.AMB_BLOCKED) {
-            // OS handed us a silenced mic: do not fake a listen, use the fallback route.
+
             finishing = true;
             Nv159Qs.svcRunning = false;
             try { stopForeground(true); } catch (Throwable ignored) {}
@@ -141,7 +125,7 @@ public final class Nv159QsSvc extends Service {
             stopSelf();
             return;
         }
-        // No Shazam match: mic is free now, catch the lyrics still playing (never-reject).
+
         updateNotification(Nv159Qs.t("qs159_catch"));
         speech = new Nv146Rc.Speech(this);
         boolean ok = speech.start(false, new Nv146Rc.SpeechCb() {
@@ -175,13 +159,7 @@ public final class Nv159QsSvc extends Service {
         }});
     }
 
-    /**
-     * 1.23 (Nova 10:06): result stays OUTSIDE the app. Root cause of "tile drags me
-     * into Search": this method auto-launched MainActivity search on every finish.
-     * Now the found song shows as an overlay card over the user's app (Nv169Qs);
-     * only tapping it opens NovarioN search. No overlay grant -> heads-up result
-     * notification, tap opens the same search. The app never opens by itself.
-     */
+
     private void finishOpen(final String query, final String label, final List<Nv146RcPure.Chip> chips) {
         if (finishing) return;
         finishing = true;
@@ -197,12 +175,8 @@ public final class Nv159QsSvc extends Service {
                 ? Nv105T.f("qs159_found", label == null ? query : label)
                 : Nv159Qs.t("qs159_none_t");
         String sub = query != null ? Nv159Qs.t("qs159_open_sub") : Nv159Qs.t("qs159_none_m");
-        // 298 (Nova video3; reverses 10:06 outside-card): a FOUND song
-        // automatically opens NovarioN Search, title+artist pre-typed,
-        // results shown -- user just taps play. BAL-blocked launch is
-        // verified via openedToken and falls back to the result
-        // notification (tap = same search). Nothing found keeps the
-        // outside card/notification, no empty drag into the app.
+
+
         if (query != null) {
             Nv169Qs.hide();
             Nv159Qs.launchResult(this, i);
@@ -222,7 +196,7 @@ public final class Nv159QsSvc extends Service {
         stopSelf();
     }
 
-    // ------------------------------------------------------------------ notifications
+
     private Notification listenNotification(String title) {
         Intent stop = new Intent(this, Nv159QsSvc.class);
         stop.setAction(ACT_STOP);

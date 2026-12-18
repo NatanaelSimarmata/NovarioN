@@ -1,4 +1,4 @@
-/* NovarioN 1.23 r20 task 5 — libnvdsd JNI glue for com.novarion.app.nv.Nv172DsdDecoder. */
+
 #include <jni.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,10 +7,10 @@
 #define CHUNK 65536
 
 typedef struct J {
-    JNIEnv *env;       /* valid only during a native call (callbacks run on the calling thread) */
-    jobject ra;        /* global ref to Nv149Ra */
+    JNIEnv *env;
+    jobject ra;
     jmethodID mid_read;
-    jbyteArray jbuf;   /* global ref, CHUNK bytes */
+    jbyteArray jbuf;
     NvDsdIo io;
     NvDsd *d;
 } J;
@@ -36,7 +36,7 @@ static void jfree(JNIEnv *env, J *j) {
     free(j);
 }
 
-/* long nOpen(Nv149Ra ra, long length) — 0 when not DSF/DFF or malformed. */
+
 JNIEXPORT jlong JNICALL Java_com_novarion_app_nv_Nv172DsdDecoder_nOpen(JNIEnv *env, jclass cls, jobject ra, jlong length) {
     (void)cls;
     J *j = calloc(1, sizeof(J));
@@ -57,7 +57,7 @@ JNIEXPORT jlong JNICALL Java_com_novarion_app_nv_Nv172DsdDecoder_nOpen(JNIEnv *e
     return (jlong)(intptr_t)j;
 }
 
-/* long[] nInfo(long h): codec, supported, dsdRate, channels, outRate, outChannels, outBits, durationUs, totalFrames */
+
 JNIEXPORT jlongArray JNICALL Java_com_novarion_app_nv_Nv172DsdDecoder_nInfo(JNIEnv *env, jclass cls, jlong h) {
     (void)cls;
     J *j = (J *)(intptr_t)h;
@@ -70,7 +70,7 @@ JNIEXPORT jlongArray JNICALL Java_com_novarion_app_nv_Nv172DsdDecoder_nInfo(JNIE
     return a;
 }
 
-/* int nRead(long h, byte[] out, int off, int len) -> bytes (0 = end, <0 error/unsupported) */
+
 JNIEXPORT jint JNICALL Java_com_novarion_app_nv_Nv172DsdDecoder_nRead(JNIEnv *env, jclass cls, jlong h, jbyteArray out, jint off, jint len) {
     (void)cls;
     J *j = (J *)(intptr_t)h;

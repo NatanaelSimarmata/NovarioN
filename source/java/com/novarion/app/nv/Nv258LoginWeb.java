@@ -28,72 +28,13 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-/** 258 — login Google/YouTube di WebView dalam aplikasi (foto Nova 2026-12-16 16:03:
- *  accounts.google.com "browser tidak mendukung JavaScript" di browser EKSTERNAL).
- *  Root cause: Nv113Glink.begin membuka halaman worker (Firebase/OAuth, butuh JS)
- *  lewat ACTION_VIEW ke browser default HP; kalau JavaScript browser itu mati /
- *  browsernya bukan Chrome, Google menolak login dan tautkan Google gagal total,
- *  padahal tidak ada hubungannya dengan akun/server. Perbaikan: semua jalur login
- *  (tautkan Google, YouTube, YT Music LoginScreen) memakai WebView in-app yang
- *  dikonfigurasi di sini — JavaScript + DOM storage + cookie pihak ketiga aktif,
- *  user-agent tanpa penanda "; wv"/"Version/4.0" (penanda WebView yang ditolak
- *  Google sebagai embedded browser), popup OAuth dimuat di WebView yang sama,
- *  dan skema non-http (novarion://glink) dicegat di dalam aplikasi — tidak pernah
- *  dilempar ke browser eksternal. Kelas + method public: dipanggil juga dari
- *  smali LoginScreen (paket lain) lewat patch258_login.py.
- *
- *  272 — layar putih stuck "Tautkan ke Google" (1.17 sesudah uninstall, header
- *  hitam Tutup + body putih kosong): worker /cb menjawab 302 ke
- *  intent://glink?t=…#Intent;scheme=novarion;package=com.NovarioN.app;end.
- *  Di browser eksternal Chrome menerjemahkannya jadi intent aplikasi; di
- *  WebView tidak ada yang menerjemahkan dan intercept lama hanya mengenal
- *  "novarion://glink" — skema "intent" diblokir diam-diam, token hilang,
- *  halaman sesudah form_post Google tertinggal putih selamanya (tidak ada
- *  onReceivedError/timeout/retry). Sekarang intent balik yang sah
- *  diterjemahkan (Nv272LoginPure, scheme+package wajib cocok), dan setiap
- *  kegagalan muat (error jaringan/SSL/renderer mati/timeout 45 dtk) tampil
- *  sebagai pesan jujur + Coba lagi/Tutup — tidak pernah putih diam.
- *  Keamanan tidak dilonggarkan: SSL tetap dibatalkan (tidak pernah proceed),
- *  skema asing tetap diblokir, fallback_url intent tidak pernah dibuka.
- *
- *  277 — tes 1.18: masih putih, pesan 272 tampil "net::ERR_CONNECTION_ABORTED".
- *  Itu error transport Chromium -103 (koneksi putus, ACK tidak diterima),
- *  bukan intercept: shouldInterceptRequest di sini selalu return null (tidak
- *  pernah mengembalikan WebResourceResponse kosong untuk main frame; dicek
- *  juga di smali hasil build), worker hidup menjawab 302 ke Google, dan
- *  penolakan UA/cookie/mixed-content tampil sebagai halaman HTTP/SSL, bukan
- *  -103. Cacat kode yang membuat satu abort transien jadi stuck: tidak ada
- *  retry otomatis, error prefetch/non-http ikut jadi layar error, overlay
- *  error tidak dibersihkan navigasi sukses berikutnya, dan popup
- *  about:blank diteruskan ke WebView utama (menimpa halaman Google).
- *  Sekarang: abort transien main-frame diulang otomatis maks 2x dari awal
- *  (state s sama, nonce worker baru — sah), prefetch/non-http diabaikan,
- *  overlay dibersihkan navigasi http baru, popup hanya meneruskan
- *  http/https, dan intercept tidak menyentuh request http/https main frame
- *  sama sekali. SSL/skema asing/token-log tetap seperti 272.
- *
- *  286 — tes 1.22 Nova: masih nyangkut layar putih. Akar terbukti kode:
- *  jalur Custom Tab 284 TIDAK PERNAH terpicu. openCustomTab/
- *  customTabAvailable menggerbangi startActivity dengan resolveActivity(),
- *  padahal targetSdk 36 + package visibility Android 11+: paket lain yang
- *  tidak dideklarasikan di <queries> manifest (isinya hanya speech, panel
- *  audio, gearhead — dicek work/AndroidManifest.xml) tidak terlihat oleh
- *  query, jadi resolveActivity selalu null walau Chrome terpasang, dan
- *  login selalu jatuh ke WebView cadangan. Tombol "Buka di Chrome" di
- *  overlay pun tidak pernah tampil (gerbang yang sama). Dispatch
- *  startActivity sendiri TIDAK difilter visibility — sekarang tiap paket
- *  browser dicoba langsung, ActivityNotFound = lanjut paket berikut.
- *  Cadangan WebView juga diperbaiki: halaman selesai-tapi-kosong (putih)
- *  kini terdeteksi (Nv272LoginPure.pageState) -> overlay pesan + Coba
- *  lagi + Buka di browser; lapisan Memuat tidak turun sebelum ada teks
- *  nyata, jadi tidak ada lagi putih diam. SSL/state/skema tetap utuh. */
+
 public final class Nv258LoginWeb {
     private Nv258LoginWeb() {}
 
     static final String TAG = "NvLogin258";
-    // 283: 45 dtk terlalu lama menatap putih (video Nova 07:33) — 20 dtk
-    // tanpa selesai = tampilkan Coba lagi (halaman tetap jalan di belakang,
-    // overlay hilang sendiri kalau akhirnya selesai).
+
+
     static final long LOAD_TIMEOUT_MS = 20000;
 
     static {
@@ -134,41 +75,21 @@ public final class Nv258LoginWeb {
                 "無法驗證與 Google 的連線 (憑證錯誤),為安全起見已停止登入。請檢查連線與裝置日期/時間後再試。");
     }
 
-    /** Dipanggil saat WebView menavigasi ke URL balik (mis. novarion://glink?t=…&s=…). */
+
     public interface Cb { void onReturn(Uri u); }
 
-    // 284 — foto Nova 2026-12-17 07:55: 1.20 login Google stuck di halaman
-    // Google sendiri "Memproses permintaan Anda…" (spinner biru, tidak maju).
-    // Itu halaman interstitial accounts.google.com di WebView tertanam (UA
-    // disamarkan): pemeriksaan sesi/cookie Google tidak pernah selesai di
-    // sana, dan watchdog lama sudah mati karena onPageFinished halaman itu
-    // sukses — stuck selamanya tanpa jalan keluar. Jalur yang benar untuk
-    // OAuth Google adalah browser asli (Custom Tab Chrome): sesi Google +
-    // JavaScript Chrome sungguhan, dan baliknya intent://glink dari worker
-    // diterjemahkan Chrome jadi intent aplikasi (desain awal worker).
-    // WebView tetap cadangan bila tidak ada browser Custom Tab, kini dengan
-    // detektor stuck "Memproses…" + tombol Buka di Chrome di overlay error.
+
     static final String[] CT_PACKAGES = {
             "com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary",
             "com.brave.browser", "com.microsoft.emmx", "org.mozilla.firefox",
             "com.sec.android.app.sbrowser"};
 
-    /** 286: TIDAK bisa dijawab jujur lewat query — package visibility
-     *  Android 11+ (targetSdk 36, <queries> manifest tanpa browser) membuat
-     *  resolveActivity/queryIntentActivities selalu kosong walau Chrome
-     *  terpasang; itulah akar Custom Tab 284 tidak pernah terpicu di 1.22.
-     *  Satu-satunya uji yang benar adalah mencoba startActivity-nya
-     *  (dispatch tidak difilter visibility). Pemanggil lama yang memakai
-     *  ini sebagai gerbang tampil kini selalu menampilkan tombolnya;
-     *  kegagalan buka ditangani saat tombol diketuk. */
+
     public static boolean customTabAvailable(android.content.Context c) {
         return true;
     }
 
-    /** Buka URL login di Custom Tab browser asli. true = terlaunch.
-     *  286: tanpa gerbang resolveActivity (lihat di atas) — tiap paket
-     *  dicoba langsung; tidak terpasang/nonaktif = ActivityNotFound,
-     *  lanjut paket berikut. */
+
     public static boolean openCustomTab(Activity a, String url) {
         for (String p : CT_PACKAGES) {
             try {
@@ -191,11 +112,7 @@ public final class Nv258LoginWeb {
         return false;
     }
 
-    /** 286: jalan keluar overlay error — Custom Tab dulu, terakhir browser
-     *  sistem apa pun (ACTION_VIEW tanpa paket; dispatch-nya juga tidak
-     *  difilter package visibility). true = ada browser terlaunch.
-     *  Hanya untuk URL https login; baliknya tetap intent aplikasi worker
-     *  yang divalidasi state-nya di Nv113Glink.process(). */
+
     public static boolean openInBrowser(Activity a, String url) {
         if (url == null || !url.startsWith("https://")) return false;
         if (openCustomTab(a, url)) return true;
@@ -209,7 +126,7 @@ public final class Nv258LoginWeb {
         } catch (Throwable t) { Log.w(TAG, "286 system browser " + t); return false; }
     }
 
-    /** Konfigurasi wajib WebView login: JS, DOM storage, cookie pihak ketiga, UA bersih. */
+
     public static void configure(WebView w) {
         try {
             WebSettings s = w.getSettings();
@@ -227,9 +144,8 @@ public final class Nv258LoginWeb {
             s.setAllowContentAccess(false);
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
             try { s.setSafeBrowsingEnabled(true); } catch (Throwable ignored) {}
-            // UA default WebView mengandung "; wv" + "Version/4.0" -> Google
-            // menolaknya (embedded browser / halaman "JavaScript tidak aktif").
-            // Buang kedua penanda itu saja; model HP + versi Android/Chrome asli tetap.
+
+
             String ua = s.getUserAgentString();
             if (ua != null) {
                 String clean = ua.replace("; wv", "").replace("Version/4.0 ", "");
@@ -238,9 +154,8 @@ public final class Nv258LoginWeb {
             CookieManager cm = CookieManager.getInstance();
             cm.setAcceptCookie(true);
             cm.setAcceptThirdPartyCookies(w, true);
-            // Popup OAuth (window.open) dimuat di WebView yang sama, bukan hilang /
-            // membuka browser eksternal. WebChromeClient lama (mis. progress
-            // LoginScreen YT Music) tetap diteruskan, tidak ditimpa diam-diam.
+
+
             final WebChromeClient prev = w.getWebChromeClient();
             w.setWebChromeClient(new WebChromeClient() {
                 @Override public void onProgressChanged(WebView v, int p) {
@@ -258,18 +173,12 @@ public final class Nv258LoginWeb {
                         WebView child = new WebView(view.getContext());
                         configure(child);
                         child.setWebViewClient(new WebViewClient() {
-                            // 272: hanya http/https yang diteruskan ke WebView utama.
-                            // loadUrl tidak melewati shouldOverrideUrlLoading, jadi
-                            // intent:// / skema asing dari popup tidak boleh lolos
-                            // ke sana mentah-mentah (token balik hanya lewat
-                            // intercept dialog utama).
+
+
                             boolean fwd(String u) {
                                 if (u == null) return true;
-                                // 277: hanya http/https. about:blank/data: dari
-                                // window.open kosong tidak boleh dimuat ke utama:
-                                // itu meng-abort halaman Google yang sedang jalan
-                                // dan meninggalkannya putih. Popup tetap hidup,
-                                // navigasi http berikutnya tetap diteruskan.
+
+
                                 if (Nv272LoginPure.popupForward(u)) {
                                     view.loadUrl(u);
                                 } else {
@@ -294,15 +203,13 @@ public final class Nv258LoginWeb {
         } catch (Throwable t) { Log.w(TAG, "configure", t); }
     }
 
-    /** true = URL sudah ditangani di dalam aplikasi (balik / skema asing diblokir).
-     *  Boleh dipanggil dari thread mana pun (shouldInterceptRequest = background):
-     *  dismiss + callback selalu di UI thread, sekali saja (done terkunci). */
+
     static boolean intercept(String url, String returnPrefix, final Dialog d, final Cb cb, final boolean[] done) {
         if (url == null) return false;
         String target = url;
         if (returnPrefix != null && !url.startsWith(returnPrefix)) {
-            // 272: /cb worker balik lewat intent://glink?…#Intent;scheme=novarion;
-            // package=com.NovarioN.app;end — terjemahkan hanya yang sah persis.
+
+
             String own = null;
             try { own = d.getContext().getPackageName(); } catch (Throwable ignored) {}
             String conv = Nv272LoginPure.intentReturn(url, returnPrefix, own);
@@ -324,24 +231,21 @@ public final class Nv258LoginWeb {
         String scheme = Uri.parse(url).getScheme();
         if (scheme != null && !scheme.equals("http") && !scheme.equals("https")
                 && !scheme.equals("about") && !scheme.equals("data")) {
-            // intent:// asing, market://, novarion:// lain, dll: jangan pernah
-            // keluar ke browser/aplikasi eksternal dari tengah login.
-            // Hanya skema yang dicatat — URL balik membawa token, jangan di-log.
+
+
             Log.w(TAG, "blocked scheme " + scheme);
             return true;
         }
         return false;
     }
 
-    /** Dialog login fullscreen in-app. returnPrefix (mis. "novarion://glink") dicegat
-     *  dan diteruskan ke cb; http/https tetap di WebView ini. UI thread. */
+
     public static void show(final Activity a, String title, final String url,
             final String returnPrefix, final Cb cb) {
         final Dialog d = new Dialog(a, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen);
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        // 283: jendela Dialog tidak otomatis hardware-accelerated seperti
-        // Activity — WebView di dalamnya bisa termuat tapi tidak terlukis
-        // (putih permanen) di sebagian HP. Nyalakan eksplisit.
+
+
         try {
             d.getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                     android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
@@ -371,8 +275,7 @@ public final class Nv258LoginWeb {
         final FrameLayout box = new FrameLayout(a);
         root.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        // 272: lapisan error jujur di atas WebView — gagal muat tidak lagi
-        // tertinggal sebagai layar putih diam.
+
         final LinearLayout errBox = new LinearLayout(a);
         errBox.setOrientation(LinearLayout.VERTICAL);
         errBox.setGravity(Gravity.CENTER);
@@ -390,7 +293,7 @@ public final class Nv258LoginWeb {
         retry.setGravity(Gravity.CENTER);
         retry.setPadding(16 * dp, 14 * dp, 16 * dp, 14 * dp);
         errBox.addView(retry, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        // 284/286: jalan keluar dari WebView yang stuck — browser asli.
+
         final TextView chromeBtn = new TextView(a);
         chromeBtn.setText(Nv105T.t("login286_browser"));
         chromeBtn.setTextColor(Color.parseColor("#3EA6FF")); chromeBtn.setTextSize(16);
@@ -400,8 +303,7 @@ public final class Nv258LoginWeb {
         chromeBtn.setVisibility(View.GONE);
         errBox.addView(chromeBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // 283: lapisan "Memuat…" gelap sampai halaman benar-benar terlukis —
-        // tidak pernah lagi layar putih kosong yang terlihat macet.
+
         final LinearLayout loadBox = new LinearLayout(a);
         loadBox.setOrientation(LinearLayout.VERTICAL);
         loadBox.setGravity(Gravity.CENTER);
@@ -417,30 +319,28 @@ public final class Nv258LoginWeb {
         loadBox.addView(loadTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final boolean[] done = {false};
-        final boolean[] gone = {false};          // renderer WebView mati
-        final int[] gen = {0};                   // generasi navigasi (watchdog)
-        final int[] curGen = {0};                // 277: generasi navigasi berjalan
-        final int[] errGen = {-1};               // 277: generasi yang error
-        final int[] autoRetry = {0};             // 277: retry otomatis terpakai
-        final boolean[] retryPending = {false};  // 277: satu jadwal retry saja
+        final boolean[] gone = {false};
+        final int[] gen = {0};
+        final int[] curGen = {0};
+        final int[] errGen = {-1};
+        final int[] autoRetry = {0};
+        final boolean[] retryPending = {false};
         final Runnable[] loadRef = new Runnable[1];
-        final int[] errReason = {0};             // 0 tidak ada, 1 error, 2 timeout
-        final long[] procSince = {0};            // 284: sejak kapan halaman "Memproses…"
-        final long[] blankSince = {0};           // 286: sejak kapan halaman selesai tapi kosong (putih)
+        final int[] errReason = {0};
+        final long[] procSince = {0};
+        final long[] blankSince = {0};
         final WebView[] wref = new WebView[1];
         final Handler main = new Handler(Looper.getMainLooper());
 
-        // Err.show(reason, msg): aman dari thread mana pun, tampil di UI thread.
+
         final class Err {
             void show(final int reason, final String msg) {
                 main.post(new Runnable() { public void run() {
                     if (done[0] || !d.isShowing()) return;
                     errReason[0] = reason;
                     errTv.setText(msg);
-                    // 284/286: tombol browser hanya bila baliknya lewat
-                    // intent aplikasi (glink). Ketersediaan browser tidak
-                    // digerbangi query (package visibility membuatnya selalu
-                    // "tidak ada" — akar 1.22); dicoba saat diketuk.
+
+
                     chromeBtn.setVisibility(returnPrefix != null ? View.VISIBLE : View.GONE);
                     pb.setVisibility(View.INVISIBLE);
                     loadBox.setVisibility(View.GONE);
@@ -460,15 +360,11 @@ public final class Nv258LoginWeb {
             @Override public boolean shouldOverrideUrlLoading(WebView v, String u) {
                 return intercept(u, returnPrefix, d, cb, done);
             }
-            // Redirect server (302 /cb -> intent://) tidak selalu melewati
-            // shouldOverrideUrlLoading; tangkap juga di sini (background thread,
-            // intercept sudah aman thread) dan di onPageStarted.
+
+
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
-                // 277: SELALU null — tidak pernah mengembalikan respons kosong
-                // untuk main frame (itu bisa meng-abort navigasi). Request
-                // http/https main frame tidak disentuh sama sekali; hanya
-                // skema balik/asing (redirect 302 /cb -> intent://) yang
-                // diterjemahkan/diblokir lewat intercept().
+
+
                 try {
                     if (req != null && req.isForMainFrame() && req.getUrl() != null) {
                         String u = req.getUrl().toString();
@@ -483,17 +379,17 @@ public final class Nv258LoginWeb {
             @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap f) {
                 pb.setVisibility(View.VISIBLE);
                 if (intercept(u, returnPrefix, d, cb, done)) return;
-                // 277: navigasi http baru menggantikan error sebelumnya —
-                // overlay lama tidak boleh menutupi halaman yang sedang jalan.
+
+
                 if (Nv272LoginPure.isHttp(u) && errReason[0] != 0) {
                     errReason[0] = 0; errBox.setVisibility(View.GONE);
                 }
                 final int g = ++gen[0];
                 curGen[0] = g;
-                procSince[0] = 0; blankSince[0] = 0;   // 286: navigasi baru, detektor mulai bersih
+                procSince[0] = 0; blankSince[0] = 0;
                 main.postDelayed(new Runnable() { public void run() {
-                    // Masih navigasi yang sama dan belum selesai 45 dtk:
-                    // jangan biarkan putih diam — tawarkan coba lagi.
+
+
                     if (!done[0] && gen[0] == g && errReason[0] == 0 && d.isShowing()) {
                         err.show(2, Nv105T.t("login272_timeout"));
                     }
@@ -501,42 +397,29 @@ public final class Nv258LoginWeb {
             }
             @Override public void onPageFinished(WebView v, String u) {
                 pb.setVisibility(View.INVISIBLE);
-                // 286: lapisan Memuat TIDAK turun hanya karena halaman
-                // "selesai" — halaman selesai-tapi-kosong itulah layar putih
-                // 1.22. Lapisan turun saat detektor di bawah melihat teks
-                // nyata (pilihan akun/password/Memproses); selama kosong,
-                // yang terlihat lapisan gelap Memuat, bukan putih.
-                gen[0]++;   // watchdog navigasi ini selesai
-                // 277: timeout selalu dibersihkan halaman selesai; error hanya
-                // bila yang selesai navigasi LAIN (onPageFinished kompatibilitas
-                // sesudah onReceivedError untuk navigasi yang sama tidak boleh
-                // menghapus pesan errornya).
+
+
+                gen[0]++;
+
+
                 if (errReason[0] == 2
                         || (errReason[0] == 1 && Nv272LoginPure.isHttp(u) && errGen[0] != curGen[0])) {
                     errReason[0] = 0; errBox.setVisibility(View.GONE);
                 }
                 intercept(u, returnPrefix, d, cb, done);
-                // 284/286: detektor halaman selesai-tapi-stuck. 284: interstitial
-                // Google "Memproses permintaan Anda…" (foto Nova 07:55) tidak
-                // maju. 286: halaman selesai tapi KOSONG (putih 1.22) tidak
-                // mengandung teks itu, jadi detektor lama menjadwal ulang
-                // dirinya selamanya tanpa overlay. Sekarang tiap halaman http
-                // selesai dipantau teksnya (Nv272LoginPure.pageState):
-                // kosong >15 dtk / Memproses >18 dtk = overlay pesan + Coba
-                // lagi + Buka di browser; teks nyata (akun/password) tidak
-                // pernah diganggu, menurunkan lapisan Memuat, dan membersihkan
-                // overlay timeout bila halaman akhirnya maju sendiri.
+
+
                 if (Nv272LoginPure.isHttp(u)) {
                     final int g = gen[0];
                     procSince[0] = 0;
-                    // Dianggap kosong sejak selesai sampai terbukti ada teks:
-                    // JS yang tidak pernah menjawab pun kena overlay, bukan putih.
+
+
                     blankSince[0] = System.currentTimeMillis();
                     final Runnable[] tick = new Runnable[1];
                     tick[0] = new Runnable() { public void run() {
                         if (done[0] || !d.isShowing() || gen[0] != g || errReason[0] == 1) return;
-                        // Jadwal berikutnya dipasang dulu: callback JS yang
-                        // hilang tidak boleh mematikan detektor.
+
+
                         main.postDelayed(tick[0], 4000);
                         if (errReason[0] == 0 && Nv272LoginPure.pageStuck(
                                 blankSince[0], procSince[0], System.currentTimeMillis())) {
@@ -566,8 +449,8 @@ public final class Nv258LoginWeb {
                                     } else {
                                         procSince[0] = 0;
                                         if (blankSince[0] == 0) blankSince[0] = now;
-                                        // Tutupi putihnya dengan lapisan gelap
-                                        // Memuat (errBox tetap di atasnya).
+
+
                                         if (errReason[0] == 0) loadBox.setVisibility(View.VISIBLE);
                                     }
                                 }
@@ -577,10 +460,8 @@ public final class Nv258LoginWeb {
                     main.postDelayed(tick[0], 1500);
                 }
             }
-            // 277: satu pintu error muat. Prefetch + skema non-http bukan
-            // kegagalan halaman yang terlihat -> abaikan. Abort transien
-            // (ERR_CONNECTION_ABORTED dll) diulang otomatis maks 2x dari awal
-            // login sebelum layar error tampil; sesudah itu pesan 272 + manual.
+
+
             void loadError(String desc, String url, java.util.Map<String, String> headers) {
                 if (done[0]) return;
                 if (!Nv272LoginPure.isHttp(url) || Nv272LoginPure.isPrefetch(headers)) {
@@ -588,10 +469,10 @@ public final class Nv258LoginWeb {
                     return;
                 }
                 errGen[0] = curGen[0];
-                // Hanya host yang dicatat — URL bisa membawa token, jangan di-log.
+
                 Log.w(TAG, "load error " + desc + " host=" + Uri.parse(url).getHost()
                         + " autoRetry=" + autoRetry[0]);
-                if (retryPending[0]) return;   // error beruntun satu navigasi: satu jadwal saja
+                if (retryPending[0]) return;
                 if (Nv272LoginPure.shouldAutoRetry(desc, url, headers, autoRetry[0])) {
                     retryPending[0] = true;
                     final int n = ++autoRetry[0];
@@ -612,13 +493,12 @@ public final class Nv258LoginWeb {
             }
             @Override @SuppressWarnings("deprecation")
             public void onReceivedError(WebView v, int code, String desc, String failingUrl) {
-                // Hanya dipanggil WebView lama; failingUrl tidak dicatat (bisa bawa token).
+
                 loadError(desc == null ? String.valueOf(code) : desc, failingUrl, null);
             }
             @Override public void onReceivedHttpError(WebView v, WebResourceRequest req, WebResourceResponse r) {
-                // 5xx halaman utama saja: 4xx Google (mis. halaman penolakan)
-                // tetap ditampilkan apa adanya, tidak ditimpa pesan kita.
-                // 277: 5xx prefetch juga bukan halaman yang terlihat.
+
+
                 if (req == null || !req.isForMainFrame() || r == null || r.getStatusCode() < 500) return;
                 if (Nv272LoginPure.isPrefetch(req.getRequestHeaders())) return;
                 errGen[0] = curGen[0];
@@ -626,13 +506,13 @@ public final class Nv258LoginWeb {
                 err.show(1, Nv105T.f("login272_err", "HTTP " + r.getStatusCode()));
             }
             @Override public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {
-                // Tidak pernah proceed: sertifikat tidak valid = login berhenti.
+
                 try { h.cancel(); } catch (Throwable ignored) {}
                 Log.w(TAG, "ssl error " + (e == null ? -1 : e.getPrimaryError()));
                 err.show(1, Nv105T.t("login272_ssl"));
             }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
-                // Renderer mati = WebView putih permanen kalau tidak ditangani.
+
                 gone[0] = true;
                 Log.w(TAG, "render process gone crash=" + (detail != null && detail.didCrash()));
                 err.show(1, Nv105T.f("login272_err", "WebView"));
@@ -647,13 +527,13 @@ public final class Nv258LoginWeb {
             pb.setVisibility(View.VISIBLE);
             loadBox.setVisibility(View.VISIBLE);
             if (gone[0] || wref[0] == null) {
-                // WebView lama (renderer mati) dibuang, buat yang baru.
+
                 if (wref[0] != null) {
                     try { box.removeView(wref[0]); wref[0].destroy(); } catch (Throwable ignored) {}
                 }
                 WebView w = new WebView(a);
                 configure(w);
-                // 283: layer hardware + latar gelap sebelum halaman terlukis.
+
                 try { w.setLayerType(View.LAYER_TYPE_HARDWARE, null); } catch (Throwable ignored) {}
                 w.setBackgroundColor(Color.parseColor("#0F0F0F"));
                 w.setWebViewClient(cref[0]);
@@ -670,23 +550,21 @@ public final class Nv258LoginWeb {
                 wref[0] = w;
                 gone[0] = false;
             }
-            // 286: lapisan Memuat TIDAK lagi turun di frame pertama terlukis
-            // (283) — frame pertama halaman kosong juga "terlukis", dan
-            // itulah putih 1.22. Lapisan turun hanya saat detektor halaman
-            // melihat teks nyata; overlay timeout/error menutupinya bila gagal.
+
+
             procSince[0] = 0; blankSince[0] = 0;
-            // Coba lagi memuat URL awal yang sama: state s masih tersimpan di
-            // aplikasi, jadi itu login ulang dari awal yang sah.
+
+
             wref[0].loadUrl(url);
         }};
         loadRef[0] = load;
-        // 277: Coba lagi manual = jatah retry otomatis penuh lagi.
+
         retry.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             autoRetry[0] = 0; load.run();
         } });
         chromeBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            // 286: Custom Tab, terakhir browser sistem. Gagal total =
-            // pesan jujur di overlay yang sama, bukan tombol mati.
+
+
             if (openInBrowser(a, url)) d.dismiss();
             else errTv.setText(Nv105T.t("login286_nobrowser"));
         } });

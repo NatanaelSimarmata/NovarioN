@@ -11,17 +11,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
-/**
- * 1.22 vc35 task 3: Pengaturan › Tampilan + Pemutar dan audio, visibly regrouped, CRASH-SAFE.
- *
- * vc33 deferred groups (crash), vc34 matched groups by comparing the header text with
- * Context.getString (app-locale vs system-locale mismatch -> never matched, nothing changed).
- * Now: each original Material3SettingsGroup call is recognised by its ROWS (title lambda identity),
- * and is drawn IN PLACE as one or more sub-sections with clear headers. Every call always opens
- * and closes the same replace groups (fixed keys) whether a sub-section is empty or not.
- * Rows never move to another original call (that was the unsafe part); nothing is lost (unplanned
- * rows go to the call's fallback section), nothing is drawn twice.
- */
+
 public final class Nv135Set {
     static final String TAG = "Nv135Set";
     static final String AS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$AppearanceSettingsKt";
@@ -42,7 +32,7 @@ public final class Nv135Set {
         Nv105T.p("s135_sleep", "Sleep timer", "Timer tidur", "Minuterie de sommeil", "Elalvási időzítő", "スリープタイマー", "睡眠定時器");
     }
 
-    /** One original group call: sections (header key + planned rows), fallback section for unplanned rows. */
+
     static final class Plan {
         final String cls; final String[] detect; final String[] keys; final String[][] rows; final int fallback; final int id;
         Plan(int id, String cls, String[] detect, String[] keys, String[][] rows, int fallback) {
@@ -50,7 +40,7 @@ public final class Nv135Set {
         }
     }
 
-    // ---- Tampilan (AppearanceSettings) -------------------------------------------------------------
+
     static final Plan AS_THEME = new Plan(1, AS,
             new String[]{"lambda$-988644228", "lambda$-1518450829", "lambda$2099986583", "lambda$-69325105", "lambda$-421132940", "lambda$-1166642994"},
             new String[]{"s135_theme", "s135_nav"},
@@ -71,7 +61,7 @@ public final class Nv135Set {
             new String[][]{{"lambda$-1965926824", "lambda$2038296660", "lambda$1037240789", "lambda$1867940315", "lambda$268630690"}},
             0);
 
-    // ---- Pemutar dan audio (PlayerSettings) ---------------------------------------------------------
+
     static final Plan PS_PLAYER = new Plan(4, PS,
             new String[]{"lambda$525426267", "lambda$732003455", "lambda$583408540", "lambda$1125882508", "lambda$699373086", "lambda$815337632"},
             new String[]{"s135_play", "s135_cross"},
@@ -118,7 +108,7 @@ public final class Nv135Set {
         return best;
     }
 
-    /** Sections for this call (lists built BEFORE any Compose group is opened). */
+
     @SuppressWarnings("unchecked")
     static ArrayList<Object>[] split(Plan p, List out) {
         ArrayList<Object>[] sec = new ArrayList[p.keys.length];
@@ -129,12 +119,12 @@ public final class Nv135Set {
             if (v == null) continue;
             for (Object o : out) if (!used.contains(o) && o instanceof Material3SettingsItem && ((Material3SettingsItem) o).title == v) { sec[s].add(o); used.add(o); }
         }
-        // unplanned rows: keep their relative order, in the fallback section (nothing lost)
+
         for (Object o : out) if (!used.contains(o)) { sec[p.fallback].add(o); used.add(o); }
         return sec;
     }
 
-    /** Plain, non-clickable sub-section label row (no icon, no action) drawn inside the same group card. */
+
     static Object labelRow(final String text) {
         kotlin.jvm.functions.Function2 ti = new kotlin.jvm.functions.Function2() {
             public Object invoke(Object c, Object i) {
@@ -154,13 +144,7 @@ public final class Nv135Set {
         }
     }
 
-    /**
-     * From Nv134.group (normal mode). true = drawn here.
-     * vc36: EXACTLY ONE Material3SettingsGroup call with the caller's (m, c, a, b) - the composable shape is identical to
-     * the original path (no extra replace groups, no spacers, no reflection composables). Organisation = renamed header
-     * (first section) + reordered rows + plain label rows for the following sections, all inside the same card.
-     * (vc35 drew nested groups + several cards + spacers per call -> "Cannot end node insertion" crash.)
-     */
+
     public static boolean group(String title, List out, androidx.compose.ui.Modifier m, Composer c, int a, int b) {
         if (out == null || out.isEmpty()) return false;
         String head; ArrayList<Object> rows;
@@ -179,7 +163,7 @@ public final class Nv135Set {
             }
             if (head == null) return false;
             int real = 0; for (Object o : rows) if (!LABELS.containsValue(o)) real++;
-            if (real != out.size()) { Log.w(TAG, "row count mismatch " + real + "/" + out.size()); return false; }   // never lose/duplicate
+            if (real != out.size()) { Log.w(TAG, "row count mismatch " + real + "/" + out.size()); return false; }
         } catch (Throwable t) { Log.w(TAG, "plan", t); return false; }
         Material3SettingsGroupKt.Material3SettingsGroup(head, rows, m, c, a, b);
         return true;

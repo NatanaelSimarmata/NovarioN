@@ -33,7 +33,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** NovarioN 1.23 C10: the Chat Global screen (full-screen dialog like the Dengar Bersama chat — no new Activity, no manifest change). */
+
 final class Nv152GcUi {
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
@@ -44,9 +44,9 @@ final class Nv152GcUi {
         Activity a = Nv112.act(c0);
         if (a == null) a = NvCtx.activity();
         if (a == null) return;
-        if (Nv137Guest.block(a, Nv137Guest.chat())) return;   // guests: Obrolan is locked anyway
+        if (Nv137Guest.block(a, Nv137Guest.chat())) return;
         if (OPEN != null) return;
-        if (Nv152Gc.EX == null) return;   // makes sure the gc152_* strings are registered first
+        if (Nv152Gc.EX == null) return;
         try { new Nv152GcUi(a).show(); } catch (Throwable t) { OPEN = null; Log.w(NvCtx.TAG, "152 gc ui", t); }
     }
 
@@ -62,11 +62,11 @@ final class Nv152GcUi {
     EditText input;
     final List<Nv152Gc.Msg> msgs = new ArrayList<Nv152Gc.Msg>();
     final Set<String> ids = new HashSet<String>();
-    long maxMs;                  // newest server time seen
+    long maxMs;
     boolean loaded, busy, closed, paused, sending;
-    String err;                  // status text key while failing
+    String err;
     long lastNew = System.currentTimeMillis(), lastType;
-    // incremental rendering state
+
     String prevFrom; long prevDay = -1, lastRenderedMs; int rendered;
     Application.ActivityLifecycleCallbacks life;
 
@@ -95,7 +95,7 @@ final class Nv152GcUi {
         OPEN = this;
         d.show();
         renderAll();
-        // stop polling while the app is in the background, poll right away when it comes back
+
         life = new Application.ActivityLifecycleCallbacks() {
             public void onActivityPaused(Activity x) { if (x == a) { paused = true; NvUtil.MAIN.removeCallbacks(poll); } }
             public void onActivityResumed(Activity x) { if (x == a && paused) { paused = false; lastNew = System.currentTimeMillis(); NvUtil.MAIN.removeCallbacks(poll); NvUtil.MAIN.post(poll); } }
@@ -115,7 +115,7 @@ final class Nv152GcUi {
         } catch (Throwable ignored) {}
     }
 
-    // ------------------------------------------------------------------ layout
+
     View build() {
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -178,7 +178,7 @@ final class Nv152GcUi {
         input.setHint(t("gc152_type")); input.setTextColor(Nv111.on(card)); input.setHintTextColor(Nv111.onV(card));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setMaxLines(5);
-        // a bit more than 300 can be typed/pasted so the user sees the reason instead of a silent cut
+
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
         input.setBackground(Nv110Lib.box(a, card, 22, Nv110Lib.lineC(a)));
         input.setPadding(dp(16), dp(10), dp(16), dp(10));
@@ -206,11 +206,11 @@ final class Nv152GcUi {
         send.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sendText(); } });
         in.addView(send, new LinearLayout.LayoutParams(dp(46), dp(46)));
         root.addView(in);
-        Nv157Am.guard(a, root, in);   // r6-am: muted -> notice instead of the input
+        Nv157Am.guard(a, root, in);
         return root;
     }
 
-    // ------------------------------------------------------------------ polling (4 s active, 8 s quiet, 15 s idle; stops when hidden)
+
     long delay() {
         if (err != null) return "gc152_off".equals(err) ? 15000 : 10000;
         long now = System.currentTimeMillis(), quiet = now - Math.max(lastNew, lastType);
@@ -226,7 +226,7 @@ final class Nv152GcUi {
         if (busy) return;
         busy = true;
         final boolean first = !loaded;
-        final long since = loaded ? Math.max(1, maxMs - 3000) : 0;   // 3 s overlap: commits can become visible slightly out of order
+        final long since = loaded ? Math.max(1, maxMs - 3000) : 0;
         Nv152Gc.EX.execute(new Runnable() { public void run() {
             String e = null; List<Nv152Gc.Msg> got = null;
             try {
@@ -234,7 +234,7 @@ final class Nv152GcUi {
                 got = Nv152Gc.fetch(since); Nv152Gc.fetchExtras();
             } catch (Nv152Gc.Err x) { e = x.code == 403 || x.code == 401 || x.code == 0 ? "gc152_off" : "gc152_net";
             } catch (Throwable x) { e = "gc152_net"; }
-            if (first && got != null) { Nv152Gc.profile(false); Nv152Gc.cleanup(); }   // own name/ID (∞ = delete any) + 7-day cleanup
+            if (first && got != null) { Nv152Gc.profile(false); Nv152Gc.cleanup(); }
             final String fe = e; final List<Nv152Gc.Msg> fg0 = got;
             NvUtil.MAIN.post(new Runnable() { public void run() {
                 busy = false;
@@ -243,7 +243,7 @@ final class Nv152GcUi {
                 err = fe;
                 if (fg0 != null) { loaded = true; add(fg0, first); }
                 if (errChanged) renderStatus(); updatePin(); if(fg0!=null) renderAll();
-                if (fg0 != null && fg0.size() >= 100) { NvUtil.MAIN.removeCallbacks(poll); NvUtil.MAIN.postDelayed(poll, 500); }   // more waiting
+                if (fg0 != null && fg0.size() >= 100) { NvUtil.MAIN.removeCallbacks(poll); NvUtil.MAIN.postDelayed(poll, 500); }
             }});
         }});
     }};
@@ -258,7 +258,7 @@ final class Nv152GcUi {
                 msgs.add(m); any = true; fresh.add(m);
                 if (m.ms < lastRenderedMs) order = false;
             } else {
-                for (Nv152Gc.Msg o : msgs) if (o.id.equals(m.id) && o.local) { o.local = false; o.ms = m.ms; }   // my own message, now confirmed
+                for (Nv152Gc.Msg o : msgs) if (o.id.equals(m.id) && o.local) { o.local = false; o.ms = m.ms; }
             }
         }
         if (!any) { if (first) renderAll(); return; }
@@ -301,7 +301,7 @@ final class Nv152GcUi {
         }});
     }
 
-    // ------------------------------------------------------------------ rendering
+
     void renderStatus() {
         if (status == null) return;
         if (err != null) status.setText(t(err));
@@ -360,7 +360,7 @@ final class Nv152GcUi {
             View mf=Nv139Peer.chatFace(a,m.from,m.name);
             LinearLayout.LayoutParams mfl=new LinearLayout.LayoutParams(dp(FACE_W),dp(FACE_H));mfl.leftMargin=dp(4);
             row2.addView(mf,mfl);
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); // 248: row selebar list, tidak keluar kiri
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
             bl.topMargin = dp(3); bl.bottomMargin = dp(3); bl.leftMargin = dp(48);
             list.addView(row2, bl);
         } else {
@@ -368,8 +368,8 @@ final class Nv152GcUi {
             row.setOrientation(LinearLayout.HORIZONTAL);
             View face;
             if (true) {
-                face = Nv139Peer.chatFace(a, m.from, m.name);   // photo / White Holes animation / letter + Ultimate Supporter frame
-                final String pid153 = m.from, pn153 = m.name;   // 1.23 r2 acct: tap face -> profile
+                face = Nv139Peer.chatFace(a, m.from, m.name);
+                final String pid153 = m.from, pn153 = m.name;
                 face.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Nv153AcctProf.open(v.getContext(), pid153, pn153); } });
                 face.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             } else face = new View(a);
@@ -383,7 +383,7 @@ final class Nv152GcUi {
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
             cl.leftMargin = dp(4);
             row.addView(col, cl);
-            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2); // 248
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
             rl.gravity = Gravity.START;
             rl.topMargin = dp(first ? 8 : 2); rl.bottomMargin = dp(2); rl.rightMargin = dp(40);
             list.addView(row, rl);
@@ -408,8 +408,8 @@ final class Nv152GcUi {
         LinearLayout b = new LinearLayout(a);
         b.setOrientation(LinearLayout.VERTICAL);
         b.setPadding(dp(12), dp(8), dp(12), dp(6));
-        // 248: bubble harus muat bersama avatar+margin+padding list (247 hanya hitung 74% layar,
-        // total row > layar -> gravity END mendorong bubble keluar kiri, nama+awal baris kepotong)
+
+
         int sw = a.getResources().getDisplayMetrics().widthPixels;
         int maxBubble = Math.max(dp(140), Math.min((int) (sw * 0.74f), sw - dp(24 + 48 + FACE_W + 4 + 24 + 8)) - dp(24));
         GradientDrawable g = new Nv225Gd(); g.setColor(bg); g.setCornerRadius(dp(18));
@@ -453,7 +453,7 @@ final class Nv152GcUi {
         return b;
     }
 
-    // ------------------------------------------------------------------ themed sheet + confirm (no plain white AlertDialog)
+
     interface Pick { void pick(int which); }
 
     Dialog sheet(String title, String[] items, final int[] colors, final Pick p) {
@@ -501,7 +501,7 @@ final class Nv152GcUi {
 
     void toast(String s) { if (s != null && s.length() > 0) try { Toast.makeText(a, s, Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {} }
 
-    // ------------------------------------------------------------------ menus
+
     void headerMenu() {
         int n = Nv152Gc.muted().size();
         sheet(null, Nv152Gc.admin()?new String[]{t("gc152_rules_t"), f("gc152_mutes", n), t("gc246_poll")}:new String[]{t("gc152_rules_t"), f("gc152_mutes", n)}, null, new Pick() { public void pick(int w) {
@@ -536,7 +536,7 @@ final class Nv152GcUi {
             it.add(t("gc152_report")); act.add(1); col.add(0);
             it.add(f("gc152_mute", m.name == null ? "?" : m.name)); act.add(2); col.add(0);
         }
-        if (m.mine || admin) { it.add(t("gc152_del")); act.add(3); col.add(0xFFE53935); }   // own message; THE CREATORS (∞): any
+        if (m.mine || admin) { it.add(t("gc152_del")); act.add(3); col.add(0xFFE53935); }
         int[] cols = new int[col.size()]; for (int i = 0; i < cols.length; i++) cols[i] = col.get(i);
         String head = (m.name == null ? "" : m.name) + ": " + (m.text.length() > 80 ? m.text.substring(0, 80) + "\u2026" : m.text);
         sheet(head, it.toArray(new String[0]), cols, new Pick() { public void pick(int w) {
@@ -580,7 +580,7 @@ final class Nv152GcUi {
             final boolean ok = Nv152Gc.delete(m);
             NvUtil.MAIN.post(new Runnable() { public void run() {
                 if (closed) return;
-                if (ok) { msgs.remove(m); ids.add(m.id); renderAll(); }   // id stays known: a late poll never brings it back
+                if (ok) { msgs.remove(m); ids.add(m.id); renderAll(); }
                 else toast(t("gc152_fail"));
             }});
         }});
@@ -655,7 +655,7 @@ final class Nv152GcUi {
         }});
         pd.show();
     }
-    // ------------------------------------------------------------------ send
+
     void sendText() {
         if (sending) return;
         final String s = input.getText().toString().trim();

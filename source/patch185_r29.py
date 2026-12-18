@@ -1,4 +1,4 @@
-# NovarioN 1.23 r29 (4 tasks). Own-code Java only, no smali hooks.
+
 import os as _os185
 def _rd185(rel):
     return open(_os185.path.join(B, rel), encoding='utf-8').read()

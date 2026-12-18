@@ -1,9 +1,6 @@
-# NovarioN 1.10 vc47 (worker aq, task 5): "Kualitas audio" section in "Volume Suara & Equalizer" (NvSound, tab Volume).
-# exec'd at the end of patch137.py (patch105 globals: smali, rd, wr, LOG).
-# NvSound.show(Activity, Object) builds the dialog: eqPage(a) + volPage(a) into a FrameLayout, tab runnables toggle them.
-# We pass the Volume page through Nv147Aq.vol(a, page) (returns the same page with our section inserted, or a wrapper;
-# never throws) BEFORE it is added to the frame and captured by the tab lambdas -> tabs keep working unchanged.
-# Registers: show() has .locals 11 (v0..v10, p0=v11, p1=v12); v8 is free here (next write: new-instance v8 lambda14).
+
+
+
 p = smali('com/novarion/app/nv/NvSound')
 _s = rd(p)
 _old = ('    invoke-static {p0}, Lcom/novarion/app/nv/NvSound;->volPage(Landroid/app/Activity;)Landroid/view/View;\n\n'

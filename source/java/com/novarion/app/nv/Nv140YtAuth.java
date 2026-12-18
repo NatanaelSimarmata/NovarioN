@@ -24,12 +24,7 @@ import android.widget.TextView;
 import com.novarion.app.nv.Nv140Yt.Account;
 import com.novarion.app.nv.Nv140Yt.Res;
 
-/** 1.03 vc40 — YouTube sign-in (owner: worker "core").
- *  The YouTube account must be the SAME Google account the user linked in NovarioN (Nova 2026-12-10 07:10), so history,
- *  subscriptions, liked videos and Watch later carry over. Cookie sources, in order:
- *   1. own pref nv140_ck (saved by signIn after the e-mail check),
- *   2. the app's YT Music login (DataStore "innerTubeCookie") when its "accountEmail" equals the linked Google e-mail.
- *  A mismatched / unverifiable account is never kept: the warning only offers "Masuk ulang" / "Batal". */
+
 public final class Nv140YtAuth {
     private Nv140YtAuth() {}
 
@@ -37,7 +32,7 @@ public final class Nv140YtAuth {
     static final String K_CK = "nv140_ck", K_MAIL = "nv140_mail", K_OUT = "nv140_out";
     static final String[] COOKIE_URLS = {"https://www.youtube.com", "https://m.youtube.com", "https://youtube.com", "https://music.youtube.com",
             "https://accounts.google.com", "https://www.google.com", "https://google.com", "https://accounts.youtube.com"};
-    /** true only while a fresh sign-in is being verified (in memory: a crash mid-check leaves the cookie unusable). */
+
     static volatile boolean pending;
 
     static {
@@ -61,7 +56,7 @@ public final class Nv140YtAuth {
     static String t(String k) { return Nv105T.t(k); }
     static SharedPreferences prefs() { return NvCtx.prefs(); }
 
-    /** The Google e-mail linked in NovarioN (Nv113Glink saves it as nv113_gmail). null = not linked / unknown. added by core */
+
     public static String linkedEmail() {
         try {
             String g = prefs().getString("nv113_gmail", null);
@@ -69,7 +64,7 @@ public final class Nv140YtAuth {
         } catch (Throwable t) { return null; }
     }
 
-    /** E-mail of the YouTube account in use (verified). null = not signed in. added by core */
+
     public static String email(Context c) {
         try {
             if (prefs().getString(K_CK, null) != null) return prefs().getString(K_MAIL, null);
@@ -79,7 +74,7 @@ public final class Nv140YtAuth {
 
     static boolean same(String a, String b) { return a != null && b != null && a.trim().equalsIgnoreCase(b.trim()); }
 
-    /** Cookie header for youtube.com (own pref, else reuse app's YT Music login when it belongs to the linked Google email). null = not signed in. */
+
     public static String cookie(Context c) {
         try {
             String linked = linkedEmail();
@@ -87,40 +82,35 @@ public final class Nv140YtAuth {
             String own = p.getString(K_CK, null);
             if (own != null && own.contains("SAPISID")) {
                 if (pending) return own;
-return own;   // 240 akun YouTube boleh berbeda, sesi dipakai apa adanya
+return own;
             }
-            if (p.getBoolean(K_OUT, false)) return null;     // signed out of YouTube mode: don't silently reuse YT Music
+            if (p.getBoolean(K_OUT, false)) return null;
             return ytmCookie(c);
         } catch (Throwable t) { return null; }
     }
 
-    /** The YT Music login cookie: same Google session for every layer (r33 task 16).
-     *  Reused when its account e-mail == linked Google e-mail, or when no Google
-     *  account is linked yet (nothing to mismatch). A different account, or an
-     *  unknown e-mail with a linked account, is never reused silently here —
-     *  Nv189Ytm.ensureSession verifies the unknown case once via account_menu. */
+
     static String ytmCookie(Context c) {
         try {
             NvPrefs.invalidate();
             String ck = NvPrefs.string(c, "innerTubeCookie");
             if (ck == null || !ck.contains("SAPISID")) return null;
-            // 240 Nova 22:02: aturan akun sama DICABUT total; akun
-            // Google tertaut boleh berbeda dengan akun YouTube,
-            // sesi YouTube dipakai apa adanya, tanpa dialog.
+
+
             return ck;
         } catch (Throwable t) { return null; }
     }
 
     public static boolean signedIn(Context c) { return cookie(c) != null; }
 
-    /** Shows the one-time in-app WebView sign-in (linked email pre-filled, verified == linked Google email; warns otherwise). done.run() on UI thread after success. */
+
     public static void signIn(final Activity a, final Runnable done) {
         if (a == null) return;
         a.runOnUiThread(new Runnable() { public void run() {
             try {
                 if (Nv137Guest.block(a, t("yc140_yt"))) return;
-                // r33 task 16: already logged in via Google/YT Music = same session,
-                // never show a second/separate YouTube login.
+
+
                 if (signedIn(a.getApplicationContext())) {
                     try { Nv189Ytm.onYtmLogin(a.getApplicationContext()); } catch (Throwable ignored) {}
                     if (done != null) try { done.run(); } catch (Throwable ignored) {}
@@ -175,14 +165,14 @@ return own;   // 240 akun YouTube boleh berbeda, sesi dipakai apa adanya
         final WebView w = new WebView(a);
         box.addView(w, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        // 258: konfigurasi login bersama — JS/DOM storage/cookie pihak ketiga +
-        // UA tanpa penanda WebView (ditolak Google) + popup OAuth di WebView sama.
+
+
         Nv258LoginWeb.configure(w);
         final CookieManager cm = CookieManager.getInstance();
         final boolean[] finished = {false};
         w.setWebViewClient(new WebViewClient() {
-            // 258: skema non-http (intent:// dll) diblokir di dalam aplikasi,
-            // tidak pernah dilempar ke browser eksternal di tengah login.
+
+
             @Override public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest req) {
                 String u = req == null || req.getUrl() == null ? null : req.getUrl().toString();
                 String sc = u == null ? null : Uri.parse(u).getScheme();
@@ -218,7 +208,7 @@ return own;   // 240 akun YouTube boleh berbeda, sesi dipakai apa adanya
         w.loadUrl(loginUrl(linked));
     }
 
-    /** Saves the cookie tentatively, reads the account e-mail and keeps it only when it equals the linked e-mail. */
+
     static void verify(final Activity a, final String ck, final String googleCk, final String linked, final Runnable done) {
         final Wait pd = new Wait(a);
         NvUtil.NET.execute(new Runnable() { public void run() {
@@ -231,14 +221,14 @@ return own;   // 240 akun YouTube boleh berbeda, sesi dipakai apa adanya
                 if (mail == null) mail = listAccountsEmail(googleCk);
             } catch (Throwable t) { Log.w(TAG, "verify", t); }
             final String m = mail;
-            final boolean ok = true;   // 240 akun berbeda boleh, sesi tetap dipakai
+            final boolean ok = true;
             if (ok) {
                 if (m != null) prefs().edit().putString(K_MAIL, m.trim()).commit();
-                // r33 tasks 15+16: this one login also logs YT Music in (write-through
-                // innerTubeCookie/accountEmail) and imports the YTM library.
+
+
                 try { if (m != null) Nv189Ytm.onYtLogin(a.getApplicationContext(), ck, m.trim()); } catch (Throwable ignored) {}
             }
-            else prefs().edit().remove(K_CK).remove(K_MAIL).commit();   // never keep a mismatched / unverified account
+            else prefs().edit().remove(K_CK).remove(K_MAIL).commit();
             pending = false;
             Log.i(TAG, "yt sign-in verified=" + ok);
             a.runOnUiThread(new Runnable() { public void run() {
@@ -250,11 +240,11 @@ return own;   // 240 akun YouTube boleh berbeda, sesi dipakai apa adanya
     }
 
     static void mismatch(final Activity a, String linked, String got, final Runnable done) {
-        // 240 Nova 22:02: dialog Different account DIHAPUS total.
+
         if (done != null) try { done.run(); } catch (Throwable ignored) {}
     }
 
-    /** Google's ListAccounts (accounts of the WebView session, default first). Fallback when account_menu has no e-mail. */
+
     static String listAccountsEmail(String googleCk) {
         if (googleCk == null) return null;
         java.net.HttpURLConnection c = null;
@@ -273,7 +263,7 @@ return own;   // 240 akun YouTube boleh berbeda, sesi dipakai apa adanya
         finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    /** Clears only YouTube-mode login: own cookie + WebView cookies of youtube.com / google.com. YT Music login (DataStore) untouched. */
+
     public static void signOut(Context c) {
         try { prefs().edit().remove(K_CK).remove(K_MAIL).putBoolean(K_OUT, true).commit(); } catch (Throwable ignored) {}
         Nv140YtApi.cachedAccount = null;
@@ -281,7 +271,7 @@ return own;   // 240 akun YouTube boleh berbeda, sesi dipakai apa adanya
         catch (Throwable t) { Log.w(TAG, "signOut", t); }
     }
 
-    /** Expires WebView cookies of youtube.com / google.com only (other sites untouched). UI thread. */
+
     static void clearWebCookies(Runnable then) {
         try {
             CookieManager cm = CookieManager.getInstance();
@@ -304,7 +294,7 @@ return own;   // 240 akun YouTube boleh berbeda, sesi dipakai apa adanya
         if (then != null) try { then.run(); } catch (Throwable t) { Log.w(TAG, "then", t); }
     }
 
-    /** Small progress dialog while the account is checked. */
+
     static final class Wait {
         AlertDialog d;
         Wait(Activity a) {

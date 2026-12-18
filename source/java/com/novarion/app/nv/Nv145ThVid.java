@@ -13,24 +13,20 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import java.io.File;
 
-/**
- * NovarioN 1.08 (vc45) task 6: muted looping video player on a TextureView (no audio focus is requested: plain MediaPlayer,
- * volume 0) used (a) as the gallery-theme VIDEO background behind the Compose content and (b) as the trim-sheet preview.
- * Plays only while its window is visible (pauses when the app goes to the background), releases on detach.
- */
+
 public final class Nv145ThVid {
     private Nv145ThVid() {}
 
     static final String TAG_BG = "nv145vid";
-    static final int SCRIM = 0x9E000000;   // same dim as NvBg.make bakes into the gallery photo -> same text readability
+    static final int SCRIM = 0x9E000000;
 
     public static final class VidView extends TextureView implements TextureView.SurfaceTextureListener {
         File file; Uri uri;
-        String asset;                     // 1.09: APK asset path (uncompressed mp4, played through openFd)
-        long loopStart, loopEnd;          // ms; loopEnd <= 0 -> whole clip (MediaPlayer looping)
-        boolean parallax;                 // background: oversized + slides with Nv111.px
-        boolean crop = true;              // centre-crop (false = fit inside, used by the trim preview)
-        float fy = 0.5f, sy = 0.5f;       // 1.10: vertical focus for crop (clip row fy at screen row sy); 0.5/0.5 = centred as before
+        String asset;
+        long loopStart, loopEnd;
+        boolean parallax;
+        boolean crop = true;
+        float fy = 0.5f, sy = 0.5f;
         Runnable onFirst;
         MediaPlayer mp;
         Surface surface;
@@ -44,11 +40,11 @@ public final class Nv145ThVid {
 
         public void setSource(File f) { file = f; uri = null; asset = null; reopen(); }
         public void setSource(Uri u) { uri = u; file = null; asset = null; reopen(); }
-        /** 1.09 (vc46): play an uncompressed APK asset directly (no copy). Falls back to onAssetFail if openFd fails. */
+
         public void setAsset(String path) { asset = path; file = null; uri = null; reopen(); }
         Runnable onAssetFail;
 
-        /** Loop only [s, e) (trim preview / fallback for long files). */
+
         public void setWindow(long s, long e) {
             loopStart = Math.max(0, s); loopEnd = e;
             if (mp != null && prepared) { try { mp.seekTo((int) loopStart); if (!still) mp.start(); } catch (Throwable ignored) {} }
@@ -59,10 +55,8 @@ public final class Nv145ThVid {
         void loopCheck() {
             removeCallbacks(tick);
             if (mp == null || loopEnd <= 0) return;
-            // r14-perf: was a flat 40 ms poll (25/s) even while the window was hidden (mp paused,
-            // position frozen) or far from the loop end. Hidden/still/paused: wake rarely (visibility
-            // change also restarts the tick); playing: 200 ms until 500 ms before the end, then the
-            // original 40 ms so the loop seek lands exactly as before.
+
+
             long delay = 500;
             try {
                 if (prepared && !still && getWindowVisibility() == View.VISIBLE && mp.isPlaying()) {
@@ -105,7 +99,7 @@ public final class Nv145ThVid {
                         try {
                             if (loopStart > 0) m.seekTo((int) loopStart);
                             if (!still && getWindowVisibility() == View.VISIBLE) m.start();
-                            else m.seekTo((int) loopStart);   // shows one frame (reduced motion / hidden)
+                            else m.seekTo((int) loopStart);
                         } catch (Throwable ignored) {}
                         if (loopEnd > 0) { removeCallbacks(tick); postDelayed(tick, 40); }
                     }
@@ -131,14 +125,14 @@ public final class Nv145ThVid {
             if (w <= 0 || h <= 0 || vw <= 0 || vh <= 0) return;
             float P = parallax ? Nv111.P : 0f, px = parallax ? Nv111.px : 0f;
             float tw = w * (1f + P);
-            // TextureView stretches the frame to the view; undo that, then scale to cover (or fit)
+
             float s = crop ? Math.max(tw / vw, h / (float) vh) : Math.min(w / (float) vw, h / (float) vh);
             float bw = vw * s, bh = vh * s;
-            Matrix m = fm;   // r14-perf: reused (fit runs per video frame during a parallax slide)
+            Matrix m = fm;
             m.setScale(bw / w, bh / h);
-            float x = crop ? -(bw - w - P * w) / 2f - px * P * w : (w - bw) / 2f;   // same maths as Nv111.Gallery
+            float x = crop ? -(bw - w - P * w) / 2f - px * P * w : (w - bw) / 2f;
             float y = (h - bh) / 2f;
-            if (crop) { y = sy * h - fy * bh; if (y > 0f) y = 0f; if (y < h - bh) y = h - bh; }   // 1.10 focus (same as Nv147ThMath.cover)
+            if (crop) { y = sy * h - fy * bh; if (y > 0f) y = 0f; if (y < h - bh) y = h - bh; }
             m.postTranslate(x, y);
             setTransform(m);
             lastPx = px;
@@ -148,7 +142,7 @@ public final class Nv145ThVid {
 
         @Override protected void onWindowVisibilityChanged(int v) {
             super.onWindowVisibilityChanged(v);
-            if (v != View.VISIBLE) removeCallbacks(tick);   // r14-perf: no loop poll in the background
+            if (v != View.VISIBLE) removeCallbacks(tick);
             else if (loopEnd > 0) { removeCallbacks(tick); postDelayed(tick, 40); }
             if (mp == null || !prepared) return;
             try { if (v == View.VISIBLE) { if (!still) mp.start(); } else if (mp.isPlaying()) mp.pause(); } catch (Throwable ignored) {}
@@ -165,8 +159,7 @@ public final class Nv145ThVid {
         }
     }
 
-    // ------------------------------------------------------------------ gallery theme video background
-    /** Adds (once) the looping muted video behind the content of a; the photo poster stays as window background. */
+
     static void attach(android.app.Activity a, File f, boolean still) {
         try {
             ViewGroup content = (ViewGroup) a.findViewById(android.R.id.content);
@@ -184,13 +177,13 @@ public final class Nv145ThVid {
             v.parallax = true; v.still = still;
             final View scrim = new View(a);
             scrim.setBackgroundColor(SCRIM);
-            scrim.setVisibility(View.INVISIBLE);   // the poster photo already has the dim baked in
+            scrim.setVisibility(View.INVISIBLE);
             v.onFirst = new Runnable() { public void run() { scrim.setVisibility(View.VISIBLE); } };
             box.addView(v, new FrameLayout.LayoutParams(-1, -1));
             box.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
             content.addView(box, 0, new FrameLayout.LayoutParams(-1, -1));
             v.setSource(f);
-            // fallback for an un-trimmed (> 7.3 s) file: loop the first 7.3 s only
+
             NvUtil.NET.execute(new Runnable() { public void run() {
                 final long d = Nv145Trim.durationMs(v.getContext(), Uri.fromFile(v.file));
                 if (d > Nv145Trim.MAX_MS + 400) NvUtil.MAIN.post(new Runnable() { public void run() { v.setWindow(0, Nv145Trim.MAX_MS); } });

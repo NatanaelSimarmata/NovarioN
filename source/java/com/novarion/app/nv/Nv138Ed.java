@@ -18,17 +18,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.01 (vc38) task 3: "CapCut-mini" editor shell used by Poster and by the merged "Video" project.
- * NovarioN's own look (theme colours, rounded cards), not a copy:
- *   top bar  : X (Simpan / Batalkan proyek / Lanjut edit)  ...  Ekspor
- *   preview  : the editor's own preview frame (fills the free space)
- *   controls : fullscreen preview . play/pause + time . undo . redo
- *   bottom   : tracks (timeline / layer list)  OR  the open tool's panel (same place, preview stays visible)
- *   toolbar  : tool buttons (Edit, Audio, Teks, Efek, Overlay, Lirik, Template / Poster set)
- * Every tool panel is a plain LinearLayout that the editor fills ONCE with its existing controls; the shell only
- * switches which one is shown, so no control is rebuilt or lost. Also holds the undo/redo stack (Undo) and the icons.
- */
+
 final class Nv138Ed {
     static {
         Nv105T.p("ed138_export", "Export", "Ekspor", "Exporter", "Exportálás", "書き出し", "匯出");
@@ -53,7 +43,7 @@ final class Nv138Ed {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ------------------------------------------------------------------ icons (drawn in code, theme colour)
+
     static final int I_CLOSE = 0, I_PLAY = 1, I_PAUSE = 2, I_FULL = 3, I_UNFULL = 4, I_UNDO = 5, I_REDO = 6, I_EDIT = 7, I_AUDIO = 8,
             I_TEXT = 9, I_FX = 10, I_OVERLAY = 11, I_LYRIC = 12, I_TPL = 13, I_BG = 14, I_LAYERS = 15, I_CARDS = 16, I_QR = 17,
             I_PLUS = 18, I_SHARE = 19, I_RESET = 20;
@@ -82,12 +72,12 @@ final class Nv138Ed {
                     r.set(6, 7, 19, 19); pa.addArc(r, 270, 200); c.drawPath(pa, p);
                     c.drawLine(12.5f, 7, 8, 7, p); c.drawLine(8, 7, 10.5f, 4.2f, p); c.drawLine(8, 7, 10.5f, 9.8f, p); break;
                 }
-                case I_EDIT:   // scissors
+                case I_EDIT:
                     c.drawCircle(7, 17, 2.8f, p); c.drawCircle(17, 17, 2.8f, p); c.drawLine(9, 15, 17, 4, p); c.drawLine(15, 15, 7, 4, p); break;
-                case I_AUDIO:  // note
+                case I_AUDIO:
                     c.drawCircle(8.5f, 17, 3, p); c.drawLine(11.5f, 17, 11.5f, 4, p); c.drawLine(11.5f, 4, 18, 6.5f, p); break;
                 case I_TEXT: c.drawLine(5, 5, 19, 5, p); c.drawLine(12, 5, 12, 19, p); c.drawLine(9, 19, 15, 19, p); break;
-                case I_FX:     // sparkle star
+                case I_FX:
                     pa.moveTo(12, 3); pa.quadTo(13, 11, 21, 12); pa.quadTo(13, 13, 12, 21); pa.quadTo(11, 13, 3, 12); pa.quadTo(11, 11, 12, 3); pa.close(); c.drawPath(pa, p); break;
                 case I_OVERLAY: r.set(3.5f, 5, 20.5f, 19); c.drawRoundRect(r, 2.5f, 2.5f, p); r.set(11, 11, 18, 16.5f); c.drawRoundRect(r, 1.5f, 1.5f, p); break;
                 case I_LYRIC: r.set(3.5f, 5, 20.5f, 19); c.drawRoundRect(r, 2.5f, 2.5f, p); c.drawLine(7, 10, 17, 10, p); c.drawLine(7, 14, 14, 14, p); break;
@@ -108,13 +98,13 @@ final class Nv138Ed {
         }
     }
 
-    // ------------------------------------------------------------------ undo / redo (project state JSON snapshots, cap 50)
+
     static final class Undo {
         final ArrayDeque<String> u = new ArrayDeque<String>(), r = new ArrayDeque<String>();
         String cur; final int cap;
         Undo(int cap) { this.cap = cap; }
         void baseline(String s) { cur = s; }
-        /** s = state now. Pushes the previous state when something changed. true = a new step. */
+
         boolean commit(String s) {
             if (s == null) return false;
             if (cur == null) { cur = s; return false; }
@@ -130,15 +120,15 @@ final class Nv138Ed {
         boolean canR() { return !r.isEmpty(); }
     }
 
-    // ------------------------------------------------------------------ shell
+
     interface Host {
         void onClose();
         void onExport();
         void onPlay();
         void onUndo();
         void onRedo();
-        void onTouchEnd();          // a finger left the screen anywhere in the editor (undo checkpoint)
-        void onToolOpened(int i);   // -1 = panel closed
+        void onTouchEnd();
+        void onToolOpened(int i);
     }
 
     static final class Tool {
@@ -181,7 +171,7 @@ final class Nv138Ed {
         return f;
     }
 
-    /** Builds the whole screen. previewContent = the editor's FrameLayout (frame inside a wrap); tracksView = timeline / layer list. */
+
     View build(String title, View previewContent, View tracksView, boolean hasPlay) {
         root = new LinearLayout(a) {
             @Override public boolean dispatchTouchEvent(MotionEvent e) {
@@ -194,7 +184,7 @@ final class Nv138Ed {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(th.bg);
 
-        // top bar
+
         top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(4), dp(6), dp(12), dp(6));
@@ -214,13 +204,13 @@ final class Nv138Ed {
         top.addView(ex, el);
         root.addView(top);
 
-        // preview
+
         preview = new FrameLayout(a);
         preview.setBackgroundColor(Nv120.mix(th.bg, 0xFF000000, th.dark ? 0.35f : 0.06f));
         preview.addView(previewContent, new FrameLayout.LayoutParams(-1, -1));
         root.addView(preview, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        // control row: fullscreen . play + time . undo . redo
+
         ctrl = new LinearLayout(a);
         ctrl.setGravity(Gravity.CENTER_VERTICAL);
         ctrl.setPadding(dp(4), 0, dp(4), 0);
@@ -242,7 +232,7 @@ final class Nv138Ed {
         root.addView(ctrl, new LinearLayout.LayoutParams(-1, dp(48)));
         setUndo(false, false);
 
-        // bottom area: tracks or the open panel (same height, preview size stays stable)
+
         bottom = new FrameLayout(a);
         bottom.setBackground(Nv120.box(Nv120.mix(th.bg, th.card, 0.55f), dp(22), th.line, 1));
         tracks = tracksView;
@@ -272,7 +262,7 @@ final class Nv138Ed {
         bl.leftMargin = dp(6); bl.rightMargin = dp(6);
         root.addView(bottom, bl);
 
-        // toolbar
+
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setFillViewport(true);
@@ -304,7 +294,7 @@ final class Nv138Ed {
         final LinearLayout tbWrap = new LinearLayout(a);
         tbWrap.setOrientation(LinearLayout.VERTICAL);
         tbWrap.addView(hs, new LinearLayout.LayoutParams(-1, dp(64)));
-        // buttons never covered: when the navigation bar is swiped in, the toolbar moves above it
+
         final int padB = dp(4);
         tbWrap.setPadding(0, dp(2), 0, padB);
         tbWrap.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -337,7 +327,7 @@ final class Nv138Ed {
         }
     }
 
-    /** i = tool index, -1 closes the panel (tracks are shown again). */
+
     void open(int i) {
         if (i >= tools.size()) i = -1;
         cur = i;
@@ -362,7 +352,7 @@ final class Nv138Ed {
     int indexOf(Tool tl) { return tools.indexOf(tl); }
     void open(Tool tl) { open(indexOf(tl)); }
 
-    /** Opens tool tl and scrolls its panel so that child v is visible. */
+
     void openAt(Tool tl, final View v) {
         open(tl);
         if (v == null) return;
@@ -388,20 +378,19 @@ final class Nv138Ed {
         redoIc.set(I_REDO, r ? th.fg : Nv120.mix(th.fg, th.bg, 0.65f));
     }
 
-    /** Small icon button for the top bar (e.g. Poster reset / share). */
+
     void addTopIcon(int icon, String desc, Runnable click) {
         topExtra.addView(iconBtn(new Icon(a, icon, th.fg), desc, click));
     }
 
-    /** Back key / X: fullscreen first, then the open panel, then the exit question. */
+
     boolean back() {
         if (full) { setFull(false); return true; }
         if (cur >= 0) { open(-1); return true; }
         return false;
     }
 
-    // ------------------------------------------------------------------ small shared views
-    /** Rounded "+ Tambahkan ..." pill used in tracks / lists. */
+
     TextView addPill(String s, View.OnClickListener l) {
         TextView v = Nv120.tv(a, "+  " + s, 13, th.fg2, true);
         v.setPadding(dp(14), dp(9), dp(14), dp(9));

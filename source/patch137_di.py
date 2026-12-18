@@ -1,7 +1,6 @@
-# NovarioN 1.00 vc37 — task 3 Dynamic Island (worker "di"). exec'd from patch137.py.
-# All logic is own Java (Nv137Di / Nv137DiView); hook = one line in Nv105.init (Java, not smali).
-# Manifest: SYSTEM_ALERT_WINDOW is required. The original Metrolist manifest (dec/) ALREADY declares it, so normally
-# nothing changes here; add it only if it is missing (never twice), assert exactly one afterwards.
+
+
+
 _mf137 = os.path.join(W, 'AndroidManifest.xml')
 _ms137 = rd(_mf137)
 _perm137 = '<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>'

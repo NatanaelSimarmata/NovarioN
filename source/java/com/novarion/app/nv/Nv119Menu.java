@@ -59,19 +59,13 @@ import java.util.List;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 
-/**
- * NovarioN 1.19 (task 8): new player ⋮ sheet (Nova's mockup fb119-8-menu-mockup.jpg).
- * Header (cover, title, collapse) + transport pill, then 3 tabs: Details / Equalizer / Sound style.
- * Nothing appears twice ("Jangan ada yang double"): Start radio, Share song card, View artist, System equalizer and
- * Pin to speed dial are gone; Equalizer only as tab; Tempo & Pitch only in Sound style.
- */
+
 public final class Nv119Menu {
     private Nv119Menu() {}
 
     static final String TAG = "Nv119Menu";
-    // 210 palette follows the PLAYING SONG's cover (Nova: bukan tema
-    // aplikasi, jangan ungu). Defaults only until first open() reads the
-    // player palette; applySongPalette() re-derives every surface.
+
+
     static int BG_TOP = 0xFF221846, BG_BOT = 0xFF130D2C, CARD = 0xFF2C2258,
             SUB = 0xFFC9C0EC, ACC = 0xFF8B5CF6, PILL = 0xFF34296A,
             SHEET2 = 0xFF1A1238, OFF = 0xFF5A5185, SEEK_BG = 0xFF6A60A0,
@@ -82,7 +76,7 @@ public final class Nv119Menu {
         return Color.rgb((int) (Color.red(c) * keep), (int) (Color.green(c) * keep),
                 (int) (Color.blue(c) * keep));
     }
-    /** 210: derive the whole sheet palette from the current song cover. */
+
     static void applySongPalette() {
         try {
             Nv145PlView v = Nv145Pl.view();
@@ -137,7 +131,7 @@ public final class Nv119Menu {
         Nv105T.p("pm119_create", "Create", "Buat", "Créer", "Létrehozás", "作成", "建立");
     }
 
-    // Sound style cards: English titles + subtexts exactly as Nova wrote them (names are kept in every language).
+
     static final String[] ST_T = {"Normal", "Nightcore", "Daycore", "Lo-fi", "3D", "Concert", "Bass Boosted", "Next Room", "Vinyl", "Vocal Boost"};
     static final String[] ST_S = {"The song as it is", "Much faster and higher, 1.4x", "Much slower and deeper, 0.8x",
             "Warm and mellow, a little slower, with a light echo", "The sound circles around your head. Best with headphones",
@@ -149,7 +143,7 @@ public final class Nv119Menu {
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
     static SharedPreferences sp() { return NvCtx.prefs(); }
 
-    // ------------------------------------------------------------------ playback parameters (tempo / pitch / style speed)
+
     public static float tempo() { try { return Math.max(0.3f, Math.min(3f, sp().getFloat("fx119_tempo", 1f))); } catch (Throwable t) { return 1f; } }
     public static int semis() { try { return Math.max(-7, Math.min(7, sp().getInt("fx119_semi", 0))); } catch (Throwable t) { return 0; } }
 
@@ -171,24 +165,17 @@ public final class Nv119Menu {
         return null;
     }
 
-    // 1.23 r14 (worker I): last DSP excess pitch applied, for the recovery flush below.
+
     static volatile float lastPitchQ = 1f;
 
-    /**
-     * Must run on the main thread. Applies tempo x style speed, pitch semitones x style pitch.
-     * 1.23 r14: the pitch/speed ratio sent to the player is clamped to a device-safe band and the
-     * excess pitch shift runs in Nv119Fx DSP (Nv165PitchPure) — Nada -5..-7 (ratio 0.749..0.667)
-     * killed audio and latched silent until relogin; -4 (0.794) worked. Returning Nada to normal
-     * from the DSP range flushes the sink once (seek to current position) so sound recovers
-     * immediately, no relogin/restart. Speed and in-band pitch are exactly as before.
-     */
+
     public static void applyParams() {
         try {
             ExoPlayerImpl p = player();
             if (p == null) return;
             int st = Nv119Fx.style();
             float k = st >= 0 && st < ST_SPEED.length ? ST_SPEED[st] : 1f;
-            // 1.11 vc48: bit-perfect USB DAC -> no tempo / pitch / style speed (settings kept)
+
             Nv165PitchPure.Map m = Nv148Bp.bypass() ? Nv165PitchPure.bypass()
                     : Nv165PitchPure.map(tempo(), semis(), k);
             float prevQ = lastPitchQ;
@@ -199,12 +186,12 @@ public final class Nv119Menu {
             if (!same) p.setPlaybackParameters(new PlaybackParameters(m.speed, m.pitch));
             if (Nv165PitchPure.needsRecoveryFlush(prevQ, m.q) && p.isPlaying()) {
                 long pos = p.getCurrentPosition();
-                if (pos > 0) p.seekTo(pos);   // flush sink/Sonic/AudioTrack: un-latch silent audio
+                if (pos > 0) p.seekTo(pos);
             }
         } catch (Throwable t) { Log.w(TAG, "params", t); }
     }
 
-    // ------------------------------------------------------------------ open
+
     static volatile Dialog dlg;
     static volatile WeakReference<Object> NAVC = new WeakReference<Object>(null);
 
@@ -221,9 +208,9 @@ public final class Nv119Menu {
         return false;
     }
 
-    /** Hook in the player ⋮ button (QueueKt lambda 31). true = shown here, the old Compose PlayerMenu is skipped. */
+
     public static boolean open(Object md0, Object sheet, Object page, Object menuState) {
-        applySongPalette();   // 210 song colours, not app theme
+        applySongPalette();
         try {
             Activity a = NvCtx.activity();
             if (a == null || !(md0 instanceof MediaMetadata)) return false;
@@ -235,7 +222,7 @@ public final class Nv119Menu {
     static TextView tv(Context c, String s, float sz, int col, boolean bold) {
         TextView v = new TextView(c);
         v.setText(s); v.setTextSize(sz); v.setTextColor(col);
-        v.setShadowLayer(dp(c, 2.5f), 0, 0, 0xCC000000);   // 211 black edge, readable on bright song themes
+        v.setShadowLayer(dp(c, 2.5f), 0, 0, 0xCC000000);
         if (bold) v.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         return v;
     }
@@ -268,14 +255,14 @@ public final class Nv119Menu {
         int pad = dp(a, 16);
         root.setPadding(pad, dp(a, 10), pad, dp(a, 12));
 
-        // drag handle
+
         View handle = new View(a);
         handle.setBackground(box(0x66FFFFFF, dp(a, 3), 0, a));
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(dp(a, 40), dp(a, 5));
         hl.gravity = Gravity.CENTER_HORIZONTAL; hl.bottomMargin = dp(a, 12);
         root.addView(handle, hl);
 
-        // header: cover + title/artist + collapse
+
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         ImageView cover = new ImageView(a);
@@ -298,13 +285,13 @@ public final class Nv119Menu {
         head.addView(down, new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)));
         root.addView(head);
 
-        // transport pill
+
         LinearLayout pill = new LinearLayout(a);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setBackground(box(PILL, dp(a, 36), CARD_LINE, a));
         pill.setPadding(dp(a, 10), dp(a, 8), dp(a, 10), dp(a, 8));
         final Ico shuf = new Ico(a, "shuffle", SUB), prev = new Ico(a, "prev", TXT), next = new Ico(a, "next", TXT), rep = new Ico(a, "repeat", SUB);
-        final Ico play = new Ico(a, "pause", BG_BOT);   // 210
+        final Ico play = new Ico(a, "pause", BG_BOT);
         play.setBackground(box(0xFFFFFFFF, dp(a, 30), 0, a));
         View[] row = {shuf, prev, play, next, rep};
         for (View v : row) {
@@ -338,10 +325,10 @@ public final class Nv119Menu {
             if (d.isShowing()) NvUtil.MAIN.postDelayed(this, 500);
         }};
 
-        // second sheet: tabs + content
+
         LinearLayout sheet2 = new LinearLayout(a);
         sheet2.setOrientation(LinearLayout.VERTICAL);
-        sheet2.setBackground(box(SHEET2, dp(a, 24), CARD_LINE, a));   // 210
+        sheet2.setBackground(box(SHEET2, dp(a, 24), CARD_LINE, a));
         sheet2.setPadding(dp(a, 8), dp(a, 8), dp(a, 8), dp(a, 8));
         LinearLayout.LayoutParams s2 = new LinearLayout.LayoutParams(-1, 0, 1f);
         s2.topMargin = dp(a, 14);
@@ -405,7 +392,7 @@ public final class Nv119Menu {
         return sb.toString();
     }
 
-    // ------------------------------------------------------------------ tab contents
+
     static void fill(final Activity a, final Dialog d, LinearLayout body, int tab, final MediaMetadata md, final Object sheet, final Object page) {
         body.removeAllViews();
         if (tab == 0) details(a, d, body, md, sheet, page);
@@ -430,7 +417,7 @@ public final class Nv119Menu {
         return v;
     }
 
-    /** Row: icon, title, optional subtitle, trailing chevron (or the given trailing view). */
+
     static LinearLayout rowV(Context c, LinearLayout g, String icon, String title, String sub, View trailing, View.OnClickListener click) {
         if (g.getChildCount() > 0) {
             LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, Math.max(1, dp(c, 1)));
@@ -468,9 +455,8 @@ public final class Nv119Menu {
     }
 
     static void collapse(Object sheet) {
-        // r22 task 9: verified collapse (latest instance + retry + overlay follow kick).
-        // Plain collapseSoft was cancelled by the bounds-recreate animateTo that navigation
-        // (Lihat album / Dengar Bersama) triggers, leaving Vinyl covering the destination.
+
+
         try {
             if (sheet instanceof BottomSheetState)
                 Nv169Back.collapseVerified(Nv168Back.latest((BottomSheetState) sheet));
@@ -485,9 +471,8 @@ public final class Nv119Menu {
         LinearLayout g1 = card(a, body);
         rowV(a, g1, "info", t("pm119_info"), null, null, new View.OnClickListener() { public void onClick(View v) {
             d.dismiss();
-            // r22 task 9: from Vinyl/landscape page == null (Nv145PlView opens the menu with
-            // no Compose page), so the original lambda threw and Lihat detail lagu did
-            // nothing. Own detail sheet then (and as fallback if the lambda ever fails).
+
+
             if (page != null) {
                 try {
                     Class<?> k = Class.forName("com.metrolist.music.ui.player.QueueKt$$ExternalSyntheticLambda8");
@@ -498,20 +483,20 @@ public final class Nv119Menu {
             }
             showSongDetails(a, md);
         }});
-        // r22 task 7 (Nova): Bagi ke teman takes the Dengar Bersama position; LT moves below
-        // it (not deleted). Direct Nv113Share launch, no Android share sheet.
+
+
         rowV(a, g1, "share", Nv176Player.shareLabel(), null, null, new View.OnClickListener() { public void onClick(View v) {
             d.dismiss();
             if (!Nv176Player.shareToFriend(a, md))
                 Toast.makeText(a, t("pm119_noact"), Toast.LENGTH_SHORT).show();
         }});
-        // r23 task 5: Dengar Bersama removed from this spot (Bagi ke teman occupies it);
-        // LT stays reachable from the chat header and its own screen/route.
+
+
         final Switch sw = new Switch(a);
         sw.setChecked(false);
         try {
-            sw.setThumbTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{0xFFFFFFFF, SUB}));   // 210
-            sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{ACC, OFF}));   // 210
+            sw.setThumbTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{0xFFFFFFFF, SUB}));
+            sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{ACC, OFF}));
         } catch (Throwable ignored) {}
         sw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
@@ -521,9 +506,9 @@ public final class Nv119Menu {
             }
         });
         rowV(a, g1, "moon", t("pm119_amb"), t("pm119_amb_s"), sw, new View.OnClickListener() { public void onClick(View v) { sw.setChecked(!sw.isChecked()); }});
-        try { Nv149Ab.menuRow(a, d, g1, md); } catch (Throwable t) { Log.w(TAG, "149 ab", t); } // 1.12 vc49 mix
+        try { Nv149Ab.menuRow(a, d, g1, md); } catch (Throwable t) { Log.w(TAG, "149 ab", t); }
 
-        // volume
+
         LinearLayout g2 = card(a, body);
         final SeekBar sb = new SeekBar(a);
         sb.setMax(100);
@@ -533,7 +518,7 @@ public final class Nv119Menu {
         try {
             sb.setProgressTintList(android.content.res.ColorStateList.valueOf(ACC_HI));
             sb.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
-            sb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(SEEK_BG));   // 210
+            sb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(SEEK_BG));
         } catch (Throwable ignored) {}
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s0, int p, boolean u) {
@@ -543,14 +528,14 @@ public final class Nv119Menu {
             public void onStartTrackingTouch(SeekBar s) {}
             public void onStopTrackingTouch(SeekBar s) {}
         });
-        View vz = new View(a); vz.setLayoutParams(new LinearLayout.LayoutParams(0, 0));   // 1.23 r3: empty trailing view ate the row width (label invisible)
+        View vz = new View(a); vz.setLayoutParams(new LinearLayout.LayoutParams(0, 0));
         LinearLayout vr = rowV(a, g2, "volume", t("pm119_vol"), null, vz, null);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, dp(a, 40));
         sl.leftMargin = dp(a, 8); sl.rightMargin = dp(a, 8);
         g2.addView(sb, sl);
         vr.setMinimumHeight(dp(a, 48));
 
-        // song actions
+
         LinearLayout g3 = card(a, body);
         rowV(a, g3, "plus", t("pm119_addpl"), null, null, new View.OnClickListener() { public void onClick(View v) { d.dismiss(); addToPlaylist(a, md); }});
         rowV(a, g3, "link", t("pm119_copy"), null, null, new View.OnClickListener() { public void onClick(View v) {
@@ -612,7 +597,7 @@ public final class Nv119Menu {
                 }
             } catch (Throwable t) { Log.w(TAG, "dl", t); }
         }});
-        // current states (library / download) off the main thread
+
         Nv114.SOC.execute(new Runnable() { public void run() {
             boolean il = false; int ds = -1;
             try { MusicDatabase db = db(a); if (db != null) { Song s = db.getSongByIdBlocking(md.id); il = s != null && s.song != null && s.song.inLibrary != null; } } catch (Throwable ignored) {}
@@ -627,7 +612,7 @@ public final class Nv119Menu {
         }});
     }
 
-    /** r22 task 9: own Lihat detail lagu sheet (Vinyl/landscape have no Compose page). */
+
     static void showSongDetails(final Activity a, final MediaMetadata md) {
         try {
             final Dialog d = new Dialog(a);
@@ -655,7 +640,7 @@ public final class Nv119Menu {
                 v.setTextIsSelectable(true);
                 root.addView(v);
             }
-            // 255: statistik asli YouTube (subscriber/like/dislike/share/views/tanggal/komentar)
+
             LinearLayout stats = new LinearLayout(a);
             stats.setOrientation(LinearLayout.VERTICAL);
             root.addView(stats);
@@ -707,7 +692,7 @@ public final class Nv119Menu {
     }
 
     static void style(final Activity a, final LinearLayout body) {
-        // Tempo & Pitch (only here)
+
         LinearLayout g = card(a, body);
         final TextView[] val = new TextView[2];
         for (int i = 0; i < 2; i++) {
@@ -757,7 +742,7 @@ public final class Nv119Menu {
         g.addView(reset);
         showVals(val);
 
-        // 10 presets, 2 per row
+
         final List<View> cards = new ArrayList<View>();
         LinearLayout rowL = null;
         for (int i = 0; i < ST_T.length; i++) {
@@ -794,7 +779,7 @@ public final class Nv119Menu {
         for (int i = 0; i < cards.size(); i++) {
             boolean on = i == sel;
             View c = cards.get(i);
-            GradientDrawable g = box(on ? STYLE_ON : CARD, dp(a, 18), on ? ACC_HI : CARD_LINE, a);   // 210
+            GradientDrawable g = box(on ? STYLE_ON : CARD, dp(a, 18), on ? ACC_HI : CARD_LINE, a);
             if (on) g.setStroke(dp(a, 2), ACC_HI);
             c.setBackground(g);
         }
@@ -813,9 +798,9 @@ public final class Nv119Menu {
         return b;
     }
 
-    // ------------------------------------------------------------------ add to playlist
+
     static void addToPlaylist(final Activity a, final MediaMetadata md) {
-        if (Nv144FxDlg.addToPlaylist(a, md)) return;   // 1.07 vc44 (worker fix): NovarioN-themed sheet; old dialog = fallback
+        if (Nv144FxDlg.addToPlaylist(a, md)) return;
         addToPlaylistOld(a, md);
     }
 
@@ -884,7 +869,7 @@ public final class Nv119Menu {
         }});
     }
 
-    // ------------------------------------------------------------------ views
+
     static final class Tab extends LinearLayout {
         final Ico ic; final TextView lb; final View under;
         Tab(Context c, String icon, String label) {
@@ -917,7 +902,7 @@ public final class Nv119Menu {
         }
     }
 
-    /** Decorative equalizer bars for the Equalizer tab. */
+
     static final class Bars extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Bars(Context c) { super(c); }
@@ -932,7 +917,7 @@ public final class Nv119Menu {
         }
     }
 
-    /** Simple line icons drawn in code (no extra resources). */
+
     static final class Ico extends View {
         String kind; int col;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

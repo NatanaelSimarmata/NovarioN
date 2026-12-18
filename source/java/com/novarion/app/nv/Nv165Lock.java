@@ -32,23 +32,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.23 r14 (worker J, Nova 18:06): lock-screen lyrics translation + animation.
- * Surface found: LockScreenLyricsActivity is our OWN Activity shown over the lock screen
- * (setShowWhenLocked, Compose lyrics + player card), NOT a notification/MediaSession surface.
- * So a real interactive translate button CAN live on it: attach() (hooked at the end of its
- * onCreate by patch165_locklyr.py) adds a small overlay — a 🌐 toggle button (top-end) and a
- * translated-current-line pill (bottom centre). The Compose lyrics themselves are untouched.
- * Translation reuses the existing pipeline: Nv151LyFx.poll (stored translation matching the
- * chosen translateLanguage/translateMode, else LyricsTranslationHelper.translateLyrics with
- * the app's provider/key/model prefs). Turning the toggle ON also sets the Nv159Pl latch, the
- * same state as tapping translate in the lyrics sheet; OFF only hides our pill (the player's
- * own translation state is preserved). Defaults preserve current behaviour: translation OFF,
- * animation Pudar (only affects the new pill). No new permissions.
- * Animation options apply to the translated line's entrance (labelled honestly in settings):
- * Tanpa animasi / Pudar / Geser naik / Pop / Karaoke kata (word-by-word highlight).
- * Settings rows live in Pengaturan › Lirik dan terjemahan (Nv109 MODE_LYRICS group).
- */
+
 public final class Nv165Lock {
     private Nv165Lock() {}
 
@@ -90,7 +74,7 @@ public final class Nv165Lock {
         changed();
     }
 
-    /** Same state as tapping translate in the lyrics sheet, so Nv151LyFx wants translation. */
+
     static void latchCurrent() {
         try {
             String id = songId();
@@ -106,7 +90,7 @@ public final class Nv165Lock {
         return null;
     }
 
-    // ------------------------------------------------------------------ settings rows
+
     static final ParcelableSnapshotMutableFloatState VER = new ParcelableSnapshotMutableFloatState(0f);
     static void changed() { try { VER.setFloatValue(VER.getFloatValue() + 1f); } catch (Throwable ignored) {} }
 
@@ -134,7 +118,7 @@ public final class Nv165Lock {
 
     private static List<Object> rows;
 
-    /** Hook in Nv109.filter (MODE_LYRICS, lyrics group, after addLinks): our two rows, never twice. */
+
     public static void addRows(List<Object> out) {
         if (out == null || out.isEmpty()) return;
         try {
@@ -176,8 +160,7 @@ public final class Nv165Lock {
         });
     }
 
-    // ------------------------------------------------------------------ lock-screen overlay
-    /** PUBLIC cross-package entry: end of LockScreenLyricsActivity.onCreate (patch165_locklyr.py). */
+
     public static void attach(final Activity a) {
         try {
             if (a == null || a.isFinishing()) return;
@@ -252,7 +235,7 @@ public final class Nv165Lock {
             refreshBtn();
         }
 
-        Boolean btnState;   // r15-perf: pillBg() allocates a GradientDrawable; only rebuild on change
+        Boolean btnState;
 
         void refreshBtn() {
             boolean v = on();
@@ -271,8 +254,8 @@ public final class Nv165Lock {
 
         final Runnable tick = new Runnable() {
             public void run() {
-                // r15-perf: screen off -> heartbeat only (pill invisible; no alloc/poll work).
-                // Screen on resumes the normal 300 ms tick within one 700 ms heartbeat.
+
+
                 boolean screenOn = Nv166Perf.screenOn(a);
                 try {
                     if (a.isFinishing() || a.isDestroyed() || root.getParent() == null) { running = false; return; }
@@ -292,7 +275,7 @@ public final class Nv165Lock {
                 entAsked = true; entTryAt = android.os.SystemClock.uptimeMillis(); loadEntity(id);
             }
             if (ent == null) return;
-            fx.poll(a, entKey, ent.lyrics, ent, ent.id);   // 207
+            fx.poll(a, entKey, ent.lyrics, ent, ent.id);
             List<Nv151LyFx.Row> rows = fx.rows;
             if (rows == null || rows.isEmpty()) return;
             long pos = 0;
@@ -355,12 +338,11 @@ public final class Nv165Lock {
                     pill.setAlpha(0f); pill.setScaleX(0.8f); pill.setScaleY(0.8f);
                     pill.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(300).start();
                     break;
-                default: break; // NONE / KARAOKE: no entrance motion
+                default: break;
             }
         }
 
-        /** Stored lyrics entity from DB (the lock-screen controller reads the same table, so it exists
-         *  whenever lock lyrics show); retried throttled while absent. */
+
         void loadEntity(final String id) {
             NvUtil.NET.execute(new Runnable() { public void run() {
                 LyricsEntity e = null;
@@ -377,7 +359,7 @@ public final class Nv165Lock {
                 h.post(new Runnable() { public void run() {
                     if (!id.equals(entId)) return;
                     if (fe != null) { ent = fe; entKey = Nv151LyPure.key(id, fe.lyrics, fe.provider); fx.clear(); }
-                    else entAsked = false; // retry on a later tick (lyrics may be stored meanwhile)
+                    else entAsked = false;
                 } });
             } });
         }

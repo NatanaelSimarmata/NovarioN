@@ -16,16 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 248 (1.31, Nova 11:52): Mode mobil (Android Auto) dirombak total.
- * Halaman lama: teks judul/petunjuk tertutup foto latar, kartu bertumpuk tidak rapi.
- * Sekarang dialog layar penuh opak sesuai tema NovarioN (Nv120.Th), kartu per bagian,
- * teks selalu terbaca. Fungsi sama, pref DataStore yang sama:
- *  androidAutoSectionsOrder "liked:1,songs:1,artists:1,albums:1,playlists:1" (toggle + urut ulang ↑↓)
- *  androidAutoYouTubePlaylists (bool), androidAutoSearchLocalLimit (int),
- *  androidAutoTargetPlaylist (249/1.32: dipilih lewat picker di halaman ini sendiri;
- *  halaman asli settings/android_auto tidak dibuka lagi dari jalur mana pun).
- */
+
 public final class Nv248Car {
     private Nv248Car() {}
 
@@ -104,7 +95,7 @@ public final class Nv248Car {
         } catch (Throwable ignored) {}
     }
 
-    /** 249 (1.32): satu-satunya halaman Mode mobil. Dipanggil smali/hub/search — harus PUBLIC. */
+
     public static void open(final Activity a) {
         if (a == null || a.isFinishing()) return;
         try { new Ui(a).show(); } catch (Throwable e) { try { NvUtil.toast(String.valueOf(e)); } catch (Throwable ignored) {} }
@@ -166,7 +157,7 @@ public final class Nv248Car {
         View build() {
             LinearLayout root = new LinearLayout(a);
             root.setOrientation(LinearLayout.VERTICAL);
-            root.setBackgroundColor(th.bg | 0xFF000000);   // opak: teks tidak tertutup latar foto
+            root.setBackgroundColor(th.bg | 0xFF000000);
             root.setFitsSystemWindows(true);
 
             LinearLayout bar = new LinearLayout(a);
@@ -252,7 +243,7 @@ public final class Nv248Car {
             if (targetSub != null) targetSub.setText(label);
         }
 
-        /** 249: picker playlist tujuan di halaman ini (pengganti halaman asli). "auto" = belum diatur. */
+
         void pickTarget() {
             final Dialog pd = new Dialog(a, android.R.style.Theme_Material_NoActionBar);
             pd.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -317,7 +308,7 @@ public final class Nv248Car {
             return row("\u2630", title, sub, check, click);
         }
 
-        /** row() with a live subtitle view (target playlist name). */
+
         View rowSub(String icon, String title, TextView sub, View.OnClickListener click) {
             LinearLayout r = new LinearLayout(a);
             r.setGravity(Gravity.CENTER_VERTICAL);

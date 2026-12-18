@@ -10,14 +10,7 @@ import android.os.SystemClock;
 import android.view.View;
 import java.util.Locale;
 
-/**
- * NovarioN 1.23 r22 worker A (tasks 2/3) — the "Menyatu di tepi" merged pill (refs di-merged-ref.mp4):
- * a slim pill fused flush to the top screen edge (square top, concave flares into the edge,
- * rounded bottom), uppercase lyric with karaoke highlight, small equalizer on the right.
- * r29: lyrics only (no translation), NO red dot, body/karaoke/equalizer follow the chosen
- * DI preset (Dinamis / Runtutan / Ombak / ... via Nv145Di.theme + Nv145DiArt).
- * Drawn by the island's central frame loop (Nv137DiView); no own loop. Public: new nv class rule.
- */
+
 public final class Nv175DiView extends View {
     final Context c;
     final boolean preview;
@@ -28,11 +21,11 @@ public final class Nv175DiView extends View {
     int screenW;
     int curLine = -2;
     long lineShownAt;
-    int wantW;                 // desired width px (auto-widens for Keduanya / long lines)
-    Runnable onWidth;          // parent re-lays the window when wantW changes
+    int wantW;
+    Runnable onWidth;
 
     final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-    final Nv145DiCanvas art = new Nv145DiCanvas();   // r29 preset body
+    final Nv145DiCanvas art = new Nv145DiCanvas();
     final Paint tx = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint txSub = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint eq = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -80,7 +73,7 @@ public final class Nv175DiView extends View {
         return dur > 0 ? Math.min(p, dur) : p;
     }
 
-    /** Current line index or -1 (no lyrics / before first / instrumental gap > 6 s past line end). */
+
     int lineAt(long pos) {
         if (lyr == null || lyr.lines.isEmpty()) return -1;
         int idx = -1;
@@ -105,11 +98,11 @@ public final class Nv175DiView extends View {
                 if (all != null && idx < all.length) tr = all[idx];
             } catch (Throwable ignored) {}
         }
-        if (preview && Nv175DiPure.both(content)) tr = orig;   // preview shows the widened two-line shape
+        if (preview && Nv175DiPure.both(content)) tr = orig;
         return Nv175DiPure.linesFor(content, orig, tr);
     }
 
-    /** Desired pill width from the current lines (both = wider minimum/cap, Nv175DiPure.mergedW). */
+
     void measureWant() {
         int sw = screenW > 0 ? screenW : c.getResources().getDisplayMetrics().widthPixels;
         String[] s = curTexts(posNow());
@@ -141,7 +134,7 @@ public final class Nv175DiView extends View {
         long pos = posNow();
         int idx = lineAt(pos);
         if (idx != curLine) { curLine = idx; lineShownAt = SystemClock.uptimeMillis(); measureWant(); }
-        // fused body: full-width at the very top edge, concave flares down to the slim pill body
+
         float flare = 12f * d, r = Nv175DiPure.mergedRadius(d, Nv175Di.content());
         path.reset();
         path.moveTo(0, 0);
@@ -153,9 +146,8 @@ public final class Nv175DiView extends View {
         path.quadTo(flare * 0.2f, H * 0.45f, 0, 0);
         path.close();
         float nowS = SystemClock.uptimeMillis() / 1000f;
-        // r29: preset appearance (Dinamis / Runtutan / Ombak / Neon / Yin-Yang),
-        // clipped to the fused shape; body drawn taller + shifted up so the top
-        // stays fused to the edge (its rounded top corners sit off-screen).
+
+
         int th = Nv145Di.theme();
         Nv145DiArt.Pal pal = Nv145DiArt.pal(th);
         int scSave = cv.save();
@@ -166,9 +158,9 @@ public final class Nv175DiView extends View {
         cv.restoreToCount(scSave);
         boolean both = Nv175DiPure.both(Nv175Di.content());
 
-        // equalizer (right): 4 white bars, lively while playing, flat when paused
+
         float eqW = 22f * d, eqX = W - flare - 10f * d - eqW;
-        eq.setColor(pal.a1);   // r29 preset accent
+        eq.setColor(pal.a1);
         eq.setStrokeWidth(2.2f * d);
         for (int i = 0; i < 4; i++) {
             float hgt = playing ? (0.35f + 0.65f * Math.abs((float) Math.sin(nowS * (5f + i * 1.7f) + i * 1.3f))) : 0.18f;
@@ -176,11 +168,11 @@ public final class Nv175DiView extends View {
             cv.drawLine(bx, H / 2f - bh / 2f, bx, H / 2f + bh / 2f, eq);
         }
 
-        // lyric text
+
         String[] s = curTexts(pos);
         String main = s[0] != null ? s[0].toUpperCase(Locale.ROOT) : title.toUpperCase(Locale.ROOT);
         if (main.length() == 0) main = "NOVARION";
-        float textL = flare + 13f * d, textR = eqX - 8f * d, room = Math.max(10f * d, textR - textL);   // r29 no red dot
+        float textL = flare + 13f * d, textR = eqX - 8f * d, room = Math.max(10f * d, textR - textL);
         int anim = Nv175Di.anim();
         float enter = Math.min(1f, (SystemClock.uptimeMillis() - lineShownAt) / 350f);
         Nv121Lrc.Line ln = idx >= 0 ? lyr.lines.get(idx) : null;
@@ -189,7 +181,7 @@ public final class Nv175DiView extends View {
         float[] fx = Nv175DiPure.animFx(anim, t01, d, main.length());
         String shown = main;
         if (fx[3] >= 0 && fx[3] < main.length()) shown = main.substring(0, (int) fx[3]);
-        // fit: shrink 11.5 -> 9 sp, then ellipsize
+
         float sp = 11f;
         tx.setTextSize(sp * d);
         while (sp > 9f && tx.measureText(shown) > room) { sp -= 0.5f; tx.setTextSize(sp * d); }
@@ -200,7 +192,7 @@ public final class Nv175DiView extends View {
         int alpha = Math.round(255 * Math.max(0f, Math.min(1f, fx[0])));
         cv.save();
         if (fx[2] != 1f) cv.scale(fx[2], fx[2], (textL + textR) / 2f, H / 2f);
-        // karaoke highlight: sung prefix in pink-red, rest white (word timing when available)
+
         int hiChars = 0;
         if (s[0] != null && ln != null) {
             if (ln.wt != null && ln.words != null) {
@@ -215,7 +207,7 @@ public final class Nv175DiView extends View {
         float x = textL + Math.max(0, (room - tx.measureText(shown)) / 2f);
         if (hiChars > 0) {
             String hi = shown.substring(0, hiChars), rest = shown.substring(hiChars);
-            tx.setColor(pal.a1); tx.setAlpha(alpha);   // r29 karaoke = preset accent
+            tx.setColor(pal.a1); tx.setAlpha(alpha);
             cv.drawText(hi, x, y, tx);
             tx.setColor(0xFFFFFFFF);
             cv.drawText(rest, x + tx.measureText(hi), y, tx);
@@ -223,7 +215,7 @@ public final class Nv175DiView extends View {
             tx.setColor(0xFFFFFFFF); tx.setAlpha(alpha);
             cv.drawText(shown, x, y, tx);
         }
-        if (anim == Nv149DiPure.A_BOX) {   // Kotak: thin box around the line
+        if (anim == Nv149DiPure.A_BOX) {
             Paint box = new Paint(Paint.ANTI_ALIAS_FLAG);
             box.setStyle(Paint.Style.STROKE);
             box.setStrokeWidth(1.2f * d);
@@ -232,7 +224,7 @@ public final class Nv175DiView extends View {
             cv.drawRoundRect(new RectF(x - 6f * d, y + fm.ascent - 3f * d, x - 6f * d + bw, y + fm.descent + 3f * d), 6f * d, 6f * d, box);
         }
         cv.restore();
-        // translation line (Keduanya)
+
         if (both && s[1] != null) {
             txSub.setTextSize(10f * d);
             String sub = s[1];

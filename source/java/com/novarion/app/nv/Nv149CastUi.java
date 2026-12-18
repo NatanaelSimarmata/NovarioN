@@ -25,14 +25,7 @@ import com.metrolist.music.ui.component.BottomSheetState;
 import java.lang.ref.WeakReference;
 import java.util.List;
 
-/**
- * NovarioN 1.12 vc49 task 11 (worker cast) — Cast button in the now-playing top bar + themed device sheet.
- * The button is a small native view inside the Activity content, above the player (same technique as the vinyl overlay
- * Nv145PlView, no Compose group touched). It is shown only while the player sheet is fully open and the queue is closed,
- * portrait only. Position: left of the vinyl overlay's ⋮ (Piringan view) or the right end of the original top bar
- * ("Now Playing" row) in the Audio / Video views.
- * States: idle (outline icon) · searching / connecting (animated waves) · casting (filled icon + device name pill, teal).
- */
+
 final class Nv149CastUi {
     private Nv149CastUi() {}
     static final String TAG = "Nv149Cast";
@@ -61,8 +54,8 @@ final class Nv149CastUi {
     static void hide() { Btn b = BTN.get(); if (b != null && b.getVisibility() != View.GONE) b.setVisibility(View.GONE); }
 
     static long step() {
-        // 193: own Main ref (NvCtx.activity() null after Share killed this loop
-        // permanently); never return -1 for a merely-unknown activity.
+
+
         Activity a = Nv145Pl.mainActivity();
         BottomSheetState ps = Nv145Pl.PLAYER.get();
         if (a == null || a.isFinishing() || ps == null) { hide(); return 1000; }
@@ -84,21 +77,21 @@ final class Nv149CastUi {
             content.addView(b, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END));
             BTN = new WeakReference<Btn>(b);
         }
-        if (content.getChildAt(content.getChildCount() - 1) != b) b.bringToFront();   // stay above the vinyl overlay
-        // vinyl overlay visible -> sit left of its ⋮ (⋮ centre = w - 30dp, radius 18dp)
+        if (content.getChildAt(content.getChildCount() - 1) != b) b.bringToFront();
+
         Nv145PlView v = Nv145Pl.view();
         boolean overlay = v != null && v.getParent() != null && v.getVisibility() == View.VISIBLE && v.getAlpha() > 0.05f;
         boolean vinyl = overlay && v.layout == Nv145PlPure.LAYOUT_VINYL;
         boolean gambar = overlay && (v.layout == Nv145PlPure.LAYOUT_GAMBAR
-                || v.layout == Nv145PlPure.LAYOUT_KARTU);   // 197/203: bottom-centre door
+                || v.layout == Nv145PlPure.LAYOUT_KARTU);
         int insetT = 0, insetB = 0;
         try { WindowInsets wi = content.getRootWindowInsets(); if (wi != null) { insetT = wi.getSystemWindowInsetTop(); insetB = wi.getSystemWindowInsetBottom(); } } catch (Throwable ignored) {}
         float dd = a.getResources().getDisplayMetrics().density;
         int right = gambar ? Math.max(0, decor.getWidth() / 2 - Math.round(18 * dd))
                 : Math.round((vinyl ? 58 : 16) * dd);
-        // vinyl: same row as the ⋮ glass circle (centre insetT + 28dp);
-        // 196: Piringan row beside ⋮; original player: "Now Playing" row
-        int top = gambar ? decor.getHeight() - insetB - Math.round(100 * dd)   // 200: centre on the bottom row (iconCy = B-82)
+
+
+        int top = gambar ? decor.getHeight() - insetB - Math.round(100 * dd)
                 : insetT + Math.round((vinyl ? 10 : 8) * dd);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) b.getLayoutParams();
         if (lp.topMargin != top || lp.rightMargin != right || lp.getMarginEnd() != right) {
@@ -106,7 +99,7 @@ final class Nv149CastUi {
             b.setLayoutParams(lp);
         }
         b.vinyl = vinyl || gambar;
-        if (b.gambar != gambar) { b.gambar = gambar; b.requestLayout(); }   // 200: plain icon, no inner label
+        if (b.gambar != gambar) { b.gambar = gambar; b.requestLayout(); }
         b.setAlpha(Math.min(1f, (pr - 0.92f) / 0.06f) * ((vinyl || gambar) ? Math.min(1f, v.getAlpha()) : 1f));
         if (b.getVisibility() != View.VISIBLE) b.setVisibility(View.VISIBLE);
         b.invalidate();
@@ -114,12 +107,12 @@ final class Nv149CastUi {
         return anim ? 33 : 150;
     }
 
-    // ================================================================== button
+
     static final class Btn extends View {
         final float d;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         boolean vinyl;
-        boolean gambar;   // 200
+        boolean gambar;
         static final int TEAL = 0xFF7FE0C8;
 
         Btn(Context c) {
@@ -134,7 +127,7 @@ final class Nv149CastUi {
         }
 
         String label() {
-            if (gambar) return null;   // 200: device label is drawn below the icon by the overlay
+            if (gambar) return null;
             if (Nv149Cast.state == Nv149Cast.S_READY) return Nv149Cast.devName();
             return null;
         }
@@ -151,8 +144,8 @@ final class Nv149CastUi {
             int st = Nv149Cast.state;
             boolean on = st == Nv149Cast.S_READY;
             boolean busy = st == Nv149Cast.S_CONNECTING || st == Nv149Cast.S_LAUNCHING;
-            // glass (same look as the vinyl overlay's round buttons);
-            // 200 Gambar: plain icon on the blur, like the reference row
+
+
             if (!gambar) {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(on ? 0x5A0E3B34 : 0x4D000000);
@@ -163,11 +156,11 @@ final class Nv149CastUi {
                 c.drawRoundRect(new RectF(0.5f * d, 0.5f * d, w - 0.5f * d, h - 0.5f * d), r, r, p);
             }
             int col = on ? TEAL : 0xF2FFFFFF;
-            if (gambar && !on) {   // 202: cover tint like the rest of the row
+            if (gambar && !on) {
                 try { Nv145PlView pv = Nv145Pl.view(); if (pv != null) col = pv.gamTint; } catch (Throwable ignored) {}
             }
             float phase = busy || (Nv149Cast.searching() && sheet != null && st == Nv149Cast.S_NONE) ? (SystemClock.uptimeMillis() % 1200) / 1200f : -1f;
-            icon(c, r, r, (gambar ? 27 : 20) * d, col, on, phase);   // 200: match row icons
+            icon(c, r, r, (gambar ? 27 : 20) * d, col, on, phase);
             String l = label();
             if (l != null && l.length() > 0) {
                 float avail = w - 36 * d - 12 * d;
@@ -178,7 +171,7 @@ final class Nv149CastUi {
             if (phase >= 0) postInvalidateOnAnimation();
         }
 
-        /** Cast glyph (24-unit viewport, like res/drawable/cast.xml): screen corner + 2 waves + dot; waves pulse while busy. */
+
         void icon(Canvas c, float cx, float cy, float size, int col, boolean filled, float phase) {
             float u = size / 24f, ox = cx - size / 2f, oy = cy - size / 2f;
             p.setStyle(Paint.Style.STROKE);
@@ -216,7 +209,7 @@ final class Nv149CastUi {
         }
     }
 
-    // ================================================================== device sheet
+
     static Dialog sheet;
 
     static void open(final Activity a) {
@@ -297,11 +290,11 @@ final class Nv149CastUi {
             else if (ds.isEmpty() && (!srch || SystemClock.uptimeMillis() - Nv149Cast.searchStart > 8000)) stx.setText(Nv149Cast.t("cast149_none"));
             else stx.setText(Nv149Cast.t("cast149_searching"));
             if (srch && ds.isEmpty()) {
-                // re-check the "nothing found" hint after 8 s
+
                 Nv149Cast.MAIN.postDelayed(new Runnable() { public void run() { Nv149Cast.changed(); } }, 8200);
             }
         }
-        // "This phone" first (selected while not casting)
+
         list.addView(row(a, th, -1, Nv149Cast.t("cast149_this"), null, st == Nv149Cast.S_NONE, st == Nv149Cast.S_NONE ? null : new View.OnClickListener() {
             public void onClick(View v) { Nv149Cast.stop(); }
         }));
@@ -313,7 +306,7 @@ final class Nv149CastUi {
         }
     }
 
-    /** Row: drawn device icon (kind -1 = phone), name, subtitle, selected tick. */
+
     static View row(Context c, final Nv120.Th th, final int kind, String name, String sub, final boolean sel, View.OnClickListener l) {
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -329,13 +322,13 @@ final class Nv149CastUi {
                 p.setColor(sel ? th.accFg : th.fg);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.8f * d); p.setStrokeCap(Paint.Cap.ROUND);
                 float cx = w / 2f, cy = h / 2f;
-                if (kind == -1) {          // phone
+                if (kind == -1) {
                     cv.drawRoundRect(new RectF(cx - 5 * d, cy - 8.5f * d, cx + 5 * d, cy + 8.5f * d), 2.2f * d, 2.2f * d, p);
                     cv.drawLine(cx - 1.5f * d, cy + 6 * d, cx + 1.5f * d, cy + 6 * d, p);
                 } else if (kind == Nv149CastPure.KIND_TV) {
                     cv.drawRoundRect(new RectF(cx - 9 * d, cy - 6.5f * d, cx + 9 * d, cy + 5 * d), 2 * d, 2 * d, p);
                     cv.drawLine(cx - 4 * d, cy + 8.5f * d, cx + 4 * d, cy + 8.5f * d, p);
-                } else {                    // speaker / group
+                } else {
                     cv.drawRoundRect(new RectF(cx - 6.5f * d, cy - 8.5f * d, cx + 6.5f * d, cy + 8.5f * d), 4 * d, 4 * d, p);
                     cv.drawCircle(cx, cy + 2.5f * d, 3.2f * d, p);
                     p.setStyle(Paint.Style.FILL);

@@ -14,31 +14,14 @@ import java.net.URLEncoder;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.12 vc49 (worker ly, task 7) — our extra lyrics providers (free, no login, no key, no cookies).
- * Verified live from the VM on 2026-12-11 (NOTES-149-ly.md): NetEase (word yrc / line LRC), QQ Music (line),
- * JOOX (line), lyrics.ovh (plain), JioSaavn (plain).
- * 251 (1.33, NOTES-251-lirik20.md): + Lrcmux (word via Deezer/Musixmatch; duplicate upstream results rejected),
- * Megalobiz (line, official free API, no key), Genius (plain, public search + song page), and NovarioN AI
- * (plain, existing Firebase AI Logic / Gemini path Nv142Ai.generate, quota-counted like Chord AI) as the
- * LAST fallback — the walk only calls it when all 20 others failed; manual panel pick is explicit.
- *
- * Called from the smali glue class Nv149LyGlue (implements com.metrolist.music.lyrics.LyricsProvider, written by
- * patch149_ly.py because "getLyrics-bMdYcbs" can't be declared in Java): getLyrics-bMdYcbs -> lyrics(...).
- * Blocking; the app's lyrics engine calls providers on its IO coroutine scope. Main thread -> null (never block UI).
- * Result: lyrics text (LRC with optional word rows, or plain) or null (= Result.failure in the glue).
- */
+
 public final class Nv149LyNet {
     private Nv149LyNet() {}
 
     static final String TAG = "Nv149Ly";
     static final String UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
 
-    // 258: honest, specific NovarioN AI lyrics failure reasons. The provider interface can only
-    // return lyrics-or-null (null = "Lyrics not found" in the glue), so without these every AI
-    // failure — quota, login, App Check, timeout, refusal — looked like "Tidak ditemukan /
-    // tidak ada internet" even with working internet (Nova 1.34). ai() now toasts the real
-    // reason (and logs the classify code); the sheet row itself still shows Missing/Failed.
+
     static {
         try {
             Nv105T.p("ly258_ai_offline", "NovarioN AI: no internet connection, so AI lyrics can't be fetched (not counted).",
@@ -92,36 +75,30 @@ public final class Nv149LyNet {
         } catch (Throwable ignored) {}
     }
 
-    /** Display name for the glue's getName(). */
+
     public static String name(int k) {
         return k >= 0 && k < Nv149LyPure.K_COUNT ? Nv149LyPure.NEW_NAMES[k] : "Lyrics";
     }
 
-    /** Hard budget of one provider call (the engine's coroutine timeouts can't stop blocking I/O, so we stop ourselves). */
+
     static final long BUDGET_MS = 6500;
-    /** 321: Batak (tampil "Velora Lyrics") — KlikBatak lambat terukur 1,6-5,6 dtk/query dan
-     *  Doding fallback berurutan sering kehabisan budget 6,5 dtk (Nova: lirik tidak muncul).
-     *  Budget khusus 14 dtk + dua sumber ditanya paralel di batak(). */
+
+
     static final long BUDGET_BATAK_MS = 14000;
-    /**
-     * 251: AI generation is slower than an HTTP lookup; still hard-capped so the panel never hangs forever.
-     * 258: 45 s -> 70 s. One AI lyrics call is config read + App Check (Play Integrity can take seconds)
-     * + model fallback + generating a whole song; 45 s regularly cut a healthy request, and the player
-     * sheet cut it at 9 s before that (Nv149Ly.fetchTimeoutMs). Callers wait AI_STEP_MS = 75 s, so this
-     * budget fires first and its honest timeout toast is what the user sees.
-     */
+
+
     static final long BUDGET_AI_MS = 70000;
 
     static final java.util.concurrent.ExecutorService POOL = java.util.concurrent.Executors.newCachedThreadPool(new java.util.concurrent.ThreadFactory() {
         public Thread newThread(Runnable r) { Thread t = new Thread(r, "nv149ly"); t.setDaemon(true); return t; }
     });
 
-    /** Glue entry (blocking, at most BUDGET_MS / BUDGET_AI_MS). Never throws. null = not found / timeout. */
+
     public static String lyrics(final int k, final Context ctx, final String id, final String title, final String artist, final int durSec, final String album) {
         try {
             if (Looper.myLooper() == Looper.getMainLooper()) return null;
-            // 258: the AI deadline travels with the call so a late answer (after this budget gave up
-            // and the result is discarded) never burns daily quota in ai()'s commit.
+
+
             final long deadline = System.currentTimeMillis() + (k == Nv149LyPure.K_AI ? BUDGET_AI_MS
                     : k == Nv149LyPure.K_BATAK ? BUDGET_BATAK_MS : BUDGET_MS);
             java.util.concurrent.Future<String> f = POOL.submit(new java.util.concurrent.Callable<String>() {
@@ -165,8 +142,7 @@ public final class Nv149LyNet {
         }
     }
 
-    // ------------------------------------------------------------------ HTTP
-    /** Test seam only (qa149/ly/t/LiveNet fetches through curl on the VM); always null in the app. */
+
     interface Http { String get(String url, String referer); }
     static volatile Http testHttp;
 
@@ -208,7 +184,7 @@ public final class Nv149LyNet {
 
     static String enc(String s) { try { return URLEncoder.encode(s == null ? "" : s, "UTF-8"); } catch (Throwable t) { return ""; } }
 
-    /** JSON object inside a JSONP / wrapped response. */
+
     static JSONObject obj(String s) {
         if (s == null) return null;
         int a = s.indexOf('{'), b = s.lastIndexOf('}');
@@ -221,7 +197,7 @@ public final class Nv149LyNet {
         return fa.length() > 0 ? t + " " + fa : t;
     }
 
-    /** Artist check: empty wanted artist accepts; else any listed artist overlaps the wanted first artist. */
+
     static boolean artistOk(String want, JSONArray names) {
         String w = Nv149LyPure.norm(Nv149LyPure.firstArtist(want));
         if (w.length() == 0 || names == null || names.length() == 0) return true;
@@ -232,7 +208,7 @@ public final class Nv149LyNet {
         return false;
     }
 
-    // ------------------------------------------------------------------ NetEase Cloud Music
+
     static String netease(String t, String a, int dur) throws Exception {
         JSONObject r = obj(get("https://music.163.com/api/cloudsearch/pc?type=1&limit=10&s=" + enc(query(t, a)), "https://music.163.com/"));
         JSONArray songs = r == null || r.optJSONObject("result") == null ? null : r.optJSONObject("result").optJSONArray("songs");
@@ -257,7 +233,7 @@ public final class Nv149LyNet {
         return lrc == null ? null : Nv149LyPure.cleanLrc(lrc.optString("lyric", ""), t);
     }
 
-    // ------------------------------------------------------------------ QQ Music
+
     static String qq(String t, String a, int dur) throws Exception {
         JSONObject r = obj(get("https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&p=1&n=10&cr=1&w=" + enc(query(t, a)), "https://y.qq.com/"));
         JSONObject data = r == null ? null : r.optJSONObject("data");
@@ -279,7 +255,7 @@ public final class Nv149LyNet {
         return l == null ? null : Nv149LyPure.cleanLrc(l.optString("lyric", ""), t);
     }
 
-    // ------------------------------------------------------------------ JOOX
+
     static String joox(String t, String a, int dur) throws Exception {
         JSONObject r = obj(get("https://cache.api.joox.com/openjoox/v2/search_type?country=id&lang=id&type=0&key=" + enc(query(t, a)), null));
         JSONArray groups = r == null ? null : r.optJSONArray("tracks");
@@ -307,7 +283,7 @@ public final class Nv149LyNet {
         return Nv149LyPure.cleanLrc(lrc, t);
     }
 
-    // ------------------------------------------------------------------ lyrics.ovh (plain)
+
     static String ovh(String t, String a) throws Exception {
         String fa = Nv149LyPure.firstArtist(a);
         if (fa.length() == 0) return null;
@@ -315,7 +291,7 @@ public final class Nv149LyNet {
         return r == null ? null : Nv149LyPure.cleanPlain(r.optString("lyrics", ""));
     }
 
-    // ------------------------------------------------------------------ JioSaavn (plain)
+
     static String saavn(String t, String a) throws Exception {
         JSONObject r = obj(get("https://www.jiosaavn.com/api.php?__call=search.getResults&_format=json&_marker=0&api_version=4&ctx=web6dot0&n=8&q=" + enc(query(t, a)), null));
         JSONArray res = r == null ? null : r.optJSONArray("results");
@@ -332,14 +308,7 @@ public final class Nv149LyNet {
         return null;
     }
 
-    // ------------------------------------------------------------------ 251: Lrcmux (word; Deezer/Musixmatch only)
-    /**
-     * api.lrcmux.dev/get — free, no key (60 req/min per its docs). Asks word timing as JSON; the response is
-     * {track{title,artist,duration}, meta{level,source{id,name}}, lines[{text,start,end,words[{text,start,end}]}]}
-     * (ms). Duplicate upstreams NovarioN already asks directly are rejected (Nv149LyPure.lrcmuxDup), so this
-     * step only adds Deezer/Musixmatch word sync. If the service ever answers LRC text instead of JSON, that
-     * text is used as-is (still gated by the source check when JSON is present).
-     */
+
     static String lrcmux(String t, String a, int dur, String album) throws Exception {
         StringBuilder u = new StringBuilder("https://api.lrcmux.dev/get?title=").append(enc(t))
                 .append("&artist=").append(enc(Nv149LyPure.firstArtist(a)))
@@ -349,7 +318,7 @@ public final class Nv149LyNet {
         String raw = get(u.toString(), "https://lrcmux.dev/");
         if (raw == null) return null;
         JSONObject r = obj(raw);
-        if (r == null) return Nv149LyPure.cleanLrc(raw, t);   // LRC-text answer
+        if (r == null) return Nv149LyPure.cleanLrc(raw, t);
         JSONObject meta = r.optJSONObject("meta");
         if (meta != null && meta.optBoolean("instrumental", false)) return null;
         JSONObject src = meta == null ? null : meta.optJSONObject("source");
@@ -361,7 +330,7 @@ public final class Nv149LyNet {
             if (tt.length() > 0 && !Nv149LyPure.titleOk(t, tt)) return null;
             if (ta.length() > 0 && !artistOk(a, new JSONArray().put(ta))) return null;
             double td = tr.optDouble("duration", 0);
-            if (td > 10000) td = td / 1000.0;   // ms-shaped duration
+            if (td > 10000) td = td / 1000.0;
             if (td > 0 && !Nv149LyPure.durOk(dur, td)) return null;
         }
         JSONArray lines = r.optJSONArray("lines");
@@ -394,15 +363,10 @@ public final class Nv149LyNet {
             timed++;
         }
         if (timed >= 3) return out.toString().trim();
-        return Nv149LyPure.cleanPlain(plain.toString());   // level=none answer: honest plain, still beats AI
+        return Nv149LyPure.cleanPlain(plain.toString());
     }
 
-    // ------------------------------------------------------------------ 251: Megalobiz (line, official free API)
-    /**
-     * api.megalobiz.com/api/public/v1 — free without a key (30/min, 1000/day per IP; fair use: descriptive
-     * User-Agent, personal/non-commercial, attribution = provider name "Megalobiz" shown in the panel).
-     * Search picks by title+artist+duration, then /lrc/{id} gives the .lrc text (lines[] as fallback).
-     */
+
     static final String UA_NV = "NovarioN/1.30 (https://natanaelsimarmata.github.io/)";
 
     static String megalobiz(String t, String a, int dur) throws Exception {
@@ -442,12 +406,7 @@ public final class Nv149LyNet {
         return n >= 3 ? out.toString().trim() : null;
     }
 
-    // ------------------------------------------------------------------ 251: Genius (plain)
-    /**
-     * Public web search (genius.com/api/search/multi, no token — the same endpoint BitChord uses) to find the
-     * song page, then the page's data-lyrics-container text. Plain only; title+artist gated. Genius may
-     * rate-limit/block (403/429) — then this step simply fails and the fallback moves on.
-     */
+
     static String genius(String t, String a) throws Exception {
         JSONObject r = obj(get("https://genius.com/api/search/multi?per_page=10&q=" + enc(query(t, a)), "https://genius.com/"));
         JSONObject resp = r == null ? null : r.optJSONObject("response");
@@ -474,17 +433,6 @@ public final class Nv149LyNet {
     }
 
 
-    // ------------------------------------------------------------------ 320: Batak Simalungun (plain, tampil paling bawah, dicoba sebelum AI)
-    /**
-     * Lirik Batak Simalungun dari sumber publik tanpa kunci/login, berurutan dalam satu penyedia:
-     * (1) KlikBatak.com WP REST publik, (2) miss -> feed Blogger Doding Simalungun. Gerbang ketat
-     * Nv149LyPure.batakPostOk (judul post simalungun/simalangun untuk KlikBatak + segmen judul lagu
-     * + artis cocok; Doding blog khusus Simalungun jadi kata itu tidak wajib di judul post-nya).
-     * Hasil plain + baris atribusi sumber+link di depan (syarat disclaimer KlikBatak). Budget sama
-     * penyedia lain (6,5 dtk lewat lyrics()); 403/429 -> get() null -> miss jujur. UA deskriptif
-     * NovarioN. Cache sesi per judul+artis (termasuk miss) agar race player tidak menembak situs
-     * kecil ini berulang untuk lagu yang sama.
-     */
     static final java.util.concurrent.ConcurrentHashMap<String, String> BATAK_CACHE =
             new java.util.concurrent.ConcurrentHashMap<String, String>();
     static final String BATAK_MISS = "\u0000miss";
@@ -494,9 +442,8 @@ public final class Nv149LyNet {
         String hit = BATAK_CACHE.get(key);
         if (hit != null) return BATAK_MISS.equals(hit) ? null : hit;
         final String q = query(t, a);
-        // 321: dua sumber PARALEL (dulu berurutan dalam 6,5 dtk: KlikBatak lambat membuat
-        // Doding tidak kebagian waktu -> lirik tidak muncul di HP Nova). KlikBatak tetap
-        // diutamakan bila keduanya ketemu; miss hanya di-cache bila keduanya benar ditanya.
+
+
         java.util.concurrent.Future<String[]> fKb = POOL.submit(new java.util.concurrent.Callable<String[]>() {
             public String[] call() { return batakKlik(t, a, q); }
         });
@@ -513,7 +460,7 @@ public final class Nv149LyNet {
         return out;
     }
 
-    /** {lirik|null, "asked"|null} — asked null = sumber error/timeout, miss tidak boleh di-cache. */
+
     static String[] batakWait(java.util.concurrent.Future<String[]> f, long deadline) {
         try {
             long left = deadline - System.currentTimeMillis();
@@ -575,14 +522,7 @@ public final class Nv149LyNet {
         return new String[]{null, "asked"};
     }
 
-    // ------------------------------------------------------------------ 251: NovarioN AI (plain, LAST)
-    /**
-     * Existing AI path (Firebase AI Logic / Gemini, Nv142Ai.generate — blocking, model fallback, App Check),
-     * counted against the same 8/day quota as chat/Chord AI (Nv143AiUse check/commit, ∞ unlimited; a failed
-     * or unusable answer is not counted). Plain text only — the model is never asked to invent timestamps.
-     * Unknown song -> TIDAK_TAHU -> null. Result carries the honest "bisa tidak akurat" first line.
-     */
-    /** 258: show the real AI failure reason (main thread). Never throws; the row still shows Missing/Failed. */
+
     static void aiToast(Context ctx, final String key) {
         try {
             final Context c = ctx != null ? ctx : NvCtx.ctx();
@@ -595,7 +535,7 @@ public final class Nv149LyNet {
         } catch (Throwable ignored) {}
     }
 
-    /** 258: log + toast one specific AI failure, return null (provider contract). */
+
     static String aiFail(Context ctx, String key, String why) {
         Log.w(TAG, "NovarioN AI lyrics failed: " + why);
         aiToast(ctx, key);
@@ -603,19 +543,16 @@ public final class Nv149LyNet {
     }
 
     static String ai(Context ctx, String title, String artist, String album, int durSec, long deadline) throws Exception {
-        // 254: podcast/long-form — the model cannot hear the audio, so asking it for a "transcript" would
-        // only fabricate episode content from the title. Return the honest notice instead: no AI call,
-        // no quota burned, works offline. (Caption transcript itself is YouTube Subtitle, asked first
-        // in the long-form walk; this step only runs after all 20 failed, or on a manual AI pick.)
+
+
         if (Nv149LyPure.longForm(durSec, title, artist)) return Nv149LyPure.podcastNotice();
-        // 258: a null provider context used to fail silently as "not found"; fall back to the app context.
+
         if (ctx == null) ctx = NvCtx.ctx();
         if (ctx == null) return aiFail(null, "ly258_ai_net", "no context");
-        // 258: positively-offline only (Nv144AiNet scans all networks now); say so honestly.
+
         if (!Nv144AiNet.online(ctx)) return aiFail(ctx, "ly258_ai_offline", "offline");
-        // 258: Firebase AI Logic needs the user's ID token (App Check is enforced on it). Without a
-        // login the request would only come back 401/403 and read as "not found" — name it instead,
-        // before burning any time/quota. (generate() re-reads the same token for the request itself.)
+
+
         String tok = null;
         try { tok = NvFb.token(); } catch (Throwable ignored) {}
         if (tok == null || tok.length() == 0) return aiFail(ctx, "ly258_ai_login", "no Firebase ID token (not logged in)");
@@ -633,16 +570,15 @@ public final class Nv149LyNet {
                 "You are NovarioN AI. You write song lyrics from memory only when you know the exact song; "
                         + "otherwise you answer TIDAK_TAHU. Never invent lyrics for a song you do not know.",
                 contents, null);
-        // 258: a whole song needs more room than a chat answer — the shared 2048-token cap could cut
-        // long lyrics (or be eaten by model thinking) and the truncated text was shown as complete.
-        // Lower temperature too: lyrics are recall, not creativity.
+
+
         try {
             JSONObject gc = body.optJSONObject("generationConfig");
             if (gc != null) gc.put("temperature", 0.2).put("maxOutputTokens", 4096);
         } catch (Throwable ignored) {}
         JSONObject resp = Nv142Ai.generate(ctx, body);
-        // 258: classify BEFORE parsing. Before, an error body (quota/auth/App Check/model/offline)
-        // simply had no candidate text, so every failure collapsed into null = "Tidak ditemukan".
+
+
         if (resp != null && resp.optBoolean("_disabled", false))
             return aiFail(ctx, "ai142_err_disabled", "config/ai enabled=false");
         int e = Nv142AiCore.classify(resp);
@@ -656,15 +592,15 @@ public final class Nv149LyNet {
                     return aiFail(ctx, "ly258_ai_appcheck", why + " app-check rejected");
                 return aiFail(ctx, "ly258_ai_login", why + " auth rejected");
             }
-            // quota / API off / model gone / busy: reuse the chat AI's exact honest wording.
+
             Log.w(TAG, "NovarioN AI lyrics failed: " + why);
             aiToast(ctx, e == Nv142AiCore.E_QUOTA ? "ai143_err_quota_all"
                     : e == Nv142AiCore.E_OFF ? "ai142_err_off"
                     : e == Nv142AiCore.E_MODEL ? "ai142_err_model" : "ai142_err_busy");
             return null;
         }
-        // 258: a 200 can still carry no usable lyrics: prompt blocked, safety/recitation stop, or a
-        // MAX_TOKENS cut. Name each instead of "not found"; none of them is counted.
+
+
         String block = null, finish = null;
         try {
             JSONObject pf = resp.optJSONObject("promptFeedback");
@@ -680,8 +616,8 @@ public final class Nv149LyNet {
             return aiFail(ctx, "ly258_ai_refused", "finishReason=" + finish);
         if ("MAX_TOKENS".equals(finish))
             return aiFail(ctx, "ly258_ai_cut", "finishReason=MAX_TOKENS (truncated lyrics not shown as complete)");
-        // 258: parse like chat AI (Nv143AiPure.answer): Gemma fallback models put reasoning in earlier
-        // parts — concatenating every part (Nv142AiCore.text) polluted/rejected the lyrics.
+
+
         String raw = Nv143AiPure.answer(resp, Nv143AiPure.isGemma(resp.optString("_model", null)));
         if (raw == null || raw.trim().length() == 0)
             return aiFail(ctx, "ai142_err_empty", "200 with no text, finishReason=" + finish);
@@ -694,13 +630,13 @@ public final class Nv149LyNet {
             return aiFail(ctx, refused ? "ly258_ai_refused" : "ly258_ai_unknown",
                     refused ? "model refusal text" : "TIDAK_TAHU / unusable answer");
         }
-        // 258: the caller already gave up at the budget deadline and discarded this result — do not
-        // burn one of the 8 daily AI requests for lyrics nobody received.
+
+
         if (System.currentTimeMillis() > deadline) {
             Log.w(TAG, "NovarioN AI lyrics arrived after deadline; not counted, result discarded");
             return null;
         }
-        Nv143AiUse.commit(tk);   // count only on a usable answer, like Chord AI
+        Nv143AiUse.commit(tk);
         return p;
     }
 }

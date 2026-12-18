@@ -1,18 +1,5 @@
-/*
- * Copyright 2017 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #include <cassert>
 
@@ -62,7 +49,7 @@ AudioOutputStreamOpenSLES::AudioOutputStreamOpenSLES(const AudioStreamBuilder &b
         : AudioStreamOpenSLES(builder) {
 }
 
-// These will wind up in <SLES/OpenSLES_Android.h>
+
 constexpr int SL_ANDROID_SPEAKER_STEREO = (SL_SPEAKER_FRONT_LEFT | SL_SPEAKER_FRONT_RIGHT);
 
 constexpr int SL_ANDROID_SPEAKER_QUAD = (SL_ANDROID_SPEAKER_STEREO
@@ -86,15 +73,15 @@ SLuint32 AudioOutputStreamOpenSLES::channelCountToChannelMask(int channelCount) 
             channelMask = SL_ANDROID_SPEAKER_STEREO;
             break;
 
-        case  4: // Quad
+        case  4:
             channelMask = SL_ANDROID_SPEAKER_QUAD;
             break;
 
-        case  6: // 5.1
+        case  6:
             channelMask = SL_ANDROID_SPEAKER_5DOT1;
             break;
 
-        case  8: // 7.1
+        case  8:
             channelMask = SL_ANDROID_SPEAKER_7DOT1;
             break;
 
@@ -112,13 +99,11 @@ Result AudioOutputStreamOpenSLES::open() {
 
 
     if (getSdkVersion() < __ANDROID_API_L__ && mFormat == AudioFormat::Float){
-        // TODO: Allow floating point format on API <21 using float->int16 converter
+
         return Result::ErrorInvalidFormat;
     }
 
-    // If audio format is unspecified then choose a suitable default.
-    // API 21+: FLOAT
-    // API <21: INT16
+
     if (mFormat == AudioFormat::Unspecified){
         mFormat = (getSdkVersion() < __ANDROID_API_L__) ?
                   AudioFormat::I16 : AudioFormat::Float;
@@ -135,36 +120,32 @@ Result AudioOutputStreamOpenSLES::open() {
 
     SLuint32 bitsPerSample = static_cast<SLuint32>(getBytesPerSample() * kBitsPerByte);
 
-    // configure audio source
+
     mBufferQueueLength = calculateOptimalBufferQueueLength();
     SLDataLocator_AndroidSimpleBufferQueue loc_bufq = {
-            SL_DATALOCATOR_ANDROIDSIMPLEBUFFERQUEUE,    // locatorType
-            static_cast<SLuint32>(mBufferQueueLength)};   // numBuffers
+            SL_DATALOCATOR_ANDROIDSIMPLEBUFFERQUEUE,
+            static_cast<SLuint32>(mBufferQueueLength)};
 
-    // Define the audio data format.
+
     SLDataFormat_PCM format_pcm = {
-            SL_DATAFORMAT_PCM,       // formatType
-            static_cast<SLuint32>(mChannelCount),           // numChannels
-            static_cast<SLuint32>(mSampleRate * kMillisPerSecond),    // milliSamplesPerSec
-            bitsPerSample,                      // mBitsPerSample
-            bitsPerSample,                      // containerSize;
-            channelCountToChannelMask(mChannelCount), // channelMask
+            SL_DATAFORMAT_PCM,
+            static_cast<SLuint32>(mChannelCount),
+            static_cast<SLuint32>(mSampleRate * kMillisPerSecond),
+            bitsPerSample,
+            bitsPerSample,
+            channelCountToChannelMask(mChannelCount),
             getDefaultByteOrder(),
     };
 
     SLDataSource audioSrc = {&loc_bufq, &format_pcm};
 
-    /**
-     * API 21 (Lollipop) introduced support for floating-point data representation and an extended
-     * data format type: SLAndroidDataFormat_PCM_EX. If running on API 21+ use this newer format
-     * type, creating it from our original format.
-     */
+
     SLAndroidDataFormat_PCM_EX format_pcm_ex;
     if (getSdkVersion() >= __ANDROID_API_L__) {
         SLuint32 representation = OpenSLES_ConvertFormatToRepresentation(getFormat());
-        // Fill in the format structure.
+
         format_pcm_ex = OpenSLES_createExtendedFormat(format_pcm, representation);
-        // Use in place of the previous format.
+
         audioSrc.pFormat = &format_pcm_ex;
     }
 
@@ -175,7 +156,7 @@ Result AudioOutputStreamOpenSLES::open() {
         goto error;
     }
 
-    // Configure the stream.
+
     result = (*mObjectInterface)->GetInterface(mObjectInterface,
             EngineOpenSLES::getInstance().getIidAndroidConfiguration(),
             (void *)&configItf);
@@ -221,8 +202,8 @@ Result AudioOutputStreamOpenSLES::open() {
     return Result::OK;
 
 error:
-    close();  // Clean up various OpenSL objects and prevent resource leaks.
-    return Result::ErrorInternal; // TODO convert error from SLES to OBOE
+    close();
+    return Result::ErrorInternal;
 }
 
 Result AudioOutputStreamOpenSLES::onAfterDestroy() {
@@ -241,7 +222,7 @@ Result AudioOutputStreamOpenSLES::close() {
         if (OboeGlobals::areWorkaroundsEnabled()) {
             sleepBeforeClose();
         }
-        // invalidate any interfaces
+
         mPlayInterface = nullptr;
         result = AudioStreamOpenSLES::close_l();
     }
@@ -260,7 +241,7 @@ Result AudioOutputStreamOpenSLES::setPlayState_l(SLuint32 newState) {
     SLresult slResult = (*mPlayInterface)->SetPlayState(mPlayInterface, newState);
     if (SL_RESULT_SUCCESS != slResult) {
         LOGW("AudioOutputStreamOpenSLES(): %s() returned %s", __func__, getSLErrStr(slResult));
-        result = Result::ErrorInternal; // TODO convert slResult to Result::Error
+        result = Result::ErrorInternal;
     }
     return result;
 }
@@ -282,16 +263,15 @@ Result AudioOutputStreamOpenSLES::requestStart() {
             break;
     }
 
-    // We use a callback if the user requests one
-    // OR if we have an internal callback to read the blocking IO buffer.
+
     setDataCallbackEnabled(true);
 
     setState(StreamState::Starting);
     closePerformanceHint();
 
     if (getBufferDepth(mSimpleBufferQueueInterface) == 0) {
-        // Enqueue the first buffer if needed to start the streaming.
-        // We may need to stop the current stream.
+
+
         bool shouldStopStream = processBufferCallback(mSimpleBufferQueueInterface);
         if (shouldStopStream) {
             LOGD("Stopping the current stream.");
@@ -321,7 +301,7 @@ Result AudioOutputStreamOpenSLES::requestPause() {
     return requestPause_l();
 }
 
-// Call under mLock
+
 Result AudioOutputStreamOpenSLES::requestPause_l() {
     StreamState initialState = getState();
     switch (initialState) {
@@ -338,7 +318,7 @@ Result AudioOutputStreamOpenSLES::requestPause_l() {
     setState(StreamState::Pausing);
     Result result = setPlayState_l(SL_PLAYSTATE_PAUSED);
     if (result == Result::OK) {
-        // Note that OpenSL ES does NOT reset its millisecond position when OUTPUT is paused.
+
         int64_t framesWritten = getFramesWritten();
         if (framesWritten >= 0) {
             setFramesRead(framesWritten);
@@ -350,9 +330,7 @@ Result AudioOutputStreamOpenSLES::requestPause_l() {
     return result;
 }
 
-/**
- * Flush/clear the queue buffers
- */
+
 Result AudioOutputStreamOpenSLES::requestFlush() {
     std::lock_guard<std::mutex> lock(mLock);
     return requestFlush_l();
@@ -401,13 +379,12 @@ Result AudioOutputStreamOpenSLES::requestStop_l() {
     Result result = setPlayState_l(SL_PLAYSTATE_STOPPED);
     if (result == Result::OK) {
 
-        // Also clear the buffer queue so the old data won't be played if the stream is restarted.
-        // Call the _l function that expects to already be under a lock.
+
         if (requestFlush_l() != Result::OK) {
             LOGW("Failed to flush the stream. Error %s", convertToText(flush()));
         }
 
-        mPositionMillis.reset32(); // OpenSL ES resets its millisecond position when stopped.
+        mPositionMillis.reset32();
         int64_t framesWritten = getFramesWritten();
         if (framesWritten >= 0) {
             setFramesRead(framesWritten);
@@ -434,8 +411,8 @@ void AudioOutputStreamOpenSLES::updateFramesRead() {
 
 Result AudioOutputStreamOpenSLES::updateServiceFrameCounter() {
     Result result = Result::OK;
-    // Avoid deadlock if another thread is trying to stop or close this stream
-    // and this is being called from a callback.
+
+
     if (mLock.try_lock()) {
 
         if (mPlayInterface == nullptr) {
@@ -446,7 +423,7 @@ Result AudioOutputStreamOpenSLES::updateServiceFrameCounter() {
         SLresult slResult = (*mPlayInterface)->GetPosition(mPlayInterface, &msec);
         if (SL_RESULT_SUCCESS != slResult) {
             LOGW("%s(): GetPosition() returned %s", __func__, getSLErrStr(slResult));
-            // set result based on SLresult
+
             result = Result::ErrorInternal;
         } else {
             mPositionMillis.update32(msec);

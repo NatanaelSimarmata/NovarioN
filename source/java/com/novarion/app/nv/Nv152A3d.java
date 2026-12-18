@@ -25,21 +25,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/**
- * NovarioN 1.23 (vc23) C15 — "Dol by Amura" › Audio 3D.
- * Headphone 3D sound with height: the stereo song is placed as virtual sources around and above the listener and rendered
- * binaurally by one of three native engines (libnva3d): Google Resonance Audio, OpenAL Soft (built-in HRTF),
- * or Steam Audio by Valve (249/1.32, UI name "Amura": binaural effect + parametric room reflections, optional custom
- * .sofa HRTF; heavier CPU). 264: libphonon.so is a separate per-ABI download (Nv264Amura, Alat AI)
- * instead of shipping in the APK; until downloaded, Amura honestly falls back to Resonance.
- * 265 (Nova 2026-12-16): default ON with Amura as the default engine for a fresh install / pref never set
- * (Nv152A3dPure.initialOn + seedDefaultEngine below; a stored switch/engine choice always wins, and the
- * Resonance fallback when Amura is unavailable lives in the other worker's steamOk/load path). Automatically inactive during Lossless bit-exact playback (setBitExact), bit-perfect USB / Driver NovarioN
- * (Nv148Bp.bypass()) and when Android's own spatializer already spatializes the output.
- *
- * Public API (worker aq wires the Kualitas audio row to it):
- *   on(), setOn(boolean), engine(), setEngine(int 0/1/2), activeNow(), summary(), openSheet(Activity), setBitExact(boolean)
- */
+
 public final class Nv152A3d {
     private Nv152A3d() {}
     static final String TAG = "Nv152A3d";
@@ -68,7 +54,7 @@ public final class Nv152A3d {
                 "OpenAL Soft HRTF · élesebb, közvetlenebb elhelyezés",
                 "OpenAL Soft HRTF · よりシャープで直接的な定位",
                 "OpenAL Soft HRTF · 定位更清晰、更直接");
-        // 249 (1.32, Nova 12:53): Steam Audio engine, UI name "Amura", Indonesian description verbatim from Nova.
+
         Nv105T.p("a3d152_amu", "Amura", "Amura", "Amura", "Amura", "Amura", "Amura");
         Nv105T.p("a3d152_amu_d", "The most complete and modern, supports loading a custom HRTF profile (.sofa format) so the ear-space shape can be adjusted, plus realistic room-acoustics simulation.",
                 "Paling lengkap dan modern, mendukung pemuatan profil HRTF kustom (format .sofa) agar bentuk ruang telinga bisa disesuaikan, serta simulasi akustik ruangan yg realistis.",
@@ -115,43 +101,35 @@ public final class Nv152A3d {
                 "Le moteur n’a pas pu démarrer · le son normal continue", "A motor nem indult el · a normál hang folytatódik",
                 "エンジンを開始できません · 通常の音声で再生します", "引擎無法啟動 · 繼續播放一般音訊");
         Nv105T.p("a3d152_done", "Done", "Selesai", "OK", "Kész", "完了", "完成");
-        seedDefaultEngine();   // 265: runs before load() can read K_ENGINE (class init precedes any load call)
+        seedDefaultEngine();
     }
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== settings (cached volatiles; audio thread only reads)
+
     private static volatile boolean loaded, on, bitExact, sysSpatial;
-    private static volatile int engine = ENGINE_STEAM;   // 265: Amura default (load() overwrites with the stored choice)
+    private static volatile int engine = ENGINE_STEAM;
 
     static SharedPreferences sp() { try { return NvCtx.prefs(); } catch (Throwable t) { return null; } }
 
-    /** Loads the switch + engine once (called from the Tap's constructor on the main thread, and lazily from the API). */
+
     public static void load() {
         if (loaded) return;
         synchronized (Nv152A3d.class) {
             if (loaded) return;
             SharedPreferences p = sp();
             if (p != null) {
-                // old 1.09 'Suara Spasial' (aq146_spatial) users start OFF too — nothing is migrated as ON (Nova: default off)
+
                 on = Nv152A3dPure.initialOn(p.contains(K_ON), p.getBoolean(K_ON, false), false);
                 engine = Nv152A3dPure.engine(p.getInt(K_ENGINE, ENGINE_RESONANCE));
                 loaded = true;
-                // 264: Amura library state + one-time download permission (never silent)
+
                 if (on && engine == ENGINE_STEAM) { try { Nv264Amura.checkAsync(); } catch (Throwable ignored) {} }
             }
         }
     }
 
-    /**
-     * 265: one-time seed of the default engine. load() (other worker) reads
-     * p.getInt(K_ENGINE, ENGINE_RESONANCE), so the Amura default is written here ONLY when
-     * K_ENGINE was never set; a stored engine (incl. an explicit Resonance pick) is never
-     * overwritten. Called from the static block (before any load()) and again from
-     * on()/engine() in case prefs were unavailable at class-init time; after the first
-     * successful seed the key exists and this is a no-op. The ON default needs no seed:
-     * Nv152A3dPure.initialOn already returns true when K_ON is absent.
-     */
+
     static void seedDefaultEngine() {
         try {
             SharedPreferences p = sp();
@@ -163,31 +141,28 @@ public final class Nv152A3d {
     public static boolean on() { seedDefaultEngine(); load(); return on; }
     public static int engine() { seedDefaultEngine(); load(); return engine; }
 
-    // 264: Amura library state: -1 unknown, 0 not downloaded, 1 ready, 2 load failed.
-    // Volatile only — the audio thread reads it, workers/UI update it.
+
     private static volatile int amuraState = -1;
     public static int amuraState() { return amuraState; }
     public static boolean amuraReady() { return amuraState == 1; }
 
-    /** The engine that really renders right now: Amura only when its library
-     *  is ready, otherwise Resonance. The saved choice is never rewritten. */
+
     public static int effectiveEngine() {
         return Nv264AmuraPure.effectiveEngine(engine, amuraState == 1);
     }
 
-    /** Nv264Amura: download present + verified (or bundled) — Amura may run. */
+
     public static void noteAmuraReady() {
         if (amuraState != 1) { amuraState = 1; clearFail(); changed(); }
     }
 
-    /** Nv264Amura: download deleted. A library already loaded in this process
-     *  keeps working until restart (stillBundled covers the old-APK case). */
+
     public static void noteAmuraGone(boolean stillBundled) {
         if (steamVer > 0 || stillBundled) { noteAmuraReady(); return; }
         if (amuraState != 0) { amuraState = 0; changed(); }
     }
 
-    static int engineFast() { return effectiveEngine(); }   // audio thread (loaded by the Tap's constructor)
+    static int engineFast() { return effectiveEngine(); }
 
     public static void setOn(boolean v) {
         load();
@@ -210,17 +185,17 @@ public final class Nv152A3d {
         if (engine == ENGINE_STEAM) { try { Nv264Amura.checkAsync(); } catch (Throwable ignored) {} }
     }
 
-    /** Worker aq: true while the current song plays Lossless bit-exact (Audio 3D then never touches the sound). */
+
     public static void setBitExact(boolean v) { bitExact = v; }
     public static boolean bitExact() { return bitExact; }
 
-    /** True while the 3D engine is actually shaping the sound (wet path audible). */
+
     public static boolean activeNow() { return tapWet && SystemClock.uptimeMillis() - tapAt < 1500; }
 
-    /** Short state for the Kualitas audio row subtitle (aq): "Off" / "Active · Resonance" / paused reason. */
+
     public static String summary() {
         int st = displayState();
-        // 264: Amura chosen but its library is not here — say so, never fake Amura
+
         if (st == Nv152A3dPure.ST_ON || st == Nv152A3dPure.ST_IDLE) {
             String fb = amuraFallbackText();
             if (fb != null) return fb;
@@ -249,8 +224,7 @@ public final class Nv152A3d {
         }
     }
 
-    /** 264: honest fallback line when Amura is chosen but not downloaded /
-     *  downloading / failed to load; null when Amura really renders. */
+
     public static String amuraFallbackText() {
         if (engine() != ENGINE_STEAM || amuraState == 1) return null;
         try {
@@ -260,7 +234,7 @@ public final class Nv152A3d {
         return t(amuraState == 2 ? "amu264_fail_status" : "amu264_missing");
     }
 
-    /** State for UI: the Tap's last state while audio is flowing, else the static rules. */
+
     static int displayState() {
         if (!on()) return Nv152A3dPure.ST_OFF;
         if (SystemClock.uptimeMillis() - tapAt < 1500) return tapState;
@@ -268,18 +242,18 @@ public final class Nv152A3d {
         return st == Nv152A3dPure.ST_ON ? Nv152A3dPure.ST_IDLE : st;
     }
 
-    /** Player "Sound style" = 3D (Nv119Fx.D3): that style already places the sound -> Audio 3D pauses (never both). */
+
     static boolean style3d() { try { return Nv119Fx.style() == Nv119Fx.D3; } catch (Throwable t) { return false; } }
 
     static boolean bypassNow() { try { return Nv148Bp.bypass(); } catch (Throwable t) { return false; } }
 
-    // ================================================================== audio-thread helpers (Nv152A3dTap)
+
     static volatile boolean tapWet;
     static volatile int tapState;
     static volatile long tapAt;
     private static long sysAt;
 
-    /** Cheap, allocation-free; called per buffer by the Tap. */
+
     static int state(int enc, int ch, int rate) {
         boolean o = on;
         if (o) {
@@ -287,7 +261,7 @@ public final class Nv152A3d {
             if (now - sysAt > 3000) { sysAt = now; try { NvUtil.MAIN.post(SYS); } catch (Throwable ignored) {} }
         }
         boolean lib = o && Nv152A3dN.available();
-        int e = effectiveEngine();   // 264: Amura missing -> Resonance renders, no engine-fail dry path
+        int e = effectiveEngine();
         boolean fail = o && failRate[e] == rate;
         return Nv152A3dPure.state(o, bitExact, o && bypassNow(), o && style3d(), sysSpatial, lib, Nv152A3dPure.formatOk(enc, ch, rate), fail);
     }
@@ -295,7 +269,7 @@ public final class Nv152A3d {
     static final Runnable SYS = new Runnable() { public void run() { sysSpatial = systemSpatial(); } };
     static void refreshSystem() { try { NvUtil.MAIN.post(SYS); } catch (Throwable ignored) {} }
 
-    /** Android 12L+ Spatializer is on and can spatialize stereo music on the current output (same test as aq146). */
+
     static boolean systemSpatial() {
         if (Build.VERSION.SDK_INT < 32) return false;
         try {
@@ -314,12 +288,12 @@ public final class Nv152A3d {
         } catch (Throwable t) { return false; }
     }
 
-    // ================================================================== native handles (created/destroyed on a worker thread)
+
     private static final int[] failRate = {0, 0, 0};
     static void clearFail() { failRate[0] = 0; failRate[1] = 0; failRate[2] = 0; }
 
     private static Handler worker;
-    private static long ready; private static int readyRate, readyEng;   // guarded by Nv152A3d.class
+    private static long ready; private static int readyRate, readyEng;
     private static int reqRate = -1, reqEng = -1; private static boolean busy;
 
     private static synchronized Handler worker() {
@@ -331,7 +305,7 @@ public final class Nv152A3d {
         return worker;
     }
 
-    /** Returns a ready handle for (rate, eng) and hands ownership to the caller, or 0 (creation requested in background). */
+
     static long take(final int rate, final int eng) {
         synchronized (Nv152A3d.class) {
             if (ready != 0 && readyRate == rate && readyEng == eng) { long h = ready; ready = 0; reqRate = -1; return h; }
@@ -344,14 +318,9 @@ public final class Nv152A3d {
         return 0;
     }
 
-    private static volatile int steamVer = -1;   // -1 unknown, 0 absent, >0 packed Steam Audio version
+    private static volatile int steamVer = -1;
 
-    /** True only if libphonon.so really loads AND this libnva3d contains the Steam engine. Never fake Amura.
-     *  264: the downloaded per-ABI file (hash-verified, read-only) is System.load()ed first; the bundled
-     *  library is only a fallback for builds up to 1.37. nSteamVersion() is called ONLY after a successful
-     *  load: the native side dlopen()s "libphonon.so" once and latches failure for the process, so probing
-     *  before the download exists would kill Amura until restart. Failure is not cached either — after the
-     *  download finishes, the next attempt in this same process succeeds. Worker thread only. */
+
     public static boolean steamOk() {
         if (steamVer > 0) return true;
         synchronized (Nv152A3d.class) {
@@ -362,28 +331,28 @@ public final class Nv152A3d {
                 java.io.File f = c == null ? null : Nv264Amura.verifiedLib(c);
                 if (f != null) {
                     haveLib = true;
-                    f.setReadOnly();   // Android 14+: dynamically loaded code must not be writable
+                    f.setReadOnly();
                     System.load(f.getAbsolutePath());
                     loadedLib = true;
                 } else {
                     try { System.loadLibrary("phonon"); loadedLib = true; haveLib = true; }
-                    catch (Throwable ignored) {}   // not bundled any more: Amura simply not downloaded yet
+                    catch (Throwable ignored) {}
                 }
                 if (loadedLib && Nv152A3dN.available()) {
                     int v = Nv152A3dN.nSteamVersion();
                     if (v > 0) { steamVer = v; amuraState = 1; return true; }
                 }
             } catch (Throwable t) { Log.w(TAG, "steam unavailable", t); }
-            amuraState = haveLib ? 2 : 0;   // present but unloadable vs not downloaded yet
+            amuraState = haveLib ? 2 : 0;
             changed();
             return false;
         }
     }
 
-    /** 264: libphonon.so already loaded in this process (deleting the download then applies at restart). */
+
     public static boolean amuraLoaded() { return steamVer > 0; }
 
-    /** Custom HRTF: <externalFiles>/amura/hrtf.sofa or <files>/amura/hrtf.sofa if the user placed one there. */
+
     static void pushSofaPath() {
         String path = null;
         try {
@@ -418,14 +387,14 @@ public final class Nv152A3d {
         Log.i(TAG, "engine " + eng + " ready at " + rate + " Hz");
     }
 
-    /** The Tap gives up a handle (never used again by it). */
+
     static void release(final long h) {
         if (h == 0) return;
         try { worker().post(new Runnable() { public void run() { destroyNow(h); } }); } catch (Throwable t) { destroyNow(h); }
     }
     static void destroyNow(long h) { try { Nv152A3dN.nDestroy(h); } catch (Throwable ignored) {} }
 
-    // ================================================================== bottom sheet "Dol by Amura"
+
     static final int TXT = 0xFFEAF6FF, MUTED = 0xFF9DC2E8, ICE = 0xFF7FE3FF, CYAN = 0xFF5FD4FF;
     private static final java.util.ArrayList<Runnable> listeners = new java.util.ArrayList<Runnable>();
     static void changed() {
@@ -435,7 +404,7 @@ public final class Nv152A3d {
             } });
         } catch (Throwable ignored) {}
     }
-    /** aq can register a refresh for its row (called on the main thread after any change). */
+
     public static void addListener(Runnable r) { if (r != null && !listeners.contains(r)) listeners.add(r); }
     public static void removeListener(Runnable r) { listeners.remove(r); }
 
@@ -449,7 +418,7 @@ public final class Nv152A3d {
         return v;
     }
 
-    /** Opens the "Dol by Amura" sheet: Audio 3D switch, engine choice, headphones note, live state. Main thread. */
+
     public static void openSheet(final Activity a) {
         if (a == null || a.isFinishing()) return;
         try { sheet(a); } catch (Throwable t) { Log.w(TAG, "sheet", t); }
@@ -479,7 +448,7 @@ public final class Nv152A3d {
         hl.gravity = Gravity.CENTER_HORIZONTAL; hl.bottomMargin = dp(a, 14);
         root.addView(handle, hl);
 
-        // header: icon + "Dol by Amura" (never translated)
+
         LinearLayout head = new LinearLayout(a);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -491,7 +460,7 @@ public final class Nv152A3d {
         head.addView(title, tl);
         root.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
-        // card 1: Audio 3D switch + live state
+
         LinearLayout card = card(a);
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -515,7 +484,7 @@ public final class Nv152A3d {
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = dp(a, 16);
         root.addView(card, cl);
 
-        // card 2: engine choice
+
         TextView eh = text(a, t("a3d152_engine").toUpperCase(java.util.Locale.ROOT), 12, ICE, true);
         eh.setLetterSpacing(0.08f);
         eh.setPadding(dp(a, 4), dp(a, 18), dp(a, 4), dp(a, 8));
@@ -537,7 +506,7 @@ public final class Nv152A3d {
         TextView cmp = text(a, t("a3d152_cmp"), 12.5f, MUTED, false);
         cmp.setPadding(dp(a, 4), dp(a, 8), dp(a, 4), 0);
         root.addView(cmp);
-        // 264: Amura chosen but not downloaded — honest status, tap opens Alat AI
+
         final TextView amuNote = text(a, "", 12.5f, ICE, false);
         amuNote.setPadding(dp(a, 4), dp(a, 8), dp(a, 4), 0);
         amuNote.setVisibility(View.GONE);
@@ -546,7 +515,7 @@ public final class Nv152A3d {
         } });
         root.addView(amuNote);
 
-        // headphones note
+
         LinearLayout note = new LinearLayout(a);
         note.setOrientation(LinearLayout.HORIZONTAL);
         note.setGravity(Gravity.CENTER_VERTICAL);
@@ -584,7 +553,7 @@ public final class Nv152A3d {
             final int e = i;
             ch[i].v.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 setEngine(e); refresh.run();
-                // 264: tapping Amura without its library asks download permission (never silent)
+
                 if (e == ENGINE_STEAM) { try { Nv264Amura.maybeAsk(true); } catch (Throwable ignored) {} }
             } });
         }
@@ -610,7 +579,7 @@ public final class Nv152A3d {
         }
         d.show();
         NvUtil.MAIN.postDelayed(tick, 600);
-        // 264: one-time Amura download permission if it is due (never silent)
+
         NvUtil.MAIN.postDelayed(new Runnable() { public void run() {
             try { Nv264Amura.maybeAsk(false); } catch (Throwable ignored) {}
         } }, 400);
@@ -660,7 +629,7 @@ public final class Nv152A3d {
         return c;
     }
 
-    /** Pill switch in NvSound colours (cyan when on). */
+
     static final class Sw extends View {
         boolean on;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -694,7 +663,7 @@ public final class Nv152A3d {
         }
     }
 
-    /** Own mark: head dot with two orbit rings (one tilted = height). No third-party logo. */
+
     static final class Icon extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF rc = new RectF();
@@ -712,7 +681,7 @@ public final class Nv152A3d {
         }
     }
 
-    /** Small headphones glyph. */
+
     static final class Phones extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF rc = new RectF();

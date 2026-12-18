@@ -2,7 +2,7 @@ package com.novarion.app.nv;
 
 import android.net.Uri;
 
-/** One picked photo / clip (reference). */
+
 final class Nv152VtMed {
     Uri u;
     boolean video;

@@ -23,15 +23,7 @@ import com.novarion.app.nv.Nv140Yt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 1.03 vc40 worker "player": Shorts — vertical full-screen swipe pager (own implementation: the app has no
- * ViewPager2/RecyclerView pager — androidx.viewpager2 is absent from the APK). Three recycled cards (prev/current/next)
- * move with the finger; one shared player (Nv140PlView, minimal controls: tap = pause/play) sits in the current card
- * and LOOPS the current short only. Right side: Suka / Tidak suka / Komentar / Bagikan / Simpan / Download; bottom:
- * channel + SUBSCRIBE and title. Feed = Nv140YtApi.shorts(seed, cont) with continuation (prefetch near the end).
- * Used as the mode's Shorts tab (shortsTab) and as a full-screen Dialog (openShorts).
- * Detached from window (tab left / mode closed) -> player released (position kept); attached again -> resumes.
- */
+
 final class Nv140PlShorts extends FrameLayout {
     static final String TAG = "Nv140Pl";
 
@@ -63,7 +55,7 @@ final class Nv140PlShorts extends FrameLayout {
     final List<Details> dets = new ArrayList<Details>();
     String cont; boolean loading, ended, destroyed;
     int index;
-    final Card[] cards = new Card[3];           // [0]=prev, [1]=current, [2]=next
+    final Card[] cards = new Card[3];
     Nv140PlView player;
     long resumeMs;
     final ProgressBar spin; final TextView empty;
@@ -100,7 +92,7 @@ final class Nv140PlShorts extends FrameLayout {
         post(new Runnable() { public void run() { layoutCards(0); bindAll(); settle(); } });
     }
 
-    // ------------------------------------------------------------------ card
+
     final class Card {
         final FrameLayout root; final ImageView thumb; final FrameLayout playerSlot;
         final Nv140PlKit.Ic likeIc, disIc; final TextView likeTv, commentTv, chName, title, sub;
@@ -113,7 +105,7 @@ final class Nv140PlShorts extends FrameLayout {
             root.addView(thumb, new LayoutParams(-1, -1));
             playerSlot = new FrameLayout(a);
             root.addView(playerSlot, new LayoutParams(-1, -1));
-            // bottom gradient for legibility
+
             View grad = new View(a);
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0x99000000, 0x00000000});
@@ -225,7 +217,7 @@ final class Nv140PlShorts extends FrameLayout {
         cards[2].root.setTranslationY(h + dy);
     }
 
-    // ------------------------------------------------------------------ playback of the current card
+
     void settle() {
         if (destroyed || !isAttachedToWindow()) return;
         final Video v = vid(index);
@@ -249,7 +241,7 @@ final class Nv140PlShorts extends FrameLayout {
                 if (s == null || !s.ok()) { player.onError(s != null && s.err != null ? s.err : Nv140PlKit.t("pl140_err")); return; }
                 player.eng.retries = 0;
                 player.eng.auto = true;
-                Nv140YtWatch.pauseMini();   // vc41 watch: a Short starts -> the floating mini player pauses
+                Nv140YtWatch.pauseMini();
                 player.eng.playStreams(s, start);
                 prefetch(index + 1);
             }});
@@ -308,7 +300,7 @@ final class Nv140PlShorts extends FrameLayout {
             }});
     }
 
-    // ------------------------------------------------------------------ actions
+
     void rate(final Card c, int which) {
         final int i = c.bound;
         final Video v = vid(i); final Details d = det(i);
@@ -340,7 +332,7 @@ final class Nv140PlShorts extends FrameLayout {
         Nv140YtWatch.subscribeClick(a, p, d.channel, c.sub);
     }
 
-    // ------------------------------------------------------------------ paging gestures
+
     @Override public boolean onInterceptTouchEvent(MotionEvent e) {
         if (animating) return true;
         switch (e.getActionMasked()) {
@@ -391,7 +383,7 @@ final class Nv140PlShorts extends FrameLayout {
         va.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator x) {
             animating = false;
             if (dir != 0) {
-                // rotate cards so [1] is the new current one
+
                 if (dir == 1) { Card t = cards[0]; cards[0] = cards[1]; cards[1] = cards[2]; cards[2] = t; index++; bind(cards[2], index + 1); }
                 else { Card t = cards[2]; cards[2] = cards[1]; cards[1] = cards[0]; cards[0] = t; index--; bind(cards[0], index - 1); }
                 layoutCards(0);
@@ -403,7 +395,7 @@ final class Nv140PlShorts extends FrameLayout {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); layoutCards(0); }
 
-    // ------------------------------------------------------------------ lifecycle (coordinator: pause/release on detach, resume on attach)
+
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         if (destroyed) return;

@@ -1,47 +1,37 @@
 package com.novarion.app.nv;
 
-/**
- * NovarioN 1.20 task 242 — superior-audio DSP, pure rules/maths (no Android types, qa242-tested).
- * TPDF dither + 16/24-bit quantisation, Bauer-style crossfeed, FFT overlap-add convolution with a
- * deterministic generated hall IR, windowed-sinc resampling, BS.1770 K-weighted gated loudness +
- * ReplayGain, lookahead limiter, DoP marker packing, leading-silence detection, Automix
- * length/style/performance mapping, low-spec DAC rate negotiation and honest precision codes.
- * Everything here is only ever applied while no bit-perfect path is engaged (Nv172 gate).
- * 265: dither + HQ resampling default ON only when their pref was never set (Nv242Audio.load);
- * every other feature defaults OFF and a stored choice always wins.
- */
+
 public final class Nv242AudioPure {
     private Nv242AudioPure() {}
 
-    // ---- preference value codes (persisted by Nv242Audio) ----
+
     public static final int PREC_STREAM = 0, PREC_16 = 1, PREC_24 = 2, PREC_FLOAT32 = 3;
     public static final int MIXLEN_AUTO = 0, MIXLEN_SHORT = 1, MIXLEN_MED = 2, MIXLEN_LONG = 3;
     public static final int MIXSTYLE_AUTO = 0, MIXSTYLE_SMOOTH = 1, MIXSTYLE_DJ = 2, MIXSTYLE_FIRM = 3;
     public static final int MIXPERF_MAX = 0, MIXPERF_BALANCED = 1, MIXPERF_SAVER = 2;
     public static final int RESAMPLE_OFF = 0, RESAMPLE_HQ = 1;
-    // precision status codes (UI maps to honest labels)
+
     public static final int PS_STREAM = 0, PS_16 = 1, PS_24_FLOAT = 2, PS_FLOAT32 = 3,
             PS_BYPASS = 4, PS_24_PACKED = 5;
 
     static float clamp(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
     static double clampd(double x, double lo, double hi) { return x < lo ? lo : x > hi ? hi : x; }
 
-    // ================================================================ dither / quantise
-    /** xorshift32 TPDF dither source. next() is triangular in [-1,1) LSB units, zero mean. */
+
     public static final class Dither {
         int s;
         public Dither(int seed) { s = seed != 0 ? seed : 0x2545F491; }
-        float uni() { // [0,1)
+        float uni() {
             int x = s; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; s = x;
             return (x >>> 8) * (1f / 16777216f);
         }
         public float next() { return uni() - uni(); }
     }
 
-    /** Quantise x (full scale +-1) to `bits` integer levels, optional TPDF dither of 1 LSB peak. */
+
     public static float quantize(float x, int bits, Dither d, boolean ditherOn) {
         if (bits < 8 || bits > 32) return x;
-        double scale = (double) (1L << (bits - 1));       // 32768 for 16-bit
+        double scale = (double) (1L << (bits - 1));
         double v = x * scale;
         if (ditherOn && d != null) v += d.next();
         v = Math.round(v);
@@ -56,7 +46,7 @@ public final class Nv242AudioPure {
         return (short) Math.max(-32768, Math.min(32767, v));
     }
 
-    /** True if every sample sits exactly on the `bits` grid (used by tests / honest labels). */
+
     public static boolean onGrid(float[] a, int n, int bits) {
         double scale = (double) (1L << (bits - 1));
         for (int i = 0; i < n; i++) {
@@ -66,13 +56,7 @@ public final class Nv242AudioPure {
         return true;
     }
 
-    // ================================================================ crossfeed
-    /**
-     * Bauer-style crossfeed for headphones: each ear also gets the opposite channel low-passed
-     * (~700 Hz) and delayed (~0.26 ms), which pulls hard-panned material back toward the centre
-     * like loudspeakers. amount 0..1 (0.45 is a sane default); DC gain is normalised so mono
-     * material keeps its level.
-     */
+
     public static final class Crossfeed {
         float amount, lpA, lpL, lpR, norm = 1f;
         float[] dL = new float[0], dR = new float[0];
@@ -87,7 +71,7 @@ public final class Nv242AudioPure {
             norm = 1f / (1f + amount * 0.6f);
         }
         public void reset() { lpL = lpR = 0f; java.util.Arrays.fill(dL, 0f); java.util.Arrays.fill(dR, 0f); dp = 0; }
-        /** In-place stereo frame arrays. */
+
         public void process(float[] l, float[] r, int n) {
             if (amount <= 0f || dL.length == 0) return;
             float g = amount * 0.6f;
@@ -104,7 +88,7 @@ public final class Nv242AudioPure {
         }
     }
 
-    // ================================================================ convolution (FFT overlap-add)
+
     static void fft(float[] re, float[] im, boolean inverse) {
         int n = re.length;
         for (int i = 1, j = 0; i < n; i++) {
@@ -135,24 +119,20 @@ public final class Nv242AudioPure {
         if (inverse) for (int i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
     }
 
-    /**
-     * Deterministic generated hall impulse response: a few early reflections then exponentially
-     * decaying decorrelated noise (fixed seeds -> same IR every run, host-testable). Stereo pair
-     * with slightly different decay so the tail is wide, normalised to a modest peak.
-     */
+
     public static float[][] hallIr(int rate) {
         if (rate <= 0) rate = 48000;
-        int len = Math.min(16384, Math.max(1024, rate / 4));   // ~250 ms at 48 kHz
+        int len = Math.min(16384, Math.max(1024, rate / 4));
         float[][] ir = new float[2][len];
         double[] earlyMs = {11, 17, 23, 31, 43};
         for (int c = 0; c < 2; c++) {
             Dither rng = new Dither(0x24200 + c * 7919);
-            double tau = rate * (c == 0 ? 0.085 : 0.078);       // decay time constant
+            double tau = rate * (c == 0 ? 0.085 : 0.078);
             double lp = 0;
             for (int i = 0; i < len; i++) {
                 double env = Math.exp(-i / tau);
                 double white = rng.uni() * 2 - 1;
-                lp += 0.32 * (white - lp);                      // darken the tail over time
+                lp += 0.32 * (white - lp);
                 double damp = 1.0 - 0.55 * i / len;
                 ir[c][i] = (float) (lp * env * damp * 0.55);
             }
@@ -160,7 +140,7 @@ public final class Nv242AudioPure {
                 int p = (int) (earlyMs[e] * rate / 1000.0) + c * 37;
                 if (p < len) ir[c][p] += (float) (0.34 * Math.exp(-e * 0.45) * ((e & 1) == 0 ? 1 : -1));
             }
-            // normalise to unit energy per channel so wet amount means what it says
+
             double e2 = 0;
             for (float v : ir[c]) e2 += (double) v * v;
             float g = e2 > 0 ? (float) (1.0 / Math.sqrt(e2)) : 1f;
@@ -169,24 +149,15 @@ public final class Nv242AudioPure {
         return ir;
     }
 
-    /**
-     * Streaming stereo convolution, overlap-add, block 1024. Output latency is one block
-     * (the wet tail starts blockSize samples late; dry is delayed by the same amount so dry+wet
-     * stay time-aligned). process() is in-place and allocation-free after configure().
-     */
+
     public static final class Conv {
         public static final int BLOCK = 1024;
-        // 258: partitioned convolution. The old form ran a 16384-point FFT pair per
-        // channel per 1024-frame block (IR ~12000 at 48 kHz): host bench ~2.0 s CPU per
-        // 10 s of stereo audio. Splitting the SAME impulse response into BLOCK-sized
-        // partitions and keeping a frequency-domain delay line of past input spectra
-        // (2048-point FFTs) computes the identical convolution -- same IR, same wet,
-        // same one-block latency/dry alignment, only float rounding order differs --
-        // for roughly 6x less CPU. No quality, IR-length or wet reduction.
+
+
         static final int FFTN = BLOCK * 2;
         int fftN, irLen, parts, head;
-        float[][][] irRe = new float[2][][], irIm = new float[2][][];   // [ch][part][FFTN]
-        float[][][] xRe = new float[2][][], xIm = new float[2][][];     // input spectra ring
+        float[][][] irRe = new float[2][][], irIm = new float[2][][];
+        float[][][] xRe = new float[2][][], xIm = new float[2][][];
         float[] re = new float[0], im = new float[0], yRe = new float[0], yIm = new float[0];
         float[][] inBuf = new float[2][BLOCK], tail = new float[2][0], outQ = new float[2][0];
         int inFill, qHead, qTail, qCap;
@@ -212,7 +183,7 @@ public final class Nv242AudioPure {
             re = new float[FFTN]; im = new float[FFTN]; yRe = new float[FFTN]; yIm = new float[FFTN];
             head = 0;
             inFill = 0; qHead = 0; qTail = 0; qCap = BLOCK * 4;
-            // prime the output queue with one block of silence = the block latency
+
             qTail = BLOCK;
         }
         public void reset() {
@@ -248,9 +219,8 @@ public final class Nv242AudioPure {
                     }
                 }
                 fft(yRe, yIm, true);
-                // emit BLOCK samples: dry (delayed by construction) + wet convolution;
-                // yRe[0..BLOCK) + previous tail = this block's wet samples, exactly as
-                // the old full-length overlap-add tail produced.
+
+
                 for (int i = 0; i < BLOCK; i++) {
                     int p = (qTail + i) % qCap;
                     outQ[c][p] = inBuf[c][i] + wet * (yRe[i] + tail[c][i]);
@@ -271,7 +241,7 @@ public final class Nv242AudioPure {
                 System.arraycopy(r, done, inBuf[1], inFill, k);
                 inFill += k;
                 if (inFill == BLOCK) runBlock();
-                // drain k output samples (queue always holds >= BLOCK primed samples)
+
                 for (int i = 0; i < k; i++) {
                     int p = qHead % qCap;
                     l[done + i] = outQ[0][p];
@@ -283,30 +253,17 @@ public final class Nv242AudioPure {
         }
     }
 
-    // ================================================================ windowed-sinc resampler
-    /**
-     * Streaming high-quality resampler: Blackman-windowed sinc, 64 taps (32 per side), cutoff at
-     * min(1, out/in)*0.92 of Nyquist so downsampling is properly anti-aliased. Phase is carried
-     * across calls, so long streams do not drift. Mono; use one instance per channel.
-     */
+
     public static final class Resampler {
         static final int HALF = 32;
         final int inRate, outRate;
         float[] hist = new float[HALF * 2 + 4096];
-        int histLen;          // valid samples in hist (oldest first)
-        double pos;           // fractional input position of next output sample, relative to hist start
-        // 258 (share TikTok macet): polyphase kernel cache. step = in/out = p/q in lowest
-        // terms, so frac only ever takes the q values phase/q (44.1k->48k: q=160). The old
-        // code recomputed kernel() per tap per sample per channel: 64 taps x (2 cos + 1 sin)
-        // x 2 ch x 48k = ~18M trig calls/s on the playback thread (host bench: 3.8 s CPU per
-        // 10 s of audio, ~47x a 10-band EQ) -- a 44.1 kHz TikTok file with HQ resampling to
-        // the 48 kHz device rate stuttered while 48 kHz streams (step 1, no resample) and
-        // other apps (no such resampler) were clean. The table holds the EXACT same kernel
-        // values (same formula, same tap order, same norm sum), computed once per rate pair
-        // and shared by both channels and later songs: identical output, no quality change,
-        // no tap/rate/bitrate reduction. q > 2048 (exotic rates) keeps the direct path.
-        final int phases;                 // q, or 0 = direct kernel path
-        final double[][] table;           // [phase][64 taps + norm], or null
+        int histLen;
+        double pos;
+
+
+        final int phases;
+        final double[][] table;
         static final java.util.concurrent.ConcurrentHashMap<Long, double[][]> TABLES =
                 new java.util.concurrent.ConcurrentHashMap<Long, double[][]>();
         public Resampler(int inRate, int outRate) {
@@ -335,7 +292,7 @@ public final class Nv242AudioPure {
                 }
                 tb[ph][HALF * 2] = norm;
             }
-            if (TABLES.size() > 8) TABLES.clear();   // bound memory; rate pairs are few
+            if (TABLES.size() > 8) TABLES.clear();
             double[][] prev = TABLES.putIfAbsent(key, tb);
             return prev != null ? prev : tb;
         }
@@ -348,14 +305,14 @@ public final class Nv242AudioPure {
             double s = x == 0 ? 1.0 : Math.sin(Math.PI * cutoff * x) / (Math.PI * cutoff * x);
             return cutoff * s * w;
         }
-        /** Appends in[0..n), writes resampled samples to out, returns count written. */
+
         public int process(float[] in, int n, float[] out) {
             if (inRate == outRate) {
                 int k = Math.min(n, out.length);
                 System.arraycopy(in, 0, out, 0, k);
                 return k;
             }
-            if (histLen + n > hist.length) {   // grow (one-shot/offline use); streaming buffers stay small
+            if (histLen + n > hist.length) {
                 float[] bigger = new float[Math.max(hist.length * 2, histLen + n)];
                 System.arraycopy(hist, 0, bigger, 0, histLen);
                 hist = bigger;
@@ -372,15 +329,15 @@ public final class Nv242AudioPure {
                 double[] row = null;
                 if (table != null) {
                     int ph = (int) Math.round(frac * phases);
-                    if (ph >= phases) { ph -= phases; centre++; }   // frac ~1.0 (fp): next centre, phase 0
+                    if (ph >= phases) { ph -= phases; centre++; }
                     if (Math.abs(frac - (double) ph / phases) < 1e-6 || ph == 0) row = table[ph];
                 }
                 if (row != null) {
                     norm = row[HALF * 2];
                     int base = centre - HALF + 1;
-                    if (base >= 0 && base + HALF * 2 - 1 < histLen) {   // steady state (centre++ fp case can touch histLen)
+                    if (base >= 0 && base + HALF * 2 - 1 < histLen) {
                         for (int t = 0; t < HALF * 2; t++) acc += hist[base + t] * row[t];
-                    } else {           // stream start: taps before sample 0 contribute 0, as before
+                    } else {
                         for (int t = 0; t < HALF * 2; t++) {
                             int idx = base + t;
                             if (idx >= 0 && idx < histLen) acc += hist[idx] * row[t];
@@ -406,12 +363,12 @@ public final class Nv242AudioPure {
         }
     }
 
-    /** One-shot convenience (tests / offline): resample a whole mono buffer. */
+
     public static float[] resample(float[] in, int inRate, int outRate) {
         Resampler r = new Resampler(inRate, outRate);
         float[] out = new float[r.outFrames(in.length) + Resampler.HALF * 2];
         int n = r.process(in, in.length, out);
-        // flush the tail with silence so the last samples come out
+
         float[] pad = new float[Resampler.HALF * 2];
         float[] tail = new float[r.outFrames(pad.length) + 4];
         int m = r.process(pad, pad.length, tail);
@@ -421,7 +378,7 @@ public final class Nv242AudioPure {
         return res;
     }
 
-    // ================================================================ loudness (BS.1770 / R128 / ReplayGain)
+
     static final class Biquad {
         double b0, b1, b2, a1, a2, x1, x2, y1, y2;
         Biquad(double b0, double b1, double b2, double a1, double a2) {
@@ -435,7 +392,7 @@ public final class Nv242AudioPure {
         void reset() { x1 = x2 = y1 = y2 = 0; }
     }
 
-    /** K-weighting pre-filter (high shelf) coefficients for any rate (BS.1770 formulas). */
+
     static Biquad kShelf(int rate) {
         double f0 = 1681.974450955533, g = 3.999843853973347, q = 0.7071752369554196;
         double k = Math.tan(Math.PI * f0 / rate);
@@ -444,7 +401,7 @@ public final class Nv242AudioPure {
         return new Biquad((vh + vb * k / q + k * k) / a0, 2 * (k * k - vh) / a0,
                 (vh - vb * k / q + k * k) / a0, 2 * (k * k - 1) / a0, (1 - k / q + k * k) / a0);
     }
-    /** K-weighting RLB high-pass coefficients for any rate. */
+
     static Biquad kHp(int rate) {
         double f0 = 38.13547087602444, q = 0.5003270373238773;
         double k = Math.tan(Math.PI * f0 / rate);
@@ -452,11 +409,7 @@ public final class Nv242AudioPure {
         return new Biquad(1, -2, 1, 2 * (k * k - 1) / a0, (1 - k / q + k * k) / a0);
     }
 
-    /**
-     * Integrated loudness meter: K-weighted, 400 ms blocks at 100 ms hop (kept as 100 ms
-     * sub-block energies), absolute gate -70 LUFS then relative gate -10 LU (BS.1770-4 /
-     * EBU R128). Also tracks sample peak. Feed it the *unmodified* programme (before gain).
-     */
+
     public static final class Loudness {
         int rate, subLen, subFill;
         Biquad[] shelf = new Biquad[2], hp = new Biquad[2];
@@ -491,12 +444,12 @@ public final class Nv242AudioPure {
                         System.arraycopy(subs, 0, bigger, 0, subs.length);
                         subs = bigger;
                     }
-                    subs[subCount++] = subSum / subLen;   // mean square (sum over channels)
+                    subs[subCount++] = subSum / subLen;
                     subSum = 0; subFill = 0;
                 }
             }
         }
-        /** Gated integrated loudness in LUFS, or NaN when there is not enough programme yet. */
+
         public double integratedLufs() {
             if (subCount < 4) return Double.NaN;
             int blocks = subCount - 3;
@@ -516,12 +469,12 @@ public final class Nv242AudioPure {
         public long seconds() { return rate > 0 ? frames / rate : 0; }
     }
 
-    /** ReplayGain-style gain (dB) toward targetLufs, clamped and peak-safe. NaN loudness -> 0. */
+
     public static float replayGainDb(double lufs, float peak, double targetLufs) {
         if (Double.isNaN(lufs) || Double.isInfinite(lufs)) return 0f;
         double g = clampd(targetLufs - lufs, -15, 12);
         if (peak > 0) {
-            double maxG = -1.0 - 20 * Math.log10(peak);   // keep 1 dB of headroom
+            double maxG = -1.0 - 20 * Math.log10(peak);
             if (g > maxG) g = maxG;
         }
         return (float) g;
@@ -529,8 +482,7 @@ public final class Nv242AudioPure {
 
     public static float dbToLin(float db) { return (float) Math.pow(10, db / 20.0); }
 
-    // ================================================================ lookahead limiter
-    /** Identity at/below ceiling; tanh approach to 1.0 above it (258, see Limiter). */
+
     static float softOver(float x, float ceiling) {
         if (Float.isNaN(x) || Float.isInfinite(x)) return 0f;
         float a = Math.abs(x);
@@ -540,9 +492,9 @@ public final class Nv242AudioPure {
         return x < 0 ? -t : t;
     }
 
-    /** Simple lookahead limiter: 5 ms delay line, gain rides down before a peak arrives. */
+
     public static final class Limiter {
-        float ceiling = 0.891f;   // -1 dBFS
+        float ceiling = 0.891f;
         float[] dL = new float[0], dR = new float[0];
         int dp, look;
         float gain = 1f, attack, release;
@@ -550,8 +502,8 @@ public final class Nv242AudioPure {
             if (rate <= 0) rate = 48000;
             look = Math.max(8, rate * 5 / 1000);
             dL = new float[look]; dR = new float[look]; dp = 0; gain = 1f;
-            attack = (float) (1.0 - Math.exp(-1.0 / (rate * 0.001)));    // ~1 ms
-            release = (float) (1.0 - Math.exp(-1.0 / (rate * 0.120)));   // ~120 ms
+            attack = (float) (1.0 - Math.exp(-1.0 / (rate * 0.001)));
+            release = (float) (1.0 - Math.exp(-1.0 / (rate * 0.120)));
         }
         public void reset() {
             java.util.Arrays.fill(dL, 0f); java.util.Arrays.fill(dR, 0f);
@@ -567,26 +519,20 @@ public final class Nv242AudioPure {
                 float oL = dL[dp], oR = dR[dp];
                 dL[dp] = inL; dR[dp] = inR;
                 dp++; if (dp >= look) dp = 0;
-                // 258: soft overshoot instead of a hard clamp at the ceiling.
-                // The lookahead gain normally lands first; when a bigger peak
-                // follows a smaller one inside the attack window the old
-                // clamp flat-topped it (audible harshness). tanh bend above
-                // the ceiling keeps the same ceiling/level, no flat top.
+
+
                 l[i] = softOver(oL * gain, ceiling);
                 r[i] = softOver(oR * gain, ceiling);
             }
         }
     }
 
-    // ================================================================ DoP (DSD over PCM)
+
     public static final int DOP_MARKER_A = 0x05, DOP_MARKER_B = 0xFA;
-    /** PCM carrier rate for a DSD rate in DoP (DSD64 2.8224 MHz -> 176.4 kHz). */
+
     public static int dopCarrierRate(int dsdRate) { return dsdRate > 0 ? dsdRate / 16 : 0; }
-    /**
-     * Packs 2 DSD bytes (one per... 16 DSD bits) into one 24-bit DoP frame:
-     * bits 23..16 = alternating marker 0x05/0xFA, bits 15..0 = DSD data (MSB first).
-     * `phase` toggles every frame; returns the frame, next phase is !phase.
-     */
+
+
     public static int packDoP24(int dsdByte0, int dsdByte1, boolean phase) {
         int marker = phase ? DOP_MARKER_B : DOP_MARKER_A;
         return (marker << 16) | ((dsdByte0 & 0xFF) << 8) | (dsdByte1 & 0xFF);
@@ -596,7 +542,7 @@ public final class Nv242AudioPure {
         return marker == (phase ? DOP_MARKER_B : DOP_MARKER_A);
     }
     public static int dopData16(int frame24) { return frame24 & 0xFFFF; }
-    /** A stream of frames is DoP only if markers strictly alternate 0x05,0xFA,0x05,... */
+
     public static boolean looksLikeDoP(int[] frames24, int n) {
         if (frames24 == null || n < 4) return false;
         boolean phase = ((frames24[0] >> 16) & 0xFF) == DOP_MARKER_B;
@@ -608,30 +554,24 @@ public final class Nv242AudioPure {
         return true;
     }
 
-    // ================================================================ leading silence
-    /**
-     * Conservative leading-silence detector: only silence that starts at the very beginning of
-     * the stream, lasts > 1 s and ends within the first 15 s counts. Feed peak levels with the
-     * stream position; returns the seek target (ms, 200 ms before the first real sound) once,
-     * or -1. Never fires twice, never fires for mid-song silence.
-     */
+
     public static final class Silence {
-        public static final float THRESH = 0.00316f;   // -50 dBFS
+        public static final float THRESH = 0.00316f;
         boolean armed = true, fired;
         long silentFromMs = -1;
         public void reset() { armed = true; fired = false; silentFromMs = -1; }
-        /** peak = max |sample| of the buffer starting at posMs, durMs long. */
+
         public long feed(float peak, long posMs, long durMs) {
             if (!armed || fired) return -1;
             if (posMs > 15000) { armed = false; return -1; }
             if (peak < THRESH) {
                 if (silentFromMs < 0) {
-                    if (posMs > 400) { armed = false; return -1; }  // sound already played: not leading
+                    if (posMs > 400) { armed = false; return -1; }
                     silentFromMs = posMs;
                 }
                 return -1;
             }
-            // first real sound
+
             armed = false;
             if (silentFromMs >= 0 && posMs - silentFromMs > 1000 && posMs <= 15000) {
                 fired = true;
@@ -641,7 +581,7 @@ public final class Nv242AudioPure {
         }
     }
 
-    /** Whole-buffer helper (tests): ms of leading silence below THRESH, capped at capMs. */
+
     public static long leadingSilenceMs(float[] mono, int rate, long capMs) {
         if (mono == null || rate <= 0) return 0;
         int cap = (int) Math.min(mono.length, capMs * rate / 1000);
@@ -650,29 +590,29 @@ public final class Nv242AudioPure {
         return i * 1000L / rate;
     }
 
-    // ================================================================ Automix mapping
+
     public static float mixLenMultiplier(int pref) {
         switch (pref) {
             case MIXLEN_SHORT: return 0.5f;
             case MIXLEN_MED: return 1.0f;
             case MIXLEN_LONG: return 1.75f;
-            default: return 1.0f;   // Otomatis: plan as analysed
+            default: return 1.0f;
         }
     }
     public static long mixOverlapMs(long planOverlapMs, int lenPref) {
         long v = Math.round(planOverlapMs * mixLenMultiplier(lenPref));
         return Math.max(1500, Math.min(20000, v));
     }
-    /** Maps the style preference onto Nv149MixPure curve codes (0 orig, 1 EQ, 2 fast-in, 3 smooth). */
+
     public static int mixCurve(int stylePref, int planCurve) {
         switch (stylePref) {
-            case MIXSTYLE_SMOOTH: return 3;   // C_SMOOTH
-            case MIXSTYLE_DJ: return 1;       // C_EQ (equal-power)
-            case MIXSTYLE_FIRM: return 2;     // C_FAST_IN
-            default: return planCurve;        // Otomatis
+            case MIXSTYLE_SMOOTH: return 3;
+            case MIXSTYLE_DJ: return 1;
+            case MIXSTYLE_FIRM: return 2;
+            default: return planCurve;
         }
     }
-    /** Analysis-tap stride: 1 = every frame (current behaviour), higher = cheaper analysis. */
+
     public static int mixPerfStride(int perfPref) {
         switch (perfPref) {
             case MIXPERF_BALANCED: return 2;
@@ -681,11 +621,7 @@ public final class Nv242AudioPure {
         }
     }
 
-    // ================================================================ low-spec DAC conversion
-    /**
-     * Highest DAC rate that does not exceed the stream rate (convert down, never upsample into
-     * a low-spec DAC). -1 when the DAC offers nothing at or below the stream rate.
-     */
+
     public static int lowDacRate(int streamRate, int[] dacRates) {
         if (streamRate <= 0 || dacRates == null) return -1;
         int best = -1;
@@ -697,13 +633,7 @@ public final class Nv242AudioPure {
         return r > 0 && r != streamRate;
     }
 
-    // ================================================================ precision status
-    /**
-     * Honest precision code for the UI. 24-bit on the normal Android path is a float container
-     * quantised to 24 bits (+dither), NOT packed 24-bit PCM — PS_24_FLOAT says so; packed only
-     * when a bit-perfect negotiation really picked encoding 21. While bypassed the stream is
-     * untouched whatever the preference says (PS_BYPASS).
-     */
+
     public static int precisionStatus(int precPref, int streamEnc, boolean bypass, int negotiatedEnc) {
         if (bypass) return negotiatedEnc == 21 ? PS_24_PACKED : PS_BYPASS;
         switch (precPref) {
@@ -713,12 +643,12 @@ public final class Nv242AudioPure {
             default: return PS_STREAM;
         }
     }
-    /** Output encoding the processor should declare for a precision preference (2=PCM16, 4=float). */
+
     public static int precisionEnc(int precPref, int streamEnc, boolean bypass) {
         if (bypass) return streamEnc;
         switch (precPref) {
             case PREC_16: return 2;
-            case PREC_24: return 4;        // float container, quantised to 24 bits in DSP
+            case PREC_24: return 4;
             case PREC_FLOAT32: return 4;
             default: return streamEnc;
         }

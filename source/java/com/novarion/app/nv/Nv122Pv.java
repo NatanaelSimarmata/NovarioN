@@ -6,12 +6,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import java.util.List;
 
-/**
- * NovarioN 1.22: "Template" project (was "Video gaya daftar putar" until vc34) (ref2). Up to 5 songs.
- * 1.01 vc38 task 3: no longer an editor of its own — it is the "Daftar putar" look of the merged "Video" project (Nv122Lv).
- * Everything that belonged only to the playlist video stays here: theme presets, highlight colour, renderer (Nv122PvR)
- * and its export frames. Old saved "pv" projects open in Nv122Lv with this look (Nv132ProjHooks.openPv).
- */
+
 final class Nv122Pv {
     static {
         Nv105T.p("pj122_theme", "Theme", "Tema", "Thème", "Téma", "テーマ", "主題");
@@ -37,17 +32,13 @@ final class Nv122Pv {
     Nv122Pv(Nv122Lv e) { this.e = e; }
 
     LinearLayout themeBox;
-    Nv156EdStd.Boxes edBox;   // r5-ed
+    Nv156EdStd.Boxes edBox;
 
-    /**
-     * Template panel: 1.23 vt template chooser (cards Standar / Gaya Spotify / 5 built-in templates, replaces the old
-     * Standar / Gaya Spotify chips of Nv138Style.buildTemplateSection), then Tema, Warna sorotan + custom colour
-     * (Standar / Gaya Spotify only).
-     */
+
     void controls(LinearLayout col) {
-        // 1.00 vc37 task 2: "Template dari link" removed (Nova 2026-12-09 20:10)
+
         e.vt.buildTpl(col);
-        Nv156EdStd.onOpen(e); edBox = Nv156EdStd.build(e, col);   // r5-ed item 5: new Standar starts empty + its part switches
+        Nv156EdStd.onOpen(e); edBox = Nv156EdStd.build(e, col);
         themeBox = new LinearLayout(e.a); themeBox.setOrientation(LinearLayout.VERTICAL);
         col.addView(themeBox, new LinearLayout.LayoutParams(-1, -2));
         themeBox.addView(e.ui.head(t("pj122_theme")));
@@ -76,7 +67,7 @@ final class Nv122Pv {
 
     void rebuild() {
         if (themeRow == null) return;
-        Nv156EdStd.refresh(e, edBox);   // r5-ed
+        Nv156EdStd.refresh(e, edBox);
         final Nv122LvR.St st = e.st;
         themeRow.removeAllViews();
         String[] n = {t("pj122_th_green"), t("pj122_th_app"), t("pj122_th_purple"), t("pj122_th_blue"), t("pj122_th_pink"), t("pj122_th_gold"), t("pj122_th_white")};
@@ -99,8 +90,8 @@ final class Nv122Pv {
 
     void drawOver(Canvas c, int W, int H, long T) {
         Nv122LvR.St st = e.st;
-        // 1.22c task 1: with a video background the water mirrors the video too (small frame grabbed ~8x per second)
-        // 1.01 vc38: st.sin.is(Nv132Sin.WATER) removed (Gaya Spotify switches fx WATER on itself — worker sin)
+
+
         if (st.bg == Nv122LvR.BG_VIDEO && st.fx.is(Nv122Fx.WATER) && e.bgTv != null && e.bgTv.isAvailable()) {
             long now = android.os.SystemClock.uptimeMillis();
             if (pr.vbg == null || now - vbgAt > 120) {
@@ -115,7 +106,7 @@ final class Nv122Pv {
         pr.over(c, W, H, st, e.clips, T, st.bg != Nv122LvR.BG_VIDEO);
     }
 
-    // 1.22 vc31 task 5: animation targets of the playlist video
+
     List<Nv131Anim.Target> animTargets() {
         final Nv122LvR.St st = e.st;
         List<Nv131Anim.Target> o = new java.util.ArrayList<Nv131Anim.Target>();
@@ -135,10 +126,10 @@ final class Nv122Pv {
         final Nv122PvR r = new Nv122PvR();
         final boolean bgUnder = s.bg != Nv122LvR.BG_VIDEO;
         if (!bgUnder && s.fx.is(Nv122Fx.WATER)) {
-            // 1.22c task 1: the exporter hands over the composed video background ~10x per second for the reflection
+
             return new Nv121Export.GrabFrame() {
                 public void draw(Canvas c, Bitmap b, long rel, boolean bg) { r.over(c, W, H, s, cl, rel, bgUnder); }
-                public boolean want(int frameNo) { return frameNo % Nv156ExPure.grabEvery(Nv121Export.fps()) == 0; }   // r5-ex: ~10/s at any fps
+                public boolean want(int frameNo) { return frameNo % Nv156ExPure.grabEvery(Nv121Export.fps()) == 0; }
                 public void got(Bitmap small) { Bitmap old = r.vbg; r.vbg = small; if (old != null && old != small) old.recycle(); }
             };
         }

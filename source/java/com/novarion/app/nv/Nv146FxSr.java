@@ -24,23 +24,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.List;
 
-/**
- * NovarioN 1.09 vc46 worker "fx", task 1: offline search RESULTS page (Nova's photo 22:23: endless faded skeleton after
- * submitting "top one" offline, no card).
- *
- * Cause: OnlineSearchViewModel loads the summary once; on failure summaryPage stays null -> skeleton forever. The phone in
- * the photo still showed mobile signal and no Offline pill, i.e. Android reported a network (INTERNET capability) without
- * working internet, so the 1.07/1.08 card (which needs a confirmed offline) never appeared.
- *
- * Fix (overlay in MainActivity's decor, nothing in Compose touched):
- *  - on route search/{query}, read the page's OnlineSearchViewModel (NavBackStackEntry.getViewModelStore().map): loaded =
- *    summaryPage != null or a filter page exists.
- *  - not loaded + (offline confirmed, or after 5 s a generate_204 probe fails) -> a centred themed "Kamu sedang offline"
- *    card over the results area (panel hides the skeleton) with Buka Unduhan / Putar acak and "Menunggu koneksi…".
- *  - while shown: probe every 3 s (never while confirmed offline); once it answers 204 -> "Kembali online — mencari lagi…",
- *    the same search is opened again (pop + navigate SearchRoutes.resultRoute(vm.query)) and the card disappears.
- *  - the 1.08 bottom / above-keyboard card (Nv144Of) hides while this card shows: only one card at a time.
- */
+
 public final class Nv146FxSr {
     private Nv146FxSr() {}
 
@@ -52,7 +36,7 @@ public final class Nv146FxSr {
     static WeakReference<Activity> ACT = new WeakReference<Activity>(null);
     static boolean ticking;
 
-    // page state (main thread)
+
     static String entry; static long since;
     static volatile boolean probing;
     static long lastProbe = -1;
@@ -67,13 +51,13 @@ public final class Nv146FxSr {
     static String t(String k) { return Nv146Fx.t(k); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    /** true while the centred card is visible (Nv144Of then hides its bottom card and the pill). */
+
     public static boolean centerShown() { return centerShown; }
 
-    /** true while a results page is open whose search has NOT loaded: that page belongs to this card, not to the 1.08 bottom card. */
+
     public static boolean ownsPage() { return centerShown || (entry != null && !lastLoaded); }
 
-    /** Called from Nv144Of.init (same start-up hook). */
+
     static void init(Context c) {
         if (inited || c == null) return;
         inited = true;
@@ -94,7 +78,7 @@ public final class Nv146FxSr {
                 public void onActivitySaveInstanceState(Activity a, Bundle b) {}
                 public void onActivityDestroyed(Activity a) { if (ACT.get() == a) { ACT = new WeakReference<Activity>(null); panel = null; centerShown = false; } }
             });
-            Nv144Of.LISTENERS.add(new Runnable() { public void run() { lastProbe = -1; kick(); } });   // offline <-> online: check now
+            Nv144Of.LISTENERS.add(new Runnable() { public void run() { lastProbe = -1; kick(); } });
         } catch (Throwable t) { Log.w(TAG, "init", t); }
     }
 
@@ -140,12 +124,12 @@ public final class Nv146FxSr {
             NvUtil.MAIN.postDelayed(new Runnable() { public void run() { rerun(id, q); } }, 650);
             return;
         }
-        if (rerunDone) return;   // waiting for the new page
+        if (rerunDone) return;
         boolean want = Nv146FxPure.wantCenter(off, unreachable, loaded, sheet);
         if (want) show(a); else hide();
     }
 
-    /** The results page's view model (Hilt, scoped to the NavBackStackEntry). */
+
     static OnlineSearchViewModel vm(NavBackStackEntry e) {
         try {
             for (Object o : e.getViewModelStore().map.values()) if (o instanceof OnlineSearchViewModel) return (OnlineSearchViewModel) o;
@@ -153,7 +137,7 @@ public final class Nv146FxSr {
         return null;
     }
 
-    /** Summary page loaded, or a filter (Lagu / Video / …) page loaded. Unknown view model -> treat as loaded (never cover real results). */
+
     static boolean loaded(OnlineSearchViewModel vm) {
         if (vm == null) return true;
         try {
@@ -162,7 +146,7 @@ public final class Nv146FxSr {
         } catch (Throwable t) { return true; }
     }
 
-    /** One reachability check (background). OK only on HTTP 204 (a captive portal answers 200/302). */
+
     static void probe() {
         probing = true;
         lastProbe = SystemClock.elapsedRealtime();
@@ -190,7 +174,7 @@ public final class Nv146FxSr {
         }}, "nv146-probe").start();
     }
 
-    /** Opens the same search again (new page = new view model = new request). Only if that page is still on top. */
+
     static void rerun(String id, String q) {
         try {
             NavBackStackEntry e = Nv143LbSheets.top();
@@ -202,7 +186,7 @@ public final class Nv146FxSr {
         } catch (Throwable t) { Log.w(TAG, "rerun", t); rerunDone = false; }
     }
 
-    // ================================================================== view
+
     static void show(Activity a) {
         try {
             int key = Nv144Of.card(a) * 31 + Nv144Of.acc();
@@ -226,7 +210,7 @@ public final class Nv146FxSr {
                 panel.bringToFront();
                 if (pulse != null) pulse.start();
                 refreshCount();
-                Nv144Of.kick();   // hide the 1.08 bottom card + pill now
+                Nv144Of.kick();
             }
         } catch (Throwable t) { Log.w(TAG, "show", t); }
     }
@@ -255,7 +239,7 @@ public final class Nv146FxSr {
     static View build(final Activity a) {
         int cd = Nv144Of.card(a), ac = Nv144Of.acc(), pg = Nv144Of.page(a);
         int fg = Nv111.on(cd), fg2 = Nv111.onV(cd);
-        FrameLayout root = new FrameLayout(a);   // full decor; only the area below the search bar + chips takes touches
+        FrameLayout root = new FrameLayout(a);
         root.setVisibility(View.GONE);
         FrameLayout area = new FrameLayout(a);
         area.setTag("area");
@@ -264,7 +248,7 @@ public final class Nv146FxSr {
         float r = dp(a, 26);
         bg.setCornerRadii(new float[]{r, r, r, r, r, r, r, r});
         area.setBackground(bg);
-        area.setClickable(true);   // the skeleton below never gets taps
+        area.setClickable(true);
         FrameLayout.LayoutParams al = new FrameLayout.LayoutParams(-1, -1);
         al.leftMargin = dp(a, 8); al.rightMargin = dp(a, 8);
         root.addView(area, al);

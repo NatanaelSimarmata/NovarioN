@@ -14,23 +14,7 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.text.TextPaint;
 
-/**
- * NovarioN Truth Final r7 item 20 (worker viz): "Audio Visualizer &amp; Siluet Gelap" (9:16, ~60 s
- * segment), Nova's reference tasks/truthfinal-20-visualizer.mp4.
- *
- * Look: dark scene in the theme colour (deep purple by default, changeable), a dark hooded silhouette
- * from behind at the bottom centre (drawn in code; the user can replace the background and/or the
- * silhouette picture from the gallery), glowing particles + thin fog flying toward the camera, zoom
- * pulse + light camera shake on bass hits. Centre above the silhouette: a solid black circle ringed by
- * a symmetrical multi-layer neon spectrum (white–theme) reacting aggressively to the REAL audio
- * analysis of the segment (Nv158VizPure.Spec, precomputed from the mixed PCM in Nv152VtBeat, so
- * preview == export; synthetic beat-driven fallback only until the analysis lands). Inside the circle
- * bold futuristic italic text (default "NovarioN", editable) with a periodic light sweep synced to the
- * beat. Optional synced lyrics below the circle (word timing like the CD template).
- *
- * Smoothness (item 18 standard): spectrum/beat precomputed per frame index, layouts/bitmaps/gradients
- * cached, zero per-frame allocations in steady state (all paints/paths/arrays are fields).
- */
+
 public final class Nv158Viz implements Nv152Tpl.R {
     static {
         Nv105T.p("viz158_n", "Audio Visualizer & Dark Silhouette", "Audio Visualizer & Siluet Gelap",
@@ -118,7 +102,7 @@ public final class Nv158Viz implements Nv152Tpl.R {
     }
     public void release() { bgGrad = null; glowGrad = null; silGrad = null; sweepGrad = null; vigGrad = null; }
 
-    // ---- reused drawing objects (no per-frame allocations, item 18)
+
     private final Paint pFill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pBmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -139,24 +123,24 @@ public final class Nv158Viz implements Nv152Tpl.R {
     private static final float[] COS = new float[PTS], SIN = new float[PTS];
     static {
         for (int i = 0; i < PTS; i++) {
-            double a = -Math.PI / 2 + i * 2 * Math.PI / PTS;   // p=0 at the top, clockwise
+            double a = -Math.PI / 2 + i * 2 * Math.PI / PTS;
             COS[i] = (float) Math.cos(a);
             SIN[i] = (float) Math.sin(a);
         }
     }
 
-    // ---- gradient caches (keyed by size + colour; rebuilt only when they change)
+
     private LinearGradient bgGrad; private int bgKey;
     private RadialGradient glowGrad; private int glowKey;
     private LinearGradient silGrad; private int silKey;
     private LinearGradient sweepGrad; private int sweepKey;
     private RadialGradient vigGrad; private int vigKey;
 
-    // ---- centre-text layout cache
+
     private String ctFor; private int ctW = -1, ctCol;
     private String[] ctLines; private float ctSize, ctLineH;
-    // ---- lyric layout cache
-    private Object lyLines; private int lyPick = -1, lyW = -1, lyFont = -2; private float lySize = -1f;   // r8-tmpl
+
+    private Object lyLines; private int lyPick = -1, lyW = -1, lyFont = -2; private float lySize = -1f;
     private String[] lyWords; private int[] lyLen, lyRow; private float[] lyWw, lyWx;
     private int lyRows; private float lyFs;
 
@@ -173,7 +157,7 @@ public final class Nv158Viz implements Nv152Tpl.R {
         final int col = (in.bg & 0x00FFFFFF) != 0 ? in.bg | 0xFF000000 : Nv158VizPure.DEF_COL;
         final int light = Nv158VizPure.mix(col, 0xFFFFFFFF, 0.62f);
 
-        // spectrum: real precomputed analysis when present, else beat-driven synthetic
+
         float bass, hit, level;
         if (in.spec != null && in.spec.length >= Nv158VizPure.BANDS) {
             System.arraycopy(in.spec, 0, bands, 0, Nv158VizPure.BANDS);
@@ -184,14 +168,14 @@ public final class Nv158Viz implements Nv152Tpl.R {
             bass = meta[0]; hit = meta[1]; level = meta[2];
         }
         boolean pulse = in.fx(Nv152Tpl.FX_VIZ_PULSE);
-        // r8-tmpl item 8: much stronger bass shake/zoom (r7 shake was 0.45% of W — invisible)
+
         float zoom = pulse ? Nv159TmplPure.zoom(hit, level) : 1f;
         if (pulse) Nv159TmplPure.shake(in.seed, t, hit, shbuf); else { shbuf[0] = 0f; shbuf[1] = 0f; }
         float rot = pulse ? Nv159TmplPure.shakeDeg(in.seed, t, hit) : 0f;
 
-        float cx = W * 0.5f, cy = H * 0.42f, R = W * 0.29f;   // r8-tmpl: ring centre like the reference
+        float cx = W * 0.5f, cy = H * 0.42f, R = W * 0.29f;
         int sv = c.save();
-        // overscan so zoom/shake never reveal the frame edge
+
         float os = 1.075f * zoom;
         c.translate(cx + shbuf[0] * W, cy + shbuf[1] * W);
         c.rotate(rot);
@@ -203,9 +187,9 @@ public final class Nv158Viz implements Nv152Tpl.R {
             if (in.fx(Nv152Tpl.FX_VIZ_PART)) particles(c, in, W, H, light, t, false);
             glow(c, W, H, cx, cy, R, col, light, bass, hit);
             silhouette(c, in, W, H, col, light);
-            ring(c, cx, cy, R, col, light, bass, hit, in.glow);   // r8-tmpl: bass spike up; Kilau boosts neon
+            ring(c, cx, cy, R, col, light, bass, hit, in.glow);
             centreText(c, in, cx, cy, R, col, light, t);
-            if (in.lyrOn && in.fx(Nv152Tpl.FX_VIZ_LYR)) lyrics(c, in, W, H, light, t);   // r8-tmpl shared lyric on/off
+            if (in.lyrOn && in.fx(Nv152Tpl.FX_VIZ_LYR)) lyrics(c, in, W, H, light, t);
             if (in.fx(Nv152Tpl.FX_VIZ_PART)) particles(c, in, W, H, light, t, true);
             if (in.fx(Nv152Tpl.FX_VIZ_FOG)) fog(c, in, W, H, col, light, t, true);
         } finally { c.restoreToCount(sv); }
@@ -222,7 +206,7 @@ public final class Nv158Viz implements Nv152Tpl.R {
         }
     }
 
-    /** Beat phase 0..1 (0 = on the beat) from the analysed beat grid / bpm, 120 BPM fallback. */
+
     private float beatPhase(Nv152Tpl.In in, long t) {
         if (in.beats != null && in.beats.length > 0) {
             int i = Nv152Tpl.beatIndex(in.beats, t, in.partStart);
@@ -237,7 +221,7 @@ public final class Nv158Viz implements Nv152Tpl.R {
     }
 
     private void background(Canvas c, Nv152Tpl.In in, int W, int H, int col, int light, float level) {
-        // r8-tmpl item 8: background brightness slider also lifts/dims the built-in scene
+
         float bf = 0.35f + 0.87f * Math.max(0.1f, Math.min(1f, in.vizBg));
         int key = W * 31 + H ^ col ^ Math.round(bf * 32f);
         if (bgGrad == null || bgKey != key) {
@@ -254,9 +238,8 @@ public final class Nv158Viz implements Nv152Tpl.R {
         Bitmap bg = in.a != null && in.a.length > 0 ? in.a[0] : null;
         if (bg != null && !bg.isRecycled()) {
             cover(c, bg, W, H);
-            // r8-tmpl item 8: the photo stays CLEARLY visible (r7 stacked alpha 150+105 and
-            // washed it out / covered the silhouette). One shade layer from the brightness
-            // slider (default 75% -> alpha ~64) + a whisper of theme tint.
+
+
             pFill.setColor(Color.BLACK);
             pFill.setAlpha(Nv159TmplPure.vizBgShade(Math.round(in.vizBg * 100f)));
             c.drawRect(0, 0, W, H, pFill);
@@ -265,14 +248,14 @@ public final class Nv158Viz implements Nv152Tpl.R {
             c.drawRect(0, 0, W, H, pFill);
             pFill.setAlpha(255);
         }
-        // faint god-ray wedges from behind the circle, breathing with the level
+
         pFill.setColor(light);
         for (int i = 0; i < 5; i++) {
             float ang = (float) (-Math.PI / 2 + (i - 2) * 0.42);
             float len = H * 0.62f;
             float spread = 0.055f + 0.02f * level;
             blob.reset();
-            blob.moveTo(W * 0.5f, H * 0.42f);   // r8-tmpl
+            blob.moveTo(W * 0.5f, H * 0.42f);
             blob.lineTo(W * 0.5f + (float) Math.cos(ang - spread) * len, H * 0.42f + (float) Math.sin(ang - spread) * len);
             blob.lineTo(W * 0.5f + (float) Math.cos(ang + spread) * len, H * 0.42f + (float) Math.sin(ang + spread) * len);
             blob.close();
@@ -282,7 +265,7 @@ public final class Nv158Viz implements Nv152Tpl.R {
         pFill.setAlpha(255);
     }
 
-    /** Centre-crop bitmap over the whole frame. */
+
     private void cover(Canvas c, Bitmap b, int W, int H) {
         float s = Math.max(W / (float) b.getWidth(), H / (float) b.getHeight());
         float dw = b.getWidth() * s, dh = b.getHeight() * s;
@@ -311,7 +294,7 @@ public final class Nv158Viz implements Nv152Tpl.R {
 
     private void silhouette(Canvas c, Nv152Tpl.In in, int W, int H, int col, int light) {
         Bitmap user = in.fg != null && !in.fg.isRecycled() ? in.fg : null;
-        float silK = Math.max(0.6f, Math.min(1.4f, in.vizSil));   // r8-tmpl item 8 size slider
+        float silK = Math.max(0.6f, Math.min(1.4f, in.vizSil));
         if (user != null) {
             float bw = W * 0.88f * silK, bh = H * 0.60f * silK;
             float s = Math.min(bw / user.getWidth(), bh / user.getHeight());
@@ -320,8 +303,8 @@ public final class Nv158Viz implements Nv152Tpl.R {
             c.drawBitmap(user, null, dstR, pBmp);
             return;
         }
-        // built-in hooded figure from behind: unit box 1000x1000 mapped to bottom centre
-        // r8-tmpl item 8: bigger figure, shoulders just under the ring like the reference
+
+
         float bw = W * 0.90f * silK, bh = H * 0.62f * silK;
         float x0 = (W - bw) / 2f, y0 = H - bh;
         int key = W * 31 + H ^ col ^ Math.round(silK * 50f);
@@ -336,18 +319,18 @@ public final class Nv158Viz implements Nv152Tpl.R {
         pFill.setAlpha(255);
         c.drawPath(silPath, pFill);
         pFill.setShader(null);
-        // rim light on the hood / shoulders
+
         pStroke.setStyle(Paint.Style.STROKE);
         pStroke.setStrokeWidth(Math.max(1.2f, W * 0.0022f));
         pStroke.setColor(light);
-        pStroke.setAlpha(150);   // r8-tmpl: rim reads against the background photo
+        pStroke.setAlpha(150);
         c.drawPath(silPath, pStroke);
         pStroke.setAlpha(255);
     }
 
     private void buildSilPath(float x0, float y0, float sx, float sy) {
         silPath.reset();
-        // cape + shoulders + hooded head with two points, from behind (unit coords, y down)
+
         float[][] pts = {
                 {150, 1000}, {205, 700}, {262, 520}, {330, 435}, {418, 372}, {402, 235},
                 {378, 62}, {452, 148}, {500, 128}, {548, 148}, {622, 62}, {598, 235},
@@ -356,15 +339,15 @@ public final class Nv158Viz implements Nv152Tpl.R {
         for (int i = 1; i < pts.length; i++) {
             float[] p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)];
             float mx = (p[0] + q[0]) / 2f, my = (p[1] + q[1]) / 2f;
-            if (i == 6 || i == 10) silPath.lineTo(x0 + p[0] * sx, y0 + p[1] * sy);   // hood points stay sharp
+            if (i == 6 || i == 10) silPath.lineTo(x0 + p[0] * sx, y0 + p[1] * sy);
             else silPath.quadTo(x0 + p[0] * sx, y0 + p[1] * sy, x0 + mx * sx, y0 + my * sy);
         }
         silPath.close();
     }
 
-    /** Black blob + multi-layer neon spectrum ring + long radial bars (r8-tmpl item 8). */
+
     private void ring(Canvas c, float cx, float cy, float R, int col, int light, float bass, float hit, float glow) {
-        // long aggressive radial spectrum bars behind the blob edge (Nova: longer bars, proper ring)
+
         pStroke.setStyle(Paint.Style.STROKE);
         pStroke.setStrokeCap(Paint.Cap.ROUND);
         for (int i = 0; i < Nv159TmplPure.BARS; i++) {
@@ -391,7 +374,7 @@ public final class Nv158Viz implements Nv152Tpl.R {
         }
         pStroke.setStrokeCap(Paint.Cap.BUTT);
         buildBlob(cx, cy, R, bass, hit, 1f);
-        // outer glow layers (wide, translucent) under the black fill's edge
+
         pStroke.setStyle(Paint.Style.STROKE);
         pStroke.setStrokeJoin(Paint.Join.ROUND);
         pStroke.setColor(col);
@@ -402,13 +385,13 @@ public final class Nv158Viz implements Nv152Tpl.R {
         pStroke.setAlpha(105);
         pStroke.setStrokeWidth(R * 0.075f);
         c.drawPath(blob, pStroke);
-        // solid black circle/blob
+
         pFill.setStyle(Paint.Style.FILL);
         pFill.setShader(null);
         pFill.setColor(Color.BLACK);
         pFill.setAlpha(255);
         c.drawPath(blob, pFill);
-        // neon core + white hot line
+
         pStroke.setColor(light);
         pStroke.setAlpha(235);
         pStroke.setStrokeWidth(Math.max(1.6f, R * 0.020f));
@@ -417,8 +400,8 @@ public final class Nv158Viz implements Nv152Tpl.R {
         pStroke.setAlpha(200 + Math.round(55 * hit));
         pStroke.setStrokeWidth(Math.max(1f, R * 0.009f));
         c.drawPath(blob, pStroke);
-        // inner echo ring (second layer, smaller + fainter)
-        buildBlob(cx, cy, R, bass, hit, 0.90f);   // r8-tmpl
+
+        buildBlob(cx, cy, R, bass, hit, 0.90f);
         pStroke.setColor(light);
         pStroke.setAlpha(70);
         pStroke.setStrokeWidth(Math.max(1f, R * 0.012f));
@@ -426,10 +409,10 @@ public final class Nv158Viz implements Nv152Tpl.R {
         pStroke.setAlpha(255);
     }
 
-    private final float[] blobX = new float[PTS], blobY = new float[PTS];   // r8-tmpl scratch
+    private final float[] blobX = new float[PTS], blobY = new float[PTS];
     private void buildBlob(float cx, float cy, float R, float bass, float hit, float mul) {
-        // r8-tmpl item 8: round blob, bass spike at the TOP only (reference), smooth quad curves
-        // through midpoints instead of r7's jagged tall oval.
+
+
         for (int i = 0; i < PTS; i++) {
             float p = i / (float) PTS;
             float v = Nv158VizPure.sample(bands, p);
@@ -452,26 +435,26 @@ public final class Nv158Viz implements Nv152Tpl.R {
         if (!txt.equals(ctFor) || ctW != W || ctCol != col) {
             ctFor = txt; ctW = W; ctCol = col;
             ctLines = Nv158VizPure.centreLines(txt);
-            float size = R * 0.42f;   // r8-tmpl: bigger centre text like the reference
+            float size = R * 0.42f;
             pText.setTextSize(size);
-            float maxW = R * 1.56f, widest = 0;   // r8-tmpl
+            float maxW = R * 1.56f, widest = 0;
             for (String s : ctLines) widest = Math.max(widest, pText.measureText(s));
             if (widest > maxW) size *= maxW / widest;
             ctSize = size;
             ctLineH = size * 1.12f;
-            sweepGrad = null;   // rebuilt below at the new width
+            sweepGrad = null;
         }
         pText.setTextSize(ctSize);
         pText.setTextAlign(Paint.Align.CENTER);
-        pText.setTextSkewX(-0.14f);   // futuristic italic lean on top of BOLD_ITALIC
+        pText.setTextSkewX(-0.14f);
         float totalH = ctLineH * ctLines.length;
         float y = cy - totalH / 2f + ctSize * 0.78f;
-        // dim base
+
         pText.setShader(null);
         pText.setColor(Nv158VizPure.mix(col, 0xFFFFFFFF, 0.38f));
-        pText.setAlpha(150);   // r8-tmpl
+        pText.setAlpha(150);
         for (String s : ctLines) { c.drawText(s, cx, y, pText); y += ctLineH; }
-        // light sweep, synced to the rhythm (2 beats per sweep)
+
         if (in.fx(Nv152Tpl.FX_VIZ_SWEEP)) {
             long per = in.bpm > 40 && in.bpm < 220 ? Math.round(120000f / in.bpm) : 1000;
             float sx = Nv158VizPure.sweepX(t, per);
@@ -498,14 +481,14 @@ public final class Nv158Viz implements Nv152Tpl.R {
         pText.setTextSkewX(0f);
     }
 
-    /** Synced lyrics below the circle, word-by-word lighting (same timing rules as the CD template). */
+
     private void lyrics(Canvas c, Nv152Tpl.In in, int W, int H, int light, long t) {
         if (in.lines == null || in.lines.length == 0 || in.ls == null) return;
         int pick = Nv158CdPure.linePick(in.ls, in.le, t);
         if (pick < 0 || pick >= in.lines.length) return;
         boolean active = Nv158CdPure.lineActive(in.ls, in.le, pick, t);
-        if (!active && in.ls[pick] - t > 1600) return;   // don't preview far-ahead lines
-        pLyr.setTypeface(Nv159Tmpl.lyrTypeface(in, Nv159Tmpl.TF_SANS_BOLD));   // r8-tmpl
+        if (!active && in.ls[pick] - t > 1600) return;
+        pLyr.setTypeface(Nv159Tmpl.lyrTypeface(in, Nv159Tmpl.TF_SANS_BOLD));
         layoutLyrics(in, pick, W);
         if (lyWords == null || lyWords.length == 0) return;
         long ls = in.ls[pick], le = in.le != null && pick < in.le.length ? in.le[pick] : ls + 4000;
@@ -516,10 +499,10 @@ public final class Nv158Viz implements Nv152Tpl.R {
         pLyr.setTextSize(lyFs);
         pLyr.setTextAlign(Paint.Align.LEFT);
         pLyr.setShadowLayer(lyFs * 0.16f, 0, 0, Nv158VizPure.withAlpha(light, Math.round(150 * alpha)));
-        float y0 = (0.645f + in.lyrY) * H;   // r8-tmpl: below the ring + position slider
+        float y0 = (0.645f + in.lyrY) * H;
         for (int k = 0; k < lyWords.length; k++) {
             float b = active ? Nv158CdPure.bright(lit[k]) : 0.4f;
-            // r8-tmpl: picked lyric colour (dimmed until lit), else theme-light -> white
+
             int colr = in.lyrCol != 0
                     ? Nv158VizPure.mix(Nv158VizPure.scale(in.lyrCol, 0.45f), in.lyrCol, b)
                     : Nv158VizPure.mix(Nv158VizPure.scale(light, 0.55f), 0xFFFFFFFF, b);
@@ -532,7 +515,7 @@ public final class Nv158Viz implements Nv152Tpl.R {
     }
 
     private void layoutLyrics(Nv152Tpl.In in, int pick, int W) {
-        if (lyLines == in.lines && lyPick == pick && lyW == W && lyFont == in.lyrFont && lySize == in.lyrSize && lyWords != null) return;   // r8-tmpl
+        if (lyLines == in.lines && lyPick == pick && lyW == W && lyFont == in.lyrFont && lySize == in.lyrSize && lyWords != null) return;
         lyLines = in.lines; lyPick = pick; lyW = W; lyFont = in.lyrFont; lySize = in.lyrSize;
         String[] words = in.words != null && pick < in.words.length ? in.words[pick] : null;
         if (words == null || words.length == 0) {
@@ -542,7 +525,7 @@ public final class Nv158Viz implements Nv152Tpl.R {
         int n = Math.min(words.length, 40);
         lyWords = new String[n]; lyLen = new int[n]; lyRow = new int[n];
         lyWw = new float[n]; lyWx = new float[n];
-        float fs = W * 0.044f * in.lyrSize, maxW = W * 0.86f, space = fs * 0.30f;   // r8-tmpl size
+        float fs = W * 0.044f * in.lyrSize, maxW = W * 0.86f, space = fs * 0.30f;
         for (int shrink = 0; shrink < 6; shrink++) {
             pLyr.setTextSize(fs);
             space = pLyr.measureText(" ");
@@ -563,7 +546,7 @@ public final class Nv158Viz implements Nv152Tpl.R {
             if (shrink == 5) break;
         }
         lyFs = fs;
-        // centre each row
+
         for (int r = 0; r < lyRows; r++) {
             float rowW = 0;
             for (int k = 0; k < n; k++) if (lyRow[k] == r) rowW = Math.max(rowW, lyWx[k] + lyWw[k]);
@@ -579,13 +562,13 @@ public final class Nv158Viz implements Nv152Tpl.R {
             Nv158VizPure.particle(i, in.seed, t, pbuf);
             boolean fg = pbuf[5] > 0.5f;
             if (fg != front || pbuf[3] <= 0.01f) continue;
-            float x = pbuf[0] * W, y = pbuf[1] * H, size = pbuf[2] * W * (fg ? 0.55f : 1f);   // r8-tmpl smaller petals
-            int a = Math.round(255 * (fg ? Nv159TmplPure.petalAlpha(pbuf[3]) : pbuf[3]));   // r8-tmpl
+            float x = pbuf[0] * W, y = pbuf[1] * H, size = pbuf[2] * W * (fg ? 0.55f : 1f);
+            int a = Math.round(255 * (fg ? Nv159TmplPure.petalAlpha(pbuf[3]) : pbuf[3]));
             int sv = c.save();
             c.translate(x, y);
             c.rotate(pbuf[4]);
             if (fg) {
-                // big soft petal: layered ellipses, no blur filter needed
+
                 for (int layer = 3; layer >= 1; layer--) {
                     float s = size * (0.55f + 0.30f * layer);
                     pFill.setColor(light);
@@ -615,10 +598,10 @@ public final class Nv158Viz implements Nv152Tpl.R {
         pFill.setStyle(Paint.Style.FILL);
         pFill.setShader(null);
         for (int i = 0; i < Nv158VizPure.FOG; i++) {
-            if ((i % 2 == 0) == front) continue;   // half behind the silhouette, half in front
+            if ((i % 2 == 0) == front) continue;
             Nv158VizPure.fog(i, in.seed, t, fbuf);
-            float x = fbuf[0] * W, y = fbuf[1] * H, rx = fbuf[2] * W * 0.62f, ry = fbuf[3] * H * 0.8f;   // r8-tmpl smaller banks
-            int a = Math.round(255 * Nv159TmplPure.fogAlpha(fbuf[4], front));   // r8-tmpl: thin haze, not opaque ellipses
+            float x = fbuf[0] * W, y = fbuf[1] * H, rx = fbuf[2] * W * 0.62f, ry = fbuf[3] * H * 0.8f;
+            int a = Math.round(255 * Nv159TmplPure.fogAlpha(fbuf[4], front));
             for (int layer = 3; layer >= 1; layer--) {
                 float s = 0.55f + 0.28f * layer;
                 pFill.setColor(Nv158VizPure.mix(col, light, 0.5f));

@@ -7,35 +7,17 @@ import com.metrolist.music.db.entities.Song;
 import com.metrolist.music.models.MediaMetadata;
 import com.metrolist.music.playback.MusicService;
 
-/**
- * 308 (Nova 2026-12-17 13:12): lagu Lossless tidak bisa disukai.
- * Lihat Nv308Pure untuk akar terbukti. Perbaikan: pastikan baris lagu ada
- * di DB (pola ensure-insert yang sama dengan Nv120Song.like /
- * Nv252Sel.likeAllSync), lalu delegasikan ke MusicService.toggleLike()
- * yang lama — jadi notifikasi, widget, SyncUtils (sinkron YouTube),
- * AutoDownloadOnLike, Favorit/Lagu yang Disukai (liked=1) dan sinkron
- * Firestore (likedParts membaca baris liked) persis seperti lagu biasa.
- * Tidak ada jalur like kedua dan tidak ada penulisan liked langsung di sini.
- * Kelas + metode public: dipanggil dari paket nv lain / hook smali lama
- * (Nv160Pl.noteItem). Tidak pernah melempar.
- */
+
 public final class Nv308Like {
     private Nv308Like() {}
     static final String TAG = "Nv308Like";
 
-    /** Hasil toggle untuk membalik hati optimistis bila gagal. */
+
     public interface Cb { void done(boolean ok); }
 
     private static volatile String ensuredId;
 
-    /**
-     * Hati pemutar (overlay Kartu/Piringan/Clasic/landscape). Baris ada ->
-     * toggleLike lama langsung (perilaku lagu biasa tidak berubah sama
-     * sekali, tanpa lompat thread). Baris belum ada (kasus 308) -> insert di
-     * thread IO, tunggu flow currentSong memuat baris itu, baru delegasi;
-     * lagu sudah berganti / insert gagal -> cb(false), tidak menyukai lagu
-     * yang salah dan tidak diam-diam mengklaim berhasil.
-     */
+
     public static void toggle(final MediaMetadata md, final MusicService s, final Cb cb) {
         try {
             if (s == null) { if (cb != null) cb.done(false); return; }
@@ -44,8 +26,8 @@ public final class Nv308Like {
                 if (cb != null) cb.done(true);
                 return;
             }
-            // Cek cepat di thread pemanggil hanya membaca flow yang sudah ada:
-            // currentSong memuat lagu ini -> baris pasti ada -> jalur lama.
+
+
             if (md.id.equals(flowSongId(s))) {
                 s.toggleLike();
                 if (cb != null) cb.done(true);
@@ -64,8 +46,8 @@ public final class Nv308Like {
                         }
                     }
                     if (row != null && row.song != null) {
-                        // Room flow currentSong re-emit async sesudah insert;
-                        // tunggu sampai memuat baris lagu ini (maks ~2 dtk).
+
+
                         long end = System.currentTimeMillis() + 2000;
                         while (!md.id.equals(flowSongId(s))
                                 && System.currentTimeMillis() < end) Thread.sleep(25);
@@ -89,14 +71,7 @@ public final class Nv308Like {
         }
     }
 
-    /**
-     * Lagu lokal/server (nvl:, termasuk lossless ALAC/APE/WV/DSF dan
-     * WebDAV/SMB/SAF) mulai diputar -> buat baris DB-nya sekali, supaya
-     * semua permukaan suka (hati pemutar, notifikasi, widget) dan keadaan
-     * liked sejak awal benar, bukan hanya hati overlay. Lagu streaming
-     * tidak disentuh di sini (Nv308Pure.ensureOnPlay). Dipanggil dari hook
-     * transisi yang sudah ada (Nv160Pl.noteItem); thread IO, tidak melempar.
-     */
+
     public static void ensureOnPlay(final MediaItem item) {
         try {
             if (item == null || !Nv308Pure.ensureOnPlay(item.mediaId)) return;

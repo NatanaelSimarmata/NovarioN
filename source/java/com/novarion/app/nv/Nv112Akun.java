@@ -42,12 +42,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-/**
- * NovarioN 1.12 item 12: "Akun" screen (chess.com-style, tasks/tugas112-12-akun-mockup.jpg).
- * Banner (photo or video <= 7.3 s, muted loop) with gear to change it, square avatar (editable), username from the
- * login screen, join date (first install), friends count, streak card, add friend by username or QR, requests, list.
- * Photos/videos come from the system picker (no storage permission). Own activity (not exported).
- */
+
 public final class Nv112Akun extends Activity {
 
     static {
@@ -60,7 +55,7 @@ public final class Nv112Akun extends Activity {
         Nv105T.p("ak112_qr", "My QR", "QR saya", "Mon QR", "Saját QR", "マイ QR", "我的 QR");
         Nv105T.p("ak112_scan", "Scan QR", "Pindai QR", "Scanner un QR", "QR beolvasása", "QR をスキャン", "掃描 QR");
         Nv105T.p("ak112_qr_d", "Let a friend scan this code in NovarioN › Account › Scan QR.", "Minta teman memindai kode ini di NovarioN › Akun › Pindai QR.", "Demandez à un ami de scanner ce code dans NovarioN › Compte › Scanner un QR.", "Kérd meg a barátodat, hogy olvassa be: NovarioN › Fiók › QR beolvasása.", "フレンドに NovarioN › アカウント › QR をスキャン で読み取ってもらいましょう。", "請朋友在 NovarioN › 帳戶 › 掃描 QR 掃描此碼。");
-        Nv105T.p("ak112_user", "NovarioN ID (e.g. 482915370)", "ID NovarioN (mis. 482915370)", "ID NovarioN (ex. 482915370)", "NovarioN ID (pl. 482915370)", "NovarioN ID（例：482915370）", "NovarioN ID（例如 482915370）");   // 1.22 vc30: search by ID
+        Nv105T.p("ak112_user", "NovarioN ID (e.g. 482915370)", "ID NovarioN (mis. 482915370)", "ID NovarioN (ex. 482915370)", "NovarioN ID (pl. 482915370)", "NovarioN ID（例：482915370）", "NovarioN ID（例如 482915370）");
         Nv105T.p("ak112_find", "Search", "Cari", "Rechercher", "Keresés", "検索", "搜尋");
         Nv105T.p("ak112_send", "Send request", "Kirim permintaan", "Envoyer la demande", "Kérés küldése", "リクエストを送信", "傳送邀請");
         Nv105T.p("ak112_sent", "Friend request sent", "Permintaan pertemanan terkirim", "Demande d'ami envoyée", "Barátkérés elküldve", "フレンドリクエストを送信しました", "已傳送朋友邀請");
@@ -173,7 +168,7 @@ public final class Nv112Akun extends Activity {
         sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
 
-        // banner + buttons
+
         final FrameLayout head = new FrameLayout(this);
         bannerBox = new FrameLayout(this);
         head.addView(bannerBox, new FrameLayout.LayoutParams(-1, -1));
@@ -199,7 +194,7 @@ public final class Nv112Akun extends Activity {
         head.addView(bar, new FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP));
         col.addView(head, new LinearLayout.LayoutParams(-1, dp(200)));
 
-        // avatar row (overlaps the banner)
+
         LinearLayout ar = new LinearLayout(this);
         ar.setGravity(Gravity.BOTTOM);
         ar.setPadding(dp(18), 0, dp(18), 0);
@@ -223,24 +218,24 @@ public final class Nv112Akun extends Activity {
         arl.topMargin = -dp(52);
         col.addView(ar, arl);
 
-        TextView nm = tv(Nv153AcctPure.cut(Nv112.name(), Nv153AcctPure.NAME_MAX), 26f, fg, true);   // 1.23 r2 acct: old names > 28 cut with …
+        TextView nm = tv(Nv153AcctPure.cut(Nv112.name(), Nv153AcctPure.NAME_MAX), 26f, fg, true);
         nm.setPadding(dp(20), dp(8), dp(20), 0);
         col.addView(nm);
         if (!Nv137Guest.isGuest()) col.addView(Nv122Id.idRow(this, fg));
-        if (!Nv137Guest.isGuest()) col.addView(bioRow());   // 1.23 r2 acct (task 16): bio, tap = edit   // 1.00 vc37 guest: no ID until Google is linked;   // 1.22 vc30: "ID: 482915370 ⧉" directly under the name
+        if (!Nv137Guest.isGuest()) col.addView(bioRow());
 
-        // stats row
+
         LinearLayout stats = new LinearLayout(this);
         stats.setPadding(dp(14), dp(14), dp(14), 0);
-        String joined = DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(Nv149Acct.shownJoined(Nv112.joined(this))));   // 1.12 vc49 task 8: ∞ = 08 Nov 2008 always
+        String joined = DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(Nv149Acct.shownJoined(Nv112.joined(this))));
         stats.addView(stat(t("ak112_joined"), joined, null), new LinearLayout.LayoutParams(0, -2, 1.3f));
         followersN = (TextView) ((LinearLayout) addStat(stats, t("ak113_followers"), "–")).getChildAt(1);
         friendsN = (TextView) ((LinearLayout) addStat(stats, t("ak113_following"), "–")).getChildAt(1);
         final int days = Nv112.streakDays();
-        addStat(stats, t("ak112_streak"), Nv112.streakDaysText("ak112_days", days));   // 269 Nova \u221E
+        addStat(stats, t("ak112_streak"), Nv112.streakDaysText("ak112_days", days));
         col.addView(stats);
 
-        // buttons
+
         LinearLayout bt = new LinearLayout(this);
         bt.setPadding(dp(18), dp(16), dp(18), 0);
         TextView add = button("+  " + t("ak113_find"), true);
@@ -253,22 +248,22 @@ public final class Nv112Akun extends Activity {
         bt.addView(sc, scl);
         col.addView(bt);
 
-        // streak card
+
         LinearLayout sk = new LinearLayout(this);
         sk.setGravity(Gravity.CENTER_VERTICAL);
         sk.setPadding(dp(14), dp(12), dp(16), dp(12));
         sk.setBackground(box(card, 20, line));
-        sk.addView(new FlameV(this, Nv112.tier(Nv112.streakTierDays(days))), new LinearLayout.LayoutParams(dp(72), dp(80)));   // 269
+        sk.addView(new FlameV(this, Nv112.tier(Nv112.streakTierDays(days))), new LinearLayout.LayoutParams(dp(72), dp(80)));
         LinearLayout skt = new LinearLayout(this);
         skt.setOrientation(LinearLayout.VERTICAL);
         skt.addView(tv(t("ak112_streak"), 14f, cfg2, false));
-        skt.addView(tv(Nv112.streakDaysText("ak112_days", days), 24f, cfg, true));   // 269 Nova \u221E
+        skt.addView(tv(Nv112.streakDaysText("ak112_days", days), 24f, cfg, true));
         StreakTier tr = Nv112.tier(Nv112.streakTierDays(days));
-        if (tr != null && (days > 0 || Nv112.streakInf())) { try { skt.addView(tv(getString(tr.nameRes), 14f, acc, true)); } catch (Throwable ignored) {} }   // 1.22 vc33: 0 days = no flame
+        if (tr != null && (days > 0 || Nv112.streakInf())) { try { skt.addView(tv(getString(tr.nameRes), 14f, acc, true)); } catch (Throwable ignored) {} }
         LinearLayout.LayoutParams sktl = new LinearLayout.LayoutParams(0, -2, 1f);
         sktl.leftMargin = dp(14);
         sk.addView(skt, sktl);
-        try { sk.addView(Nv139Home.infoButton(this, cfg, line)); } catch (Throwable t139) {}   // 1.02 vc39 home: (¡) -> Runtutan & Pencapaian (only entry point; guest -> Tautkan dialog)
+        try { sk.addView(Nv139Home.infoButton(this, cfg, line)); } catch (Throwable t139) {}
         LinearLayout.LayoutParams skl = new LinearLayout.LayoutParams(-1, -2);
         skl.setMargins(dp(18), dp(18), dp(18), 0);
         col.addView(sk, skl);
@@ -346,7 +341,7 @@ public final class Nv112Akun extends Activity {
 
     void toast(String k) { Toast.makeText(this, t(k), Toast.LENGTH_SHORT).show(); }
 
-    // 1.14 (2): loading vs failed
+
     boolean loading, failedOnce;
     void notReadyToast() {
         if (loading || !failedOnce) { Toast.makeText(this, t("ak114_loading"), Toast.LENGTH_SHORT).show(); return; }
@@ -354,7 +349,7 @@ public final class Nv112Akun extends Activity {
         refresh();
     }
 
-    // ------------------------------------------------------------------ banner
+
     void loadBanner() {
         releaseVideo();
         bannerBox.removeAllViews();
@@ -422,7 +417,7 @@ public final class Nv112Akun extends Activity {
         }).show();
     }
 
-    /** 1.22 vc33: profile photo = foto dari galeri / Pencapaian (White Holes, owners only) / huruf pertama nama. */
+
     void avatarMenu() {
         final boolean has = Nv112.avatarFile(this).exists();
         final boolean sup = Nv113.supporter();
@@ -447,7 +442,7 @@ public final class Nv112Akun extends Activity {
         }).show();
     }
 
-    /** System photo picker (Android 13+ / SDK ext) or the document picker; no storage permission needed. */
+
     void pick(int rq, boolean video) {
         Intent i;
         if (Build.VERSION.SDK_INT >= 33) {
@@ -540,7 +535,7 @@ public final class Nv112Akun extends Activity {
         return tmp.renameTo(out);
     }
 
-    /** 0 ok, 1 too long (> 7.3 s), -1 error. */
+
     static int saveVideo(Context c, Uri u) {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         try {
@@ -571,7 +566,7 @@ public final class Nv112Akun extends Activity {
         } catch (Throwable t) { tmp.delete(); Log.w(NvCtx.TAG, "112 video copy", t); return -1; }
     }
 
-    // ------------------------------------------------------------------ follow (1.13 item 7)
+
     void notReady() {
         ready = false; loading = false; failedOnce = true;
         status.setText(t("ak112_na") + Nv113.code());
@@ -603,7 +598,7 @@ public final class Nv112Akun extends Activity {
             try {
                 okName = Nv112Friends.publish(c);
                 g = Nv113Social.graph();
-                try { Nv153Acct.tick(false); } catch (Throwable ignored) {}   // 1.23 r2 acct: public followed artists / bio retry
+                try { Nv153Acct.tick(false); } catch (Throwable ignored) {}
             } catch (Throwable t) {
                 err = t; Nv112Friends.log("refresh", t);
                 if (!(t instanceof Nv112Friends.NotReady)) Nv114.why(Nv114.exName(t));
@@ -624,7 +619,7 @@ public final class Nv112Akun extends Activity {
                 showAll();
             } });
             if (!failed) {
-                // supporter check runs separately and never holds the friends UI back
+
                 Nv114.SOC.execute(new Runnable() { public void run() {
                     try {
                         if (Nv113.checkSupporter(false)) runOnUiThread(new Runnable() { public void run() { if (!isFinishing() && avatarV != null) avatarV.invalidate(); } });
@@ -639,7 +634,7 @@ public final class Nv112Akun extends Activity {
         if (g == null) return;
         followersN.setText(String.valueOf(g.followers.size()));
         friendsN.setText(String.valueOf(g.following.size()));
-        // requests (Mode Privat)
+
         reqBox.removeAllViews();
         if (!g.requests.isEmpty()) {
             TextView h = tv(t("ak113_reqs"), 19f, fg, true);
@@ -664,7 +659,7 @@ public final class Nv112Akun extends Activity {
         fill(fingBox, fi, 2);
     }
 
-    /** kind 0 = mutual (teman), 1 = follower I don't follow back, 2 = I follow, not back. */
+
     void fill(LinearLayout box, List<Nv113Social.Edge> l, final int kind) {
         box.removeAllViews();
         if (l.isEmpty()) { box.addView(tv(kind == 0 ? t("ak112_none") : t("ak113_none"), 14f, fg2, false)); return; }
@@ -714,7 +709,7 @@ public final class Nv112Akun extends Activity {
     }
 
     void follow(final String id) {
-        if (Nv137Guest.block(this, Nv137Guest.friends())) return;   // 1.00 vc37 guest
+        if (Nv137Guest.block(this, Nv137Guest.friends())) return;
         Nv114.SOC.execute(new Runnable() { public void run() {
             int r;
             try { r = Nv113Social.follow(id); } catch (Throwable t) { r = -1; Nv112Friends.log("follow", t); }
@@ -732,7 +727,7 @@ public final class Nv112Akun extends Activity {
         face.forName = name == null ? "?" : name;
         face.setTag("face");
         r.addView(face, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        TextView n = tv(name == null ? "?" : Nv153AcctPure.cut(name, Nv153AcctPure.NAME_MAX), 16f, cfg, true);   // 1.23 r2 acct
+        TextView n = tv(name == null ? "?" : Nv153AcctPure.cut(name, Nv153AcctPure.NAME_MAX), 16f, cfg, true);
         n.setSingleLine(true);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, -2, 1f);
         nl.leftMargin = dp(12);
@@ -754,7 +749,7 @@ public final class Nv112Akun extends Activity {
         }});
     }
 
-    // 1.23 r2 acct (task 16): own bio under the ID (Google accounts), tap = edit. Shown exactly as typed.
+
     TextView bioV;
     View bioRow() {
         bioV = new TextView(this);
@@ -765,7 +760,7 @@ public final class Nv112Akun extends Activity {
         bioV.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             Nv153Acct.editBio(Nv112Akun.this, new Runnable() { public void run() { fillBio(); } });
         }});
-        if (Nv153Acct.bio().length() == 0) {   // first open on a new phone: bio from the server profile
+        if (Nv153Acct.bio().length() == 0) {
             Nv114.SOC.execute(new Runnable() { public void run() {
                 try { Nv153Acct.ensureBio(Nv112Friends.me()); } catch (Throwable ignored) {}
                 runOnUiThread(new Runnable() { public void run() { if (!isFinishing()) fillBio(); } });
@@ -780,7 +775,7 @@ public final class Nv112Akun extends Activity {
         else { bioV.setText(t("acct153_bio_add")); bioV.setTextColor(acc); bioV.setTypeface(Typeface.DEFAULT_BOLD); }
     }
 
-    /** 1.23 r2 acct (task 14): full profile page (Nv153AcctProf) instead of the small dialog. */
+
     void showProfile(final String id) {
         try { Nv153AcctProf.open(this, id, null); return; } catch (Throwable t) { Nv112Friends.log("prof153", t); }
         Nv114.SOC.execute(new Runnable() { public void run() {
@@ -812,7 +807,7 @@ public final class Nv112Akun extends Activity {
         if (canSee) {
             if (p.joined > 0) sb.append(t("ak112_joined")).append(": ").append(DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(p.joined))).append('\n');
             if (p.streak > 0 || Nv112.streakInfProfile(p.id, p.nid)) sb.append(t("ak112_streak")).append(": ")
-                    .append(Nv112.streakInfProfile(p.id, p.nid) ? Nv105T.t("ak112_days").replaceAll("%d", "\u221E") : Nv105T.f("ak112_days", p.streak)).append('\n');   // 269 profil Nova \u221E
+                    .append(Nv112.streakInfProfile(p.id, p.nid) ? Nv105T.t("ak112_days").replaceAll("%d", "\u221E") : Nv105T.f("ak112_days", p.streak)).append('\n');
             if (p.online()) sb.append(p.playing != null && p.playing.length() > 0 ? Nv105T.f("ch113_playing", p.playing) : t("ch113_online"));
         } else sb.append(t("ak113_private"));
         TextView d = new TextView(this); d.setText(sb.toString().trim()); d.setGravity(Gravity.CENTER);
@@ -835,12 +830,12 @@ public final class Nv112Akun extends Activity {
     }
 
     void addFriend() {
-        if (Nv137Guest.block(this, Nv137Guest.friends())) return;   // 1.00 vc37 guest
+        if (Nv137Guest.block(this, Nv137Guest.friends())) return;
         if (!ready) { notReadyToast(); return; }
         final EditText e = new EditText(this);
         e.setHint(t("ak112_user"));
         e.setSingleLine(true);
-        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);   // digits, "∞" or "inf"
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         FrameLayout w = new FrameLayout(this);
         w.setPadding(dp(20), dp(8), dp(20), 0);
         w.addView(e);
@@ -871,7 +866,7 @@ public final class Nv112Akun extends Activity {
     }
 
     void showQr() {
-        if (Nv137Guest.block(this, Nv137Guest.friends())) return;   // 1.00 vc37 guest
+        if (Nv137Guest.block(this, Nv137Guest.friends())) return;
         if (!ready) { notReadyToast(); return; }
         final Context c = getApplicationContext();
         Nv114.SOC.execute(new Runnable() { public void run() {
@@ -906,7 +901,7 @@ public final class Nv112Akun extends Activity {
     }
 
     void scan() {
-        if (Nv137Guest.block(this, Nv137Guest.friends())) return;   // 1.00 vc37 guest
+        if (Nv137Guest.block(this, Nv137Guest.friends())) return;
         if (!ready) { notReadyToast(); return; }
         try {
             Intent i = new Intent("com.google.zxing.client.android.SCAN");
@@ -934,15 +929,15 @@ public final class Nv112Akun extends Activity {
     @Override protected void onPause() { super.onPause(); try { if (mp != null && mp.isPlaying()) mp.pause(); } catch (Throwable ignored) {} }
     @Override protected void onResume() { super.onResume(); try { if (mp != null) mp.start(); } catch (Throwable ignored) {} }
 
-    // ------------------------------------------------------------------ streak flame
+
     static final class FlameV extends View {
         final StreakTier tier;
         FlameV(Context c, StreakTier t) { super(c); tier = t; }
         @Override protected void onDraw(Canvas c) {
             if (tier == null) return;
-            try { Nv110Flame.draw(c, getWidth(), getHeight(), tier, true, 0f); } catch (Throwable ignored) {}   // 1.22 vc33: same flame animation everywhere
-            // r19-perf: was every vsync; the pack crossfades at its own fps
-            // and every other flame surface runs 50-66 ms (Efisien half).
+            try { Nv110Flame.draw(c, getWidth(), getHeight(), tier, true, 0f); } catch (Throwable ignored) {}
+
+
             if (isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(50));
         }
     }

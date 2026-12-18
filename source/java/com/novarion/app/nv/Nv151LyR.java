@@ -13,21 +13,11 @@ import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import java.util.HashMap;
 
-/**
- * NovarioN 1.22 (vc22) tasks 6 + 7 — renderer for "Lirik cepat" (vinyl main view) and the inline lyric line of the
- * Audio / Video player views, animated with the shared "Animasi lirik cepat" (Nv151Ly.quickAnim()).
- *
- * The per-animation drawing is a copy of Nv149DiLy.line (itself a copy of Nv122LvR.line: same timings, same word timing
- * Nv122K), parametrised by: alignment (left / right / centre), max lines (3 for the vinyl area, 1 for the inline line),
- * base/min font size, colour, shadow, and a width that may depend on the block height (the vinyl area follows the arc:
- * the higher the text block reaches, the narrower it gets). Not a View: the caller passes a Canvas + box.
- * Nothing to show (no timed lyrics, before the first line, "♪" gaps, after a line's end) = draws nothing (the caller's
- * slot keeps its size, so no layout jump).
- */
+
 final class Nv151LyR {
     static final String TAG = "Nv151LyR";
 
-    /** Width (px) available for a text block of the given height (px). */
+
     interface Width { int at(float blockH); }
 
     final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -36,18 +26,18 @@ final class Nv151LyR {
     final Layout.Alignment align;
     final int maxLines;
     final float baseSp, minSp;
-    final boolean bottom;       // vertical: true = block sits on the box bottom, false = centred in the box
+    final boolean bottom;
     Typeface face = Typeface.DEFAULT;
     int color = 0xF2FFFFFF;
     boolean shadow = true;
     int anim = Nv149DiPure.A_FADE;
-    /** 250: Nv151LyPure.motionFactor — 1 Penuh, 0.35 Dikurangi, 0 Mati/Efficient (still). */
+
     float motion = 1f;
 
     static final class Fit { float px; int w; Nv121Lrc.Line ln; }
     final HashMap<Integer, Fit> fits = new HashMap<Integer, Fit>();
     Object fitL; int fitKey = 0;
-    // 250-F: romanized copy of the line being sung (toggle on + non-Latin text)
+
     Nv121Lrc.Line romSrc, romLine;
     boolean romOn;
 
@@ -64,13 +54,7 @@ final class Nv151LyR {
         return new StaticLayout(s, p, Math.max(10, w), align, Nv149DiPure.SPACING, 0f, false);
     }
 
-    // 258 (Nova 1.34 ⋮/Back macet): the sung line's StaticLayout was rebuilt
-    // 2-3x per frame (height probe in draw(), full layout in line(), dim
-    // layout for Karaoke) on the main thread, every vsync, in Kartu/Piringan/
-    // Clasic. Cache per (text, width, text size, anim): the layout draws
-    // with the same paint object, so per-frame colour/alpha/shadow updates
-    // still apply exactly as before. Spannable variants (Ketik/Besar) keep
-    // the uncached path — their spans change per frame.
+
     String cacheRaw; int cacheW = -1; float cachePx = -1f; int cacheAnim = -1;
     StaticLayout cacheFull;
     final TextPaint dimPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -97,7 +81,7 @@ final class Nv151LyR {
         return cacheDim;
     }
 
-    Typeface boldFace, boldFor;   // 258: was Typeface.create per frame (Besar)
+    Typeface boldFace, boldFor;
 
     void setFont(float px) {
         if (anim == Nv149DiPure.A_BIG) {
@@ -114,7 +98,7 @@ final class Nv151LyR {
 
     float inset() { return anim == Nv149DiPure.A_BOX ? sp(baseSp) * 0.32f : 0f; }
 
-    /** Width for a layout of text at px: iterates the height-dependent width until it stops shrinking (max 4 rounds). */
+
     int widthFor(String text, float px, Width wf, int fixedW) {
         if (wf == null) return fixedW;
         setFont(px);
@@ -130,7 +114,7 @@ final class Nv151LyR {
     }
 
     Fit fitFor(Nv121Lrc.Lyrics L, int i, Nv121Lrc.Line ln, Width wf, int fixedW, final int room) {
-        // 250-F: text hash in the key so toggling romanization refits the line
+
         int key = (anim * 31 + fixedW) * 31 + room + (wf == null ? 0 : wf.at(0) * 7) + face.hashCode() + color * 3
                 + (ln.text == null ? 0 : ln.text.hashCode());
         if (fitL != L || fitKey != key) { fits.clear(); fitL = L; fitKey = key; }
@@ -158,7 +142,7 @@ final class Nv151LyR {
         return f;
     }
 
-    /** Copy of the line cut to what fits maxLines at px, with "…"; word timing kept (char ranges clamped). */
+
     Nv121Lrc.Line cut(Nv121Lrc.Line ln, float px, int w, int room) {
         try {
             String tx = ln.text;
@@ -185,13 +169,7 @@ final class Nv151LyR {
         return ln;
     }
 
-    /**
-     * 250-F: the quick/mini main line follows the romanization toggle. Before,
-     * this renderer always drew the plain parsed line, so a Darija+French line
-     * stayed in Arabic script in Kartu/Piringan/Clasic even with romanization
-     * on (only the panel rows knew about it). Returns a cached romanized copy
-     * (word timing re-estimated on the romanized words), or the line itself.
-     */
+
     Nv121Lrc.Line displayLine(Nv121Lrc.Line ln) {
         try {
             boolean on = Nv250Rom.on();
@@ -208,16 +186,13 @@ final class Nv151LyR {
         } catch (Throwable t) { return ln; }
     }
 
-    /**
-     * Draws the line being sung at tMs (lyrics time, offset already applied) inside [l, t, r, b].
-     * wf = null -> fixed width (r - l). Returns true when a line is on screen.
-     */
+
     boolean draw(Canvas c, float l, float t, float r, float b, Nv121Lrc.Lyrics L, long tMs, Width wf) {
         if (L == null || L.empty() || r - l < 10) return false;
         try {
             int i = L.at(tMs);
             if (i < 0) return false;
-            Nv121Lrc.Line ln = displayLine(L.lines.get(i));   // 250-F romanization toggle
+            Nv121Lrc.Line ln = displayLine(L.lines.get(i));
             if (tMs >= ln.end || Nv149DiPure.blank(ln.text)) return false;
             int room = Math.max(1, Math.round(b - t));
             int fixedW = Math.round(r - l);
@@ -225,7 +200,7 @@ final class Nv151LyR {
             setFont(f.px);
             int bw = Math.max(10, Math.round(f.w - 2 * inset() - dp(2)));
             String raw = anim == Nv149DiPure.A_BIG ? upper(f.ln.text) : f.ln.text;
-            float h = layFull(raw, bw).getHeight();   // 258 cached
+            float h = layFull(raw, bw).getHeight();
             float x;
             if (align == Layout.Alignment.ALIGN_OPPOSITE) x = r - inset() - dp(1) - bw;
             else if (align == Layout.Alignment.ALIGN_CENTER) x = (l + r) / 2f - bw / 2f;
@@ -238,7 +213,7 @@ final class Nv151LyR {
         } catch (Throwable e) { Log.w(TAG, "draw", e); return false; }
     }
 
-    /** ms until the next line starts (for frame pacing), -1 = none. */
+
     static long toNext(Nv121Lrc.Lyrics L, long tMs) {
         try {
             if (L == null || L.empty()) return -1;
@@ -261,7 +236,7 @@ final class Nv151LyR {
         return 0f;
     }
 
-    /** Copy of Nv149DiLy.line (= Nv122LvR.line timings) with alignment-aware scale pivot and caller colour/shadow. */
+
     void line(Canvas c, float left, float top, int bw, Nv121Lrc.Line ln, long tMs, float size) {
         long dt = tMs - ln.t;
         float in = Nv122LvR.ease(dt / 380f);
@@ -308,9 +283,8 @@ final class Nv151LyR {
             }
             default: alpha = Math.min(in, out);
         }
-        // 250: Animasi Dikurangi calms movement/scale (word-timing reveal of
-        // Karaoke/Ketik/Besar and the gentle Pudar fade stay); Mati/Efficient
-        // shows the whole line still at once, keeping only its style.
+
+
         if (motion <= 0f) {
             alpha = 1f; scale = 1f; dy = 0f; cursor = -1;
             if (anim == Nv149DiPure.A_TYPE || anim == Nv149DiPure.A_BIG) text = raw;
@@ -319,14 +293,14 @@ final class Nv151LyR {
             scale = 1f + (scale - 1f) * motion;
             dy *= motion;
         }
-        StaticLayout full = layFull(raw, bw);   // 258 cached
+        StaticLayout full = layFull(raw, bw);
         if (alpha <= 0.01f) return;
         int sv = c.save();
         c.translate(left, top + dy);
         if (scale != 1f) c.scale(scale, scale, pivotX(bw), full.getHeight() / 2f);
         if (anim == Nv149DiPure.A_KARAOKE) {
-            // 258: cached dim paint+layout (was new TextPaint + StaticLayout
-            // every frame); colour/alpha/shadow refreshed per frame as before
+
+
             int dim = dimOf(color);
             dimPaint.setColor(dim); dimPaint.setAlpha(Math.round(Color.alpha(dim) * alpha));
             if (shadow) dimPaint.setShadowLayer(dp(1.5f), 0, dp(0.5f), Nv120.alpha(0xFF000000, Math.round(120 * alpha)));

@@ -4,20 +4,16 @@ import java.security.MessageDigest;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 
-/**
- * 285 (1.22) murni: inti pin sidik jari sertifikat TLS (TOFU) untuk Cast + WebDAV self-signed.
- * Dipakai Nv285Pin (Android, simpan di prefs) dan Nv149LmHttp (murni, hook dipasang Android).
- * Aturan: pin kosong -> simpan + terima; sama -> terima; beda -> tolak; store tidak ada -> tolak.
- */
+
 final class Nv285PinPure {
     private Nv285PinPure() {}
 
-    /** Penanda di pesan CertificateException supaya pemanggil tahu ini pin mismatch, bukan TLS rusak. */
+
     static final String MISMATCH = "pin mismatch";
 
     interface Store { String get(String key); void put(String key, String fp); }
 
-    /** SHA-256 sertifikat daun, hex kecil. */
+
     static String fingerprint(X509Certificate cert) throws CertificateException {
         if (cert == null) throw new CertificateException("no certificate");
         try {
@@ -38,7 +34,7 @@ final class Nv285PinPure {
             String old = store.get(key);
             if (old == null || old.length() == 0) {
                 store.put(key, fp);
-                // pastikan benar-benar tersimpan; kalau tidak, jangan pura-pura ter-pin
+
                 if (!fp.equals(store.get(key))) throw new CertificateException("pin store unavailable");
                 return;
             }
@@ -47,7 +43,7 @@ final class Nv285PinPure {
         }
     }
 
-    /** True kalau rantai sebab kegagalan TLS adalah pin mismatch. */
+
     static boolean isMismatch(Throwable t) {
         for (Throwable x = t; x != null; x = x.getCause()) {
             String m = x.getMessage();

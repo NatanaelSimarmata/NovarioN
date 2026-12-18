@@ -10,14 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * NovarioN 1.22 vc32 task 3: "Pilih dari lirik" — pick a song moment by tapping synced lyric lines
- * (Video lirik moment cards and every song card of Video gaya daftar putar).
- * 1st tap = start (snaps to that line's time), 2nd tap = end (snaps to the start of the line after the tapped one,
- * so the tapped line is included). Limits of the trimmer (5 s – 5 min in the video since 297, total limit, song length) are
- * honoured: too short / too long ranges are adjusted with a toast. The waveform trimmer keeps working as before;
- * the highlighted lines always follow the current moment (also after dragging the trimmer).
- */
+
 final class Nv132Moment {
     private Nv132Moment() {}
 
@@ -38,20 +31,16 @@ final class Nv132Moment {
                 "Trop long — coupé à %1$d s (maximum)", "Túl hosszú — %1$d mp-re vágva (maximum)", "長すぎます — %1$d 秒にカット (最大)", "太長 — 已裁為 %1$d 秒（最長）");
     }
 
-    /** Pending first tap (line index) per clip; survives card rebuilds. */
+
     static final Map<Nv122.Clip, Integer> PEND = new WeakHashMap<Nv122.Clip, Integer>();
 
     static boolean usable(Nv121Lrc.Lyrics L) {
-        return L != null && !L.empty() && !L.estimated;   // same rule as the card's "Lirik sinkron" label
+        return L != null && !L.empty() && !L.estimated;
     }
 
-    /**
-     * Adds the section to a moment card. Returns a refresh runnable (or null when nothing interactive was added).
-     * 1.22 vc33 task 1: the button opens the full-screen lyrics view (Nv134Lyr, like the player lyrics screen);
-     * the card shows the chosen lines.
-     */
+
     static Runnable attach(final Nv122Ed ed, LinearLayout box, final Nv122.Clip c) {
-        if (!c.lyrDone) return null;   // still loading: the card already says so
+        if (!c.lyrDone) return null;
         final Nv121Lrc.Lyrics L = c.L;
         final Nv122Ui ui = ed.ui;
         final Nv120.Th th = ed.th;
@@ -102,7 +91,7 @@ final class Nv132Moment {
         if (d > 0) { mn = Math.min(mn, d); mx = Math.min(mx, d); }
         Integer pend = PEND.get(c);
         if (pend == null || pend < 0 || pend >= n) {
-            // first tap: the moment starts at this line (length kept, within the limits)
+
             PEND.put(c, i);
             long s = lines.get(i).t;
             long len = Math.max(mn, Math.min(mx, c.len));

@@ -25,22 +25,15 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.List;
 
-/**
- * NovarioN 1.23 r5 (fx, item 9): editor preview of the 14 new effects + the "^" thumbnails.
- * The merged Video editor's preview is a stack of views (under canvas, background-video TextureView, layer views, over
- * canvas). When an effect is on, the stack is captured (main thread, software canvas at ≤720 px; TextureViews via
- * getBitmap + their transform) right after each real redraw, processed on an own GLES 2 thread with Nv156FxGl (the SAME
- * shaders and passes as the export) and shown in an overlay view on top. Touches pass through the overlay. With every
- * effect off the overlay is GONE and nothing runs.
- */
+
 public final class Nv156FxPv {
     static final String TAG = "Nv156FxPv";
-    static final int CAP = 720;          // preview processing size (long side)
-    static final int THUMB = 220;        // thumbnail size (long side)
+    static final int CAP = 720;
+    static final int THUMB = 220;
 
     static WeakReference<Nv156FxPv> CUR = new WeakReference<Nv156FxPv>(null);
 
-    /** Hook (Nv122Ed.build, after the preview views exist): adds the overlay to the preview frame. Never throws. */
+
     public static void attach(Nv122Ed e) {
         try {
             if (e == null || e.frame == null) return;
@@ -49,7 +42,7 @@ public final class Nv156FxPv {
         } catch (Throwable x) { Log.w(TAG, "attach", x); }
     }
 
-    /** The preview of the open editor (null when none / closed). */
+
     static Nv156FxPv current() {
         Nv156FxPv p = CUR.get();
         return p != null && !p.dead ? p : null;
@@ -58,10 +51,10 @@ public final class Nv156FxPv {
     final Nv122Ed e;
     final View ov;
     volatile boolean dead;
-    Bitmap shown;                    // result on screen (rows bottom-up from GL → drawn flipped)
+    Bitmap shown;
     long shownSig;
     boolean busy, again;
-    int version;                     // bumps on every settings change (thumbnail cache)
+    int version;
 
     Nv156FxPv(Nv122Ed ed) {
         e = ed;
@@ -71,7 +64,7 @@ public final class Nv156FxPv {
                 Bitmap b = shown;
                 if (b == null || b.isRecycled() || !active()) return;
                 c.save();
-                c.scale(1, -1, getWidth() / 2f, getHeight() / 2f);   // GL rows start at the bottom
+                c.scale(1, -1, getWidth() / 2f, getHeight() / 2f);
                 c.drawBitmap(b, null, new Rect(0, 0, getWidth(), getHeight()), bp);
                 c.restore();
             }
@@ -97,7 +90,7 @@ public final class Nv156FxPv {
     Nv156FxSet set() { Nv122Fx f = e.st.fx; if (f == null) return null; if (f.x == null) f.x = new Nv156FxSet(); return f.x; }
     boolean active() { Nv156FxSet x = set(); return !dead && x != null && x.any(); }
 
-    /** Settings changed in the panel: re-render now (and invalidate thumbnails). */
+
     void changed() {
         version++;
         if (!active()) { ov.setVisibility(View.GONE); return; }
@@ -118,11 +111,11 @@ public final class Nv156FxPv {
 
     void request() {
         if (busy) { again = true; return; }
-        ov.post(new Runnable() { public void run() { capture(); } });   // after the current traversal: capture what was drawn
+        ov.post(new Runnable() { public void run() { capture(); } });
         busy = true;
     }
 
-    // ------------------------------------------------------------------ capture (main thread)
+
     Bitmap cap; Bitmap tvBmp;
     final Paint cp = new Paint(Paint.FILTER_BITMAP_FLAG);
 
@@ -139,7 +132,7 @@ public final class Nv156FxPv {
         final Nv156FxSet x = set().copy();
         x.sanitize();
         final Bitmap in = cap;
-        cap = null;   // the GL thread owns it until it comes back
+        cap = null;
         gl().post(new Runnable() { public void run() {
             Bitmap reuse = spare; spare = null;
             final Bitmap res = process(main, in, x, t, reuse);
@@ -158,7 +151,7 @@ public final class Nv156FxPv {
         }});
     }
 
-    /** Draws the preview stack (except the overlay) into dst, scaled from vw×vh. */
+
     void snapshot(Bitmap dst, int vw, int vh) {
         dst.eraseColor(0xFF000000);
         Canvas c = new Canvas(dst);
@@ -205,13 +198,13 @@ public final class Nv156FxPv {
         if (b == null) return;
         if (tv == e.bgTv) tvBmp = b;
         int sc = c.save();
-        Matrix m = tv.getTransform(null);   // getBitmap() returns the untransformed surface content
+        Matrix m = tv.getTransform(null);
         if (m != null && !m.isIdentity()) c.concat(m);
         c.drawBitmap(b, null, new Rect(0, 0, w, h), cp);
         c.restoreToCount(sc);
     }
 
-    // ------------------------------------------------------------------ GL thread
+
     HandlerThread ht; Handler gh;
     EGLDisplay dpy = EGL14.EGL_NO_DISPLAY; EGLContext ctx = EGL14.EGL_NO_CONTEXT; EGLSurface surf = EGL14.EGL_NO_SURFACE;
     boolean glFailed;
@@ -247,11 +240,11 @@ public final class Nv156FxPv {
         }
     }
 
-    /** One processing size (preview / thumbnails) with its own targets, so switching never recompiles. */
+
     static final class Slot { Nv156FxGl fx; int outFbo, outTex, w, h; ByteBuffer rb; }
     final Slot main = new Slot(), small = new Slot();
 
-    /** GL thread: effects on bitmap in (row 0 = top) at time t → result (rows bottom-up) in reuse/new bitmap, or null. */
+
     Bitmap process(Slot sl, Bitmap in, Nv156FxSet x, long t, Bitmap reuse) {
         if (dead || !egl()) return null;
         try {
@@ -297,13 +290,10 @@ public final class Nv156FxPv {
         sl.outFbo = 0; sl.outTex = 0;
     }
 
-    // ------------------------------------------------------------------ thumbnails ("^" grid)
+
     interface Thumbs { void on(Bitmap[] fresh, Bitmap[] old); }
 
-    /**
-     * Small previews of the current frame: fresh[id] = each new effect alone (its own strength when on, else its default),
-     * old[k] = the editor's existing effect k forced on (only when withOld; Standar / Gaya Spotify). Upright bitmaps.
-     */
+
     void thumbs(final boolean withOld, final Thumbs cb) {
         if (dead) return;
         int vw = e.frame.getWidth(), vh = e.frame.getHeight();
@@ -314,7 +304,7 @@ public final class Nv156FxPv {
         catch (Throwable x) { Log.w(TAG, "thumb capture", x); return; }
         final long t = e.nowT();
         final Nv156FxSet cur = set().copy();
-        // old effects: own renderer on a copy of the state (the editor's own objects are never touched off the main thread)
+
         final Nv122LvR.St st0 = withOld ? e.st.copy() : null;
         final List<Nv122.Clip> clips = withOld ? new java.util.ArrayList<Nv122.Clip>(e.clips) : null;
         final Bitmap video = withOld && e.st.bg == Nv122LvR.BG_VIDEO ? tvFrame(sz[0], sz[1]) : null;
@@ -355,7 +345,7 @@ public final class Nv156FxPv {
 
     static final int[] OLD = {Nv122Fx.STARS, Nv122Fx.GLOW, Nv122Fx.SHATTER, Nv122Fx.CLOUDS, Nv122Fx.SUN, Nv122Fx.WATER};
 
-    /** Existing effects drawn by the editor's own renderer (Nv122PvR) at thumbnail size; falls back to the plain frame. */
+
     static Bitmap[] oldThumbs(Nv122LvR.St st0, List<Nv122.Clip> clips, Bitmap video, Bitmap base, long t) {
         Bitmap[] o = new Bitmap[Nv122Fx.N];
         int W = base.getWidth(), H = base.getHeight();
@@ -379,7 +369,7 @@ public final class Nv156FxPv {
         return o;
     }
 
-    // ------------------------------------------------------------------ stop
+
     void stop() {
         if (dead) return;
         dead = true;

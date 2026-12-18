@@ -1,11 +1,6 @@
-# NovarioN Truth Final r7 (worker set) #9: phone Back must shrink the playing music at Display Size
-# 85/125/150 % like at 100 %. Root cause (evidence in NOTES-158-set.md): the player's non-predictive
-# BackHandler is gated on BottomSheetState.isExpanded(), which is EXACT float equality
-# (sheet value == expanded bound). At scaled densities the bounds are fractional dp and move while the
-# nav-bar height animates, so the settled value can sit a fraction off the bound -> handler never arms;
-# the remaining PredictiveBackHandler treats a Back-button press as a cancelled gesture -> expandSoft().
-# Fix: (1) PlayerKt BackHandler gate -> Nv158Set.backEnabled(state) (progress > 1/2);
-#      (2) isExpanded itself gets a 2 dp tolerance (value >= upperBound - 2).
+
+
+
 p = smali('com/metrolist/music/ui/player/PlayerKt')
 _s = rd(p)
 _a = ('    .line 766\n'

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """196 (Nova 2026-12-15 13:21): delete player Video mode + its settings entries.
 Player = Piringan only. YouTube mode / Buat Proyek Video / Pengunduh Video /
 chat video / Musik lokal Video / Live Photo untouched. Cast kept in Piringan.
@@ -15,7 +15,7 @@ def edit(name, pairs):
     open(p, 'w').write(s)
     print('OK196', name)
 
-# ---- pure logic: no Video kind/layout/tap ever again
+
 edit('Nv147PtPure.java', [
     ("""    public static int kind(boolean vinylOn, boolean videoOk) {
         if (!vinylOn) return KIND_ORIG;
@@ -60,7 +60,7 @@ edit('Nv147PtPure.java', [
     }"""),
 ])
 
-# ---- controller hooks: pill never visible, native pill gone, no askVideo path
+
 edit('Nv147Pt.java', [
     ("""            if (on && Nv145Pl.portraitOldHidden()) return false;
             return !Nv159Set.locked() && Nv147PtPure.pillVisible(orig, on);
@@ -84,7 +84,7 @@ edit('Nv147Pt.java', [
      """    static int nativeKind() { return -1; }   // 196: one mode (Piringan) = no native pill"""),
 ])
 
-# ---- enforcement: any stale/auto Video controller -> Audio in every mode; no restore-to-Video
+
 edit('Nv159Set.java', [
     ("""                if (Nv159SetPure.restoreVideo(had, wasVideo, safeVideoReal())) {
                     // back to Video like before Efisien; delayed so a theme restart can recreate first""",
@@ -94,7 +94,7 @@ edit('Nv159Set.java', [
     ('Log.i(TAG, "Efisien: Video -> Audio");', 'Log.i(TAG, "196: Video -> Piringan (Audio)");'),
 ])
 
-# ---- overlay step: no Video layout branch / surface scaling
+
 edit('Nv145Pl.java', [
     ("""        float alpha = layout == Nv145PlPure.LAYOUT_NONE ? 0f
                 : layout == Nv145PlPure.LAYOUT_VIDEO
@@ -115,13 +115,13 @@ edit('Nv145Pl.java', [
      """            Nv189BVid.restore();   // 196: no Video surface scaling; undo any stale transform"""),
 ])
 
-# ---- Cast: keep the Piringan door (left of ⋮), drop the Video position
+
 edit('Nv149CastUi.java', [
     ("        boolean video = overlay && v.layout == Nv145PlPure.LAYOUT_VIDEO;   // 4C: left of the LIVE VIDEO pill",
      "        boolean video = false;   // 196: player Video deleted; Cast stays in Piringan (left of ⋮)"),
 ])
 
-# ---- settings labels: group is cover/record now; cache is song cache (shared, kept)
+
 edit('Nv137Hub.java', [
     ('Nv105T.p("s137_sampul", "Cover & video", "Sampul & video", "Pochette et vidéo", "Borító és videó", "カバーと動画", "封面與影片");',
      'Nv105T.p("s137_sampul", "Cover & record", "Sampul & piringan", "Pochette et vinyle", "Borító és lemez", "カバーとレコード", "封面與黑膠");   // 196'),
@@ -131,7 +131,7 @@ edit('Nv189Set.java', [
      'Nv105T.p("st189_song", "Song cache limit", "Batas cache lagu", "Limite du cache titres", "Dal-gyorsítótár korlát", "曲キャッシュ上限", "歌曲快取上限");   // 196: shared song cache, kept'),
 ])
 
-# ---- overlay view: delete drawVideo (LIVE VIDEO badge + Video surface UI) entirely
+
 p = os.path.join(NV, 'Nv145PlView.java')
 s = open(p).read()
 start = s.index('        // -------------------------------------------------------------- r33 task 4: Video 4C')
@@ -148,7 +148,7 @@ for old, new in [
 ]:
     assert old in s, f'Nv145PlView: NOT FOUND {old[:80]!r}'
     s = s.replace(old, new, 1)
-# onDraw Video background branch (ends in return) -> plain vinyl background path stays
+
 m = re.search(r'        if \(layout == Nv145PlPure\.LAYOUT_VIDEO\) \{.*?            return;\n        \}\n', s, re.S)
 assert m, 'onDraw video branch not found'
 s = s[:m.start()] + s[m.end():]

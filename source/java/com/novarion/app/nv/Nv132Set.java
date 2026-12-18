@@ -12,13 +12,10 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.22 vc32 (task 1, Nova 09:22): the only settings entry for the optional AI pack —
- * Pengaturan › Penyimpanan, directly below "Hapus semua unduhan". Shows the installed size; tap = Unduh / Hapus.
- */
+
 public final class Nv132Set {
     static final String TAG = "NvAiPack";
-    /** title lambda of "Hapus semua unduhan" (StorageSettings, group "Penyimpanan"). */
+
     static final String CLEAR_ALL = "lambda$241772953";
     private static Material3SettingsItem row, locRow;
     private static androidx.compose.runtime.ParcelableSnapshotMutableState tick;
@@ -32,7 +29,7 @@ public final class Nv132Set {
         try { Object v = tick().getValue(); tick().setValue(Integer.valueOf((v instanceof Integer ? (Integer) v : 0) + 1)); } catch (Throwable ignored) {}
     }
 
-    /** Re-draws the row text while a download runs (progress), and once more at the end. */
+
     static void follow() {
         NvUtil.MAIN.postDelayed(new Runnable() { public void run() {
             bump();
@@ -40,14 +37,14 @@ public final class Nv132Set {
         }}, 300);
     }
 
-    /** Called from Nv109.filter for every settings group. */
+
     static void addStorage(List<Object> out) {
         Object clear = Nv109.field(Nv109.SS, CLEAR_ALL);
         if (clear == null) return;
         for (int i = 0; i < out.size(); i++) {
             Object o = out.get(i);
             if (!(o instanceof Material3SettingsItem) || ((Material3SettingsItem) o).title != clear) continue;
-            if (i + 1 < out.size() && out.get(i + 1) == row && row != null) return;   // already added (row + locRow)
+            if (i + 1 < out.size() && out.get(i + 1) == row && row != null) return;
             if (row == null) {
                 Nv132Pack.init();
                 Painter icon = ((Material3SettingsItem) o).icon;
@@ -57,7 +54,7 @@ public final class Nv132Set {
                         }, 0);
             }
             out.add(i + 1, row);
-            // 1.22 vc32 (task 9): Lokasi simpan proyek, right below Alat AI
+
             if (locRow == null) {
                 Nv132Proj.init();
                 locRow = new Material3SettingsItem(((Material3SettingsItem) o).icon, Nv109.label("pj132_loc"), new Function2() {
@@ -84,7 +81,7 @@ public final class Nv132Set {
     static Function2 desc() {
         return new Function2() {
             public Object invoke(Object c, Object i) {
-                try { tick().getValue(); } catch (Throwable ignored) {}   // read -> recomposed after bump()
+                try { tick().getValue(); } catch (Throwable ignored) {}
                 Context x = NvCtx.ctx();
                 com.novarion.app.nvc.NvC.text(x == null ? "" : Nv132Pack.rowSub(x), (Composer) c);
                 return Unit.INSTANCE;

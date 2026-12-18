@@ -9,12 +9,7 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.12 vc49 (worker lm) — Musik lokal settings store: prefs file "nv149_lm" (MODE_PRIVATE, excluded from
- * backup + device transfer by patch149_lm.py, never part of Google sync / Cadangkan).
- * Server passwords: AES-256-GCM with a non-exportable Android Keystore key ("nv149_lm_key"); only iv+ciphertext is stored.
- * Passwords are never logged (only exception class names).
- */
+
 final class Nv149LmStore {
     static final String TAG = "Nv149Lm";
     static final String PREFS = "nv149_lm", ALIAS = "nv149_lm_key";
@@ -22,11 +17,11 @@ final class Nv149LmStore {
     private Nv149LmStore() {}
 
     static SharedPreferences sp(Context c) {
-        Nv285Pin.install();   // 285: semua jalur WebDAV lewat store ini; hook pin harus terpasang sebelum Dav dipakai
+        Nv285Pin.install();
         return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    // =================================================================== servers
+
     static List<Nv149LmNet.Server> servers(Context c) {
         List<Nv149LmNet.Server> out = new ArrayList<Nv149LmNet.Server>();
         try {
@@ -44,7 +39,7 @@ final class Nv149LmStore {
         return out;
     }
 
-    /** Server with its password decrypted (for connecting). null if unknown. */
+
     static Nv149LmNet.Server server(Context c, String id) {
         for (Nv149LmNet.Server s : servers(c)) if (s.id.equals(id)) { s.pass = pass(c, id); return s; }
         return null;
@@ -79,13 +74,13 @@ final class Nv149LmStore {
                 if (s.share != null) o.put("share", s.share);
                 o.put("sub", s.sub == null ? "" : s.sub); o.put("domain", s.domain == null ? "" : s.domain);
                 o.put("port", s.port); o.put("user", s.user == null ? "" : s.user); o.put("trust", s.trust);
-                a.put(o);   // never the password
+                a.put(o);
             }
             sp(c).edit().putString("servers", a.toString()).apply();
         } catch (Throwable t) { Log.w(TAG, "write: " + t.getClass().getSimpleName()); }
     }
 
-    // =================================================================== Keystore AES-GCM
+
     static javax.crypto.SecretKey key() throws Exception {
         java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
@@ -131,7 +126,7 @@ final class Nv149LmStore {
 
     static boolean hasPass(Context c, String id) { return sp(c).contains("pw_" + id); }
 
-    // =================================================================== library settings
+
     static List<String> list(Context c, String k) {
         List<String> out = new ArrayList<String>();
         try { JSONArray a = new JSONArray(sp(c).getString(k, "[]")); for (int i = 0; i < a.length(); i++) out.add(a.getString(i)); } catch (Throwable ignored) {}
@@ -144,7 +139,7 @@ final class Nv149LmStore {
         sp(c).edit().putString(k, a.toString()).apply();
     }
 
-    /** Tag overrides (Edit info): id -> {t, a, l}. */
+
     static JSONObject overrides(Context c) {
         try { return new JSONObject(sp(c).getString("ovr", "{}")); } catch (Throwable t) { return new JSONObject(); }
     }

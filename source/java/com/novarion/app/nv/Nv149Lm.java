@@ -41,11 +41,7 @@ import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.12 vc49 (worker lm) — tasks 10 + 12 "Musik lokal": one themed screen (Perpustakaan entry, route "local_songs"
- * patched to here) with tabs Lagu / Album / Artis / Folder / [Genre] / Server, and ONE Pengaturan › Penyimpanan row
- * (folders to scan, Pindai ulang, network servers). Guests may use everything (nothing here needs an account).
- */
+
 public final class Nv149Lm {
     static final String TAG = "Nv149Lm";
 
@@ -134,18 +130,18 @@ public final class Nv149Lm {
         P("lm149_row_sub", "%1$d songs · %2$d servers", "%1$d lagu · %2$d server", "%1$d titres · %2$d serveurs", "%1$d dal · %2$d szerver", "%1$d 曲 · %2$d サーバー", "%1$d 首歌 · %2$d 個伺服器");
         P("lm149_row_d", "Folders, rescan and network servers", "Folder, pindai ulang, dan server jaringan", "Dossiers, analyse et serveurs", "Mappák, újrakeresés, szerverek", "フォルダ・再スキャン・サーバー", "資料夾、重新掃描與伺服器");
         P("lm149_edited", "edited", "diedit", "modifié", "szerkesztve", "編集済み", "已編輯");
-        Nv153Loc.init();   // 1.23 r2 task 10b: "Video" tab label (loc153_videos) registered before the first buildTabs
+        Nv153Loc.init();
     }
 
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
     static int dp(Context c, float v) { return Nv120.dp(c, v); }
 
-    // =================================================================== route "local_songs" (patched in NavigationBuilderKt)
+
     static final Function1 UPDATE = new Function1() { public Object invoke(Object o) { return Unit.INSTANCE; } };
     static WeakReference<Screen> LAST = new WeakReference<Screen>(null);
 
-    /** Replaces LocalSongsScreen(nav, vm, composer, changed) — same arguments, vm unused. */
+
     public static void route(final NavHostController nav, Object vm, Composer composer, int changed) {
         GapComposer g = (GapComposer) composer;
         g.startReplaceGroup(0x4e563149);
@@ -167,33 +163,33 @@ public final class Nv149Lm {
         g.end(false);
     }
 
-    // =================================================================== list model
-    static final int K_SONG = 0, K_GROUP = 1, K_DIR = 2, K_FILE = 3, K_SERVER = 4, K_INFO = 5, K_VIDEO = 6;   // K_VIDEO: 1.23 r2 task 10b (loc)
+
+    static final int K_SONG = 0, K_GROUP = 1, K_DIR = 2, K_FILE = 3, K_SERVER = 4, K_INFO = 5, K_VIDEO = 6;
 
     static final class Item {
         int kind; String title, sub, key; Nv149LmLib.Song song; List<Nv149LmLib.Song> songs;
         Nv149LmNet.Entry entry; Nv149LmNet.Server server;
-        Nv153Loc.Vid vid;   // 1.23 r2 task 10b (loc)
+        Nv153Loc.Vid vid;
     }
 
     static final java.util.concurrent.ExecutorService COV = java.util.concurrent.Executors.newSingleThreadExecutor();
 
-    /** The screen (Views). One per activity, kept across visits so the tab / folder stays where it was. */
+
     static final class Screen {
         final Activity a; NavHostController nav; final Nv120.Th th;
         final FrameLayout root; final ListView list; final TextView head, msg; final LinearLayout tabs, actions; final EditText search;
         final Adapter ad = new Adapter();
-        int tab = 0;                      // 0 songs 1 albums 2 artists 3 folders 4 genres 5 servers 6 videos (1.23 r2 task 10b)
-        String groupKey;                  // open album/artist/folder/genre
-        Nv149LmNet.Server srv; final ArrayList<String> path = new ArrayList<String>();   // open server + folder stack
+        int tab = 0;
+        String groupKey;
+        Nv149LmNet.Server srv; final ArrayList<String> path = new ArrayList<String>();
         List<Nv149LmNet.Entry> dir; String dirErr; boolean dirLoading;
         boolean dupMode;
-        // 252: pilih banyak (lagu perangkat + file server; grup/folder/video tidak bisa dipilih)
+
         boolean selMode;
         final java.util.LinkedHashMap<String, Nv149LmLib.Song> selSongs = new java.util.LinkedHashMap<String, Nv149LmLib.Song>();
         Nv252Sel.Bar selBar;
         final Runnable onLib = new Runnable() { public void run() { refresh(); } };
-        final Runnable onVid = new Runnable() { public void run() { if (tab == 6) refresh(); } };   // 1.23 r2 task 10b
+        final Runnable onVid = new Runnable() { public void run() { if (tab == 6) refresh(); } };
 
         Screen(Activity a, NavHostController nav) {
             this.a = a; this.nav = nav; th = Nv120.th(a);
@@ -202,7 +198,7 @@ public final class Nv149Lm {
             root.setPadding(0, Nv120.statusBar(a), 0, Nv120Pg.navBar(a) + dp(a, 76));
             LinearLayout col = Nv120Pl.col(a);
             root.addView(col, new FrameLayout.LayoutParams(-1, -1));
-            // header: back · title · rescan
+
             LinearLayout hd = new LinearLayout(a);
             hd.setGravity(Gravity.CENTER_VERTICAL);
             hd.setPadding(dp(a, 8), dp(a, 6), dp(a, 8), dp(a, 2));
@@ -212,10 +208,10 @@ public final class Nv149Lm {
             hd.addView(head, hl);
             hd.addView(iconBtn("refresh", new View.OnClickListener() { public void onClick(View v) {
                 NvUtil.toast(t("lm149_loading")); Nv149LmLib.rescan(Screen.this.a);
-                Nv153Loc.vDirty = true; if (tab == 6) Nv153Loc.vReload(Screen.this.a);   // 1.23 r2 task 10b
+                Nv153Loc.vDirty = true; if (tab == 6) Nv153Loc.vReload(Screen.this.a);
             }}));
             col.addView(hd);
-            // search
+
             search = new EditText(a);
             search.setSingleLine(true);
             search.setHint(t("lm149_search"));
@@ -229,7 +225,7 @@ public final class Nv149Lm {
                 public void onTextChanged(CharSequence s, int i, int j, int k) {}
                 public void afterTextChanged(Editable e) { refresh(); }
             });
-            // tabs
+
             HorizontalScrollView hs = new HorizontalScrollView(a);
             hs.setHorizontalScrollBarEnabled(false);
             tabs = new LinearLayout(a);
@@ -254,7 +250,7 @@ public final class Nv149Lm {
             list.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
                 public void onItemClick(android.widget.AdapterView<?> p, View v, int pos, long id) { click(ad.items.get(pos), pos); }
             });
-            // 252: tahan lama lagu = masuk mode pilih banyak
+
             list.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
                 public boolean onItemLongClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
                     Item it = ad.items.get(pos);
@@ -265,7 +261,7 @@ public final class Nv149Lm {
                 }
             });
             col.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
-            // 252: bilah aksi bawah mode pilih banyak
+
             selBar = Nv252Sel.makeBar(a, th,
                     new Runnable() { public void run() { selAllToggle(); } },
                     new Runnable() { public void run() { selDelete(); } },
@@ -286,13 +282,13 @@ public final class Nv149Lm {
 
         void resume() {
             synchronized (Nv149LmLib.LISTENERS) { if (!Nv149LmLib.LISTENERS.contains(onLib)) Nv149LmLib.LISTENERS.add(onLib); }
-            Nv153Loc.vListen(onVid, true);   // 1.23 r2 task 10b
+            Nv153Loc.vListen(onVid, true);
             if (!Nv149LmLib.loaded || Nv149LmLib.dirty) Nv149LmLib.reload(a);
             refresh();
         }
 
         void back() {
-            if (selMode) { selExit(); return; }   // 252
+            if (selMode) { selExit(); return; }
             if (dupMode) { dupMode = false; refresh(); return; }
             if (groupKey != null) { groupKey = null; refresh(); return; }
             if (srv != null) {
@@ -307,7 +303,7 @@ public final class Nv149Lm {
 
         void buildTabs(boolean genre) {
             tabs.removeAllViews();
-            String[] keys = {"lm149_songs", "lm149_albums", "lm149_artists", "lm149_folders", "lm149_genres", "lm149_servers", "loc153_videos"};   // + Video (1.23 r2 task 10b)
+            String[] keys = {"lm149_songs", "lm149_albums", "lm149_artists", "lm149_folders", "lm149_genres", "lm149_servers", "loc153_videos"};
             for (int i = 0; i < keys.length; i++) {
                 if (i == 4 && !genre) continue;
                 final int ti = i;
@@ -317,7 +313,7 @@ public final class Nv149Lm {
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.setMargins(dp(a, 4), 0, dp(a, 4), 0);
                 tabs.addView(p, lp);
                 p.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                    selMode = false; selSongs.clear();   // 252: ganti tab = pilihan dibatalkan
+                    selMode = false; selSongs.clear();
                     tab = ti; groupKey = null; dupMode = false; srv = null; path.clear(); refresh();
                 }});
             }
@@ -343,7 +339,7 @@ public final class Nv149Lm {
             ArrayList<Item> items = new ArrayList<Item>();
             String q = q();
             if (tab == 5) { refreshServers(items, q); ad.set(items); return; }
-            if (tab == 6) { Nv153Loc.lmRefresh(this, items, q); ad.set(items); return; }   // 1.23 r2 task 10b: phone videos, only here
+            if (tab == 6) { Nv153Loc.lmRefresh(this, items, q); ad.set(items); return; }
             if (!Nv149LmLib.hasPerm(a)) { head.setText(t("lm149_title")); permCard(); ad.set(items); return; }
             if (!Nv149LmLib.loaded) { message(t("lm149_loading")); ad.set(items); return; }
             final List<Nv149LmLib.Song> songs;
@@ -386,7 +382,7 @@ public final class Nv149Lm {
             if (!songs.isEmpty()) {
                 action(t("lm149_play_all"), true, new View.OnClickListener() { public void onClick(View v) { Nv149LmLib.play(head.getText().toString(), songs, 0, false, 0); } });
                 action(t("lm149_shuffle"), false, new View.OnClickListener() { public void onClick(View v) { Nv149LmLib.play(head.getText().toString(), songs, 0, true, 0); } });
-                if (!selMode) action(t("sel252_title"), false, new View.OnClickListener() { public void onClick(View v) { selEnter(null); } });   // 252
+                if (!selMode) action(t("sel252_title"), false, new View.OnClickListener() { public void onClick(View v) { selEnter(null); } });
             }
             if (!dupMode && tab == 0 && groupKey == null && q.length() == 0) {
                 final int nd = Nv149LmLib.duplicates(all).size();
@@ -404,7 +400,7 @@ public final class Nv149Lm {
             }});
         }
 
-        // ------------------------------------------------------------- servers tab
+
         void refreshServers(ArrayList<Item> items, String q) {
             if (srv == null) {
                 head.setText(t("lm149_title"));
@@ -425,7 +421,7 @@ public final class Nv149Lm {
             if (dir == null) return;
             final List<Nv149LmLib.Song> songs = new ArrayList<Nv149LmLib.Song>();
             JSONObject ovr = Nv149LmStore.overrides(a), cache = Nv149LmLib.tagCache(a);
-            java.util.Set<String> hidden252 = Nv252Sel.hidden(a);   // 252: lagu disembunyikan tidak tampil
+            java.util.Set<String> hidden252 = Nv252Sel.hidden(a);
             for (Nv149LmNet.Entry e : dir) {
                 if (q.length() > 0 && !Nv149LmPure.match(q, e.name)) continue;
                 Item it = new Item();
@@ -433,7 +429,7 @@ public final class Nv149Lm {
                 if (e.dir) { it.kind = K_DIR; it.title = e.name; items.add(it); continue; }
                 if (!Nv149LmLib.playable(e.name)) continue;
                 Nv149LmLib.Song s = srvSong(srv, e, cache, ovr);
-                if (hidden252.contains(s.id)) continue;   // 252
+                if (hidden252.contains(s.id)) continue;
                 songs.add(s);
                 it.kind = K_FILE; it.song = s; it.title = s.title;
                 it.sub = (s.artist != null ? s.artistLabel() + " · " : "") + Nv149LmPure.ext(e.name).toUpperCase(java.util.Locale.ROOT) + (e.size > 0 ? " · " + Nv149LmPure.size(e.size) : "");
@@ -442,7 +438,7 @@ public final class Nv149Lm {
             if (!songs.isEmpty()) {
                 action(t("lm149_play_folder"), true, new View.OnClickListener() { public void onClick(View v) { Nv149LmLib.play(head.getText().toString(), songs, 0, false, 0); } });
                 action(t("lm149_shuffle"), false, new View.OnClickListener() { public void onClick(View v) { Nv149LmLib.play(head.getText().toString(), songs, 0, true, 0); } });
-                if (!selMode) action(t("sel252_title"), false, new View.OnClickListener() { public void onClick(View v) { selEnter(null); } });   // 252
+                if (!selMode) action(t("sel252_title"), false, new View.OnClickListener() { public void onClick(View v) { selEnter(null); } });
             }
             if (items.isEmpty()) message(t("lm149_empty_dir"));
         }
@@ -465,13 +461,13 @@ public final class Nv149Lm {
             }});
         }
 
-        /** Tags of the audio files in the open folder, one by one on the NET thread; rows update as they arrive. */
+
         void readTags(final Nv149LmNet.Server s, final String p, final List<Nv149LmNet.Entry> l) {
             Nv149LmLib.NET.execute(new Runnable() { public void run() {
                 int n = 0;
                 for (Nv149LmNet.Entry e : l) {
                     if (e.dir || !Nv149LmLib.playable(e.name)) continue;
-                    if (srv != s || path.isEmpty() || !p.equals(path.get(path.size() - 1))) break;   // user left the folder
+                    if (srv != s || path.isEmpty() || !p.equals(path.get(path.size() - 1))) break;
                     String id = Nv149LmPure.idSrv(s.id, e.path);
                     if (Nv149LmLib.tagCache(a).has(id + "|" + e.size)) continue;
                     try { Nv149LmLib.netTags(a, id, e.size, Nv149LmNet.client(s), e.path); } catch (Throwable ignored) {}
@@ -484,13 +480,13 @@ public final class Nv149Lm {
             }});
         }
 
-        // ------------------------------------------------------------- clicks
+
         void click(Item it, int pos) {
-            if (selMode) { if (selectable(it)) selToggle(it.song); return; }   // 252: ketuk = pilih/batal
+            if (selMode) { if (selectable(it)) selToggle(it.song); return; }
             if (it.kind == K_GROUP) { groupKey = it.title; search.setText(""); refresh(); list.setSelection(0); return; }
             if (it.kind == K_SERVER) { srv = Nv149LmStore.server(a, it.server.id); if (srv == null) return; path.clear(); path.add(srv.root()); search.setText(""); loadDir(); return; }
             if (it.kind == K_DIR) { path.add(it.entry.path); search.setText(""); loadDir(); return; }
-            if (it.kind == K_VIDEO) { Nv153Loc.lmMore(a, it.vid); return; }   // 1.23 r2 task 10b
+            if (it.kind == K_VIDEO) { Nv153Loc.lmMore(a, it.vid); return; }
             if (it.kind == K_SONG || it.kind == K_FILE) {
                 List<Nv149LmLib.Song> l = new ArrayList<Nv149LmLib.Song>();
                 int start = 0;
@@ -500,8 +496,8 @@ public final class Nv149Lm {
         }
 
         void more(final Item it) {
-            if (selMode && selectable(it)) { selToggle(it.song); return; }   // 252
-            if (it.kind == K_VIDEO) { Nv153Loc.lmMore(a, it.vid); return; }   // 1.23 r2 task 10b: Konversi ke MP3 / Buka dengan aplikasi lain
+            if (selMode && selectable(it)) { selToggle(it.song); return; }
+            if (it.kind == K_VIDEO) { Nv153Loc.lmMore(a, it.vid); return; }
             LinearLayout c = Nv120Pl.col(a);
             c.setPadding(0, dp(a, 14), 0, dp(a, 14));
             final Dialog[] d = new Dialog[1];
@@ -528,14 +524,14 @@ public final class Nv149Lm {
             d[0].show();
         }
 
-        // ------------------------------------------------------------- 252: pilih banyak
+
         boolean selectable(Item it) {
             return it != null && it.song != null && (it.kind == K_SONG || it.kind == K_FILE);
         }
         void selEnter(Nv149LmLib.Song first) {
             selMode = true;
             if (first != null && first.id != null) selSongs.put(first.id, first);
-            refresh();   // pil Pilih banyak hilang, centang tampil
+            refresh();
         }
         void selExit() {
             selMode = false; selSongs.clear();
@@ -586,7 +582,7 @@ public final class Nv149Lm {
             if (selSongs.isEmpty()) return;
             selMds(new Nv120List.Cb<java.util.List<com.metrolist.music.models.MediaMetadata>>() {
                 public void on(java.util.List<com.metrolist.music.models.MediaMetadata> mds) {
-                    // dari Musik lokal hanya Tambah (pindah = hapus file, tidak ditawarkan di sini)
+
                     Nv252Sel.pickAndAdd(a, mds, null, true, false, null,
                             new Nv120List.Cb<Boolean>() { public void on(Boolean move) { selExit(); } });
                 }});
@@ -598,7 +594,7 @@ public final class Nv149Lm {
                     Nv252Sel.createAndAdd(a, mds, new Runnable() { public void run() { selExit(); } });
                 }});
         }
-        /** Hapus pilihan Musik lokal: konfirmasi jujur, dua jalan yang beda jelas. */
+
         void selDelete() {
             if (selSongs.isEmpty()) return;
             final java.util.List<Nv149LmLib.Song> songs = new ArrayList<Nv149LmLib.Song>(selSongs.values());
@@ -651,10 +647,10 @@ public final class Nv149Lm {
                             if (r.deleted > 0 && notDel == 0) NvUtil.toast(f("sel252_file_done", r.deleted));
                             else if (r.deleted > 0) NvUtil.toast(f("sel252_file_part", r.deleted, notDel));
                             else NvUtil.toast(t("sel252_fail"));
-                            if (r.cancelled && r.deleted == 0) { selSync(); return; }   // pilihan tetap, bisa sembunyikan saja
+                            if (r.cancelled && r.deleted == 0) { selSync(); return; }
                             selExit();
                             Nv149LmLib.reload(a);
-                            Nv120Pl.refreshLib(a);   // hitungan playlist/Disukai ikut berubah
+                            Nv120Pl.refreshLib(a);
                         }});
                 }});
             }
@@ -694,7 +690,7 @@ public final class Nv149Lm {
                 Nv149LmStore.setOverride(a, s.id, nt, ar.getText().toString().trim(), al.getText().toString().trim());
                 s.title = nt; s.artist = ar.getText().toString().trim(); s.album = al.getText().toString().trim(); s.edited = true;
                 final String sid = s.id, st = s.title;
-                Nv149LmLib.IO.execute(new Runnable() { public void run() {   // keep the player's DB row in step (if the song was played)
+                Nv149LmLib.IO.execute(new Runnable() { public void run() {
                     try { Nv120.w1("UPDATE song SET title = ? WHERE id = ?", st, sid); } catch (Throwable ignored) {}
                 }});
                 Nv149LmLib.reload(a); refresh();
@@ -706,10 +702,10 @@ public final class Nv149Lm {
 
         EditText field(LinearLayout c, String hint, String v, boolean pw) { return Nv149Lm.field(a, th, c, hint, v, pw); }
 
-        // ------------------------------------------------------------- adapter
+
         final class Adapter extends BaseAdapter {
             List<Item> items = new ArrayList<Item>();
-            void set(List<Item> l) { items = l; notifyDataSetChanged(); selSync(); }   // 252
+            void set(List<Item> l) { items = l; notifyDataSetChanged(); selSync(); }
             public int getCount() { return items.size(); }
             public Object getItem(int i) { return items.get(i); }
             public long getItemId(int i) { return i; }
@@ -720,7 +716,7 @@ public final class Nv149Lm {
                 h.title.setText(it.title == null ? "" : it.title);
                 h.sub.setText(it.sub == null ? "" : it.sub);
                 h.sub.setVisibility(it.sub == null ? View.GONE : View.VISIBLE);
-                // 252: centang + sorotan baris terpilih
+
                 boolean picking = selMode && selectable(it);
                 h.ck.setVisibility(picking ? View.VISIBLE : View.GONE);
                 if (picking) {
@@ -738,7 +734,7 @@ public final class Nv149Lm {
 
         final class Holder {
             LinearLayout row; FrameLayout art; ImageView img; Nv120.Ico ico; TextView title, sub; View more; Object bound;
-            FrameLayout ck;   // 252
+            FrameLayout ck;
             void make() {
                 int s = dp(a, 52);
                 row = new LinearLayout(a);
@@ -752,7 +748,7 @@ public final class Nv149Lm {
                 img = new ImageView(a);
                 img.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 art.addView(img, new FrameLayout.LayoutParams(-1, -1));
-                ck = new FrameLayout(a);   // 252: tempat centang, sembunyi di luar mode pilih
+                ck = new FrameLayout(a);
                 ck.setVisibility(View.GONE);
                 LinearLayout.LayoutParams ckl = new LinearLayout.LayoutParams(dp(a, 26), dp(a, 26));
                 ckl.rightMargin = dp(a, 12);
@@ -772,7 +768,7 @@ public final class Nv149Lm {
                 img.setImageDrawable(null);
                 String icon = it.kind == K_DIR ? "library" : it.kind == K_SERVER ? "download" : it.kind == K_GROUP && tab == 2 ? "artist" : it.kind == K_VIDEO ? "play" : "note";
                 ico.set(icon, th.accFg);
-                if (it.kind == K_VIDEO) {   // 1.23 r2 task 10b: video thumbnail
+                if (it.kind == K_VIDEO) {
                     final Nv153Loc.Vid v = it.vid;
                     bound = v;
                     if (v.thumb != null) { if (v.thumb.length() > 0) try { NvUtil.image(img, v.thumb, dp(a, 52)); } catch (Throwable ignored) {} return; }
@@ -788,7 +784,7 @@ public final class Nv149Lm {
                 bound = s;
                 if (s == null) return;
                 if (s.cover != null) { if (s.cover.length() > 0) try { NvUtil.image(img, s.cover, dp(a, 52)); } catch (Throwable ignored) {} return; }
-                if (s.srv != null || s.msId < 0) return;   // server / SAF covers come with the tags
+                if (s.srv != null || s.msId < 0) return;
                 COV.execute(new Runnable() { public void run() {
                     final String u = Nv149LmLib.cover(a, s);
                     if (u != null) NvUtil.MAIN.post(new Runnable() { public void run() {
@@ -806,7 +802,7 @@ public final class Nv149Lm {
         s.folder = srv.label() + Nv149LmPure.parentPath(e.path);
         JSONObject t = cache.optJSONObject(s.id + "|" + e.size);
         if (t != null) Nv149LmLib.fromTags(s, t); else s.title = Nv149LmPure.titleFromFile(e.name);
-        if (s.cover == null) s.cover = "";   // no MediaStore art for server files
+        if (s.cover == null) s.cover = "";
         Nv149LmLib.apply(ovr, s);
         return s;
     }
@@ -839,7 +835,7 @@ public final class Nv149Lm {
         return et;
     }
 
-    // =================================================================== add / edit server
+
     static void editServer(final Activity a, final Nv149LmNet.Server old, final Runnable done) {
         final Nv120.Th th = Nv120.th(a);
         LinearLayout c = Nv120Pl.col(a);
@@ -896,7 +892,7 @@ public final class Nv149Lm {
         c.addView(b, bl);
         final Nv149LmNet.Server[] built = new Nv149LmNet.Server[1];
         final String[] pw = new String[1];
-        final boolean[] repin = new boolean[1];   // 285: simpan paksa sesudah tes gagal = konfirmasi ulang sertifikat
+        final boolean[] repin = new boolean[1];
         final Runnable commit = new Runnable() { public void run() {
             Nv120Pl.dismiss(d[0]);
             if (repin[0] && built[0] != null && built[0].trust) Nv285Pin.forgetWebDav(built[0].url);
@@ -928,7 +924,7 @@ public final class Nv149Lm {
                 s.trust = trust.isChecked();
             }
             String p = pass.getText().toString();
-            pw[0] = p.length() == 0 && hadPw ? null : p;          // null = keep the stored password
+            pw[0] = p.length() == 0 && hadPw ? null : p;
             s.pass = pw[0] != null ? pw[0] : Nv149LmStore.pass(a, s.id);
             built[0] = s;
             status.setText(t("lm149_testing")); status.setVisibility(View.VISIBLE);
@@ -953,7 +949,7 @@ public final class Nv149Lm {
         d[0].show();
     }
 
-    // =================================================================== Pengaturan › Penyimpanan row (coordinator adds the call in Nv109)
+
     private static Material3SettingsItem row;
     private static androidx.compose.runtime.ParcelableSnapshotMutableState tick;
 
@@ -966,7 +962,7 @@ public final class Nv149Lm {
         try { Object v = tick().getValue(); tick().setValue(Integer.valueOf((v instanceof Integer ? (Integer) v : 0) + 1)); } catch (Throwable ignored) {}
     }
 
-    /** Appends ONE "Musik lokal" row to the Penyimpanan group (the group holding "Hapus semua unduhan"). */
+
     public static void addStorage(List<Object> out) {
         Object clear = Nv109.field(Nv109.SS, Nv132Set.CLEAR_ALL);
         if (clear == null) return;
@@ -974,7 +970,7 @@ public final class Nv149Lm {
         boolean group = false;
         for (Object o : out) {
             if (!(o instanceof Material3SettingsItem)) continue;
-            if (o == row && row != null) return;   // already there
+            if (o == row && row != null) return;
             if (((Material3SettingsItem) o).title == clear) { group = true; icon = ((Material3SettingsItem) o).icon; }
         }
         if (!group) return;
@@ -1001,7 +997,7 @@ public final class Nv149Lm {
         try { Context x = NvCtx.ctx(); if (x != null && !Nv149LmLib.loaded) Nv149LmLib.reload(x); } catch (Throwable ignored) {}
     }
 
-    /** Settings sheet: folders to scan, Pindai ulang, network servers. */
+
     static void settings(final Activity a) {
         if (a == null) return;
         final Nv120.Th th = Nv120.th(a);
@@ -1021,7 +1017,7 @@ public final class Nv149Lm {
         c.addView(Nv120Pl.row(a, th, "download", t("lm149_net"), t("lm149_net_d"), new View.OnClickListener() {
             public void onClick(View v) { Nv120Pl.dismiss(d[0]); servers(a); }
         }));
-        // 252: tampilkan lagi lagu yang disembunyikan dari daftar (jalan pulang, tidak terjebak)
+
         final int hiddenN = Nv252Sel.hiddenCount(a);
         if (hiddenN > 0)
             c.addView(Nv120Pl.row(a, th, "filter", t("sel252_unhide"), f("sel252_unhide_sub", hiddenN), new View.OnClickListener() {
@@ -1135,7 +1131,7 @@ public final class Nv149Lm {
         d[0].show();
     }
 
-    // =================================================================== headless fragments (permission, folder picker)
+
     public static final class Perm extends android.app.Fragment {
         static final int RQ = 0x4E95;
         public Perm() {}
@@ -1154,7 +1150,7 @@ public final class Nv149Lm {
             if (a != null) {
                 if (ok) { Nv149LmLib.dirty = true; Nv149LmLib.reload(a); bump(); }
                 else if (!shouldShowRequestPermissionRationale(Nv149LmLib.perm())) {
-                    // "don't ask again": the system no longer shows the dialog — open the app's settings page
+
                     try { a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.getPackageName()))); } catch (Throwable ignored) {}
                 }
             }
@@ -1174,7 +1170,7 @@ public final class Nv149Lm {
             if (b != null) return;
             try {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                // 252: minta izin tulis juga supaya Hapus file di folder pilihan benar-benar bisa (izin lama hanya-baca tetap gagal jujur)
+
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 startActivityForResult(i, RQ);
             } catch (Throwable t) { Log.w(TAG, "tree open", t); done(); }
@@ -1187,7 +1183,7 @@ public final class Nv149Lm {
                 try {
                     int take = Intent.FLAG_GRANT_READ_URI_PERMISSION;
                     if (data != null && (data.getFlags() & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0)
-                        take |= Intent.FLAG_GRANT_WRITE_URI_PERMISSION;   // 252
+                        take |= Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
                     a.getContentResolver().takePersistableUriPermission(u, take);
                     List<String> l = Nv149LmStore.list(a, "trees");
                     if (!l.contains(u.toString())) { l.add(u.toString()); Nv149LmStore.putList(a, "trees", l); }

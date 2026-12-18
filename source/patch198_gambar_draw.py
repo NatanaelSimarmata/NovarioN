@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """198: Gambar mode drawing (BitChord-like layout, own Canvas code) + touch.
 Cover fullscreen fading into cover-colour blur; Playing from (album, if any);
 title/artist + ...; one lyric line; coloured progress + times; big transport;
@@ -9,7 +9,7 @@ NV = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'java/com/novarion
 p = os.path.join(NV, 'Nv145PlView.java')
 s = open(p).read()
 
-# parent onDraw: sharp cover on top fading into the blur for Gambar
+
 old = """        if (layout == Nv145PlPure.LAYOUT_LAND) {
             scP.setShader(null);
             scP.setColor(0x99000000);
@@ -47,7 +47,7 @@ new = """        if (layout == Nv145PlPure.LAYOUT_GAMBAR) {
         } else {"""
 assert old in s; s = s.replace(old, new, 1)
 
-# face dispatch
+
 old = """            } else if (layout == Nv145PlPure.LAYOUT_LAND) drawLand(c, dt);
             else drawVinyl(c, dt);"""
 new = """            } else if (layout == Nv145PlPure.LAYOUT_LAND) drawLand(c, dt);
@@ -55,7 +55,7 @@ new = """            } else if (layout == Nv145PlPure.LAYOUT_LAND) drawLand(c, d
             else drawVinyl(c, dt);"""
 assert old in s; s = s.replace(old, new, 1)
 
-# touch: horizontal progress + volume in Gambar
+
 old = """                    else if (layout == Nv145PlPure.LAYOUT_LAND
                             && expand(barRect, dp(16)).contains(x, y)) { tmode = T_SEEK; seekF = barFrac(x); }
                     else if (vt2.contains(x, y)) { tmode = T_VOL; setVol(Nv145PlPure.vFrac(y, volTrack.top, volTrack.bottom)); }"""

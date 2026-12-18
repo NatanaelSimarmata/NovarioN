@@ -1,25 +1,5 @@
-# NovarioN 1.23 r14 worker E (Nova 2026-12-13 17:44: quality badge overlapped the title-row
-# ⋮ in Audio/Video; move it centred between elapsed/remaining times under the progress bar,
-# tasks/r14-badge-position.jpg). exec'd from patch137.py LAST (globals: smali, rd, wr, LOG, B,
-# os, re). Coordinator: append 'patch165_badge.py' to the r14 worker list in patch137.py
-# (append-only; this worker did not edit patch137.py).
-#
-# Hook: Nv158Pl.badge(composer) between the elapsed-time Text and the remaining-time Text of
-# PlayerKt.PlayerProgressSection. That Row is fillMaxWidth + SpaceBetween + CenterVertically
-# (verified in dec smali: OffsetKt.SpaceBetween, Alignment.CenterVertically, padding 20/24dp),
-# so three children put the pill centred between the labels at any display size — replacing the
-# old right-side overlay View at ~52% height in Nv158Pl.step (removed; step now only gates).
-#
-# qa162 safety (NOTES-162-chord.md): badge() emits an AndroidView node, so it must run ONLY in
-# the execute branch, after the shouldExecute skip decision and after every slot-consuming call
-# of the original body. In PlayerProgressSection all rememberedValue (4x) and
-# rememberComposableLambda (3x) calls precede the elapsed-time Text; the hook sits after that
-# Text, unconditional, before the remaining-time conditional — skip path (skipToGroupEnd) emits
-# nothing, execute path always emits exactly one AndroidView group at the same position.
-# Registers: composer is v26 at the anchor (Text arg slot; v12 was clobbered by Text args and is
-# restored from v26 by the original move-object right before the hook). invoke-static {v12}
-# clobbers no caller register. Nv158Pl.badge is PUBLIC (cross-package).
-# Idempotent; asserts exactly one hook in exactly this method.
+
+
 
 _p165b = smali('com/metrolist/music/ui/player/PlayerKt')
 _s165b = rd(_p165b)
@@ -35,8 +15,8 @@ if _n165b == 1:
     assert _hook165b in _body165b, '165-badge: existing hook outside PlayerProgressSection'
     LOG.append('OK 165-badge already hooked (idempotent)')
 else:
-    # Anchor: end of the elapsed-time Text invoke + composer restore, before the remaining-time
-    # conditional (if-eqz v32, :cond_24). .line numbers tolerated via regex.
+
+
     _m165b = re.search(
         r'(    invoke-static/range \{v6 \.\. v29\}, Landroidx/compose/material3/TextKt;->Text-Nvy7gAk\([^\n]*\n'
         r'(?:\s*\.line \d+\n|\s*\n)*'
@@ -50,8 +30,7 @@ else:
     wr(_p165b, _s165b)
     LOG.append('OK 165-badge Nv158Pl.badge between elapsed/remaining times (PlayerProgressSection)')
 
-# Structural proof on the result: execute-branch only, after skip decision + slot consumers,
-# between the two time Texts, before skipToGroupEnd.
+
 _s165b = rd(_p165b)
 _i165b = _s165b.index('.method public static final PlayerProgressSection')
 _body165b = _s165b[_i165b:_s165b.index('.end method', _i165b)]

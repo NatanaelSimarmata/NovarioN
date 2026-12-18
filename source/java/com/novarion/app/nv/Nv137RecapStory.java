@@ -46,11 +46,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
-/**
- * NovarioN 1.00 vc37 task 4: the Recap story (full-screen dialog, Canvas pages, tap left/right, hold = pause,
- * auto-advance) + summary card saved to Pictures/NovarioN (MediaStore, no new permission) / shared via FileProvider.
- * Own NovarioN concept: "Kisah Kosmos" — every listener gets a cosmic "karakter" (8 own titles) from their habits.
- */
+
 public final class Nv137RecapStory {
     private Nv137RecapStory() {}
 
@@ -89,7 +85,7 @@ public final class Nv137RecapStory {
         Nv105T.p("rc137_fail", "Couldn't create the image", "Gambar gagal dibuat", "Impossible de créer l’image", "Nem sikerült létrehozni a képet", "画像を作成できませんでした", "無法建立圖片");
         Nv105T.p("rc137_close", "Close", "Tutup", "Fermer", "Bezárás", "閉じる", "關閉");
         Nv105T.p("rc137_pv_badge", "PREVIEW", "PRATINJAU", "APERÇU", "ELŐNÉZET", "プレビュー", "預覽");
-        // ---- 1.12 vc49 rc: new pages "Lagu pertama & paling diulang" + "Jam dengarmu"
+
         Nv105T.p("rc149_first_head", "Your first song of %1$d", "Lagu pertamamu di %1$d", "Votre premier titre de %1$d", "Az első dalod – %1$d", "%1$d年最初の曲", "你 %1$d 年的第一首歌");
         Nv105T.p("rc149_replay_head", "Most replayed in one day", "Paling diulang dalam sehari", "Le plus réécouté en une journée", "Egy nap alatt a legtöbbször", "1日でいちばんリピートした曲", "單日重播最多");
         Nv105T.p("rc149_times", "%1$d×", "%1$d×", "%1$d×", "%1$d×", "%1$d回", "%1$d 次");
@@ -103,7 +99,7 @@ public final class Nv137RecapStory {
         Nv105T.p("rc149_p3", "Night", "Malam", "Soir", "Este", "夜", "晚上");
         Nv105T.p("rc149_most_part", "Most often: %1$s", "Paling sering: %1$s", "Le plus souvent : %1$s", "Leggyakrabban: %1$s", "いちばん多いのは: %1$s", "最常在：%1$s");
         Nv105T.p("rc149_s_hour", "Busiest hour", "Jam tersibuk", "Heure la plus active", "Legaktívabb óra", "よく聴く時間", "最常聆聽時段");
-        // ---- karakter (own NovarioN titles)
+
         Nv105T.p("rk137_n0", "Stardust", "Debu Bintang", "Poussière d’étoiles", "Csillagpor", "星くず", "星塵");
         Nv105T.p("rk137_d0", "Your journey has just begun. Every song you play adds a little more light.", "Perjalananmu baru dimulai. Setiap lagu yang kamu putar menambah sedikit cahaya.", "Votre voyage ne fait que commencer. Chaque titre ajoute un peu de lumière.", "Az utazásod most kezdődött. Minden dal egy kis fényt ad.", "旅は始まったばかり。曲を聴くたびに光が増えていきます。", "你的旅程才剛開始，每首歌都添一點光。");
         Nv105T.p("rk137_n1", "Supernova", "Supernova", "Supernova", "Szupernóva", "スーパーノヴァ", "超新星");
@@ -120,7 +116,7 @@ public final class Nv137RecapStory {
         Nv105T.p("rk137_d6", "Day after day you connected the stars: a %1$d-day run.", "Hari demi hari kamu menyambung bintang: runtutan %1$d hari.", "Jour après jour, vous avez relié les étoiles : %1$d jours d’affilée.", "Napról napra kötötted össze a csillagokat: %1$d napos sorozat.", "毎日星をつないだ — %1$d 日連続。", "日復一日連起星星：連續 %1$d 天。");
         Nv105T.p("rk137_n7", "Echo Comet", "Komet Pengulang", "Comète écho", "Visszhang-üstökös", "エコー彗星", "回聲彗星");
         Nv105T.p("rk137_d7", "One song kept coming back like a comet: %1$s.", "Satu lagu terus kembali seperti komet: %1$s.", "Un titre revenait sans cesse comme une comète : %1$s.", "Egy dal üstökösként tért vissza újra és újra: %1$s.", "彗星のように何度も戻ってきた曲: %1$s。", "有首歌像彗星般一再回來：%1$s。");
-        // ---- 302 full annual story
+
         Nv105T.p("rc302_ready", "Get ready, %1$s", "Siap-siap, %1$s", "Prépare-toi, %1$s", "Készülj, %1$s", "準備はいい？ %1$s", "準備好，%1$s");
         Nv105T.p("rc302_swipe_up", "Tap or swipe to continue", "Ketuk atau geser untuk lanjut", "Touche ou glisse pour continuer", "Koppints vagy húzz a folytatáshoz", "タップかスワイプで次へ", "輕觸或滑動繼續");
         Nv105T.p("rc302_share_story", "Share this story", "Bagikan story ini", "Partager cette story", "Story megosztása", "このストーリーを共有", "分享這個故事");
@@ -185,7 +181,7 @@ public final class Nv137RecapStory {
         Nv105T.p("rc302_card_strength", "Listening strength", "Kekuatan mendengarkan", "Force d’écoute", "Hallgatási erő", "リスニング強度", "聆聽強度");
         Nv105T.p("rc302_card_top", "Their top song for you", "Lagu teratasnya untukmu", "Son titre n°1 pour toi", "A top dala nálad", "あなたにとっての代表曲", "他對你而言的熱門歌");
         Nv105T.p("rc302_card_min", "%1$s minutes together", "%1$s menit bersama", "%1$s minutes ensemble", "%1$s perc együtt", "一緒に %1$s 分", "一起度過 %1$s 分鐘");
-        // ---- 311: panggung lokasi 3D (geser untuk arah pandang) + Jaringan Musikmu
+
         Nv105T.p("rc311_loc_look", "Drag to look around", "Geser untuk mengubah arah pandang", "Glisse pour regarder autour", "Húzd a körülnézéshez", "ドラッグして見回そう", "拖動環顧四周");
         Nv105T.p("rc311_net_head", "Your Music Network", "Jaringan Musikmu", "Ton réseau musical", "Zenei hálózatod", "あなたの音楽ネットワーク", "你的音樂網絡");
         Nv105T.p("rc311_net_zero", "Friends: %1$d", "Jumlah Teman: %1$d", "Amis : %1$d", "Barátok: %1$d", "友達の数: %1$d", "朋友數量：%1$d");
@@ -209,17 +205,16 @@ public final class Nv137RecapStory {
         Nv105T.p("rc302_sound", "Sound", "Suara", "Son", "Hang", "サウンド", "聲音");
     }
 
-    // =================================================================== karakter
-    /** palettes: top, bottom, accent */
-    static final int[][] KPAL = {   // 302: navy/hitam + Cyber Mint/cyan/icy white, tanpa ungu dominan
-            {0xFF050B18, 0xFF0A1F33, 0xFFEAF6FF},   // 0 Debu Bintang
-            {0xFF160A06, 0xFF3A1A08, 0xFFFFC35C},   // 1 Supernova
-            {0xFF04121F, 0xFF0A2E4A, 0xFF7FE0FF},   // 2 Penjaga Orbit
-            {0xFF03140F, 0xFF06302B, 0xFF3DFFC8},   // 3 Penjelajah Nebula
-            {0xFF02060F, 0xFF0B1B33, 0xFFDDE6FF},   // 4 Bulan Tengah Malam
-            {0xFF120B06, 0xFF33200E, 0xFFFFD27A},   // 5 Bintang Fajar
-            {0xFF03140F, 0xFF0A2E2A, 0xFF9FFFE0},   // 6 Rasi Setia
-            {0xFF040D1A, 0xFF0E2A4A, 0xFFA6E8FF},   // 7 Komet Pengulang
+
+    static final int[][] KPAL = {
+            {0xFF050B18, 0xFF0A1F33, 0xFFEAF6FF},
+            {0xFF160A06, 0xFF3A1A08, 0xFFFFC35C},
+            {0xFF04121F, 0xFF0A2E4A, 0xFF7FE0FF},
+            {0xFF03140F, 0xFF06302B, 0xFF3DFFC8},
+            {0xFF02060F, 0xFF0B1B33, 0xFFDDE6FF},
+            {0xFF120B06, 0xFF33200E, 0xFFFFD27A},
+            {0xFF03140F, 0xFF0A2E2A, 0xFF9FFFE0},
+            {0xFF040D1A, 0xFF0E2A4A, 0xFFA6E8FF},
     };
 
     static double share(long part, long total) { return total <= 0 ? 0 : part / (double) total; }
@@ -241,7 +236,7 @@ public final class Nv137RecapStory {
         s[5] = dawn / tot / 0.35;
         s[6] = d.longestRun / 28.0;
         s[7] = d.topSongs.isEmpty() ? 0 : share(d.topSongs.get(0).ms, tot) / 0.15;
-        if (d.activeDays < 3) return 0;   // too little data for a habit
+        if (d.activeDays < 3) return 0;
         int best = 0; double bv = 1.0;
         for (int i = 1; i < 8; i++) if (s[i] >= bv) { bv = s[i]; best = i; }
         return best;
@@ -262,7 +257,7 @@ public final class Nv137RecapStory {
         }
     }
 
-    // =================================================================== show
+
     static volatile boolean showing;
 
     static void show(final Activity a, final boolean preview) {
@@ -274,11 +269,11 @@ public final class Nv137RecapStory {
         root.setBackgroundColor(0xFF05060C);
         final Story st = new Story(a, preview);
         root.addView(st, new FrameLayout.LayoutParams(-1, -1));
-        // 302: no X overlay — the story draws its own top bar (back / now-playing / sound);
-        // back on the first page closes the dialog.
+
+
         st.onClose = new Runnable() { public void run() { try { dlg.dismiss(); } catch (Throwable ignored) {} } };
         st.onSharePage = new Runnable() { public void run() { export(a, st, true, st.page()); } };
-        // summary buttons
+
         final LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER);
@@ -308,7 +303,7 @@ public final class Nv137RecapStory {
             final Nv137Recap.Data fd = d != null ? d : new Nv137Recap.Data();
             if (d == null) fd.year = Nv137Recap.year();
             NvUtil.MAIN.post(new Runnable() { public void run() { st.setData(fd); } });
-            // 1.12 vc49 rc: Recap music = Top 1 song of the year, then Top 2, Top 3 … (app's own player; restored on close)
+
             if (!fd.empty() && !fd.musicIds.isEmpty() && !st.closed) {
                 final List<com.metrolist.music.models.MediaMetadata> top = Nv149RcMusic.load(fd.musicIds);
                 NvUtil.MAIN.post(new Runnable() { public void run() {
@@ -316,7 +311,7 @@ public final class Nv137RecapStory {
                     try { Nv149RcMusic.start(top, Nv105T.f("rc137_title", fd.year)); } catch (Throwable e) { Log.w(TAG, "149 rc music", e); }
                 }});
             }
-            // covers / artist photos (best effort)
+
             List<Nv137Recap.Item> all = new ArrayList<Nv137Recap.Item>();
             if (fd.firstSong != null) all.add(fd.firstSong);
             if (fd.replaySong != null) all.add(fd.replaySong);
@@ -327,8 +322,8 @@ public final class Nv137RecapStory {
                 if (it.img == null) try { it.img = img(it.thumb, 360); } catch (Throwable ignored) {}
                 st.postInvalidate();
             }
-            // 302 phase 2: real genre/release-year (Deezer cache+lookup, capped) — the
-            // taste/genre pages join the story when the data is in; nothing is faked meanwhile.
+
+
             if (!fd.empty() && !st.closed) {
                 try { Nv137Recap.enrich302(fd); } catch (Throwable e) { Log.w(TAG, "302 enrich", e); }
                 for (Nv137Recap.Item it : fd.genreSongs)
@@ -365,16 +360,16 @@ public final class Nv137RecapStory {
         } catch (Throwable e) { return null; }
     }
 
-    // =================================================================== export (save / share)
+
     static void export(final Activity a, final Story st, final boolean share, final int pg) {
         if (st.d == null || st.exporting) return;
         st.exporting = true;
-        // render on the main thread (shares the Story paints), encode + save off it
+
         final Bitmap b;
         try {
             int W = 1080, H = 1920;
             b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
-            st.drawPage(new Canvas(b), W, H, pg, 2500L, true);   // 302: the page the user sees
+            st.drawPage(new Canvas(b), W, H, pg, 2500L, true);
         } catch (Throwable e) { st.exporting = false; Log.w(TAG, "137 render", e); toast(a, t("rc137_fail")); return; }
         new Thread(new Runnable() { public void run() {
             Uri out = null; File f = null;
@@ -397,7 +392,7 @@ public final class Nv137RecapStory {
                     Intent i = new Intent(Intent.ACTION_SEND);
                     i.setType("image/png");
                     i.putExtra(Intent.EXTRA_STREAM, fu);
-                    i.putExtra(Intent.EXTRA_TEXT, st.caption(pg));   // 302: real numbers as text too
+                    i.putExtra(Intent.EXTRA_TEXT, st.caption(pg));
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     a.startActivity(Intent.createChooser(i, t("rc137_share")));
                 } catch (Throwable e) { Log.w(TAG, "137 share", e); toast(a, t("rc137_fail")); }
@@ -407,14 +402,14 @@ public final class Nv137RecapStory {
 
     static void toast(Context c, String s) { try { android.widget.Toast.makeText(c, s, android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {} }
 
-    // =================================================================== story view
+
     static final class Story extends View {
         static final int P_LOADING = 0, P_EMPTY = 1, P_INTRO = 2, P_MIN = 3, P_SONGS = 4, P_ARTISTS = 5, P_GENRE = 6, P_MONTH = 7, P_STREAK = 8, P_KAR = 9, P_SUMMARY = 10,
                 P_FIRST = Nv302RcPure.P_FIRST, P_HOURS = Nv302RcPure.P_HOURS,
                 P_TASTE = Nv302RcPure.P_TASTE, P_GENRES = Nv302RcPure.P_GENRE, P_STATUS = Nv302RcPure.P_STATUS,
                 P_COUNT = Nv302RcPure.P_COUNT, P_PLAYLIST = Nv302RcPure.P_PLAYLIST, P_LOC = Nv302RcPure.P_LOC,
                 P_CARDS = Nv302RcPure.P_CARDS, P_TWIN = Nv302RcPure.P_TWIN, P_TIME = Nv302RcPure.P_TIME,
-                P_CLOSE = Nv302RcPure.P_CLOSE;   // 302
+                P_CLOSE = Nv302RcPure.P_CLOSE;
         static final long PAGE_MS = 7000;
         final boolean preview;
         Nv137Recap.Data d;
@@ -422,12 +417,12 @@ public final class Nv137RecapStory {
         int idx; long elapsed, last; boolean paused, closed, exporting;
         long downAt; float downX, downY;
         Runnable onPage, onClose, onSharePage;
-        // 302 state: motion level + interactive sub-steps + tap targets rebuilt per draw
-        final int motion;   // 0 Penuh, 1 Dikurangi, 2 Mati/Efisien (Nv302RcPure.motionLevel)
-        int countStep, cardIdx, genreSel, locIdx, yearSel = -1, sumCard, playlistState;   // playlistState 0 add, 1 working, 2 added
+
+        final int motion;
+        int countStep, cardIdx, genreSel, locIdx, yearSel = -1, sumCard, playlistState;
         boolean cardBack; long flipAt;
-        // 311 lokasi: viewpoint of the 3D stage (-1..1) + the scene rect as last drawn
-        // (touch starts inside it -> horizontal drag looks around instead of swiping)
+
+
         float locLook, lookStart;
         boolean downInScene, lookMode;
         final RectF locScene = new RectF();
@@ -437,7 +432,7 @@ public final class Nv137RecapStory {
         final List<Integer> hitA = new ArrayList<Integer>();
         static final int ACT_SHARE = 1, ACT_BACK = 2, ACT_SOUND = 3, ACT_COUNT = 20, ACT_PL_ADD = 21,
                 ACT_CARD_FLIP = 22, ACT_CARD_NEXT = 23, ACT_LOC = 24, ACT_FIRST = 50;
-        // genre rows: 10+i · year tabs: 30+i · summary dots: 40+i
+
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         final float[] sx = new float[110], sy = new float[110], sr = new float[110], sph = new float[110];
@@ -484,7 +479,7 @@ public final class Nv137RecapStory {
             invalidate();
         }
 
-        /** 302 phase 2 landed (genre/taste): rebuild the page list, stay on the same page. */
+
         void refresh302() {
             if (d == null) return;
             int cur = page();
@@ -511,9 +506,8 @@ public final class Nv137RecapStory {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     downAt = SystemClock.uptimeMillis(); downX = e.getX(); downY = e.getY(); paused = true;
-                    // 311: only a drag that STARTS on the location stage may look around;
-                    // the song card, taps and page swipes elsewhere keep their meaning.
-                    // Motion Mati/Efisien: no look-around, the old swipe stays.
+
+
                     downInScene = page() == P_LOC && Nv311RcPure.lookDragEnabled(motion)
                             && locScene.contains(e.getX(), e.getY());
                     lookMode = false; lookStart = locLook;
@@ -532,7 +526,7 @@ public final class Nv137RecapStory {
                 }
                 case MotionEvent.ACTION_UP: {
                     paused = false;
-                    if (lookMode) {   // 311: the drag only moved the viewpoint, nothing else fires
+                    if (lookMode) {
                         lookMode = false; downInScene = false; elapsed = 0; invalidate();
                         return true;
                     }
@@ -546,14 +540,14 @@ public final class Nv137RecapStory {
                 }
                 case MotionEvent.ACTION_CANCEL:
                     paused = false;
-                    if (lookMode) locLook = lookStart;   // interrupted drag: viewpoint back
+                    if (lookMode) locLook = lookStart;
                     lookMode = false; downInScene = false;
                     return true;
                 default: return true;
             }
         }
 
-        /** 302: swipe means "next" inside interactive pages first, else next/prev page. */
+
         void swipe(int dir) {
             int pg = page();
             if (dir > 0 && pg == P_CARDS && cardIdx < cardCount() - 1) { cardIdx++; cardBack = false; elapsed = 0; invalidate(); return; }
@@ -596,7 +590,7 @@ public final class Nv137RecapStory {
             } else go(1);
         }
 
-        /** Play a Recap song through the app player (queued jump, else append to our queue). */
+
         void playSong(final String id) {
             if (id == null) return;
             try { if (Nv149RcMusic.jump(id)) return; } catch (Throwable ignored) {}
@@ -620,7 +614,7 @@ public final class Nv137RecapStory {
             playSong(d.fav.get(locIdx).id);
         }
 
-        /** Tambah ke Koleksi: create "Lagu teratas kamu <tahun>" once, with the real favourites. */
+
         void addPlaylist() {
             if (d == null || playlistState != 0) return;
             playlistState = 1; invalidate();
@@ -650,7 +644,7 @@ public final class Nv137RecapStory {
             }}, "nv302-playlist").start();
         }
 
-        /** 302 share caption: the page's real headline numbers as text. */
+
         String caption(int pg) {
             String head = Nv105T.f("rc137_title", d == null ? Nv137Recap.year() : d.year);
             if (d == null || d.empty()) return head;
@@ -666,7 +660,7 @@ public final class Nv137RecapStory {
                     case P_CARDS: case P_ARTISTS:
                         body = d.topArtists.isEmpty() ? "" : t("rc137_s_artist") + ": " + d.topArtists.get(0).title; break;
                     case P_LOC: body = t("rc302_loc_head") + ": " + t("rc302_loc" + d.location); break;
-                    case P_TWIN:   // 311 Jaringan Musikmu: real friend count, unknown stays numberless
+                    case P_TWIN:
                         body = t("rc311_net_head") + (Nv311RcPure.netKind(d.friends) < 0 ? ""
                                 : ": " + Nv105T.f(d.friends == 0 ? "rc311_net_zero" : "rc311_net_many", d.friends));
                         break;
@@ -680,27 +674,27 @@ public final class Nv137RecapStory {
             long now = SystemClock.uptimeMillis();
             long dt = Math.min(100, now - last); last = now;
             int pg = page();
-            // 302: interactive pages wait for the user; Mati/Efisien never auto-advances.
+
             boolean auto = motion < 2 && !Nv302RcPure.interactive(pg) && pg != P_EMPTY && pg != P_LOADING;
             if (!paused && auto) { elapsed += dt; if (elapsed >= PAGE_MS) go(1); }
             pg = page();
             try { drawPage(c, getWidth(), getHeight(), pg, now, false); } catch (Throwable ex) { Log.w(TAG, "137 draw", ex); }
-            if (!closed && isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(33));   // r19-perf: Efisien half (page timing uses real dt)
+            if (!closed && isShown()) postInvalidateDelayed(Nv157Mode.frameDelay(33));
         }
 
-        // ------------------------------------------------------------- drawing
+
         float U; int acc;
 
         void drawPage(Canvas c, int W, int H, int pg, long T, boolean export) {
             U = Math.min(W, H * 0.5625f);
             drawingExport = export;
             if (!export) { hitR.clear(); hitA.clear(); }
-            long TT = motion == 2 ? 2500L : T;   // 302: Mati/Efisien = still frame, readable
+            long TT = motion == 2 ? 2500L : T;
             int kar = d == null ? 0 : d.karakter;
             int[] pal = palFor(pg, kar);
             acc = pal[2];
             if (pg == P_GENRES && d != null && !d.genres.isEmpty())
-                acc = GENRE_ACC[Math.min(genreSel, GENRE_ACC.length - 1)];   // theme follows the tapped genre
+                acc = GENRE_ACC[Math.min(genreSel, GENRE_ACC.length - 1)];
             bg(c, W, H, pal, TT);
             if (!export && pages.size() > 1) bars(c, W);
             if (preview && !export) badge(c, W);
@@ -761,7 +755,7 @@ public final class Nv137RecapStory {
             hitR.add(new RectF(r)); hitA.add(action);
         }
 
-        /** 302 top bar: back (closes on page 1), now-playing label, sound toggle. */
+
         void topBar(Canvas c, int W, int H) {
             float y = U * 0.16f, r = U * 0.055f;
             RectF back = new RectF(U * 0.03f, y - r, U * 0.03f + r * 2, y + r);
@@ -775,7 +769,7 @@ public final class Nv137RecapStory {
             c.drawPath(ch, p);
             p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
             hit(back, ACT_BACK);
-            // sound
+
             RectF snd = new RectF(W - U * 0.03f - r * 2, y - r, W - U * 0.03f, y + r);
             p.setColor(0x33FFFFFF); c.drawCircle(snd.centerX(), snd.centerY(), r, p);
             boolean muted = false;
@@ -797,7 +791,7 @@ public final class Nv137RecapStory {
             }
             p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
             hit(snd, ACT_SOUND);
-            // now-playing label between the buttons
+
             long nowMs = SystemClock.uptimeMillis();
             if (nowMs - nowLabelAt > 500) {
                 nowLabelAt = nowMs;
@@ -813,7 +807,7 @@ public final class Nv137RecapStory {
             }
         }
 
-        /** 302 "Bagikan story ini" on every data page (summary keeps its Save/Share bar). */
+
         void sharePill(Canvas c, int W, int H) {
             String s = t("rc302_share_story");
             tp.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); tp.setTextSize(U * 0.038f);
@@ -824,26 +818,26 @@ public final class Nv137RecapStory {
             hit(r, ACT_SHARE);
         }
 
-        final int[][] PAGE_PAL = {   // 302 navy/hitam + mint/cyan
-                {0xFF050B18, 0xFF0A1F33, 0xFFEAF6FF},   // loading
-                {0xFF050B18, 0xFF0A1F33, 0xFFEAF6FF},   // empty
-                {0xFF03140F, 0xFF06302B, 0xFF3DFFC8},   // intro
-                {0xFF04121F, 0xFF0A2E4A, 0xFF8FE3FF},   // minutes
-                {0xFF050B18, 0xFF0E2A33, 0xFF3DFFC8},   // songs
-                {0xFF03140F, 0xFF0A2E2A, 0xFF9FFFE0},   // artists
-                {0xFF120B06, 0xFF33200E, 0xFFFFC46B},   // genre (legacy id)
-                {0xFF04121F, 0xFF0E2A4A, 0xFFA6E8FF},   // month
-                {0xFF160A06, 0xFF3A1A08, 0xFFFFB347},   // streak
+        final int[][] PAGE_PAL = {
+                {0xFF050B18, 0xFF0A1F33, 0xFFEAF6FF},
+                {0xFF050B18, 0xFF0A1F33, 0xFFEAF6FF},
+                {0xFF03140F, 0xFF06302B, 0xFF3DFFC8},
+                {0xFF04121F, 0xFF0A2E4A, 0xFF8FE3FF},
+                {0xFF050B18, 0xFF0E2A33, 0xFF3DFFC8},
+                {0xFF03140F, 0xFF0A2E2A, 0xFF9FFFE0},
+                {0xFF120B06, 0xFF33200E, 0xFFFFC46B},
+                {0xFF04121F, 0xFF0E2A4A, 0xFFA6E8FF},
+                {0xFF160A06, 0xFF3A1A08, 0xFFFFB347},
         };
 
-        final int[] PAL_FIRST = {0xFF050B18, 0xFF0A2E33, 0xFF7FFFD4};   // 1.12 vc49: first song / replay
-        final int[] PAL_HOURS = {0xFF02060F, 0xFF0B1B33, 0xFFFFD27A};   // 1.12 vc49: listening hours
+        final int[] PAL_FIRST = {0xFF050B18, 0xFF0A2E33, 0xFF7FFFD4};
+        final int[] PAL_HOURS = {0xFF02060F, 0xFF0B1B33, 0xFFFFD27A};
 
         void bg(Canvas c, int W, int H, int[] pal, long T) {
             p.setShader(new LinearGradient(0, 0, W * 0.3f, H, pal[0], pal[1], Shader.TileMode.CLAMP));
             c.drawRect(0, 0, W, H, p);
-            // two soft nebula clouds drifting
-            float a = motion == 0 ? (T % 24000) / 24000f * 6.283f : 0.8f;   // 302 calm/static
+
+            float a = motion == 0 ? (T % 24000) / 24000f * 6.283f : 0.8f;
             float nx = W * (0.25f + 0.08f * (float) Math.cos(a)), ny = H * (0.28f + 0.04f * (float) Math.sin(a));
             p.setShader(new RadialGradient(nx, ny, W * 0.7f, new int[]{Nv120.alpha(pal[2], 60), 0x00000000}, null, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, W, H, p);
@@ -881,7 +875,7 @@ public final class Nv137RecapStory {
             c.drawText(s, x + U * 0.02f, y + U * 0.04f, tp);
         }
 
-        // ------------------------------------------------------------- text helpers
+
         void center(Canvas c, String s, float cx, float y, float size, int col, boolean bold, float maxW) {
             if (s == null) return;
             tp.setTypeface(bold ? Typeface.create("sans-serif", Typeface.BOLD) : Typeface.create("sans-serif", Typeface.NORMAL));
@@ -913,7 +907,7 @@ public final class Nv137RecapStory {
         String mins(long ms) { return fmt(Math.round(ms / 60000.0)); }
 
         String rangeText() {
-            try {   // 1.23 C8: "1 Jan" localised too (was a fixed English/Indonesian "1 Jan")
+            try {
                 java.util.Calendar j1 = java.util.Calendar.getInstance();
                 j1.set(java.util.Calendar.MONTH, java.util.Calendar.JANUARY); j1.set(java.util.Calendar.DAY_OF_MONTH, 1);
                 SimpleDateFormat df = new SimpleDateFormat("d MMM", loc);
@@ -930,15 +924,14 @@ public final class Nv137RecapStory {
         }
 
         float ease(long T, float delay) {
-            if (d == null || motion == 2) return 1f;          // 302 Mati/Efisien: final state at once
-            float dur = motion == 1 ? 180f : 600f;            // Dikurangi: short, calm
+            if (d == null || motion == 2) return 1f;
+            float dur = motion == 1 ? 180f : 600f;
             float f = (elapsed - (motion == 1 ? 0 : delay)) / dur;
             if (f <= 0) return 0f; if (f >= 1) return 1f;
             return 1f - (1f - f) * (1f - f);
         }
 
-        // ------------------------------------------------------------- pages
-        /** 302 pembuka: logo berdenyut gelombang + "Siap-siap, <nama>". */
+
         void intro(Canvas c, int W, int H, long T) {
             logoRings(c, W / 2f, H * 0.34f, U * 0.2f, T);
             String name = d != null && d.name != null && d.name.length() > 0 ? d.name : "NovarioN";
@@ -948,7 +941,7 @@ public final class Nv137RecapStory {
             center(c, t("rc302_swipe_up"), W / 2f, H * 0.9f, U * 0.034f, 0x99FFFFFF, false, W * 0.9f);
         }
 
-        /** NovarioN mark: headset-N in a mint disc with pulsing wave rings (own drawing). */
+
         void logoRings(Canvas c, float cx, float cy, float r, long T) {
             if (motion == 0) {
                 p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
@@ -966,7 +959,7 @@ public final class Nv137RecapStory {
             p.setColor(0xFF04121F); c.drawCircle(cx, cy, r, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.07f); p.setColor(acc);
             c.drawCircle(cx, cy, r, p);
-            // headset arc + ear cups
+
             c.drawArc(new RectF(cx - r * 0.62f, cy - r * 0.72f, cx + r * 0.62f, cy + r * 0.55f), 180f, 180f, false, p);
             p.setStyle(Paint.Style.FILL);
             c.drawRoundRect(new RectF(cx - r * 0.78f, cy - r * 0.18f, cx - r * 0.5f, cy + r * 0.42f), r * 0.12f, r * 0.12f, p);
@@ -978,13 +971,13 @@ public final class Nv137RecapStory {
             multi(c, t("rc302_min_intro"), W, H * 0.2f, U * 0.055f, 0xE6FFFFFF, Layout.Alignment.ALIGN_CENTER);
             center(c, t("rc137_min_head"), W / 2f, H * 0.32f, U * 0.045f, 0xBFFFFFFF, false, W * 0.9f);
             long tgt = Math.round(d.totalMs / 60000.0);
-            float e = motion == 0 ? ease(T, 150) : 1f;   // 302 count-up only at Animasi Penuh
+            float e = motion == 0 ? ease(T, 150) : 1f;
             long shown = Math.round(tgt * e);
             center(c, fmt(shown), W / 2f, H * 0.46f, U * 0.2f, acc, true, W * 0.94f);
             center(c, t("rc137_minutes"), W / 2f, H * 0.46f + U * 0.1f, U * 0.06f, 0xFFFFFFFF, true, W * 0.9f);
             String hrs = String.format(loc, "%,.0f", d.totalMs / 3600000.0);
             center(c, Nv105T.f("rc137_min_sub", hrs, d.activeDays, d.songs), W / 2f, H * 0.66f, U * 0.04f, 0xCCFFFFFF, false, W * 0.92f);
-            // rising sound wave
+
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(U * 0.008f); p.setStrokeCap(Paint.Cap.ROUND);
             p.setColor(Nv120.alpha(acc, 150));
             Path w = new Path();
@@ -1016,7 +1009,7 @@ public final class Nv137RecapStory {
                 float tx = ir.right + rowH * 0.18f, tw = r.right - tx - rowH * 1.25f;
                 left(c, it.title, tx, r.centerY() - (it.sub != null ? rowH * 0.02f : -rowH * 0.08f), rowH * 0.2f, Nv120.alpha(0xFFFFFFFF, al), true, tw);
                 if (it.sub != null) left(c, it.sub, tx, r.centerY() + rowH * 0.22f, rowH * 0.16f, Nv120.alpha(0xCCFFFFFF, al), false, tw);
-                String m = round ? Nv105T.f("rc137_min_n", mins(it.ms)) : Nv105T.f("rc149_times", it.plays); // r7-dl #12: songs ranked by plays, show play count
+                String m = round ? Nv105T.f("rc137_min_n", mins(it.ms)) : Nv105T.f("rc149_times", it.plays);
                 tp.setTextSize(rowH * 0.17f); tp.setTypeface(Typeface.DEFAULT_BOLD);
                 left(c, m, r.right - rowH * 0.18f - tp.measureText(m), r.centerY() + rowH * 0.07f, rowH * 0.17f, Nv120.alpha(0xFFFFFFFF, al), true, rowH * 1.4f);
                 y += rowH;
@@ -1073,30 +1066,30 @@ public final class Nv137RecapStory {
             if (!drawn) glyph(c, 1, fr.centerX(), fr.centerY(), fh * 0.4f, T);
             float y = fr.bottom + U * 0.08f;
             center(c, t("rc137_longest"), W / 2f, y, U * 0.045f, 0xD9FFFFFF, false, W * 0.9f);
-            center(c, Nv112.streakDaysText("rc137_days", d.longestRun), W / 2f, y + U * 0.13f, U * 0.13f, acc, true, W * 0.9f);   // 269 Nova \u221E
+            center(c, Nv112.streakDaysText("rc137_days", d.longestRun), W / 2f, y + U * 0.13f, U * 0.13f, acc, true, W * 0.9f);
             String cur = Nv112.streakInf() ? Nv105T.t("rc137_cur").replaceAll("%(1\\$)?s", flameName(Math.max(tier, 7))).replaceAll("%(2\\$)?d", "\u221E")
-                    : lit ? Nv105T.f("rc137_cur", flameName(tier), d.curDays) : t("rc137_nocur");   // 269
+                    : lit ? Nv105T.f("rc137_cur", flameName(tier), d.curDays) : t("rc137_nocur");
             multi(c, cur, W, y + U * 0.2f, U * 0.042f, 0xFFFFFFFF, Layout.Alignment.ALIGN_CENTER);
         }
 
-        // ------------------------------------------------------------- 1.12 vc49 rc pages
+
         boolean dotHours() { return "id".equals(loc.getLanguage()) || "in".equals(loc.getLanguage()); }
 
         String utcFmt(String pat, long ms) {
             try {
                 SimpleDateFormat f = new SimpleDateFormat(pat, loc);
-                f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));   // event timestamps = local wall-clock stored as UTC ms
+                f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
                 return f.format(new Date(ms));
             } catch (Throwable e) { return ""; }
         }
 
-        /** Page 3: first song played this year + the song replayed most within one day. */
+
         void firstReplay(Canvas c, int W, int H, long T) {
             Nv137Recap.Item f = d.firstSong, r = d.replaySong;
             boolean two = r != null;
             float e1 = ease(T, 100), e2 = ease(T, 700);
             float head = two ? H * 0.15f : H * 0.2f;
-            // 302: "Pada <tanggal> jam <jam>, lagu pertamamu di <tahun>"
+
             String dateS = utcFmt("d MMMM", d.firstAt);
             String timeS = utcFmt("HH:mm", d.firstAt);
             if (dotHours()) timeS = timeS.replace(':', '.');
@@ -1105,11 +1098,11 @@ public final class Nv137RecapStory {
             float top = head + U * 0.06f;
             int al = Math.round(255 * e1);
             RectF cr = new RectF(W / 2f - cov / 2f, top, W / 2f + cov / 2f, top + cov);
-            // soft halo behind the cover
+
             p.setShader(new RadialGradient(cr.centerX(), cr.centerY(), cov, new int[]{Nv120.alpha(acc, Math.round(110 * e1)), 0x00000000}, null, Shader.TileMode.CLAMP));
             c.drawCircle(cr.centerX(), cr.centerY(), cov, p); p.setShader(null);
             pic(c, f.img, cr, false, al, f.title);
-            hit(cr, ACT_FIRST);   // 302: tap the cover to hear it
+            hit(cr, ACT_FIRST);
             float y = cr.bottom + U * 0.09f;
             center(c, f.title, W / 2f, y, U * 0.06f, Nv120.alpha(0xFFFFFFFF, al), true, W * 0.86f);
             if (f.sub != null) center(c, f.sub, W / 2f, y + U * 0.055f, U * 0.04f, Nv120.alpha(0xCCFFFFFF, al), false, W * 0.86f);
@@ -1158,13 +1151,13 @@ public final class Nv137RecapStory {
             center(c, s, cx, cy + size * 0.36f, size, Nv120.alpha(0xFFFFFFFF, al), true, tw + 4);
         }
 
-        /** Page 6: 24-hour ring + pagi / siang / sore / malam split + busiest hour. */
+
         void hours(Canvas c, int W, int H, long T) {
             center(c, t("rc149_hours"), W / 2f, H * 0.14f, U * 0.07f, 0xFFFFFFFF, true, W * 0.9f);
             int bh = Nv149RcPure.argMax(d.hourMs);
             long mx = 1; for (long v : d.hourMs) mx = Math.max(mx, v);
             float cx = W / 2f, cy = Math.max(H * 0.36f, H * 0.14f + U * 0.44f), rin = U * 0.17f, rlen = U * 0.13f;
-            // faint inner disc
+
             p.setShader(new RadialGradient(cx, cy, rin * 1.1f, new int[]{Nv120.alpha(acc, 60), 0x00000000}, null, Shader.TileMode.CLAMP));
             c.drawCircle(cx, cy, rin * 1.1f, p); p.setShader(null);
             p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
@@ -1187,7 +1180,7 @@ public final class Nv137RecapStory {
             boolean dot = dotHours();
             center(c, Nv149RcPure.hourText(bh, dot), cx, cy + U * 0.015f, U * 0.085f, acc, true, rin * 1.8f);
             center(c, t("rc149_busiest"), cx, cy + U * 0.065f, U * 0.032f, 0xD9FFFFFF, false, rin * 1.8f);
-            // the four parts of the day
+
             long[] parts = Nv149RcPure.parts(d.hourMs);
             int[] pc = Nv149RcPure.percents(parts);
             int best = Nv149RcPure.argMax(parts);
@@ -1230,11 +1223,11 @@ public final class Nv137RecapStory {
             p.setStyle(Paint.Style.FILL);
             float y = card.top + U * 0.11f, lx = card.left + U * 0.07f, iw = cw - U * 0.14f;
             glyph(c, d.karakter, card.right - U * 0.13f, card.top + U * 0.12f, U * 0.075f, T);
-            // 302: two swipeable summary cards
+
             left(c, t(sumCard == 0 ? "rc302_sum1" : "rc302_sum2"), lx, y, U * 0.068f, 0xFFFFFFFF, true, iw - U * 0.2f);
             y += U * 0.06f;
             left(c, Nv105T.f("rc137_sum", d.year) + " · " + rangeText(), lx, y, U * 0.034f, 0xBFFFFFFF, false, iw);
-            // top song with cover
+
             y += U * 0.07f;
             float cov = U * 0.3f;
             Nv137Recap.Item s0 = d.topSongs.isEmpty() ? null : d.topSongs.get(0);
@@ -1250,7 +1243,7 @@ public final class Nv137RecapStory {
             y = cr.bottom + U * 0.05f;
             int bh149 = Nv149RcPure.argMax(d.hourMs);
             String[][] rows;
-            if (sumCard == 0) {   // Musikmu Tahun Ini
+            if (sumCard == 0) {
                 List<String[]> rr = new ArrayList<String[]>();
                 rr.add(new String[]{t("rc137_s_song"), s0 == null ? "–" : s0.title + (s0.sub != null ? " · " + s0.sub : "")});
                 rr.add(new String[]{t("rc137_s_artist"), a0 == null ? "–" : a0.title});
@@ -1259,7 +1252,7 @@ public final class Nv137RecapStory {
                 if (bh149 >= 0) rr.add(new String[]{t("rc149_s_hour"), Nv149RcPure.hourText(bh149, dotHours())});
                 rr.add(new String[]{t("rc137_s_run"), Nv112.streakDaysText("rc137_days", d.longestRun)});
                 rows = rr.toArray(new String[0][]);
-            } else {              // Sisi Musikal Kamu
+            } else {
                 List<String[]> rr = new ArrayList<String[]>();
                 if (d.tasteAge > 0 && d.era > 0) rr.add(new String[]{t("rc302_s_taste"), d.tasteAge + " · " + d.era + "s"});
                 rr.add(new String[]{t("rc302_s_status"), t("rc302_st" + d.status)});
@@ -1275,7 +1268,7 @@ public final class Nv137RecapStory {
                 left(c, r[1], lx, y + rh * 0.8f, U * 0.046f, 0xFFFFFFFF, true, iw);
                 y += rh;
             }
-            if (!export) {   // 302 card dots + swipe hint (tap a dot too)
+            if (!export) {
                 dots(c, W, card.bottom + U * 0.055f, 2, sumCard);
                 hit(new RectF(W / 2f - U * 0.09f, card.bottom, W / 2f, card.bottom + U * 0.11f), 40);
                 hit(new RectF(W / 2f, card.bottom, W / 2f + U * 0.09f, card.bottom + U * 0.11f), 41);
@@ -1289,7 +1282,7 @@ public final class Nv137RecapStory {
             left(c, ym, card.right - U * 0.07f - tp.measureText(ym), fy, U * 0.038f, 0xBFFFFFFF, true, iw);
         }
 
-        // ------------------------------------------------------------- 302 pages
+
         void taste(Canvas c, int W, int H, long T) {
             center(c, t("rc302_taste_head"), W / 2f, H * 0.24f, U * 0.06f, 0xE6FFFFFF, false, W * 0.9f);
             float e = ease(T, 150);
@@ -1323,7 +1316,7 @@ public final class Nv137RecapStory {
                 left(c, g.name, tx, r.centerY() - (sel && gs != null ? rowH * 0.02f : -rowH * 0.1f), rowH * 0.3f, 0xFFFFFFFF, true, r.right - tx - rowH * 0.7f);
                 if (sel && gs != null)
                     left(c, gs.title + (gs.sub != null ? " · " + gs.sub : ""), tx, r.centerY() + rowH * 0.26f, rowH * 0.19f, 0xCCFFFFFF, false, r.right - tx - rowH * 0.7f);
-                if (sel) {   // equaliser mark on the playing genre
+                if (sel) {
                     p.setColor(GENRE_ACC[i % GENRE_ACC.length]);
                     for (int b = 0; b < 3; b++) {
                         float bh = rowH * (motion == 0 ? 0.2f + 0.16f * (float) Math.abs(Math.sin(T / 240.0 + b * 1.7)) : 0.3f);
@@ -1360,7 +1353,7 @@ public final class Nv137RecapStory {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, U * 0.004f)); p.setColor(Nv120.alpha(acc, 170));
             c.drawRoundRect(box, U * 0.06f, U * 0.06f, p);
             p.setStyle(Paint.Style.FILL);
-            // lid opening (full motion only; calm/static shows it open)
+
             float open = motion == 0 ? e : 1f;
             c.save();
             c.translate(box.left, box.top);
@@ -1391,7 +1384,7 @@ public final class Nv137RecapStory {
             int[] ranks = Nv302RcPure.countdownRanks(d.topSongs.size());
             if (countStep <= 0 || ranks.length == 0) {
                 multi(c, Nv105T.f("rc302_count_head", d.songs), W, H * 0.18f, U * 0.075f, 0xFFFFFFFF, Layout.Alignment.ALIGN_CENTER);
-                // collage of real favourite covers
+
                 int cols = 4, rows = 3;
                 float cell = Math.min(U * 0.2f, W * 0.84f / cols), gap = U * 0.02f;
                 float x0 = (W - cols * cell - (cols - 1) * gap) / 2f, y0 = H * 0.34f;
@@ -1441,7 +1434,7 @@ public final class Nv137RecapStory {
             float tx = cr.right + U * 0.05f, tw = card.right - U * 0.05f - tx;
             left(c, Nv105T.f("rc302_pl_name", d.year), tx, card.centerY() - U * 0.03f, U * 0.052f, 0xFFFFFFFF, true, tw);
             left(c, Nv105T.f("rc302_pl_sub", d.fav.size()), tx, card.centerY() + U * 0.045f, U * 0.038f, 0xCCFFFFFF, false, tw);
-            // first rows of the real rank order
+
             float y = card.bottom + U * 0.08f, rowH = U * 0.1f;
             for (int i = 0; i < Math.min(4, d.fav.size()); i++) {
                 Nv137Recap.Item it = d.fav.get(i);
@@ -1461,7 +1454,7 @@ public final class Nv137RecapStory {
 
         void locPage(Canvas c, int W, int H, long T) {
             center(c, t("rc302_loc_head"), W / 2f, H * 0.145f, U * 0.052f, 0xE6FFFFFF, false, W * 0.9f);
-            // ticket stub (311: slimmer, the 3D stage below it is the picture now)
+
             float tw2 = W * 0.8f, th = U * 0.17f;
             RectF ticket = new RectF((W - tw2) / 2f, H * 0.165f, (W + tw2) / 2f, H * 0.165f + th);
             p.setColor(0x26FFFFFF); c.drawRoundRect(ticket, U * 0.04f, U * 0.04f, p);
@@ -1474,13 +1467,13 @@ public final class Nv137RecapStory {
             p.setStyle(Paint.Style.FILL);
             multi(c, t("rc302_loc_ticket"), W, ticket.top + U * 0.045f, U * 0.038f, 0xF2FFFFFF, Layout.Alignment.ALIGN_CENTER);
             center(c, String.valueOf(d.year), px + tw2 * 0.11f, ticket.centerY() + U * 0.018f, U * 0.046f, acc, true, tw2 * 0.2f);
-            // layout anchored from the bottom: song card above the share pill,
-            // title + reason above the card, the stage fills what is between
+
+
             float cardH = U * 0.26f, cardTop = H - U * 0.61f;
             float titleY = cardTop - U * 0.34f, descY = cardTop - U * 0.185f;
             RectF scene = new RectF(W * 0.04f, ticket.bottom + U * 0.055f, W * 0.96f, titleY - U * 0.055f);
             if (scene.height() < U * 0.16f) scene.bottom = scene.top + U * 0.16f;
-            if (!drawingExport) locScene.set(scene);   // 311: drag-start zone for look-around
+            if (!drawingExport) locScene.set(scene);
             locScene3D(c, scene, T);
             if (!drawingExport && Nv311RcPure.lookDragEnabled(motion)) {
                 String hint = t("rc311_loc_look");
@@ -1499,7 +1492,7 @@ public final class Nv137RecapStory {
                 desc = Nv105T.f("rc302_loc1_d", Nv302RcPure.sharePct(night, Math.max(1, d.totalMs)));
             } else desc = t("rc302_loc" + d.location + "_d");
             multi(c, desc, W, descY, U * 0.04f, 0xE6FFFFFF, Layout.Alignment.ALIGN_CENTER);
-            // swipeable song card (real favourites) — swipe/tap unchanged by 311
+
             int n = locCount();
             if (n > 0) {
                 Nv137Recap.Item it = d.fav.get(Math.min(locIdx, n - 1));
@@ -1518,11 +1511,7 @@ public final class Nv137RecapStory {
             }
         }
 
-        // ------------------------------------------------------------- 311 lokasi 3D
-        // Layered Canvas stage per location metaphor. Dragging horizontally on the
-        // scene shifts the viewpoint (locLook): far layers move a little, near layers
-        // a lot (Nv311RcPure.parallaxShift). Dikurangi = reduced amplitude + still
-        // lights; Mati/Efisien = still frame, no look-around (old swipe stays).
+
         float pxShift(float depth, RectF r) {
             return Nv311RcPure.parallaxShift(locLook, depth, r.width() * 0.16f, motion);
         }
@@ -1554,7 +1543,7 @@ public final class Nv137RecapStory {
             p.setShader(null);
         }
 
-        /** Silhouette ridge/hills along a horizon line, wider than the scene for parallax travel. */
+
         void sceneRidge(Canvas c, RectF r, float horizon, float amp, float shift, int col, int salt) {
             Path path = new Path();
             float x0 = r.left - r.width() * 0.25f + shift, x1 = r.right + r.width() * 0.25f + shift;
@@ -1572,7 +1561,7 @@ public final class Nv137RecapStory {
         }
 
         void locScene3D(Canvas c, RectF r, long T) {
-            long TT = motion == 0 ? T : 2500L;   // Dikurangi/Mati: lights & crowd hold still
+            long TT = motion == 0 ? T : 2500L;
             int save = c.save();
             Path clip = new Path();
             clip.addRoundRect(r, U * 0.045f, U * 0.045f, Path.Direction.CW);
@@ -1583,9 +1572,9 @@ public final class Nv137RecapStory {
                 case 3: sceneCafe(c, r, TT); break;
                 case 4: sceneRoad(c, r, TT); break;
                 case 5: sceneLibrary(c, r, TT); break;
-                default: sceneFestival(c, r, TT); break;   // 2 = panggung festival
+                default: sceneFestival(c, r, TT); break;
             }
-            // soft floor shade so the hint pill stays readable over every scene
+
             p.setShader(new LinearGradient(0, r.bottom - r.height() * 0.3f, 0, r.bottom,
                     0x00000000, 0x66000000, Shader.TileMode.CLAMP));
             c.drawRect(r.left, r.bottom - r.height() * 0.3f, r.right, r.bottom, p);
@@ -1597,7 +1586,7 @@ public final class Nv137RecapStory {
             p.setStyle(Paint.Style.FILL);
         }
 
-        /** 2 — front row at a festival: truss stage, LED screen, spotlights, crowd. */
+
         void sceneFestival(Canvas c, RectF r, long T) {
             float w = r.width(), h = r.height();
             sceneSky(c, r, 0xFF050B18, 0xFF0E2E4A);
@@ -1607,7 +1596,7 @@ public final class Nv137RecapStory {
             float cx = r.centerX() + pxShift(0.35f, r);
             float sw = w * 0.54f, stageTop = r.top + h * 0.14f, floor = r.top + h * 0.68f;
             sceneGlow(c, cx, r.top + h * 0.42f, w * 0.42f, acc, 70);
-            // LED screen with a live equaliser (still bars when motion is reduced/off)
+
             RectF screen = new RectF(cx - sw * 0.31f, r.top + h * 0.23f, cx + sw * 0.31f, floor - h * 0.05f);
             p.setShader(new LinearGradient(screen.left, screen.top, screen.right, screen.bottom,
                     0xFF0A3A3A, 0xFF0E5A6E, Shader.TileMode.CLAMP));
@@ -1621,7 +1610,7 @@ public final class Nv137RecapStory {
                 c.drawRoundRect(new RectF(screen.left + i * bw + bw * 0.18f, screen.bottom - bh,
                         screen.left + (i + 1) * bw - bw * 0.18f, screen.bottom - h * 0.02f), bw * 0.2f, bw * 0.2f, p);
             }
-            // side screens on the towers
+
             for (int s = -1; s <= 1; s += 2) {
                 RectF side = new RectF(cx + s * sw * 0.5f - w * 0.045f, r.top + h * 0.26f,
                         cx + s * sw * 0.5f + w * 0.045f, r.top + h * 0.52f);
@@ -1632,7 +1621,7 @@ public final class Nv137RecapStory {
                 c.drawRoundRect(new RectF(side.centerX() - w * 0.02f, side.top + side.height() * 0.48f,
                         side.centerX() + w * 0.02f, side.bottom - side.height() * 0.12f), w * 0.01f, w * 0.01f, p);
             }
-            // truss towers + roof + top beam
+
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2f, U * 0.006f)); p.setStrokeCap(Paint.Cap.ROUND);
             p.setColor(0xFFCFE8FF);
             for (int s = -1; s <= 1; s += 2) {
@@ -1656,7 +1645,7 @@ public final class Nv137RecapStory {
             roof.close();
             p.setColor(0xFF071627);
             c.drawPath(roof, p);
-            // performer silhouette + mic stand on the stage floor
+
             float py = floor - h * 0.02f, ph = h * 0.2f;
             p.setColor(0xFF02070F);
             c.drawCircle(cx, py - ph, h * 0.045f, p);
@@ -1668,11 +1657,11 @@ public final class Nv137RecapStory {
             body.close();
             c.drawPath(body, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2f, U * 0.005f)); p.setStrokeCap(Paint.Cap.ROUND);
-            c.drawLine(cx + h * 0.03f, py - ph * 0.62f, cx + h * 0.11f, py - ph * 0.88f, p);   // raised arm
-            c.drawLine(cx - h * 0.1f, py, cx - h * 0.1f, py - ph * 0.95f, p);                  // mic stand
+            c.drawLine(cx + h * 0.03f, py - ph * 0.62f, cx + h * 0.11f, py - ph * 0.88f, p);
+            c.drawLine(cx - h * 0.1f, py, cx - h * 0.1f, py - ph * 0.95f, p);
             p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
             c.drawCircle(cx - h * 0.1f, py - ph * 0.98f, h * 0.022f, p);
-            // stage platform in perspective (nearer layer, shifts more)
+
             float pcx = r.centerX() + pxShift(0.5f, r);
             Path plat = new Path();
             plat.moveTo(pcx - sw * 0.5f, floor);
@@ -1684,7 +1673,7 @@ public final class Nv137RecapStory {
             c.drawPath(plat, p);
             p.setColor(Nv120.alpha(acc, 200));
             c.drawRect(pcx - sw * 0.66f, floor + h * 0.1f, pcx + sw * 0.66f, floor + h * 0.115f, p);
-            // speaker stacks flanking the stage
+
             float scx = r.centerX() + pxShift(0.55f, r);
             for (int s = -1; s <= 1; s += 2) {
                 float bx = scx + s * w * 0.38f;
@@ -1700,7 +1689,7 @@ public final class Nv137RecapStory {
                     p.setStyle(Paint.Style.FILL);
                 }
             }
-            // spotlights sweeping from the beam into the crowd
+
             int[] beamCol = {acc, 0xFF7FE0FF, 0xFFFFD27A, 0xFF9FFFE0};
             for (int i = 0; i < 4; i++) {
                 float ox = cx + (i - 1.5f) * sw * 0.3f, oy = stageTop + h * 0.03f;
@@ -1717,14 +1706,14 @@ public final class Nv137RecapStory {
                 p.setColor(0xFFFFFFFF);
                 c.drawCircle(ox, oy, Math.max(2f, U * 0.007f), p);
             }
-            // beam light dots
+
             for (int i = 0; i < 9; i++) {
                 float x = cx - sw * 0.48f + sw * 0.96f * i / 8f;
                 int a = motion == 0 ? 130 + (int) (110 * (0.5 + 0.5 * Math.sin(T / 320.0 + i * 2.1))) : 200;
                 p.setColor(Nv120.alpha(i % 2 == 0 ? acc : 0xFFFFD27A, a));
                 c.drawCircle(x, stageTop + h * 0.045f, Math.max(2f, U * 0.006f), p);
             }
-            // crowd silhouettes: back row, then the near front row (most parallax)
+
             crowdRow(c, r, r.bottom - h * 0.1f, h * 0.05f, pxShift(0.75f, r), 0xFF06121F, T, 7);
             crowdRow(c, r, r.bottom + h * 0.04f, h * 0.075f, pxShift(1f, r), 0xFF02070F, T, 13);
         }
@@ -1740,7 +1729,7 @@ public final class Nv137RecapStory {
                 c.drawCircle(x, hy, headR * (0.85f + 0.3f * rnd311(i, salt + 2)), p);
                 c.drawRoundRect(new RectF(x - headR * 1.45f, hy + headR * 0.75f, x + headR * 1.45f, r.bottom + headR),
                         headR, headR, p);
-                if (i % 4 == salt % 4) {   // raised arm + glowing phone
+                if (i % 4 == salt % 4) {
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(headR * 0.42f); p.setStrokeCap(Paint.Cap.ROUND);
                     p.setColor(col);
                     c.drawLine(x + headR * 0.9f, hy + headR * 1.1f, x + headR * 1.7f, hy - headR * 1.5f, p);
@@ -1753,7 +1742,7 @@ public final class Nv137RecapStory {
             }
         }
 
-        /** 0 — boat between islands. */
+
         void sceneBoat(Canvas c, RectF r, long T) {
             float w = r.width(), h = r.height(), horizon = r.top + h * 0.52f;
             sceneSky(c, r, 0xFF06283D, 0xFF0B4A5E);
@@ -1763,13 +1752,13 @@ public final class Nv137RecapStory {
             p.setColor(0xFFFFE9B8);
             c.drawCircle(sunX, horizon - h * 0.14f, h * 0.075f, p);
             sceneRidge(c, r, horizon, h * 0.2f, pxShift(0.18f, r), 0xFF07303E, 31);
-            // sea
+
             p.setShader(new LinearGradient(0, horizon, 0, r.bottom, 0xFF0A4258, 0xFF041E2E, Shader.TileMode.CLAMP));
             c.drawRect(r.left, horizon, r.right, r.bottom, p);
             p.setShader(null);
             p.setColor(Nv120.alpha(0xFFFFD27A, 90));
-            c.drawRect(sunX - w * 0.035f, horizon, sunX + w * 0.035f, r.bottom, p);   // sun path on water
-            // boat (mid layer)
+            c.drawRect(sunX - w * 0.035f, horizon, sunX + w * 0.035f, r.bottom, p);
+
             float bx = r.centerX() - w * 0.05f + pxShift(0.42f, r), by = horizon + h * 0.16f;
             float bob = motion == 0 ? (float) Math.sin(T / 900.0) * h * 0.012f : 0f;
             by += bob;
@@ -1798,8 +1787,8 @@ public final class Nv137RecapStory {
             sail2.close();
             p.setColor(Nv120.alpha(acc, 225));
             c.drawPath(sail2, p);
-            sceneGlow(c, bx + w * 0.05f, by - h * 0.02f, w * 0.05f, 0xFFFFD27A, 200);   // boat lamp
-            // waves, two depths
+            sceneGlow(c, bx + w * 0.05f, by - h * 0.02f, w * 0.05f, 0xFFFFD27A, 200);
+
             for (int layer = 0; layer < 2; layer++) {
                 float depth = layer == 0 ? 0.6f : 0.95f;
                 float wy = horizon + h * (0.3f + layer * 0.17f);
@@ -1819,7 +1808,7 @@ public final class Nv137RecapStory {
             }
         }
 
-        /** 1 — night train through the city. */
+
         void sceneTrain(Canvas c, RectF r, long T) {
             float w = r.width(), h = r.height(), horizon = r.top + h * 0.68f;
             sceneSky(c, r, 0xFF02060F, 0xFF0B1B33);
@@ -1830,7 +1819,7 @@ public final class Nv137RecapStory {
             c.drawCircle(moonX, moonY, h * 0.07f, p);
             p.setColor(0xFF0B1B33);
             c.drawCircle(moonX + h * 0.035f, moonY - h * 0.02f, h * 0.06f, p);
-            // far skyline with lit windows
+
             float shift = pxShift(0.18f, r);
             for (int i = 0; i < 16; i++) {
                 float bw = w * 0.11f, x = r.left - w * 0.25f + shift + i * bw;
@@ -1844,7 +1833,7 @@ public final class Nv137RecapStory {
                             x + bw * (0.28f + wx * 0.28f), horizon - bh + h * 0.075f + wy * bh * 0.17f, p);
                 }
             }
-            // train (mid layer)
+
             float tx = r.centerX() + pxShift(0.45f, r), ty = horizon - h * 0.3f, tw = w * 0.86f, th2 = h * 0.3f;
             sceneGlow(c, tx, ty + th2 * 0.5f, w * 0.4f, acc, 45);
             RectF train = new RectF(tx - tw / 2f, ty, tx + tw / 2f, ty + th2);
@@ -1858,7 +1847,7 @@ public final class Nv137RecapStory {
                 p.setColor(0xFFFFE9B8);
                 c.drawRoundRect(new RectF(wx, train.top + th2 * 0.2f, wx + tw * 0.095f, train.top + th2 * 0.58f),
                         h * 0.025f, h * 0.025f, p);
-                if (i % 2 == 0) {   // passenger silhouettes
+                if (i % 2 == 0) {
                     p.setColor(0xFF33200E);
                     c.drawCircle(wx + tw * 0.047f, train.top + th2 * 0.44f, th2 * 0.1f, p);
                 }
@@ -1866,7 +1855,7 @@ public final class Nv137RecapStory {
             p.setColor(0xFF02070F);
             for (int i = 0; i < 6; i++)
                 c.drawCircle(train.left + tw * (0.1f + i * 0.16f), train.bottom + h * 0.015f, h * 0.035f, p);
-            // headlight beam
+
             Path beam = new Path();
             beam.moveTo(train.right, train.top + th2 * 0.55f);
             beam.lineTo(train.right + w * 0.3f, train.bottom + h * 0.12f);
@@ -1874,7 +1863,7 @@ public final class Nv137RecapStory {
             beam.close();
             p.setColor(Nv120.alpha(0xFFFFE9B8, 55));
             c.drawPath(beam, p);
-            // tracks in perspective + near lamp posts
+
             p.setColor(0xFF04101F);
             c.drawRect(r.left, horizon + h * 0.04f, r.right, r.bottom, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2f, U * 0.005f)); p.setStrokeCap(Paint.Cap.ROUND);
@@ -1900,11 +1889,11 @@ public final class Nv137RecapStory {
             }
         }
 
-        /** 3 — café while it rains. */
+
         void sceneCafe(Canvas c, RectF r, long T) {
             float w = r.width(), h = r.height();
             sceneSky(c, r, 0xFF140E08, 0xFF33200E);
-            // rainy window behind (far layer): panes + blurred city lights
+
             float shift = pxShift(0.15f, r);
             RectF win = new RectF(r.left + w * 0.08f + shift, r.top + h * 0.1f, r.right - w * 0.08f + shift, r.top + h * 0.72f);
             p.setShader(new LinearGradient(0, win.top, 0, win.bottom, 0xFF0E2E4A, 0xFF1A3A4A, Shader.TileMode.CLAMP));
@@ -1920,7 +1909,7 @@ public final class Nv137RecapStory {
             c.drawLine(win.centerX(), win.top, win.centerX(), win.bottom, p);
             c.drawLine(win.left, win.centerY(), win.right, win.centerY(), p);
             p.setStyle(Paint.Style.FILL);
-            // awning (mid layer)
+
             float ax = r.centerX() + pxShift(0.4f, r);
             Path awn = new Path();
             awn.moveTo(ax - w * 0.46f, r.top + h * 0.16f);
@@ -1935,7 +1924,7 @@ public final class Nv137RecapStory {
             c.drawPath(awn, p);
             p.setColor(Nv120.alpha(acc, 160));
             c.drawRect(ax - w * 0.46f, r.top + h * 0.16f, ax + w * 0.46f, r.top + h * 0.185f, p);
-            // hanging lamps
+
             float lampShift = pxShift(0.55f, r);
             for (int i = 0; i < 3; i++) {
                 float x = r.centerX() + (i - 1) * w * 0.28f + lampShift;
@@ -1956,7 +1945,7 @@ public final class Nv137RecapStory {
                 p.setColor(0xFFFFE9B8);
                 c.drawCircle(x + sway, ly + h * 0.05f, Math.max(2.5f, U * 0.009f), p);
             }
-            // table + cup silhouette (near-mid)
+
             float tx = r.centerX() + pxShift(0.7f, r), ty = r.bottom - h * 0.2f;
             p.setColor(0xFF02070F);
             c.drawOval(new RectF(tx - w * 0.24f, ty - h * 0.035f, tx + w * 0.24f, ty + h * 0.035f), p);
@@ -1975,7 +1964,7 @@ public final class Nv137RecapStory {
                 c.drawPath(steam, p);
             }
             p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
-            // rain streaks (nearest layer)
+
             float rainShift = pxShift(1f, r);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, U * 0.0035f)); p.setStrokeCap(Paint.Cap.ROUND);
             p.setColor(Nv120.alpha(0xFFBFEFFF, 150));
@@ -1988,7 +1977,7 @@ public final class Nv137RecapStory {
             p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
         }
 
-        /** 4 — bright morning road. */
+
         void sceneRoad(Canvas c, RectF r, long T) {
             float w = r.width(), h = r.height(), horizon = r.top + h * 0.56f;
             sceneSky(c, r, 0xFF0A2438, 0xFF8A5A24);
@@ -1996,7 +1985,7 @@ public final class Nv137RecapStory {
             sceneGlow(c, sunX, sunY, w * 0.34f, 0xFFFFC35C, 170);
             p.setColor(0xFFFFE9B8);
             c.drawCircle(sunX, sunY, h * 0.11f, p);
-            // birds (far)
+
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, U * 0.004f)); p.setStrokeCap(Paint.Cap.ROUND);
             p.setColor(0xCC02070F);
             for (int i = 0; i < 5; i++) {
@@ -2013,7 +2002,7 @@ public final class Nv137RecapStory {
             p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT);
             sceneRidge(c, r, horizon, h * 0.24f, pxShift(0.2f, r), 0xFF12303A, 62);
             sceneRidge(c, r, horizon + h * 0.04f, h * 0.13f, pxShift(0.38f, r), 0xFF0A2E22, 63);
-            // ground + road in perspective
+
             p.setColor(0xFF06231A);
             c.drawRect(r.left, horizon + h * 0.03f, r.right, r.bottom, p);
             float vx = r.centerX() + pxShift(0.55f, r);
@@ -2031,7 +2020,7 @@ public final class Nv137RecapStory {
                 float dw = w * (0.006f + 0.02f * f), dh = h * (0.02f + 0.06f * f);
                 c.drawRect(vx - dw, y, vx + dw, y + dh, p);
             }
-            // trees lining the road (mid) + near signpost and grass (front)
+
             float treeShift = pxShift(0.65f, r);
             for (int i = 0; i < 8; i++) {
                 int s = i % 2 == 0 ? -1 : 1;
@@ -2054,11 +2043,11 @@ public final class Nv137RecapStory {
             c.drawCircle(signX + w * 0.065f, r.bottom - h * 0.375f, Math.max(2.5f, U * 0.009f), p);
         }
 
-        /** 5 — library among the stars. */
+
         void sceneLibrary(Canvas c, RectF r, long T) {
             float w = r.width(), h = r.height();
             sceneSky(c, r, 0xFF03140F, 0xFF0A2E2A);
-            // arched window with stars (far)
+
             float winX = r.centerX() + pxShift(0.1f, r);
             Path arch = new Path();
             arch.moveTo(winX - w * 0.17f, r.top + h * 0.78f);
@@ -2081,7 +2070,7 @@ public final class Nv137RecapStory {
             c.drawPath(arch, p);
             c.drawLine(winX, r.top + h * 0.1f, winX, r.top + h * 0.78f, p);
             p.setStyle(Paint.Style.FILL);
-            // bookshelves both sides (mid), spines in muted mint/cyan/amber
+
             int[] spine = {0xFF14524A, 0xFF0E4A5E, 0xFF6E4A16, 0xFF1E6E5A, 0xFF274A6E};
             float shelfShift = pxShift(0.45f, r);
             for (int s = -1; s <= 1; s += 2) {
@@ -2105,7 +2094,7 @@ public final class Nv137RecapStory {
                     c.drawRect(left, y1, left + shelfW, y1 + h * 0.018f, p);
                 }
             }
-            // floating books (near-mid, gentle bob at full motion)
+
             float floatShift = pxShift(0.72f, r);
             for (int i = 0; i < 4; i++) {
                 float x = r.centerX() + floatShift + (i - 1.5f) * w * 0.17f;
@@ -2122,7 +2111,7 @@ public final class Nv137RecapStory {
                 c.drawRect(x - U * 0.003f, y - h * 0.055f, x + U * 0.003f, y + h * 0.055f, p);
                 c.restore();
             }
-            // reading desk + lamp silhouette (front)
+
             float deskX = r.centerX() + pxShift(1f, r);
             p.setColor(0xFF02070F);
             c.drawRect(r.left - w * 0.2f + pxShift(1f, r), r.bottom - h * 0.13f, r.right + w * 0.2f + pxShift(1f, r), r.bottom, p);
@@ -2167,7 +2156,7 @@ public final class Nv137RecapStory {
             center(c, Nv105T.f("rc302_pack_sub", ranks[0]), W / 2f, H * 0.155f + U * 0.145f, U * 0.034f, 0x99FFFFFF, false, W * 0.9f);
             float cw = W * 0.72f, ch = H * 0.46f;
             RectF card = new RectF((W - cw) / 2f, H * 0.27f, (W + cw) / 2f, H * 0.27f + ch);
-            // flip squash (full motion only)
+
             float squash = 1f;
             if (motion == 0 && flipAt > 0) {
                 float f = Math.min(1f, (SystemClock.uptimeMillis() - flipAt) / 320f);
@@ -2232,12 +2221,12 @@ public final class Nv137RecapStory {
             }
         }
 
-        /** 311 Jaringan Musikmu (page id/method name kept from 302): real mutual-friend count. */
+
         void twinPage(Canvas c, int W, int H, long T) {
             center(c, t("rc311_net_head"), W / 2f, H * 0.18f, U * 0.065f, 0xFFFFFFFF, true, W * 0.9f);
             int kind = Nv311RcPure.netKind(d.friends);
-            // network visual: you in the centre, one node per real friend (capped),
-            // an empty dashed ring when there is nobody yet / the count is unknown
+
+
             float cx = W / 2f, cy = H * 0.4f, r = U * 0.23f;
             sceneGlow(c, cx, cy, r * 1.35f, acc, kind > 0 ? 80 : 45);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, U * 0.004f));
@@ -2245,7 +2234,7 @@ public final class Nv137RecapStory {
             for (int ring = 0; ring < 2; ring++) {
                 float rr = r * (ring == 0 ? 0.62f : 1f);
                 p.setColor(Nv120.alpha(acc, ring == 0 ? 110 : 70));
-                if (kind <= 0) {   // dashed = no connections yet
+                if (kind <= 0) {
                     for (int i = 0; i < 24; i++) {
                         float a0 = (float) (rot + i * Math.PI / 12);
                         c.drawArc(new RectF(cx - rr, cy - rr, cx + rr, cy + rr),
@@ -2257,7 +2246,7 @@ public final class Nv137RecapStory {
             }
             int nodes = Nv311RcPure.netNodes(d.friends);
             for (int i = 0; i < nodes; i++) {
-                double an = rot + i * 2.399963;   // golden angle: even spread, no clumps
+                double an = rot + i * 2.399963;
                 float rr = r * (i % 3 == 0 ? 0.62f : 1f) * (0.92f + 0.13f * rnd311(i, 81));
                 float x = cx + (float) Math.cos(an) * rr, y = cy + (float) Math.sin(an) * rr;
                 p.setColor(Nv120.alpha(acc, 85));
@@ -2271,7 +2260,7 @@ public final class Nv137RecapStory {
                 p.setStyle(Paint.Style.STROKE);
             }
             p.setStyle(Paint.Style.FILL);
-            // centre: the NovarioN headset-N disc (same mark as the opener)
+
             p.setColor(0xFF04121F);
             c.drawCircle(cx, cy, U * 0.085f, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(U * 0.008f); p.setColor(acc);
@@ -2281,7 +2270,7 @@ public final class Nv137RecapStory {
             c.drawRoundRect(new RectF(cx - U * 0.066f, cy - U * 0.015f, cx - U * 0.042f, cy + U * 0.036f), U * 0.01f, U * 0.01f, p);
             c.drawRoundRect(new RectF(cx + U * 0.042f, cy - U * 0.015f, cx + U * 0.066f, cy + U * 0.036f), U * 0.01f, U * 0.01f, p);
             center(c, "N", cx, cy + U * 0.036f, U * 0.072f, 0xFFFFFFFF, true, U * 0.14f);
-            // main number + Nova's headline/description (unknown never shows a fake 0)
+
             center(c, kind < 0 ? "–" : fmt(d.friends), W / 2f, H * 0.63f, U * 0.16f, acc, true, W * 0.94f);
             if (kind < 0) {
                 multi(c, t("rc311_net_unknown"), W, H * 0.63f + U * 0.09f, U * 0.046f, 0xE6FFFFFF, Layout.Alignment.ALIGN_CENTER);
@@ -2314,7 +2303,7 @@ public final class Nv137RecapStory {
             if (ys.artist != null)
                 center(c, t("rc137_s_artist") + ": " + ys.artist.title, W / 2f, y + U * 0.13f, U * 0.042f, 0xE6FFFFFF, false, W * 0.9f);
             center(c, Nv105T.f("rc302_time_sub", mins(ys.ms), ys.plays), W / 2f, y + U * 0.2f, U * 0.042f, acc, true, W * 0.9f);
-            // year tabs
+
             float tabW = Math.min(U * 0.17f, W * 0.86f / tabs.length), tabH = U * 0.095f;
             float x0 = (W - tabW * tabs.length) / 2f, ty = H * 0.815f;
             for (int i = 0; i < tabs.length; i++) {
@@ -2335,13 +2324,13 @@ public final class Nv137RecapStory {
             multi(c, Nv105T.f("rc302_close_msg", name), W, H * 0.7f, U * 0.044f, 0xE6FFFFFF, Layout.Alignment.ALIGN_CENTER);
         }
 
-        // ------------------------------------------------------------- cosmic glyphs (own drawings)
+
         void glyph(Canvas c, int k, float cx, float cy, float r, long T) {
             double tt = T / 1000.0;
             p.setStyle(Paint.Style.FILL);
             int a = acc;
             switch (k) {
-                case 1: { // Supernova: burst
+                case 1: {
                     for (int i = 0; i < 16; i++) {
                         double an = i * Math.PI / 8 + tt * 0.2;
                         float len = r * (0.75f + 0.25f * (float) Math.sin(tt * 3 + i));
@@ -2353,7 +2342,7 @@ public final class Nv137RecapStory {
                     core(c, cx, cy, r * 0.42f, 0xFFFFF7D6, a);
                     break;
                 }
-                case 2: { // Orbit keeper
+                case 2: {
                     core(c, cx, cy, r * 0.38f, 0xFFFFF4C2, 0xFFFFB65C);
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.025f);
                     for (int o = 0; o < 2; o++) {
@@ -2370,7 +2359,7 @@ public final class Nv137RecapStory {
                     p.setStyle(Paint.Style.FILL);
                     break;
                 }
-                case 3: { // Nebula
+                case 3: {
                     int[] cols = {a, 0xFF8FE3FF, 0xFFA6E8FF, 0xFFFFC35C};
                     for (int i = 0; i < 4; i++) {
                         double an = i * 1.6 + tt * 0.25;
@@ -2382,7 +2371,7 @@ public final class Nv137RecapStory {
                     sparkle(c, cx, cy, r * 0.18f, 0xFFFFFFFF, tt);
                     break;
                 }
-                case 4: { // Midnight moon
+                case 4: {
                     p.setShader(new RadialGradient(cx, cy, r * 1.2f, new int[]{Nv120.alpha(a, 90), 0x00000000}, null, Shader.TileMode.CLAMP));
                     c.drawCircle(cx, cy, r * 1.2f, p); p.setShader(null);
                     Path m = new Path(), cut = new Path();
@@ -2393,7 +2382,7 @@ public final class Nv137RecapStory {
                     for (int i = 0; i < 3; i++) sparkle(c, cx + r * (0.5f + 0.25f * i), cy - r * (0.6f - 0.45f * i), r * (0.12f - 0.02f * i), 0xFFFFFFFF, tt + i);
                     break;
                 }
-                case 5: { // Dawn star
+                case 5: {
                     float rise = (float) Math.sin(tt * 0.8) * r * 0.06f;
                     p.setShader(new RadialGradient(cx, cy + r * 0.3f, r * 1.1f, new int[]{Nv120.alpha(a, 160), 0x00000000}, null, Shader.TileMode.CLAMP));
                     c.drawCircle(cx, cy + r * 0.3f, r * 1.1f, p); p.setShader(null);
@@ -2405,7 +2394,7 @@ public final class Nv137RecapStory {
                     p.setStyle(Paint.Style.FILL);
                     break;
                 }
-                case 6: { // Constellation
+                case 6: {
                     float[][] pt = {{-0.8f, 0.3f}, {-0.4f, -0.35f}, {0f, -0.1f}, {0.35f, -0.6f}, {0.75f, -0.2f}, {0.45f, 0.45f}};
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.02f); p.setColor(Nv120.alpha(a, 150));
                     for (int i = 0; i + 1 < pt.length; i++) c.drawLine(cx + pt[i][0] * r, cy + pt[i][1] * r, cx + pt[i + 1][0] * r, cy + pt[i + 1][1] * r, p);
@@ -2413,7 +2402,7 @@ public final class Nv137RecapStory {
                     for (int i = 0; i < pt.length; i++) sparkle(c, cx + pt[i][0] * r, cy + pt[i][1] * r, r * 0.12f, i == 3 ? a : 0xFFFFFFFF, tt + i * 0.7);
                     break;
                 }
-                case 7: { // Comet
+                case 7: {
                     double an = tt * 0.6;
                     float hx = cx + (float) Math.cos(an) * r * 0.15f, hy = cy + (float) Math.sin(an) * r * 0.1f;
                     Path tail = new Path();
@@ -2427,7 +2416,7 @@ public final class Nv137RecapStory {
                     core(c, hx, hy, r * 0.22f, 0xFFFFFFFF, a);
                     break;
                 }
-                default: { // Stardust
+                default: {
                     Random rr = new Random(7);
                     for (int i = 0; i < 14; i++) {
                         float x = cx + (rr.nextFloat() - 0.5f) * r * 1.8f, y = cy + (rr.nextFloat() - 0.5f) * r * 1.6f;

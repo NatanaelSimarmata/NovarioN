@@ -1,18 +1,5 @@
-/*
- * Copyright 2016 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #include <dlfcn.h>
 #include <oboe/Utilities.h>
@@ -24,16 +11,8 @@
 namespace oboe {
 
 AAudioLoader::~AAudioLoader() {
-    // Issue 360: thread_local variables with non-trivial destructors
-    // will cause segfaults if the containing library is dlclose()ed on
-    // devices running M or newer, or devices before M when using a static STL.
-    // The simple workaround is to not call dlclose.
-    // https://github.com/android/ndk/wiki/Changelog-r22#known-issues
-    //
-    // The libaaudio and libaaudioclient do not use thread_local.
-    // But, to be safe, we should avoid dlclose() if possible.
-    // Because AAudioLoader is a static Singleton, we can safely skip
-    // calling dlclose() without causing a resource leak.
+
+
     LOGI("%s() dlclose(%s) not called, OK", __func__, LIB_AAUDIO_NAME);
 }
 
@@ -47,23 +26,22 @@ int AAudioLoader::open() {
         return 0;
     }
 
-    // Use RTLD_NOW to avoid the unpredictable behavior that RTLD_LAZY can cause.
-    // Also resolving all the links now will prevent a run-time penalty later.
+
     mLibHandle = dlopen(LIB_AAUDIO_NAME, RTLD_NOW);
     if (mLibHandle == nullptr) {
         LOGI("AAudioLoader::open() could not find " LIB_AAUDIO_NAME);
-        return -1; // TODO review return code
+        return -1;
     } else {
         LOGD("AAudioLoader():  dlopen(%s) returned %p", LIB_AAUDIO_NAME, mLibHandle);
     }
 
-    // Load all the function pointers.
+
     createStreamBuilder        = load_I_PPB("AAudio_createStreamBuilder");
     builder_openStream         = load_I_PBPPS("AAudioStreamBuilder_openStream");
 
     builder_setChannelCount    = load_V_PBI("AAudioStreamBuilder_setChannelCount");
     if (builder_setChannelCount == nullptr) {
-        // Use old deprecated alias if needed.
+
         builder_setChannelCount = load_V_PBI("AAudioStreamBuilder_setSamplesPerFrame");
     }
 
@@ -122,7 +100,7 @@ int AAudioLoader::open() {
 
     stream_getChannelCount     = load_I_PS("AAudioStream_getChannelCount");
     if (stream_getChannelCount == nullptr) {
-        // Use old alias if needed.
+
         stream_getChannelCount    = load_I_PS("AAudioStream_getSamplesPerFrame");
     }
 
@@ -181,7 +159,7 @@ int AAudioLoader::open() {
         stream_getHardwareFormat = load_F_PS("AAudioStream_getHardwareFormat");
     }
 
-    // TODO: Remove pre-release check after Android B release
+
     if (getSdkVersion() >= __ANDROID_API_B__ || isAtLeastPreReleaseCodename("Baklava")) {
         aaudio_getPlatformMMapPolicy = load_I_II("AAudio_getPlatformMMapPolicy");
         aaudio_getPlatformMMapExclusivePolicy = load_I_II("AAudio_getPlatformMMapExclusivePolicy");
@@ -196,7 +174,7 @@ int AAudioLoader::open() {
 
         stream_getDeviceIds = load_I_PSPIPI("AAudioStream_getDeviceIds");
 
-        // TODO: Use 25Q4 version code and name when it is defined.
+
         stream_flushFromFrame = load_I_PSIPL("AAudioStream_flushFromFrame");
         stream_getPlaybackParameters =
                 load_I_PSPM("AAudioStream_getPlaybackParameters");
@@ -390,18 +368,17 @@ AAudioLoader::signature_I_PSCPM AAudioLoader::load_I_PSCPM(const char *functionN
     return reinterpret_cast<signature_I_PSCPM>(proc);
 }
 
-// Ensure that all AAudio primitive data types are int32_t
+
 #define ASSERT_INT32(type) static_assert(std::is_same<int32_t, type>::value, \
 #type" must be int32_t")
 
-// Ensure that all AAudio primitive data types are uint32_t
+
 #define ASSERT_UINT32(type) static_assert(std::is_same<uint32_t, type>::value, \
 #type" must be uint32_t")
 
 #define ERRMSG "Oboe constants must match AAudio constants."
 
-// These asserts help verify that the Oboe definitions match the equivalent AAudio definitions.
-// This code is in this .cpp file so it only gets tested once.
+
 #ifdef AAUDIO_AAUDIO_H
 
     ASSERT_INT32(aaudio_stream_state_t);
@@ -466,8 +443,7 @@ AAudioLoader::signature_I_PSCPM AAudioLoader::load_I_PSCPM(const char *functionN
     static_assert((int32_t)PerformanceMode::LowLatency
             == AAUDIO_PERFORMANCE_MODE_LOW_LATENCY, ERRMSG);
 
-// The aaudio_ usage, content and input_preset types were added in NDK 17,
-// which is the first version to support Android Pie (API 28).
+
 #if __NDK_MAJOR__ >= 17
 
     ASSERT_INT32(aaudio_usage_t);
@@ -504,10 +480,9 @@ AAudioLoader::signature_I_PSCPM AAudioLoader::load_I_PSCPM(const char *functionN
     static_assert((int32_t)SessionId::None == AAUDIO_SESSION_ID_NONE, ERRMSG);
     static_assert((int32_t)SessionId::Allocate == AAUDIO_SESSION_ID_ALLOCATE, ERRMSG);
 
-#endif // __NDK_MAJOR__ >= 17
+#endif
 
-// aaudio_allowed_capture_policy_t was added in NDK 20,
-// which is the first version to support Android Q (API 29).
+
 #if __NDK_MAJOR__ >= 20
 
     ASSERT_INT32(aaudio_allowed_capture_policy_t);
@@ -517,10 +492,9 @@ AAudioLoader::signature_I_PSCPM AAudioLoader::load_I_PSCPM(const char *functionN
     static_assert((int32_t)AllowedCapturePolicy::System == AAUDIO_ALLOW_CAPTURE_BY_SYSTEM, ERRMSG);
     static_assert((int32_t)AllowedCapturePolicy::None == AAUDIO_ALLOW_CAPTURE_BY_NONE, ERRMSG);
 
-#endif // __NDK_MAJOR__ >= 20
+#endif
 
-// The aaudio channel masks and spatialization behavior were added in NDK 24,
-// which is the first version to support Android SC_V2 (API 32).
+
 #if __NDK_MAJOR__ >= 24
 
     ASSERT_UINT32(aaudio_channel_mask_t);
@@ -585,8 +559,7 @@ AAudioLoader::signature_I_PSCPM AAudioLoader::load_I_PSCPM(const char *functionN
 
 #endif
 
-// The aaudio device type and aaudio policy were added in NDK 29,
-// which is the first version to support Android B (API 36).
+
 #if __NDK_MAJOR__ >= 30
 
     ASSERT_INT32(AAudio_DeviceType);
@@ -627,8 +600,8 @@ AAudioLoader::signature_I_PSCPM AAudioLoader::load_I_PSCPM(const char *functionN
     static_assert((int32_t)MMapPolicy::Auto == AAUDIO_POLICY_AUTO, ERRMSG);
     static_assert((int32_t)MMapPolicy::Always == AAUDIO_POLICY_ALWAYS, ERRMSG);
 
-#endif // __NDK_MAJOR__ >= 29
+#endif
 
-#endif // AAUDIO_AAUDIO_H
+#endif
 
-} // namespace oboe
+}

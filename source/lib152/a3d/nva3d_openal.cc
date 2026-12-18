@@ -1,6 +1,6 @@
-// NovarioN 1.23 (vc23) C15 — Audio 3D engine 1: OpenAL Soft (LGPL-2.0-or-later, static; built-in default HRTF).
-// Loopback device (ALC_SOFT_loopback) rendered synchronously on the audio thread; 4 mono callback sources
-// (AL_SOFT_callback_buffer) at the same layout as Resonance, light EAX reverb on one aux send.
+
+
+
 #include "nva3d_core.h"
 #include <math.h>
 #include <string.h>
@@ -17,18 +17,18 @@ namespace nva3d {
 #ifndef NVA3D_PREFILL
 #define NVA3D_PREFILL 128
 #endif
-static const int PREFILL = NVA3D_PREFILL;           // frames queued ahead per source (OpenAL pulls ahead for its resampler)
+static const int PREFILL = NVA3D_PREFILL;
 static const int FCAP = PREFILL + 4 * B + 4096;
 
 struct Fifo {
     float buf[FCAP];
-    int r = 0, w = 0;   // linear buffer, compacted when needed
+    int r = 0, w = 0;
     int starved = 0;
     void clear() { r = 0; w = 0; }
     void prefill() { clear(); memset(buf, 0, sizeof(float) * PREFILL); w = PREFILL; }
     void push(const float* p, int n) {
         if (w + n > FCAP) { int k = w - r; memmove(buf, buf + r, sizeof(float) * k); r = 0; w = k; }
-        if (w + n > FCAP) n = FCAP - w;   // cannot happen (consumer keeps up), safety
+        if (w + n > FCAP) n = FCAP - w;
         memcpy(buf + w, p, sizeof(float) * n); w += n;
     }
 };
@@ -40,7 +40,7 @@ static ALsizei AL_APIENTRY fifoCb(ALvoid* user, ALvoid* data, ALsizei bytes) noe
     int n = want < have ? want : have;
     memcpy(data, f->buf + f->r, sizeof(float) * n);
     f->r += n;
-    if (n < want) {   // never return short (short = end of stream for OpenAL): pad with silence, count it
+    if (n < want) {
         memset((float*)data + n, 0, sizeof(float) * (want - n));
         f->starved++;
     }
@@ -77,13 +77,13 @@ public:
             alSourcei(src[i], AL_BUFFER, (ALint)buf[i]);
             alSourcei(src[i], AL_SOURCE_RELATIVE, AL_TRUE);
             float az = L.az[i] * (float)M_PI / 180.f, el = L.el[i] * (float)M_PI / 180.f, d = L.dist[i];
-            // OpenAL: -z forward, +x right, +y up
+
             alSource3f(src[i], AL_POSITION, d * sinf(az) * cosf(el), d * sinf(el), -d * cosf(az) * cosf(el));
             alSourcef(src[i], AL_ROLLOFF_FACTOR, 0.f);
             alSourcef(src[i], AL_GAIN, 1.f);
         }
         alDistanceModel(AL_NONE);
-        // light room: EAX reverb "living room" scaled down
+
         if (alcIsExtensionPresent(dev, "ALC_EXT_EFX")) {
             alGenAuxiliaryEffectSlots(1, &slot);
             alGenEffects(1, &fx);
@@ -136,13 +136,13 @@ public:
         for (int i = 0; i < 4; i++) fifo[i].push(in[i], B);
         alcRenderSamplesSOFT(dev, tmp, B);
         for (int i = 0; i < B; i++) { outL[i] = tmp[2 * i]; outR[i] = tmp[2 * i + 1]; }
-        // a stopped source (should never happen: callback never returns short) is restarted
+
         for (int i = 0; i < 4; i++) {
             ALint st = AL_PLAYING;
             alGetSourcei(src[i], AL_SOURCE_STATE, &st);
             if (st != AL_PLAYING) { restarts++; fifo[i].prefill(); alSourcePlay(src[i]); }
         }
-        alcSetThreadContext(nullptr);   // no context reference left on the player thread (engine may be destroyed elsewhere)
+        alcSetThreadContext(nullptr);
     }
     void reset() override {
         if (!ctx) return;
@@ -171,4 +171,4 @@ private:
 
 Engine* makeOpenAl(int rate) { return new (std::nothrow) OpenAlEngine(rate); }
 
-}  // namespace nva3d
+}

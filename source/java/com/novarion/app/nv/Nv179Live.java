@@ -12,12 +12,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 
-/**
- * r23 task 8: animated live-theme background for surfaces that only take a Drawable
- * (YouTube layer). Slow pan/zoom (Ken Burns) + drifting light sweep over the live
- * theme poster, ~20 fps, self-scheduling only while bounds are non-empty and the
- * drawable is visible; static in Efisien / reduced motion (animate=false).
- */
+
 public final class Nv179Live extends Drawable implements Runnable {
     final int bg; final Bitmap bmp; final boolean animate;
     final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
@@ -35,7 +30,7 @@ public final class Nv179Live extends Drawable implements Runnable {
         int w = b.width(), h = b.height();
         if (w <= 0 || h <= 0 || bmp == null || bmp.isRecycled()) return;
         float phase = Nv179Pure.livePhase(SystemClock.uptimeMillis(), animate);
-        float zoom = Nv180Pure.liveZoom(phase);   // r24: visible motion 1.06..1.20
+        float zoom = Nv180Pure.liveZoom(phase);
         float scale = Math.max((float) w / bmp.getWidth(), (float) h / bmp.getHeight()) * zoom;
         float bw = bmp.getWidth() * scale, bh = bmp.getHeight() * scale;
         float panX = Nv180Pure.livePanX(phase) * Math.max(0f, bw - w);
@@ -55,7 +50,7 @@ public final class Nv179Live extends Drawable implements Runnable {
     void schedule() {
         if (scheduled || !animate) return;
         scheduled = true;
-        scheduleSelf(this, SystemClock.uptimeMillis() + 40);   // ~25 fps, Efisien-safe via animate flag
+        scheduleSelf(this, SystemClock.uptimeMillis() + 40);
     }
 
     @Override public void run() {

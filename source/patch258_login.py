@@ -1,19 +1,6 @@
-# 258: login Google/YouTube tidak boleh gagal karena JavaScript mati
-# (foto Nova 2026-12-16 16:03, accounts.google.com di browser eksternal).
-#
-# Jalur tautkan Google (Nv113Glink) + login YouTube (Nv140YtAuth) diperbaiki di
-# java/ lewat Nv258LoginWeb (WebView in-app: JS + DOM storage + cookie pihak
-# ketiga + UA tanpa penanda "; wv"). Patch ini untuk jalur ketiga: LoginScreen
-# YT Music asli (smali). Di sana JS + DOM storage memang sudah aktif, tapi
-# cookie pihak ketiga tidak pernah diizinkan dan UA WebView mentah ("; wv")
-# dipakai apa adanya — dua hal yang membuat halaman login Google menolak /
-# sesi tidak menempel. Sisipkan Nv258LoginWeb.configure(v0) tepat sesudah
-# setDomStorageEnabled (v0 = WebView, p0 = WebSettings di titik itu);
-# configure idempoten dan meneruskan WebChromeClient lama (progress), jadi
-# perilaku LoginScreen selain konfigurasi login tidak berubah.
-# Nv258LoginWeb + configure() public (dipanggil dari paket lain).
-# Integration: exec from patch137.py chain (globals: smali, rd, wr, LOG, W, B),
-# after patch258_chord and before patch208 (which raises SystemExit).
+
+
+
 import os
 _p = smali('com/metrolist/music/ui/screens/LoginScreenKt$$ExternalSyntheticLambda13')
 _s = rd(_p)

@@ -1,11 +1,6 @@
 package com.novarion.app.nv;
 
-/**
- * NovarioN 1.23 r5 (ps): one song card's own settings in the Poster (saved in the project JSON as Ps.pcards, keyed by song id).
- * dx/dy = offset from its group slot (fractions of poster W/H), ks = own scale, rot = extra rotation (deg) — used only in
- * "Atur sendiri-sendiri". body/rim = own card / border colour (0 = follow the group colour, which 0 = default look).
- * All fields optional with defaults, so old projects open unchanged.
- */
+
 final class Nv156PsCard {
     String id = "";
     float dx, dy, ks = 1f, rot;

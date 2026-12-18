@@ -13,32 +13,25 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * NovarioN 1.12 vc49 (worker lm) — player DataSource for Musik lokal ids ("nvl:…").
- * Hooked at the top of Metrolist's DeviceAwareDataSource.open (outermost layer of MusicService's factory, before the
- * cache + YouTube resolver): forSpec() returns this source for nvl uris, so they never reach YouTube; every other uri
- * gets null and keeps its normal path. Same R8 shape as Nv140PlHttp (no checked exceptions → sneaky throw).
- * FFmpeg formats (worker ff): DSD/DST/APE/WV/ALAC… are served as a virtual WAV (Content-Type audio/wav).
- * Opened sources are kept in a tiny LRU (2) so ExoPlayer's re-opens (sniff, seek) don't reconnect / re-probe.
- */
+
 public final class Nv149LmDs implements DataSource {
     static final String TAG = "Nv149Lm";
 
-    /** Called from the patched DeviceAwareDataSource.open(DataSpec): non-null only for nvl uris. Never throws. */
+
     public static DataSource forSpec(DataSpec spec) {
         try {
             Uri u = spec == null ? null : spec.uri;
             if (u == null) return null;
             String sc = u.getScheme();
             if ("nvl".equals(sc)) return new Nv149LmDs();
-            if ("content".equals(sc) || "file".equals(sc)) clearFf();   // plain local song: no FFmpeg label
+            if ("content".equals(sc) || "file".equals(sc)) clearFf();
         } catch (Throwable t) { Log.w(TAG, "forSpec", t); }
         return null;
     }
 
     static void clearFf() { try { Nv149Ff.clearLabel(); } catch (Throwable ignored) {} }
 
-    // =================================================================== open-source cache
+
     static final class Open { Nv149Ra ra; boolean wav; int users; }
     static final LinkedHashMap<String, Open> CACHE = new LinkedHashMap<String, Open>(4, 0.75f, true);
 
@@ -51,9 +44,9 @@ public final class Nv149LmDs implements DataSource {
         boolean wav = false;
         try {
             Nv149Ra dsd = null;
-            try { dsd = Nv172DsdDecoder.wav(ra); } catch (Throwable ignored) {}   // 1.23 r20 libnvdsd first (DST/multichannel -> null)
+            try { dsd = Nv172DsdDecoder.wav(ra); } catch (Throwable ignored) {}
             Nv149Ra dst = null;
-            if (dsd == null) { try { dst = NovarioNDstDecoder.wav(ra); } catch (Throwable ignored) {} }   // 243 DST module (libnvdst)
+            if (dsd == null) { try { dst = NovarioNDstDecoder.wav(ra); } catch (Throwable ignored) {} }
             if (dsd != null) { ra = dsd; wav = true; }
             else if (dst != null) { ra = dst; wav = true; }
             else if (Nv149Ff.handles(ra)) {
@@ -91,7 +84,7 @@ public final class Nv149LmDs implements DataSource {
         if (close != null) try { close.close(); } catch (Throwable ignored) {}
     }
 
-    /** Drop every cached source (server edited/removed, Pindai ulang). */
+
     static void flush() {
         List<Nv149Ra> l = new ArrayList<Nv149Ra>();
         synchronized (CACHE) {
@@ -101,7 +94,7 @@ public final class Nv149LmDs implements DataSource {
         for (Nv149Ra r : l) try { r.close(); } catch (Throwable ignored) {}
     }
 
-    // =================================================================== DataSource
+
     Uri uri; String id; Open src; long pos, end; boolean broken;
     final ArrayList<DefaultBandwidthMeter> listeners = new ArrayList<DefaultBandwidthMeter>();
 
@@ -131,7 +124,7 @@ public final class Nv149LmDs implements DataSource {
             long total = src.ra.length();
             if (total >= 0 && pos > total) throw new IOException("position beyond end");
             if (spec.length >= 0) end = pos + spec.length;
-            else end = total;   // -1 = unknown
+            else end = total;
             return end >= 0 ? end - pos : -1;
         } catch (Throwable t) { throw Nv149LmDs.<RuntimeException>sneaky(t); }
     }

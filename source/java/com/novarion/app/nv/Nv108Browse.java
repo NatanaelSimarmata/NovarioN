@@ -22,19 +22,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * NovarioN 1.08 (Nova 16:17): the "Spotify" search tab (catalog = Deezer's free public API) shows a global
- * browse page while the search box is empty: Top songs (Deezer "Top Worldwide"), new releases / editor's picks,
- * top albums + top artists (derived from the worldwide chart), charts around the world, top playlists and genres.
- * Songs still play only through the strict YouTube Music matcher (Nv106Sp.ListCtl / playOne); no Deezer audio.
- */
+
 public final class Nv108Browse {
     private Nv108Browse() {}
 
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
 
-    // ------------------------------------------------------------------ texts (en/en-GB, id, fr, hu, ja, zh-HK)
+
     static {
         Nv105T.p("br_search", "Search %s…", "Cari di %s…", "Rechercher sur %s…", "Keresés: %s…", "%sで検索…", "搜尋 %s…");
         Nv105T.p("br_top_songs", "Top songs worldwide", "Lagu teratas dunia", "Top titres monde", "Világ toplista – dalok", "世界のトップソング", "全球熱門歌曲");
@@ -51,34 +46,34 @@ public final class Nv108Browse {
         Nv105T.p("br_chart_sub", "Deezer Charts", "Deezer Charts", "Deezer Charts", "Deezer Charts", "Deezer Charts", "Deezer Charts");
     }
 
-    // ------------------------------------------------------------------ search box placeholder (patched into the search bar)
+
     static boolean DEV;
 
-    /** Patched right before the search bar loads R.string.search_device (second tab selected). */
+
     public static void markDevice() { DEV = true; }
 
-    /** Patched right after the search bar's placeholder stringResource(...): "Search on device…" -> "Search Spotify…". */
+
     public static String hint(String s, Composer c) {
         boolean dev = DEV;
         DEV = false;
         if (!dev) return s;
         try {
-            if (Nv106Sp.isLib(c)) return s; // Library search keeps "Search on device…"
+            if (Nv106Sp.isLib(c)) return s;
             return f("br_search", Nv106Sp.brand(NvCtx.ctx()));
         } catch (Throwable e) {
             return s;
         }
     }
 
-    // ------------------------------------------------------------------ data
-    static final String TOP_WW = "3155776842"; // Deezer Charts: "Top Worldwide"
-    static final String RADAR = "1282495565";  // Deezer Pop editor: "Radar Weekly" (biggest new releases, updated every Friday)
+
+    static final String TOP_WW = "3155776842";
+    static final String RADAR = "1282495565";
     static final String[][] CHARTS = {
             {"3155776842", "Top Worldwide"}, {"1313621735", "Top USA"}, {"1111142221", "Top UK"},
             {"1362510315", "Top South Korea"}, {"1362508955", "Top Japan"}, {"1109890291", "Top France"},
             {"1111143121", "Top Germany"}, {"1111141961", "Top Brazil"}, {"1111142361", "Top Mexico"},
             {"1116190041", "Top Spain"}, {"1652248171", "Top Canada"}, {"1313616925", "Top Australia"}};
-    static final long TTL = 2L * 60 * 60 * 1000; // 2 h
+    static final long TTL = 2L * 60 * 60 * 1000;
 
     static final class Data {
         final List<Nv106Sp.It> top = new ArrayList<Nv106Sp.It>(), albums = new ArrayList<Nv106Sp.It>(), artists = new ArrayList<Nv106Sp.It>(),
@@ -105,7 +100,7 @@ public final class Nv108Browse {
         return it;
     }
 
-    /** Albums + artists in chart order from a Deezer track list ({"data":[track...]}), de-duplicated. Pure Java. */
+
     public static void derive(JSONObject j, List<Nv106Sp.It> albums, List<Nv106Sp.It> artists, int max) {
         JSONArray a = j == null ? null : j.optJSONArray("data");
         if (a == null) return;
@@ -146,7 +141,7 @@ public final class Nv108Browse {
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
             String id = Nv106Sp.id(o);
-            if (id.length() == 0 || "0".equals(id)) continue; // 0 = "All"
+            if (id.length() == 0 || "0".equals(id)) continue;
             Nv106Sp.It t = new Nv106Sp.It();
             t.kind = "genre"; t.id = id; t.name = Nv106Sp.s(o, "name");
             t.img = Nv106Sp.s(o, "picture_medium"); t.imgL = Nv106Sp.s(o, "picture_xl"); t.sub = "";
@@ -166,7 +161,7 @@ public final class Nv108Browse {
         return r;
     }
 
-    /** 5-6 Deezer requests, run on Nv106Sp.API. Each shelf is optional; throws only when nothing loaded. */
+
     static Data load() throws Nv106Sp.SpErr {
         Data d = new Data();
         Nv106Sp.SpErr first = null;
@@ -176,7 +171,7 @@ public final class Nv108Browse {
             derive(j, d.albums, d.artists, 20);
         } catch (Nv106Sp.SpErr e) { first = e; }
         try {
-            // New releases: Deezer's editorial releases list when it has data, else the albums/singles of "Radar Weekly"
+
             List<Nv106Sp.It> rel = new ArrayList<Nv106Sp.It>();
             try { rel = Nv106Sp.dzAlbums(Nv106Sp.dz("editorial/0/releases?limit=25"), null); } catch (Nv106Sp.SpErr e) { if (e.kind == 3) throw e; }
             if (!rel.isEmpty()) d.picks.addAll(rel);
@@ -217,10 +212,10 @@ public final class Nv108Browse {
         return g;
     }
 
-    // ------------------------------------------------------------------ UI
+
     static int dp(Context c, float v) { return Nv106Sp.dp(c, v); }
 
-    /** Replaces the old empty-tab hint (Nv106Sp.SpView.showHint). Tag stays "#hint". */
+
     static void show(final Nv106Sp.SpView v) {
         v.clear("#hint");
         final Context c = v.getContext();
@@ -257,9 +252,9 @@ public final class Nv108Browse {
             final Data D = nd; final Nv106Sp.SpErr E = err;
             if (D != null) CACHE = D;
             Nv106Sp.MAIN.post(new Runnable() { public void run() {
-                if (body.getParent() != list || !"#hint".equals(v.shown)) return; // user typed / view replaced
+                if (body.getParent() != list || !"#hint".equals(v.shown)) return;
                 if (D != null) { body.removeAllViews(); fill(c, list, body, D); return; }
-                if (hadStale) return; // keep the stale page
+                if (hadStale) return;
                 body.removeAllViews();
                 body.addView(Nv106Sp.msg(c, E == null ? t("sp_fail") : Nv106Sp.errText(E)));
                 TextView r = Nv106Sp.pill(c, t("sp_retry"), true);
@@ -271,7 +266,7 @@ public final class Nv108Browse {
     }
 
     static void fill(final Context c, final LinearLayout list, final LinearLayout body, final Data d) {
-        // Top songs worldwide: numbered top 10 + Play all + See all (opens the full 100 list)
+
         if (!d.top.isEmpty()) {
             final Nv106Sp.It src = topSrc();
             header(c, body, t("br_top_songs"), new Runnable() { public void run() { Nv106Sp.openList(c, src); } });
@@ -411,7 +406,7 @@ public final class Nv108Browse {
     static final int[] GENRE_COL = {0xCC7B3FE4, 0xCCE13300, 0xCC1E3264, 0xCC148A08, 0xCCDC148C, 0xCC0D73EC,
             0xCC8D67AB, 0xCCE8115B, 0xCC509BF5, 0xCCBA5D07, 0xCC27856A, 0xCCAF2896};
 
-    /** Jelajahi genre grid: r22 task 12 back to 3 columns (Nova spec, was 2); tile art/text shrunk to fit. */
+
     static void genreGrid(final Context c, LinearLayout body, List<Nv106Sp.It> genres) {
         header(c, body, t("br_genres"), null);
         LinearLayout grid = new LinearLayout(c);
@@ -463,7 +458,7 @@ public final class Nv108Browse {
         body.addView(grid);
     }
 
-    /** Genre page: that genre's chart (songs, albums, artists, playlists). */
+
     static void openGenre(final Context c0, final Nv106Sp.It g) {
         final Context c = NvCtx.activity() != null ? NvCtx.activity() : c0;
         final Dialog d = new Dialog(c, android.R.style.Theme_Black_NoTitleBar_Fullscreen);

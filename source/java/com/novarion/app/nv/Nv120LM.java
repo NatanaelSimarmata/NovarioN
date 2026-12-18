@@ -18,14 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import kotlin.jvm.functions.Function0;
 
-/**
- * NovarioN 1.20 vc24 fix 7: album / playlist ⋯ menus (Beranda, album pages, YouTube Music playlist pages) use the same
- * glass sheet as the Perpustakaan song ⋮ menu (Nv120Song: scene + palette per theme). Every feature exactly once:
- * header (cover, title, subtitle, close) / Play · Shuffle · Share link/QR /
- * (Add to queue, Play next, Start radio) (Download, Save to playlist, Pin to top of Beranda) (Make poster, Merge, Filter)
- * (View artist) / Cancel. Replaces Metrolist's AlbumMenu / YouTubeAlbumMenu / YouTubePlaylistMenu (where 1.20 rows were
- * injected next to Metrolist's own "Play next" / "Add to queue" / "Share" — the duplicates).
- */
+
 public final class Nv120LM {
     private Nv120LM() {}
 
@@ -52,8 +45,7 @@ public final class Nv120LM {
 
     static final class X { Nv120List.L l; String sub, artistId, info; Object radio; }
 
-    // =================================================================== hooks (first in Metrolist's menus; true = Metrolist's menu skipped)
-    /** AlbumMenu(Album, onDismiss, …) */
+
     public static boolean openAlbum(Object al, Function0 dm) {
         try {
             com.metrolist.music.db.entities.Album x = (com.metrolist.music.db.entities.Album) al;
@@ -61,7 +53,7 @@ public final class Nv120LM {
             v.l = new Nv120List.L("album", x.album.id, x.album.title, x.album.thumbnailUrl);
             String[] ar = artists(x.artists);
             v.sub = join(t("lm124_album"), ar[0]); v.artistId = ar[1];
-            // 275 P0-6 Album Info: only facts the metadata really has
+
             v.info = Nv275Year.albumInfo(x.album.id,
                     x.album.year == null ? 0 : x.album.year.intValue(),
                     x.album.songCount, x.album.duration, x.album.title, ar[0]);
@@ -69,7 +61,7 @@ public final class Nv120LM {
         } catch (Throwable t) { Log.w(TAG, "album", t); return false; }
     }
 
-    /** YouTubeAlbumMenu(AlbumItem, onDismiss, …) */
+
     public static boolean openYtAlbum(Object al, Function0 dm) {
         try {
             com.metrolist.innertube.models.AlbumItem x = (com.metrolist.innertube.models.AlbumItem) al;
@@ -78,14 +70,14 @@ public final class Nv120LM {
             String[] ar = artists(x.artists);
             String sub = join(t("lm124_album"), ar[0]);
             v.sub = sub; v.artistId = ar[1];
-            // 275 P0-6 Album Info (year lives here now, not duplicated in the subtitle)
+
             v.info = Nv275Year.albumInfo(x.browseId,
                     x.year == null ? 0 : x.year.intValue(), 0, 0, x.title, ar[0]);
             return open(v, dm);
         } catch (Throwable t) { Log.w(TAG, "yt album", t); return false; }
     }
 
-    /** YouTubePlaylistMenu(PlaylistItem, songs, …, onDismiss, …) */
+
     public static boolean openYtPl(Object pl, List songs, Function0 dm) {
         try {
             com.metrolist.innertube.models.PlaylistItem x = (com.metrolist.innertube.models.PlaylistItem) pl;
@@ -126,14 +118,14 @@ public final class Nv120LM {
         final Activity a = NvCtx.activity();
         if (a == null || v.l == null || v.l.id == null) return false;
         Nv120List.DISMISS = null;
-        Nv120List.PENDING = false;   // no 1.20 rows injected into a Metrolist menu that is not shown
+        Nv120List.PENDING = false;
         Nv120Song.dismissLater(dm);
         if (dupe(v.l.key())) return true;
         NvUtil.MAIN.post(new Runnable() { public void run() { try { show(a, v); } catch (Throwable t) { Log.w(TAG, "show", t); } } });
         return true;
     }
 
-    // =================================================================== the sheet (Nv120Song look)
+
     static void show(final Activity a, final X v) {
         final Nv120List.L l = v.l;
         Nv120Pl.dismiss(dlg);
@@ -162,7 +154,7 @@ public final class Nv120LM {
         card.setBackground(Nv120Song.glass(a, s, Nv120.alpha(s.glass, 0xD8), 30));
         outer.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
-        // ---- header
+
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(a, 4), dp(a, 2), dp(a, 2), dp(a, 10));
@@ -190,7 +182,7 @@ public final class Nv120LM {
         chev.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { d.dismiss(); } });
         card.addView(head);
 
-        // ---- tiles: Play · Shuffle · Share (link / QR — the only share entry)
+
         LinearLayout tiles = new LinearLayout(a);
         String[][] tl = {{"play", "sm120_play"}, {"shuffle", "pl120_shuffle"}, {"share", "sm120_share"}};
         for (int i = 0; i < 3; i++) {
@@ -215,7 +207,7 @@ public final class Nv120LM {
         }
         card.addView(tiles);
 
-        // ---- groups
+
         LinearLayout g1 = Nv120Song.group(a, s, card);
         Nv120Song.item(a, s, g1, "queue", t("lm120_queue"), songs(a, d, l, new Nv120List.Cb<List<MediaMetadata>>() { public void on(List<MediaMetadata> m) { Nv120.addQueue(m); } }), false);
         Nv120Song.item(a, s, g1, "next", t("lm120_next"), songs(a, d, l, new Nv120List.Cb<List<MediaMetadata>>() { public void on(List<MediaMetadata> m) { Nv120.playNext(m); } }), true);
@@ -236,7 +228,7 @@ public final class Nv120LM {
         Nv120Song.item(a, s, g2, "pin", t("lm120_pin"), new Runnable() { public void run() { d.dismiss(); Nv120List.pin(a, l); } }, true);
 
         LinearLayout g3 = Nv120Song.group(a, s, card);
-        // 1.22 vc31 task 8: "Buat poster" removed here (Poster now lives in Buat Proyek)
+
         Nv120Song.item(a, s, g3, "merge", t("lm120_merge"), new Runnable() { public void run() { d.dismiss(); Nv120List.merge(a, l); } }, false);
         Nv120Song.item(a, s, g3, "filter", t("lm120_filter"), songs(a, d, l, new Nv120List.Cb<List<MediaMetadata>>() { public void on(List<MediaMetadata> m) { Nv120List.filter(a, l, m); } }), true);
 
@@ -275,13 +267,7 @@ public final class Nv120LM {
         card.animate().translationY(0).alpha(1f).setDuration(240).start();
     }
 
-    // =================================================================== vc25 bug 4: ⋯ menu of our own pages (Disukai / Unduhan / Playlist)
-    /**
-     * Same glass look as the album / playlist ⋯ menu, with exactly the items the old plain list had (each once):
-     * (Add to queue, Play next) (Download, Pin to top of Beranda*) (Make poster, Merge, Filter*) (Share link / QR) + Cancel.
-     * *Pin hidden on Unduhan, Filter hidden where the page has filter chips — as before. No Play / Shuffle tiles here:
-     * those are already buttons on the page (nothing twice).
-     */
+
     public static boolean showOwn(final Activity a, final Nv120List.L l) {
         try {
             if (a == null || l == null) return false;
@@ -311,7 +297,7 @@ public final class Nv120LM {
             card.setBackground(Nv120Song.glass(a, s, Nv120.alpha(s.glass, 0xD8), 30));
             outer.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
-            // header: cover (or heart tile for Disukai), title, song count, close
+
             LinearLayout head = new LinearLayout(a);
             head.setGravity(Gravity.CENTER_VERTICAL);
             head.setPadding(dp(a, 4), dp(a, 2), dp(a, 2), dp(a, 10));
@@ -342,7 +328,7 @@ public final class Nv120LM {
                 Nv120Song.item(a, s, g2, "pin", t("lm120_pin"), new Runnable() { public void run() { d.dismiss(); Nv120List.act(a, l, 4); } }, true);
 
             LinearLayout g3 = Nv120Song.group(a, s, card);
-            // 1.22 vc31 task 8: "Buat poster" removed here (Poster now lives in Buat Proyek)
+
             Nv120Song.item(a, s, g3, "merge", t("lm120_merge"), new Runnable() { public void run() { d.dismiss(); Nv120List.act(a, l, 2); } }, false);
             if (!Nv120List.chipsHere(l))
                 Nv120Song.item(a, s, g3, "filter", t("lm120_filter"), new Runnable() { public void run() { d.dismiss(); Nv120List.act(a, l, 1); } }, true);
@@ -350,7 +336,7 @@ public final class Nv120LM {
             LinearLayout g4 = Nv120Song.group(a, s, card);
             Nv120Song.item(a, s, g4, "qr", t("lm120_share"), new Runnable() { public void run() { d.dismiss(); Nv120List.act(a, l, 3); } }, false);
 
-            // 1.10 vc47 task 11: "Hapus semua" — own group, red, directly above Batal; only own collections (Nv147Hs decides)
+
             List<String> keys = new ArrayList<String>();
             keys.add("lm120_queue"); keys.add("lm120_next"); keys.add("lm120_dl"); keys.add("lm120_merge"); keys.add("lm120_share");
             if (!"downloaded".equals(l.kind)) keys.add("lm120_pin");

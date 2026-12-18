@@ -53,21 +53,13 @@ import kotlin.jvm.functions.Function2;
 import kotlin.jvm.functions.Function4;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.13 (vc16) hooks and shared bits.
- *  (1) lyrics translation targets: English (US) + English (UK)      -> patch113 (aiTargetCodes) + Nv112.gtl
- *  (3) tab switching from code goes through the real bottom-nav click (no stuck search screen)
- *  (6) supporter code NV-XXXXXX, worker status check, golden winged frame (pakai/copot), secret gallery item
- *  (7) Dengar Bersama: "Undang teman" pill, incoming invites (Terima/Tolak), invited friends auto-approved
- *  (8)(9) Pengaturan > Account: slim 4x1 rows + "Akun NovarioN"
- *  (10)(11) bottom-nav tab "Obrolan" (tab 2), unread dot, conversation list, animated empty state
- */
+
 public final class Nv113 {
     private Nv113() {}
 
     static final String TAG = NvCtx.TAG;
     static final String WORKER = "https://novarion-supporters.natanaelsimarmata77.workers.dev";
-    /** 1.23 r2 (task 11): supporters worker on the working subdomain (old first, novarion fallback). Background thread. */
+
     static String worker() { try { return Nv153GateHost.resolve(Nv153HostPure.SUPP); } catch (Throwable t) { return WORKER; } }
     static final String SAWERIA = "https://saweria.co/NovarioN";
     static final String KOFI = "https://ko-fi.com/novarion31";
@@ -103,13 +95,13 @@ public final class Nv113 {
         Nv105T.p("ac113_nv", "NovarioN account", "Akun NovarioN", "Compte NovarioN", "NovarioN-fiók", "NovarioN アカウント", "NovarioN 帳戶");
         Nv105T.p("ac113_nv_d", "Privacy, blocking, messages", "Privasi, blokir, pesan", "Confidentialité, blocage, messages", "Adatvédelem, tiltás, üzenetek", "プライバシー・ブロック・メッセージ", "私隱、封鎖、訊息");
         Nv105T.p("ac113_open", "Open", "Buka", "Ouvrir", "Megnyitás", "開く", "開啟");
-        Nv105T.p("ac189_conn", "Connected", "Terhubung", "Connecté", "Csatlakoztatva", "接続済み", "已連結");   // r33 C5
-        Nv105T.p("ac177_off", "Not connected yet", "Belum terhubung", "Non connecté", "Nincs csatlakoztatva", "未接続", "未連結");   // r22 task 11
+        Nv105T.p("ac189_conn", "Connected", "Terhubung", "Connecté", "Csatlakoztatva", "接続済み", "已連結");
+        Nv105T.p("ac177_off", "Not connected yet", "Belum terhubung", "Non connecté", "Nincs csatlakoztatva", "未接続", "未連結");
         Nv105T.p("sp113_code", "Include this code in your donation message: %s", "Sertakan kode ini di pesan donasimu: %s", "Indiquez ce code dans votre message de don : %s", "Írd bele ezt a kódot az adományüzenetbe: %s", "寄付メッセージにこのコードを入れてください: %s", "請喺捐款留言加入呢個代碼:%s");
         Nv105T.p("sp113_copy", "Copy", "Salin", "Copier", "Másolás", "コピー", "複製");
         Nv105T.p("sp113_copied", "Code copied", "Kode disalin", "Code copié", "Kód kimásolva", "コードをコピーしました", "已複製代碼");
         Nv105T.p("sp113_qris", "QRIS", "QRIS", "QRIS", "QRIS", "QRIS", "QRIS");
-        Nv105T.p("sec113_name", "Ultimate Supporter", "Ultimate Supporter", "Ultimate Supporter", "Ultimate Supporter", "Ultimate Supporter", "Ultimate Supporter");   // 1.22 vc33: never translated
+        Nv105T.p("sec113_name", "Ultimate Supporter", "Ultimate Supporter", "Ultimate Supporter", "Ultimate Supporter", "Ultimate Supporter", "Ultimate Supporter");
         Nv105T.p("sec113_open", "Unlocked", "Terbuka", "Débloqué", "Feloldva", "解放済み", "已解鎖");
         Nv105T.p("sec113_wear", "Wear frame", "Pakai bingkai", "Porter le cadre", "Keret felvétele", "フレームを付ける", "使用相框");
         Nv105T.p("sec113_off", "Remove frame", "Copot bingkai", "Retirer le cadre", "Keret levétele", "フレームを外す", "卸下相框");
@@ -119,13 +111,13 @@ public final class Nv113 {
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // ================================================================== (10) bottom nav
+
     static final String ROUTE = "obrolan";
     static int rid(String type, String name) {
         try { Context c = NvCtx.ctx(); return c.getResources().getIdentifier(name, type, c.getPackageName()); } catch (Throwable t) { return 0; }
     }
 
-    /** End of Screens.<clinit>: Obrolan becomes tab 2. */
+
     public static List tabs(List l) {
         try {
             if (Nv113Tab.TITLE == 0 || Nv113Tab.OUT == 0 || Nv113Tab.FILL == 0) return l;
@@ -135,27 +127,27 @@ public final class Nv113 {
         } catch (Throwable t) { Log.w(TAG, "113 tabs", t); return l; }
     }
 
-    /** Top-level route list in MainActivity (no back arrow, nav bar shown). */
+
     public static List routes(List l) {
         try { ArrayList<Object> a = new ArrayList<Object>(l); a.add(ROUTE); return a; } catch (Throwable t) { return l; }
     }
 
     static volatile boolean unread;
 
-    /** Start of IosIconsKt.painterResource: Obrolan icon with a red dot while there are unread messages. */
+
     public static int icon(int id) {
         if (unread && (id == Nv113Tab.OUT || id == Nv113Tab.FILL)) return id == Nv113Tab.FILL ? Nv113Tab.FILL_DOT : Nv113Tab.OUT_DOT;
         return id;
     }
 
-    /** nvIsNavIcon: the dotted variants count as nav icons too. */
+
     public static int navIconBase(int id) {
         if (id == Nv113Tab.OUT_DOT) return Nv113Tab.OUT;
         if (id == Nv113Tab.FILL_DOT) return Nv113Tab.FILL;
         return id;
     }
 
-    // ================================================================== (3) tab switching through the real nav click
+
     static volatile Function2 NAV_CLICK;
 
     public static void navClick(Function2 f) { if (f != null) NAV_CLICK = f; }
@@ -171,7 +163,7 @@ public final class Nv113 {
         return false;
     }
 
-    // ================================================================== Obrolan page (NavHost content)
+
     static final Function1 PG_FACTORY = new Function1() { public Object invoke(Object o) { return new Nv113Page.PageView((Context) o); } };
     static final Function1 PG_UPDATE = new Function1() { public Object invoke(Object o) { try { ((Nv113Page.PageView) o).reload(); } catch (Throwable ignored) {} return Unit.INSTANCE; } };
 
@@ -185,8 +177,7 @@ public final class Nv113 {
         g.end(false);
     }
 
-    // ================================================================== (7) Dengar Bersama wrapper
-    /** Wraps the listen_together content lambda: original screen + an invisible marker that shows the invite pill. */
+
     public static Object ltWrap(final Object orig) {
         if (!(orig instanceof Function4)) return orig;
         return new Function4() {
@@ -211,7 +202,7 @@ public final class Nv113 {
         m.setMinimumHeight(1);
         m.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             TextView pill;
-            View cover;   // 1.00 vc37 guest
+            View cover;
             final ViewTreeObserver.OnPreDrawListener pd = new ViewTreeObserver.OnPreDrawListener() {
                 public boolean onPreDraw() {
                     if (pill != null) { int v = Nv112.sheetOpen() ? View.GONE : View.VISIBLE; if (pill.getVisibility() != v) pill.setVisibility(v); }
@@ -222,7 +213,7 @@ public final class Nv113 {
                 try {
                     Activity a = Nv112.act(v.getContext());
                     if (a == null) return;
-                    cover = Nv137Guest.ltCover(a);   // 1.00 vc37 guest: Dengar Bersama locked
+                    cover = Nv137Guest.ltCover(a);
                     if (cover != null) return;
                     ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
                     pill = new TextView(a);
@@ -247,7 +238,7 @@ public final class Nv113 {
                 try {
                     v.getViewTreeObserver().removeOnPreDrawListener(pd);
                     if (pill != null && pill.getParent() != null) ((ViewGroup) pill.getParent()).removeView(pill);
-                    if (cover != null && cover.getParent() != null) ((ViewGroup) cover.getParent()).removeView(cover);   // 1.00 vc37 guest
+                    if (cover != null && cover.getParent() != null) ((ViewGroup) cover.getParent()).removeView(cover);
                 } catch (Throwable ignored) {}
                 pill = null; cover = null;
             }
@@ -281,10 +272,10 @@ public final class Nv113 {
         } catch (Throwable t) { Log.w(TAG, "113 room", t); return null; }
     }
 
-    /** name (lowercase) -> time invited; the host auto-approves these join requests for 30 minutes. */
+
     static final Map<String, Long> INVITED = new HashMap<String, Long>();
 
-    /** ListenTogetherClient join request: auto-approve invited friends. */
+
     public static boolean autoOk(boolean orig, Object payload) {
         if (orig) return true;
         try {
@@ -299,9 +290,9 @@ public final class Nv113 {
 
     static void inviteDialog(final Context c) { inviteDialog(c, null); }
 
-    /** 1.14 (4): roomHint = the code shown on the room card (roomState can lag right after creating). */
+
     static void inviteDialog(final Context c, String roomHint) {
-        if (Nv137Guest.block(c, Nv137Guest.lt())) return;   // 1.00 vc37 guest
+        if (Nv137Guest.block(c, Nv137Guest.lt())) return;
         String r0 = roomCode();
         if (r0 == null && roomHint != null && roomHint.length() > 0) r0 = roomHint;
         final String room = r0;
@@ -355,7 +346,7 @@ public final class Nv113 {
     static final Set<String> SHOWN_INV = new HashSet<String>();
 
     static void showInvite(final Nv113Social.Invite v) {
-        if (Nv137Guest.isGuest()) return;   // 1.00 vc37 guest
+        if (Nv137Guest.isGuest()) return;
         final Activity a = NvCtx.activity();
         if (a == null || a.isFinishing()) return;
         String key = v.from + "@" + v.at;
@@ -378,7 +369,7 @@ public final class Nv113 {
         Nv114.SOC.execute(new Runnable() { public void run() { Nv113Social.dropInvite(v.from); } });
     }
 
-    // ================================================================== background loop (only while an activity is resumed)
+
     static volatile int resumed;
     static volatile boolean started;
     static long lastGraph, lastSup;
@@ -402,7 +393,7 @@ public final class Nv113 {
         } catch (Throwable t) { Log.w(TAG, "113 lifecycle", t); }
         unread = safeUnread() > 0;
         NvUtil.MAIN.postDelayed(TICK, 3000);
-        try { Nv132Chat.boot(); } catch (Throwable ignored) {}   // vc32 task 7: room chat cleanup monitor
+        try { Nv132Chat.boot(); } catch (Throwable ignored) {}
     }
 
     static int safeUnread() { try { return Nv113Chat.unreadTotal(); } catch (Throwable t) { return 0; } }
@@ -415,8 +406,8 @@ public final class Nv113 {
         if (now - lastKick < 8000) return;
         lastKick = now;
         NvUtil.MAIN.removeCallbacks(TICK);
-        // r15-perf: resume cycle (heartbeat + chat sync + graph, network) deferred past the
-        // enter-app transition burst; the 30 s periodic cycle is unchanged.
+
+
         NvUtil.MAIN.postDelayed(TICK, Nv166PerfPure.resumeCycleDelayMs());
     }
 
@@ -456,7 +447,7 @@ public final class Nv113 {
         } catch (Throwable t) { Log.w(TAG, "113 invites", t); }
     }
 
-    // ================================================================== (6) supporter
+
     static String code6() {
         android.content.SharedPreferences p = NvCtx.prefs();
         String c = p.getString("nv113_code", null);
@@ -471,21 +462,21 @@ public final class Nv113 {
         return c;
     }
 
-    static boolean supporter() { if (Nv137Guest.isGuest()) return false;   // 1.00 vc37 guest: Ultimate Supporter locked
+    static boolean supporter() { if (Nv137Guest.isGuest()) return false;
         return NvCtx.prefs().getBoolean("nv113_sup", false); }
     static boolean frameOn() { return supporter() && NvCtx.prefs().getBoolean("nv113_frame", true); }
     static void setFrame(boolean on) {
-        if (on && Nv137Guest.block(NvCtx.activity(), Nv137Guest.US)) return;   // 1.00 vc37 guest
+        if (on && Nv137Guest.block(NvCtx.activity(), Nv137Guest.US)) return;
         NvCtx.prefs().edit().putBoolean("nv113_frame", on).apply();
         Nv112.avatarChanged();
         lastGraph = 0;
         Nv114.SOC.execute(new Runnable() { public void run() { try { Nv112Friends.publish(NvCtx.ctx()); } catch (Throwable ignored) {} } });
     }
 
-    /** GET {worker}/status/NV-XXXXXX -> {"supporter":true} unlocks (once unlocked it stays). Background thread. */
+
     static boolean checkSupporter(boolean force) {
         if (supporter()) return true;
-        if (Nv137Guest.isGuest()) return false;   // 1.00 vc37 guest: no donation code for guests
+        if (Nv137Guest.isGuest()) return false;
         HttpURLConnection h = null;
         try {
             h = (HttpURLConnection) new URL(worker() + "/status/" + code6()).openConnection();
@@ -516,19 +507,19 @@ public final class Nv113 {
     }
 
     static void donate(Context c, String url) {
-        if (!Nv137Guest.isGuest()) copyCode(c);   // 1.00 vc37 guest: no code to copy
+        if (!Nv137Guest.isGuest()) copyCode(c);
         try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
         catch (Throwable t) { Log.w(TAG, "113 donate", t); }
         lastSup = 0;
     }
 
-    /** Traktir Kopi card additions (Nv110About): code line + copy, Saweria + Ko-fi buttons. */
+
     static View supportBox(final Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        final boolean guest = Nv137Guest.isGuest();   // 1.00 vc37 guest: donation code (Ultimate Supporter) locked, donating stays possible
+        final boolean guest = Nv137Guest.isGuest();
         TextView tx = new TextView(c);
         tx.setText(guest ? Nv105T.f("gs137_block", Nv137Guest.US) : f("sp113_code", code6()));
         tx.setTextSize(13.5f); tx.setTextColor(0xFFE4E6FF);
@@ -539,7 +530,7 @@ public final class Nv113 {
         cp.setPadding(dp(c, 12), dp(c, 7), dp(c, 12), dp(c, 7));
         GradientDrawable cg = new Nv225Gd(); cg.setCornerRadius(dp(c, 16)); cg.setStroke(Math.max(1, dp(c, 1)), 0x99FFFFFF);
         cp.setBackground(cg);
-        if (guest) cp.setText(t("gs137_link"));   // 1.00 vc37 guest
+        if (guest) cp.setText(t("gs137_link"));
         cp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (guest) { Activity ga = Nv112.act(v.getContext()); if (ga == null) ga = NvCtx.activity(); if (ga != null) Nv137Guest.link(ga); return; } copyCode(v.getContext()); } });
         LinearLayout.LayoutParams cpl = new LinearLayout.LayoutParams(-2, -2); cpl.leftMargin = dp(c, 10);
         row.addView(cp, cpl);
@@ -551,7 +542,7 @@ public final class Nv113 {
         bt.addView(donBtn(c, "Ko-fi", KOFI, 0xFF29ABE0, 0xFFFFFFFF), new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams btl = new LinearLayout.LayoutParams(-1, -2); btl.topMargin = dp(c, 12);
         l.addView(bt, btl);
-        if (!guest) Nv114.SOC.execute(new Runnable() { public void run() { checkSupporter(true); } });   // 1.00 vc37 guest
+        if (!guest) Nv114.SOC.execute(new Runnable() { public void run() { checkSupporter(true); } });
         return l;
     }
 
@@ -565,9 +556,9 @@ public final class Nv113 {
         return b;
     }
 
-    // ------------------------------------------------------------------ frame images (assets nv113/*.png)
+
     static Bitmap FR_ROUND, FR_SQUARE;
-    /** hole of the frame image as fractions: x, y, w, h (measured on the images). */
+
     static final float[] HOLE_ROUND = {0.2641f, 0.2223f, 0.4699f, 0.6370f};
     static final float[] HOLE_SQUARE = {0.2556f, 0.2200f, 0.4888f, 0.6492f};
 
@@ -584,7 +575,7 @@ public final class Nv113 {
         try { return BitmapFactory.decodeStream(in); } finally { in.close(); }
     }
 
-    /** Frame rect (fit inside w x h, centered) and the matching avatar rect. Returns false if no frame image. */
+
     static boolean layout(Context c, boolean square, float w, float h, RectF frameOut, RectF holeOut) {
         Bitmap b = frame(c, square);
         if (b == null) return false;
@@ -605,11 +596,11 @@ public final class Nv113 {
         if (b != null) cv.drawBitmap(b, null, fr, FP);
     }
 
-    // ------------------------------------------------------------------ secret gallery item (Gaya api)
+
     static volatile StreakTier SECRET;
     static volatile boolean lastSecret;
 
-    /** Before chunked() in the gallery sheet: the secret item goes right after Abadi. */
+
     public static void galleryAdd(ArrayList list) {
         try {
             if (list == null || list.isEmpty()) return;
@@ -622,17 +613,17 @@ public final class Nv113 {
 
     static boolean isSecret(Object t) { return t != null && t == SECRET; }
 
-    /** FlameTile: name text. */
+
     public static String tierName(String s, Object tier) {
         lastSecret = isSecret(tier);
         if (!lastSecret) return s;
         return supporter() ? t("sec113_name") : "{!}";
     }
 
-    /** FlameTile: "x days" text. */
+
     public static String tierHow(String s) {
         if (!lastSecret) return s;
-        return "{!}";   // 1.10 vc47: border symbols swapped (Nova 07:40). 1.22 vc33: after unlocking only the name is revealed
+        return "{!}";
     }
 
     static void drawSecret(Canvas c, float w, float h, boolean lit, float ph) {
@@ -664,13 +655,13 @@ public final class Nv113 {
         c.drawText("?", cx, cy + r * 0.4f, p);
     }
 
-    // ================================================================== (8)(9) Pengaturan > Account rows
+
     static volatile List ACC_TILES;
 
     static final Function1 AC_FACTORY = new Function1() { public Object invoke(Object o) { return new AccRows((Context) o); } };
     static final Function1 AC_UPDATE = new Function1() { public Object invoke(Object o) { try { ((AccRows) o).bind(ACC_TILES); } catch (Throwable ignored) {} return Unit.INSTANCE; } };
 
-    /** Replaces AccountKitKt.AccountTilesSection(List, Modifier, Composer, int). */
+
     public static void accounts(List tiles, Composer composer) {
         ACC_TILES = tiles;
         GapComposer g = (GapComposer) composer;
@@ -690,10 +681,8 @@ public final class Nv113 {
             bound = tiles;
             removeAllViews();
             Context c = getContext();
-            // r33 task 5 (ref 8d): Akun NovarioN on top, then the Spotify card full width.
-            // No YouTube Music card when Google is logged in (auto-connected); without Google
-            // the YTM card stays once so login is still reachable. Each card is a direct child,
-            // so Nv152Yt.hideAccounts still hides provider cards in YouTube mode.
+
+
             addView(row(c, 0, Nv110Lib.acc() | 0xFF000000, t("ac113_nv"), t("ac113_nv_d"), t("ac113_open"), new Runnable() { public void run() {
                 try { Context x = getContext(); Intent i = new Intent(x, Nv113Acct.class); if (!(x instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); x.startActivity(i); }
                 catch (Throwable t) { Log.w(TAG, "113 open acct", t); }
@@ -705,7 +694,7 @@ public final class Nv113 {
                     final com.metrolist.music.ui.component.AccountTileState s = (com.metrolist.music.ui.component.AccountTileState) o;
                     com.metrolist.music.ui.component.AccountProvider pr = s.provider;
                     boolean ytm = pr == com.metrolist.music.ui.component.AccountProvider.YOUTUBE_MUSIC;
-                    if (ytm) continue;   // 228 Nova 19:12: tamu tidak ada tautkan akun YouTube di pengaturan; akun YouTube otomatis tersambung saat login YouTube
+                    if (ytm) continue;
                     String name = Nv152Tx.str(pr.nameRes); if (name == null) name = c.getString(pr.nameRes);
                     int brand = (int) (pr.brand >>> 32);
                     View v = card(c, pr.mark, brand, name, s, ytm, new Runnable() { public void run() { try { if (s.onClick != null) s.onClick.invoke(); } catch (Throwable t) { Log.w(TAG, "113 acc click", t); } } });
@@ -716,7 +705,7 @@ public final class Nv113 {
             }
         }
 
-        /** Bright glass gradient: theme card lifted toward white + brand tint (ref 8d/b7), r21 radius honoured. */
+
         GradientDrawable cardBg(Context c, int card, int accent) {
             boolean dark = Nv111.lum(card) < 0.5f;
             int top = Nv120.mix(card, accent, dark ? 0.20f : 0.13f);
@@ -743,7 +732,7 @@ public final class Nv113 {
             return b;
         }
 
-        /** Provider card full width (ref 8d Spotify): brand badge, name + check, status line, Buka/Kelola. */
+
         View card(Context c, int mark, int brand, String name, com.metrolist.music.ui.component.AccountTileState s, boolean ytm, final Runnable click) {
             int card = Nv110Lib.cardC(c), cfg = Nv111.on(card), cfg2 = Nv111.onV(card);
             LinearLayout v = new LinearLayout(c);
@@ -796,7 +785,7 @@ public final class Nv113 {
             LinearLayout bt = new LinearLayout(c);
             bt.setGravity(Gravity.CENTER_VERTICAL);
             if (s.connected) {
-                // ref: Buka (wide) + Kelola; both open the existing provider page (single tile action, none lost)
+
                 bt.addView(pill(c, t("ac113_open"), card, cfg, l), new LinearLayout.LayoutParams(0, -2, 1f));
                 TextView kel = pill(c, t("ac113_manage"), card, cfg, l);
                 LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-2, -2); kl.leftMargin = Nv120.dp(c, 10);
@@ -811,7 +800,7 @@ public final class Nv113 {
             return v;
         }
 
-        /** NovarioN account: full-width glass card on top (ref 8d). */
+
         View row(Context c, int mark, int brand, String name, String sub, String btn, final Runnable click) {
             int card = Nv110Lib.cardC(c), cfg = Nv111.on(card), cfg2 = Nv111.onV(card);
             LinearLayout r = new LinearLayout(c);
@@ -820,7 +809,7 @@ public final class Nv113 {
             r.setBackground(cardBg(c, card, brand));
             r.setClipToOutline(true);
             r.setElevation(Nv120.dp(c, 2));
-            r.setMinimumHeight(Nv120.dp(c, Nv174Ui.minRowDp()));   // r21 touch target
+            r.setMinimumHeight(Nv120.dp(c, Nv174Ui.minRowDp()));
             r.setContentDescription(name);
             FrameLayout ic = new FrameLayout(c);
             GradientDrawable ig = new Nv225Gd(); ig.setShape(GradientDrawable.OVAL); ig.setColor(brand | 0xFF000000);
@@ -852,7 +841,7 @@ public final class Nv113 {
         }
     }
 
-    // ================================================================== (2) artist picker inside Perpustakaan
+
     static void artistPicker(final Context c0) {
         final Context c = NvCtx.activity() != null ? NvCtx.activity() : c0;
         final android.app.Dialog d = new android.app.Dialog(c, android.R.style.Theme_DeviceDefault_NoActionBar);
@@ -922,7 +911,7 @@ public final class Nv113 {
         try { d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE); } catch (Throwable ignored) {}
     }
 
-    /** YouTube Music search with the artists filter; returns artist items (id = browseId UC…). */
+
     static List<NvYtm.Item> searchArtists(String s) throws Exception {
         JSONObject body = new JSONObject();
         body.put("query", s);

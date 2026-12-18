@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """214 (Nova 15:54/15:56/15:58):
 - Efisien jauh lebih ringan: Clasic latar gradien statis warna sampul
   (tanpa bitmap blur layar penuh, tanpa saveLayer fade), sampul kecil,
@@ -25,7 +25,7 @@ edit('Nv176PlayerPure.java', [
 ])
 
 edit('Nv145PlView.java', [
-# cover fetch: HD for Piringan Penuh/Turbo, small for Efisien; skip blur work in Efisien
+
 ("""        final boolean turbo = Nv157Mode.turbo();
         final String fetch = turbo ? Nv157Mode.imgUrl(url, Nv189BPure.coverPx(true)) : url;""",
  """        final boolean turbo = Nv157Mode.turbo();
@@ -67,7 +67,7 @@ edit('Nv145PlView.java', [
                         }
                         gbl = Bitmap.createBitmap(px, 64, 64, Bitmap.Config.ARGB_8888);
                         }"""),
-# backdrop: Efisien static gradient; Piringan Penuh HD sharp cover
+
 ("""        Bitmap b = blur;
         if ((layout == Nv145PlPure.LAYOUT_GAMBAR || layout == Nv145PlPure.LAYOUT_KARTU) && gamBlur != null) {   // 203""",
  """        Bitmap b = blur;
@@ -113,19 +113,19 @@ edit('Nv145PlView.java', [
             }
             scP.setShader(scGrad); c.drawRect(0, 0, w, h, scP); scP.setShader(null);
         } else if ((layout == Nv145PlPure.LAYOUT_GAMBAR || layout == Nv145PlPure.LAYOUT_KARTU) && gamBlur != null) {   // 203"""),
-# skip the saveLayer cover fade in Efisien (already drawn above)
+
 ("""        } else if (layout == Nv145PlPure.LAYOUT_GAMBAR) {
             // 200 Gambar (reference proportions): sharp cover at natural width""",
  """        } else if (layout == Nv145PlPure.LAYOUT_GAMBAR && !efisien) {
             // 200 Gambar (reference proportions): sharp cover at natural width"""),
-# flip sensitivity + clamps
+
 ("""                    else if (tmode == T_KARTU) {   // 209 clamped, cover stays readable
                         kartuTgtY = Math.max(-28f, Math.min(28f, dx / dp(9)));
                         kartuTgtX = Math.max(-20f, Math.min(20f, -dy / dp(9)));""",
  """                    else if (tmode == T_KARTU) {   // 214 sensitif: flip penuh sampai terbalik
                         kartuTgtY = Math.max(-180f, Math.min(180f, dx / dp(3.2f)));
                         kartuTgtX = Math.max(-70f, Math.min(70f, -dy / dp(5)));"""),
-# back face when flipped
+
 ("""            if (cover != null) {
                 int sc = c.save();
                 c.clipPath(kartuQuad);
@@ -161,7 +161,7 @@ edit('Nv145PlView.java', [
                 c.drawBitmap(cover, kartuM, bgP);
                 c.restoreToCount(sc);
             } else {"""),
-# gloss only on front face
+
 ("""            p.setStyle(Paint.Style.FILL);
             if (cover != null) {
                 int sc2 = c.save();
@@ -172,7 +172,7 @@ edit('Nv145PlView.java', [
                 int sc2 = c.save();
                 c.clipPath(kartuQuad);
                 float gx = kartuRotY / 60f * cardW * 0.6f;   // 209/214 gloss follows angle"""),
-# shadow follows flip too (sin so it swings and returns)
+
 ("""            float shX = kartuRotY * dp(1.5f), shY = -kartuRotX * dp(1.1f);""",
  """            float shX = (float) Math.sin(Math.toRadians(kartuRotY)) * dp(42)
                     + kartuRotY * dp(0.25f), shY = -kartuRotX * dp(1.1f);   // 214 flip"""),

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """219 (Nova 17:18): menu Jumlah kaca Tinggi|Normal|Rendah.
 Normal = persis jumlah kaca saat ini, tidak diubah sedikit pun (default).
 Tinggi = permukaan kaca lebih banyak/jelas, Rendah = tanpa kaca (solid).

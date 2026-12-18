@@ -3,12 +3,7 @@ package com.novarion.app.nv;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.Charset;
 
-/**
- * NovarioN 1.12 vc49 task 11 (worker cast) — pure logic of the Google Cast sender (no Android types, unit-tested).
- *  - CastMessage protobuf (CASTV2) hand-encoded / decoded: fields 1 protocol_version, 2 source_id, 3 destination_id,
- *    4 namespace, 5 payload_type, 6 payload_utf8, 7 payload_binary. Framing = 4-byte big-endian length + message.
- *  - mime sniffing of the first bytes of a song, HTTP Range parsing, mirror sync decisions, device kind from the TXT model.
- */
+
 final class Nv149CastPure {
     private Nv149CastPure() {}
 
@@ -18,10 +13,10 @@ final class Nv149CastPure {
     static final String NS_HEART = "urn:x-cast:com.google.cast.tp.heartbeat";
     static final String NS_RECV = "urn:x-cast:com.google.cast.receiver";
     static final String NS_MEDIA = "urn:x-cast:com.google.cast.media";
-    static final String APP_DEFAULT = "CC1AD845";   // Default Media Receiver
+    static final String APP_DEFAULT = "CC1AD845";
     static final int MAX_FRAME = 1 << 20;
 
-    // ------------------------------------------------------------------ protobuf
+
     static final class Msg {
         String src, dst, ns, payload;
         Msg(String src, String dst, String ns, String payload) { this.src = src; this.dst = dst; this.ns = ns; this.payload = payload; }
@@ -39,19 +34,19 @@ final class Nv149CastPure {
         o.write(b, 0, b.length);
     }
 
-    /** Encoded CastMessage (without the length prefix). */
+
     static byte[] encode(Msg m) {
         ByteArrayOutputStream o = new ByteArrayOutputStream(64 + (m.payload == null ? 0 : m.payload.length() * 2));
-        varint(o, (1 << 3)); varint(o, 0);                 // protocol_version CASTV2_1_0
+        varint(o, (1 << 3)); varint(o, 0);
         str(o, 2, m.src);
         str(o, 3, m.dst);
         str(o, 4, m.ns);
-        varint(o, (5 << 3)); varint(o, 0);                 // payload_type STRING
+        varint(o, (5 << 3)); varint(o, 0);
         str(o, 6, m.payload == null ? "" : m.payload);
         return o.toByteArray();
     }
 
-    /** Length-prefixed frame. */
+
     static byte[] frame(Msg m) {
         byte[] b = encode(m);
         byte[] f = new byte[b.length + 4];
@@ -62,7 +57,7 @@ final class Nv149CastPure {
 
     static int beInt(byte[] b) { return ((b[0] & 0xFF) << 24) | ((b[1] & 0xFF) << 16) | ((b[2] & 0xFF) << 8) | (b[3] & 0xFF); }
 
-    /** Decode a CastMessage; unknown fields skipped; binary payloads ignored (payload stays null). Returns null if malformed. */
+
     static Msg decode(byte[] b, int len) {
         Msg m = new Msg("", "", "", null);
         int[] pos = {0};
@@ -100,8 +95,7 @@ final class Nv149CastPure {
         }
     }
 
-    // ------------------------------------------------------------------ mime
-    /** Mime type from the first bytes of a song file (what the Default Media Receiver needs as contentType). */
+
     static String sniff(byte[] b, int n) {
         if (n >= 12 && b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p') return "audio/mp4";
         if (n >= 4 && (b[0] & 0xFF) == 0x1A && (b[1] & 0xFF) == 0x45 && (b[2] & 0xFF) == 0xDF && (b[3] & 0xFF) == 0xA3) return "audio/webm";
@@ -110,7 +104,7 @@ final class Nv149CastPure {
         if (n >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'A' && b[10] == 'V' && b[11] == 'E') return "audio/wav";
         if (n >= 3 && b[0] == 'I' && b[1] == 'D' && b[2] == '3') return "audio/mpeg";
         if (n >= 2 && (b[0] & 0xFF) == 0xFF && ((b[1] & 0xE0) == 0xE0)) {
-            if ((b[1] & 0x06) == 0) return "audio/aac";          // ADTS (layer bits 00)
+            if ((b[1] & 0x06) == 0) return "audio/aac";
             return "audio/mpeg";
         }
         return null;
@@ -128,14 +122,13 @@ final class Nv149CastPure {
         return "bin";
     }
 
-    /** Formats Chromecast's Default Media Receiver can play (DSD/ALAC/APE... are not in the list). */
+
     static boolean castable(String mime) {
         return mime != null && (mime.equals("audio/mp4") || mime.equals("audio/webm") || mime.equals("audio/flac") || mime.equals("audio/ogg")
                 || mime.equals("audio/wav") || mime.equals("audio/aac") || mime.equals("audio/mpeg"));
     }
 
-    // ------------------------------------------------------------------ HTTP Range
-    /** "bytes=a-b" -> {a, b}; b = -1 if open; {-1,-1} if absent/unsupported (suffix and multi ranges are treated as absent). */
+
     static long[] range(String h) {
         long[] r = {-1, -1};
         if (h == null) return r;
@@ -154,7 +147,7 @@ final class Nv149CastPure {
         return r;
     }
 
-    /** Response plan: {status, start, count(-1 = to end/unknown)}; 416 when start is past the end. */
+
     static long[] plan(long[] rg, long total) {
         if (rg[0] < 0) return new long[]{200, 0, total};
         if (total >= 0 && rg[0] >= total) return new long[]{416, 0, 0};
@@ -164,35 +157,34 @@ final class Nv149CastPure {
         return new long[]{206, rg[0], cnt};
     }
 
-    // ------------------------------------------------------------------ mirror sync
-    /** Phone position jumped (user seek / scrub) — not explained by normal playback since the last sample. */
+
     static boolean userSeek(long lastPos, long lastAt, boolean wasPlaying, long pos, long now, long tolMs) {
         if (lastPos < 0) return false;
         long exp = lastPos + (wasPlaying ? Math.max(0, now - lastAt) : 0);
         return Math.abs(pos - exp) > tolMs;
     }
 
-    /** Receiver position now, extrapolated from its last status. */
+
     static long castPos(long statusPosMs, long statusAt, boolean playing, long now, long durMs) {
         long p = statusPosMs + (playing ? Math.max(0, now - statusAt) : 0);
         if (durMs > 0 && p > durMs) p = durMs;
         return Math.max(0, p);
     }
 
-    /** Phone must be pulled to the receiver position (receiver is the clock while it plays). */
+
     static boolean needSync(long phonePos, long castPos, long tolMs) { return Math.abs(phonePos - castPos) > tolMs; }
 
-    /** Receiver volume level 0..1 from the phone music stream volume. */
+
     static double level(int vol, int max) {
         if (max <= 0) return 1.0;
         double l = vol / (double) max;
         return l < 0 ? 0 : l > 1 ? 1 : Math.round(l * 100) / 100.0;
     }
 
-    // ------------------------------------------------------------------ devices
+
     static final int KIND_TV = 0, KIND_SPEAKER = 1, KIND_GROUP = 2;
 
-    /** From the mDNS TXT "md" (model) value. */
+
     static int kind(String model) {
         String m = model == null ? "" : model.toLowerCase();
         if (m.contains("group")) return KIND_GROUP;
@@ -201,7 +193,7 @@ final class Nv149CastPure {
         return KIND_TV;
     }
 
-    /** Friendly name: TXT fn, else the service name without the "-<hex id>" suffix. */
+
     static String name(String fn, String service) {
         if (fn != null && fn.trim().length() > 0) return fn.trim();
         if (service == null) return "Chromecast";
@@ -212,6 +204,6 @@ final class Nv149CastPure {
         return s.length() == 0 ? "Chromecast" : s;
     }
 
-    /** IPv6 literal -> [addr] for URLs. */
+
     static String host(String h) { return h != null && h.indexOf(':') >= 0 && !h.startsWith("[") ? "[" + h + "]" : h; }
 }

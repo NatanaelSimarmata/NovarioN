@@ -1,19 +1,6 @@
-# 1.23 r17 worker D (QS tile visuals ONLY): tile logo = letter N wearing a headset, and the
-# listening effect asset side. exec'd from patch137.py AFTER patch158_qs.py (which asserts the
-# old @drawable/mic tile icon) — coordinator: add 'patch168_qs.py' in a new r17 list after the
-# existing r17 worker lists. Globals: rd, wr, LOG, W, os, re.
-# Idempotent: second run is a logged no-op (drawable rewritten byte-identical, icon already set).
-# Recognition/service/flow logic untouched; no new permission (asserted unchanged).
-#
-# The effect itself is drawn in code (Nv168Qs on the existing transparent trampoline), so this
-# patch only (1) writes the vector drawable res/drawable/nv168_qs_n.xml (apktool assigns its id,
-# same pattern as patch113 chat icons; Java looks it up by name via Nv158Qs.tileIconId with a
-# mic fallback) and (2) points the tile service's manifest icon at it, so the edit-panel /
-# pre-first-listening tile also shows the N + headset instead of the mic.
 
-# 1) Vector drawable: white strokes/fill on transparent, like the old mic.xml, so SystemUI
-#    tinting keeps it readable in both active and inactive tile states. Geometry (24 viewport):
-#    headset band arc + filled ear cups, bold N centred inside. Preview-checked at 96/48/24 px.
+
+
 _draw168qs = os.path.join(W, 'res', 'drawable')
 os.makedirs(_draw168qs, exist_ok=True)
 _vec168qs = '''<?xml version="1.0" encoding="utf-8"?>
@@ -38,8 +25,7 @@ assert _old168qs is None or _old168qs == _vec168qs, '168-qs nv168_qs_n.xml exist
 wr(_f168qs, _vec168qs)
 LOG.append('OK 168-qs drawable nv168_qs_n.xml (N + headset vector, white for QS tinting)')
 
-# 2) Manifest tile icon @drawable/mic -> @drawable/nv168_qs_n (tile service tag only; every
-#    other mic drawable use in the app is untouched). Pre- or post-rename service name alike.
+
 _mf168qs = os.path.join(W, 'AndroidManifest.xml')
 _s168qs = rd(_mf168qs)
 _perms168qs = _s168qs.count('uses-permission')

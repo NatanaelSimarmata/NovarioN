@@ -1,7 +1,6 @@
-# 301 Animasi Penelusuran Lagu pasti tampil: overlay tidak diizinkan/gagal
-# -> panel Kenali lagu dalam aplikasi (bar level mic asli yang sama, panel
-# pemilik mic, ketemu -> Search terisi); jalur overlay QS yang T tidak
-# berubah — NOTES-301-animasi-layar.md. Guard read-only/idempoten.
+
+
+
 _nv301 = 'java/com/novarion/app/nv/'
 _pure301 = open(os.path.join(B, _nv301 + 'Nv169QsPure.java'), encoding='utf-8').read()
 _ov301 = open(os.path.join(B, _nv301 + 'Nv169Qs.java'), encoding='utf-8').read()
@@ -22,7 +21,7 @@ for _n in ['boolean overlay = Nv169Qs.show(a);',
            'X_ORIGIN, Nv159QsPure.ORIGIN_NOTIFICATION',
            'Nv105T.p("qs301_panel"']:
     assert _n in _qs301, '301 qs missing ' + _n
-# akar 301 tidak boleh kembali: hasil show() diabaikan = dengar tak terlihat
+
 assert 'Nv169Qs.show(a); //' not in _qs301, '301: hasil overlay diabaikan lagi'
 assert 'getForegroundService(c, 15921' not in _qs301, \
     '301: notifikasi fallback langsung ke service lagi (tanpa animasi)'

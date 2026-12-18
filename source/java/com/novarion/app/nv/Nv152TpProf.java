@@ -16,30 +16,22 @@ import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 
-/**
- * NovarioN 1.23 C24: built-in Video template "Profil" (16:9). NovarioN's own drawing in the style of an Instagram
- * profile list (reference studied for layout / timing only; no image, audio or logo reused, the check badge is an own
- * generic drawing). Dark starry background with fine dust + warm ambient glow on the right; vertical list with the
- * current part's slot centred, previous / next slots partly visible at the top / bottom edge; left: circular avatar
- * (song cover by default, user photo / clip) inside a glowing story-gradient ring; right: bold account name + blue check
- * (toggleable); lyric line of the current part (synced, fade + subtle zoom); between parts a fast vertical whip scroll
- * with motion blur and a warm light leak (each toggleable). Geometry prototyped in qa152/vt/prof_proto.py.
- */
+
 public final class Nv152TpProf implements Nv152Tpl.R {
-    // geometry as fractions of H (reference 1920x1080 / 1280x720 frame measured at 640x360)
-    static final float PITCH = 0.61f;        // slot distance
-    static final float CY = 0.478f;          // centre of the active slot
-    static final float AX = 0.289f;          // avatar centre x (fraction of W)
-    static final float RING_R = 0.286f;      // ring radius (centre of the stroke)
-    static final float RING_W = 0.017f;      // ring stroke
-    static final float PHOTO_R = 0.258f;     // photo radius
-    static final float NAME_X = 0.445f;      // name left x (fraction of W)
-    static final float NAME_DY = -0.205f;    // name baseline relative to slot centre
+
+    static final float PITCH = 0.61f;
+    static final float CY = 0.478f;
+    static final float AX = 0.289f;
+    static final float RING_R = 0.286f;
+    static final float RING_W = 0.017f;
+    static final float PHOTO_R = 0.258f;
+    static final float NAME_X = 0.445f;
+    static final float NAME_DY = -0.205f;
     static final float NAME_SZ = 0.068f;
-    static final float LYR_X = 0.598f;       // lyric centre x (fraction of W)
-    static final float LYR_W = 0.30f;        // lyric box width (fraction of W)
+    static final float LYR_X = 0.598f;
+    static final float LYR_W = 0.30f;
     static final float LYR_SZ = 0.037f;
-    static final long WHIP = 520;            // whip scroll duration
+    static final long WHIP = 520;
     static final long INTRO = 700, OUTRO = 600;
 
     static final int[] RING = {0xFFC060B0, 0xFFF07850, 0xFFF8D060, 0xFFFA9060, 0xFFF0507A, 0xFFD040C0, 0xFFA050F0, 0xFFC060B0};
@@ -54,10 +46,10 @@ public final class Nv152TpProf implements Nv152Tpl.R {
     final RectF rf = new RectF();
     final Matrix mx = new Matrix();
     int lastW, lastH; SweepGradient sweep; float[] stars; float glowR = -1; BlurMaskFilter blur; float blurR;
-    // lyric layout cache
-    String lyrText; StaticLayout lyrLay; float lyrSz; int lyrFont = -2;   // r8-tmpl
-    // r7-perf: motion blur draws the list 7x/frame; name ellipsize/measure, avatar BitmapShader and
-    // background gradients were rebuilt every copy. Caches below (same values).
+
+    String lyrText; StaticLayout lyrLay; float lyrSz; int lyrFont = -2;
+
+
     final Matrix mx2 = new Matrix();
     final Bitmap[] shSrc = new Bitmap[12];
     final android.graphics.BitmapShader[] shCache = new android.graphics.BitmapShader[12];
@@ -89,8 +81,8 @@ public final class Nv152TpProf implements Nv152Tpl.R {
             stars[i * 4] = Nv152VtPure.rnd(seed ^ 0x51L, i * 4L) * W;
             stars[i * 4 + 1] = Nv152VtPure.rnd(seed ^ 0x51L, i * 4L + 1) * H;
             float s = Nv152VtPure.rnd(seed ^ 0x51L, i * 4L + 2);
-            stars[i * 4 + 2] = (0.6f + s * s * 2.2f) * H / 1080f;   // radius
-            stars[i * 4 + 3] = Nv152VtPure.rnd(seed ^ 0x51L, i * 4L + 3) * 6.283f;   // twinkle phase
+            stars[i * 4 + 2] = (0.6f + s * s * 2.2f) * H / 1080f;
+            stars[i * 4 + 3] = Nv152VtPure.rnd(seed ^ 0x51L, i * 4L + 3) * 6.283f;
         }
         sweep = null;
         blur = null;
@@ -103,16 +95,16 @@ public final class Nv152TpProf implements Nv152Tpl.R {
         background(c, W, H, t, in);
         int parts = Math.max(1, in.parts);
         float s = Nv152VtPure.profScroll(in.part, parts, t, in.partStart, in.partEnd, WHIP);
-        float vel = Nv152VtPure.profVel(in.part, parts, t, in.partStart, in.partEnd, WHIP);   // slots / ms
-        // intro: list rises in; outro: fades
+        float vel = Nv152VtPure.profVel(in.part, parts, t, in.partStart, in.partEnd, WHIP);
+
         float intro = Math.min(1f, t / (float) INTRO);
         float ie = 1 - (1 - intro) * (1 - intro) * (1 - intro);
         s -= (1 - ie) * 0.55f;
         float P = PITCH * H;
         boolean mb = in.fx(Nv152Tpl.FX_BLUR) && Math.abs(vel) * 16f * P > H * 0.006f;
         if (mb) {
-            // motion blur: the list drawn at 6 positions spread over the shutter (~1 frame at 30 fps)
-            float span = vel * 40f;   // slots covered during ~40 ms
+
+            float span = vel * 40f;
             int N = 6;
             for (int k = 0; k < N; k++) {
                 float o = (k / (float) (N - 1) - 0.5f) * span;
@@ -120,9 +112,9 @@ public final class Nv152TpProf implements Nv152Tpl.R {
             }
             list(c, in, W, H, s, 0.30f, true);
         } else list(c, in, W, H, s, 1f, true);
-        // light leak between parts
+
         if (in.fx(Nv152Tpl.FX_LEAK)) leak(c, W, H, t, in);
-        // fade in / out
+
         float a = 0;
         if (t < INTRO) a = 1 - ie;
         if (in.dur > 0 && t > in.dur - OUTRO) a = Math.max(a, Math.min(1f, (t - (in.dur - OUTRO)) / (float) OUTRO));
@@ -131,10 +123,10 @@ public final class Nv152TpProf implements Nv152Tpl.R {
 
     void background(Canvas c, int W, int H, long t, Nv152Tpl.In in) {
         c.drawColor(0xFF050B0E);
-        // warm ambient glow right (breathing slowly)
+
         float br = 0.85f + 0.15f * (float) Math.sin(t / 2600.0);
         p.setStyle(Paint.Style.FILL);
-        int bk = (W * 73856093) ^ (H * 19349663) ^ Math.round(br * 64f);   // r7-perf: breathing in 1/64 steps
+        int bk = (W * 73856093) ^ (H * 19349663) ^ Math.round(br * 64f);
         if (bgGrad1 == null || bk != bgKey) {
             bgKey = bk;
             bgGrad1 = new RadialGradient(W * 0.86f, H * 0.18f, H * 0.95f, new int[]{argb(0.30f * br, 0xFF5A1E14), argb(0.10f * br, 0xFF3A1410), 0x00000000},
@@ -146,7 +138,7 @@ public final class Nv152TpProf implements Nv152Tpl.R {
         p.setShader(bgGrad2);
         c.drawRect(0, 0, W, H, p);
         p.setShader(null);
-        // fine dust / stars, slow drift + twinkle
+
         float[] st = stars;
         if (st == null) return;
         float drift = (t / 1000f) * H * 0.004f;
@@ -163,7 +155,7 @@ public final class Nv152TpProf implements Nv152Tpl.R {
 
     static int argb(float a, int rgb) { return (Math.round(Math.max(0, Math.min(1, a)) * 255) << 24) | (rgb & 0xFFFFFF); }
 
-    /** The slot list at scroll position s (slot index centred). alpha = whole list opacity (motion blur copies). */
+
     void list(Canvas c, Nv152Tpl.In in, int W, int H, float s, float alpha, boolean lyric) {
         int parts = Math.max(1, in.parts);
         float P = PITCH * H, cy0 = CY * H;
@@ -178,7 +170,7 @@ public final class Nv152TpProf implements Nv152Tpl.R {
     void slot(Canvas c, Nv152Tpl.In in, int W, int H, int j, float y, float alpha, boolean lyric) {
         float x = AX * W;
         int A = Math.round(255 * alpha);
-        // ring glow + ring
+
         float rr = RING_R * H, rw = RING_W * H;
         if (sweep == null) {
             sweep = new SweepGradient(0, 0, RING, RING_POS);
@@ -195,12 +187,12 @@ public final class Nv152TpProf implements Nv152Tpl.R {
         }
         ring.setShader(sweep); ring.setStyle(Paint.Style.STROKE); ring.setStrokeWidth(rw); ring.setAlpha(A);
         c.drawCircle(x, y, rr, ring);
-        // avatar
+
         float pr = PHOTO_R * H;
         Bitmap av = in.avatars != null && j < in.avatars.length ? in.avatars[j] : null;
         p.setShader(null); p.setStyle(Paint.Style.FILL);
         if (av != null && !av.isRecycled()) {
-            int shSlot = j % shSrc.length;   // r7-perf
+            int shSlot = j % shSrc.length;
             if (shSrc[shSlot] != av || shCache[shSlot] == null) {
                 shSrc[shSlot] = av;
                 shCache[shSlot] = new BitmapShader(av, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
@@ -216,7 +208,7 @@ public final class Nv152TpProf implements Nv152Tpl.R {
         } else {
             p.setColor(0xFF1A2228); p.setAlpha(A);
             c.drawCircle(x, y, pr, p);
-            // music note glyph
+
             p.setColor(0x66FFFFFF); p.setAlpha(Math.round(102 * alpha));
             float u = pr * 0.32f;
             c.drawCircle(x - u * 0.45f, y + u * 0.75f, u * 0.42f, p);
@@ -224,12 +216,12 @@ public final class Nv152TpProf implements Nv152Tpl.R {
             c.drawRect(x - u * 0.45f + u * 0.30f, y - u * 0.95f, x + u * 0.75f, y - u * 0.65f, p);
         }
         p.setAlpha(255);
-        // name + badge
+
         String name = in.names != null && j < in.names.length && in.names[j] != null ? in.names[j] : "";
         float nx = NAME_X * W, nsz = NAME_SZ * H;
         np.setTextSize(nsz);
         float maxW = W * 0.38f;
-        // r7-perf: ellipsised name + width cached per slot (motion blur copies reuse it)
+
         if (nameSrc == null || nameSrc.length < Math.max(1, in.parts) || nameH != H || nameWp != W) {
             int nn = Math.max(1, in.parts);
             nameSrc = new String[nn]; nameOut = new String[nn]; nameW = new float[nn]; nameH = H; nameWp = W;
@@ -248,7 +240,7 @@ public final class Nv152TpProf implements Nv152Tpl.R {
         c.drawText(name, nx, ny, np);
         np.clearShadowLayer();
         if (in.fx(Nv152Tpl.FX_BADGE) && name.length() > 0) badge(c, nx + nameWid + nsz * 0.62f, ny - nsz * 0.36f, nsz * 0.36f, alpha);
-        // lyric (current part only) — r8-tmpl: shared lyric settings (on/font/colour/size/position)
+
         if (lyric && in.lyrOn && in.lines != null && in.ls != null) {
             int k = Nv152VtPure.active(in.ls, in.le, in.t);
             if (k >= 0) {
@@ -263,12 +255,12 @@ public final class Nv152TpProf implements Nv152Tpl.R {
 
     void drawLyric(Canvas c, String s, float cx, float cy, float bw, float sz, float a, float z) {
         if (s == null || a <= 0.003f) return;
-        int lf = lp.getTypeface() == null ? -1 : System.identityHashCode(lp.getTypeface());   // r8-tmpl: font in cache key
+        int lf = lp.getTypeface() == null ? -1 : System.identityHashCode(lp.getTypeface());
         if (!s.equals(lyrText) || lyrSz != sz || lyrFont != lf || lyrLay == null) {
             lyrFont = lf;
             lp.setTextSize(sz);
             lyrLay = new StaticLayout(s, lp, Math.max(10, Math.round(bw)), Layout.Alignment.ALIGN_CENTER, 1.05f, 0f, false);
-            if (lyrLay.getLineCount() > 3) {   // long line: smaller so it fits in 3 lines
+            if (lyrLay.getLineCount() > 3) {
                 lp.setTextSize(sz * 0.8f);
                 lyrLay = new StaticLayout(s, lp, Math.max(10, Math.round(bw)), Layout.Alignment.ALIGN_CENTER, 1.05f, 0f, false);
             }
@@ -285,7 +277,7 @@ public final class Nv152TpProf implements Nv152Tpl.R {
         lp.clearShadowLayer();
     }
 
-    /** Own generic "verified" badge: blue scalloped seal + white check. */
+
     void badge(Canvas c, float x, float y, float r, float alpha) {
         path.reset();
         int n = 12;
@@ -309,7 +301,7 @@ public final class Nv152TpProf implements Nv152Tpl.R {
         p.setStyle(Paint.Style.FILL); p.setStrokeCap(Paint.Cap.BUTT); p.setAlpha(255);
     }
 
-    /** Warm light leak / bokeh sweeping through the frame around each part switch (and softly in the intro). */
+
     void leak(Canvas c, int W, int H, long t, Nv152Tpl.In in) {
         float k = 0; float dir = 1;
         long h = 700;
@@ -324,7 +316,7 @@ public final class Nv152TpProf implements Nv152Tpl.R {
                 new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, H, p);
         p.setShader(null);
-        // a few bokeh discs
+
         for (int i = 0; i < 5; i++) {
             float bx = W * (0.15f + 0.5f * Nv152VtPure.rnd(in.seed ^ 0xB0L, i * 2L + in.part * 31L));
             float by = cy + H * (Nv152VtPure.rnd(in.seed ^ 0xB0L, i * 2L + 1 + in.part * 31L) - 0.5f) * 0.9f;

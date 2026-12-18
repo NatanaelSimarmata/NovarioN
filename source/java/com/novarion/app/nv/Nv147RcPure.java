@@ -7,17 +7,11 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 1.10 vc47 rc (task 4 "Nyanyikan -> NovarioN search"): pure logic, no Android classes (unit-tested in qa147/rc).
- *  - parse(text, subject): what to do with text shared to NovarioN (ACTION_SEND text/plain into MainActivity).
- *  - clipQuery(): text copied by the user before coming back after the Google / YouTube hum search.
- *  - returnAction(): once-per-hand-off guard for the "came back from Google/YouTube" auto search.
- */
+
 public final class Nv147RcPure {
     private Nv147RcPure() {}
 
-    /** NONE = ignore (let the old code run unchanged), PASS = old Metrolist/Nv116 link handling with {@link Res#url},
-     *  SEARCH = open NovarioN search with {@link Res#query}, EXPAND = short Google link only: resolve redirect then q=. */
+
     public static final int NONE = 0, PASS = 1, SEARCH = 2, EXPAND = 3;
 
     public static final class Res {
@@ -42,7 +36,7 @@ public final class Nv147RcPure {
         return out;
     }
 
-    /** Lower-case host of an http(s) URL ("" if none), without "www." / "m.". */
+
     public static String host(String u) {
         if (u == null) return "";
         String s = u.replaceFirst("(?i)^[a-z][a-z0-9+.-]*://", "");
@@ -55,7 +49,7 @@ public final class Nv147RcPure {
         return s;
     }
 
-    /** Query parameter (decoded, '+' = space) or null. */
+
     public static String param(String u, String name) {
         if (u == null) return null;
         int q = u.indexOf('?');
@@ -90,7 +84,7 @@ public final class Nv147RcPure {
         return h.equals("g.co") || h.equals("goo.gl") || h.equals("share.google") || (isGoogle(h) && u.contains("/share"));
     }
 
-    /** Decide what to do with shared text. Never throws. */
+
     public static Res parse(String text, String subject) {
         try {
             String t = text == null ? "" : text.trim();
@@ -101,13 +95,13 @@ public final class Nv147RcPure {
             List<String> us = urls(t);
             String rest = textPart(t);
             if (rest.isEmpty() && !sub.isEmpty() && !sub.equals(t)) rest = textPart(sub);
-            // 1. links the old code already handles: YouTube / YouTube Music (plays), NovarioN invite/list links
+
             for (String u : us) {
                 String h = host(u);
                 if (isYt(h) || isOwn(u, h)) return new Res(PASS, null, null, u, null);
             }
             if (us.isEmpty() && t.toLowerCase(Locale.ROOT).startsWith("novarion:")) return new Res(PASS, null, null, t.split("\\s+")[0], null);
-            // 2. Google search links: q= is what Google itself searched ("house of memories panic at the disco")
+
             String gq = null, gShort = null, gUrl = null;
             for (String u : us) {
                 String h = host(u);
@@ -116,14 +110,14 @@ public final class Nv147RcPure {
                 if (q != null && !clean(q).isEmpty()) { gq = q; gUrl = u; break; }
                 if (gShort == null && isGoogleShort(u, h)) gShort = u;
             }
-            // 3. Spotify / Deezer / Apple Music: share text with words -> search them; bare link -> Nv116 (import/play)
+
             String svc = null;
             for (String u : us) if (isMusicSvc(host(u))) { svc = u; break; }
 
             String[] ta = titleArtist(rest);
             String fromText = ta == null ? null : query(ta[0], ta[1]);
             if (ta != null && fromText != null && ta[1].isEmpty() && gq != null) {
-                // title-only text + Google's own q= ("house of memories panic at the disco"): q= is richer
+
                 String q = cap(clean(stripJunk(gq)));
                 String nq = Nv146RcPure.norm(q), nt = Nv146RcPure.norm(ta[0]);
                 if (!nq.isEmpty() && nq.contains(nt) && nq.length() > nt.length()) return new Res(SEARCH, q, q, gUrl, ta[0]);
@@ -144,7 +138,7 @@ public final class Nv147RcPure {
         }
     }
 
-    /** Everything that is not a URL / boilerplate / emoji, lines kept apart with '\n'. */
+
     public static String textPart(String s) {
         if (s == null) return "";
         String r = URL.matcher(s).replaceAll(" ");
@@ -159,7 +153,7 @@ public final class Nv147RcPure {
         return out.toString();
     }
 
-    /** Emojis / pictographs / boilerplate words removed (keeps letters of every script, digits, ! ? & ' . , - –). */
+
     public static String stripJunk(String s) {
         if (s == null) return "";
         StringBuilder b = new StringBuilder();
@@ -174,8 +168,8 @@ public final class Nv147RcPure {
             b.appendCodePoint(cp);
         }
         String r = b.toString();
-        // boilerplate (English + Indonesian + the share texts of Spotify / Apple Music / YouTube / Google)
-        r = r.replaceAll("(?i)\\s*[-|\u2013\u2014]?\\s*song and lyrics by\\s+", "\n");   // Spotify page title "X - song and lyrics by Y | Spotify"
+
+        r = r.replaceAll("(?i)\\s*[-|\u2013\u2014]?\\s*song and lyrics by\\s+", "\n");
         r = r.replaceAll("(?i)\\s*\\|\\s*spotify\\s*$", "");
         r = r.replaceAll("(?i)\\b(on|di) (spotify|apple music|youtube music|youtube|deezer|google)\\b", " ");
         r = r.replaceAll("(?i)^\\s*(check out|check this out|listen to|listening to|i'?m listening to|now playing|lagi dengerin|sedang mendengarkan|dengarkan|dengerin|cek|lihat|coba dengar|found with google|ditemukan dengan google)\\b[:\\s-]*", " ");
@@ -187,7 +181,7 @@ public final class Nv147RcPure {
         return r.replaceAll("[ \\t]+", " ").trim();
     }
 
-    /** Song-panel line "Lagu Panic! at the Disco · 2016" / "Song by X" / "Song · X · 2016" -> artist, else null. */
+
     static String artistLine(String l) {
         String s = l.trim();
         Matcher m = Pattern.compile("(?i)^(?:lagu(?: oleh)?|song(?: by)?|single(?: by)?|lagu dari|by|oleh)\\s*[\u00B7\u2022:-]?\\s*(.+)$").matcher(s);
@@ -200,7 +194,7 @@ public final class Nv147RcPure {
         return a.isEmpty() ? null : a;
     }
 
-    /** {title, artist} from the text part (artist may be ""), or null when nothing usable. */
+
     public static String[] titleArtist(String rest) {
         if (rest == null) return null;
         String[] lines = rest.split("\n");
@@ -216,17 +210,17 @@ public final class Nv147RcPure {
         if (keep.isEmpty()) return null;
         String title, art = artist == null ? "" : artist;
         if (keep.size() >= 2 && artist == null && keep.get(0).length() <= 80 && keep.get(1).length() <= 60) {
-            // "House of Memories\nPanic! At The Disco" (title line + artist line)
+
             title = keep.get(0); art = keep.get(1);
         } else title = keep.get(0);
-        // "Title – Artist", "Title - Artist", "Title by Artist", "Title oleh Artist", "Title · Artist"
+
         if (art.isEmpty()) {
             Matcher m = Pattern.compile("^(.{1,80}?)\\s+(?:[\u2013\u2014-]|by|oleh|\u00B7|\u2022)\\s+(.{1,60})$", Pattern.CASE_INSENSITIVE).matcher(title);
             if (m.find()) { title = m.group(1); art = m.group(2); }
         }
         title = trimPunct(title); art = trimPunct(art);
         art = art.replaceAll("\\s*[\u00B7\u2022]\\s*\\d{4}$", "").replaceAll("(?i)\\s*-\\s*topic$", "");
-        // quoted title: 'Lagu "House of Memories" oleh …' / “…”
+
         Matcher q = Pattern.compile("[\"\u201C\u201E\u00AB]([^\"\u201D\u00BB]{1,80})[\"\u201D\u00BB]").matcher(title);
         if (q.find() && q.group(1).trim().length() > 0 && title.length() >= q.group(1).length() + 2) title = q.group(1).trim();
         if (clean(title).isEmpty() || Nv146RcPure.norm(title).isEmpty()) return null;
@@ -238,7 +232,7 @@ public final class Nv147RcPure {
         return s.replaceAll("^[\\s:;,.|\u00B7\u2022\u2013\u2014-]+", "").replaceAll("[\\s:;,|\u00B7\u2022\u2013\u2014-]+$", "").trim();
     }
 
-    /** Search query "Title Artist" capped to 14 words / 120 chars, or null. */
+
     public static String query(String title, String artist) {
         String q = clean(clean(title) + " " + clean(artist));
         q = cap(q);
@@ -259,7 +253,7 @@ public final class Nv147RcPure {
 
     static String clean(String s) { return s == null ? "" : s.replaceAll("\\s+", " ").trim(); }
 
-    /** Extra chips for a shared result: title only (when an artist exists) + Google's own q= when different. */
+
     public static List<Nv146RcPure.Chip> shareChips(Res r) {
         List<Nv146RcPure.Chip> out = new ArrayList<Nv146RcPure.Chip>();
         if (r == null || r.query == null) return out;
@@ -276,9 +270,7 @@ public final class Nv147RcPure {
         return out;
     }
 
-    // ================================================================== return from Google / YouTube (clipboard)
-    /** Copied text -> search query, or null. Clips older than the hand-off (timestamp, API 26+) or equal to the text
-     *  that was already on the clipboard at hand-off time (older phones) are ignored; links are parsed like shares. */
+
     public static Res clipQuery(String clip, long clipTs, long handoffAt, String clipAtHandoff) {
         if (clip == null) return null;
         String c = clip.trim();
@@ -290,20 +282,17 @@ public final class Nv147RcPure {
         return null;
     }
 
-    /** Hand-off guard: auto-open only once, only after focus was really lost (Google/YouTube came up), at least 1.5 s
-     *  after the hand-off, and at most 15 min later. */
+
     public static boolean returnDue(long handoffAt, boolean lostFocus, long now) {
         if (handoffAt <= 0 || !lostFocus) return false;
         long d = now - handoffAt;
         return d >= 1500 && d <= 15 * 60 * 1000L;
     }
 
-    // ================================================================== 1.11 vc48: B+C on return (Nova 2026-12-11 12:17)
+
     public static final int BACK_RESULTS = 0, BACK_SAY = 1, BACK_EMPTY = 2;
 
-    /** What happens when the user comes back after Nyanyikan. clipKind = parse kind of a FRESH clip (NONE if none).
-     *  B: fresh copied title/link -> results. C: otherwise the in-app mic "Sebut judulnya" (when the Kenali lagu panel is
-     *  still alive to host it), else the empty Cari page. */
+
     public static int backAction(int clipKind, boolean panelAlive) {
         if (clipKind == SEARCH || clipKind == PASS || clipKind == EXPAND) return BACK_RESULTS;
         return panelAlive ? BACK_SAY : BACK_EMPTY;
@@ -313,15 +302,14 @@ public final class Nv147RcPure {
             "(?i)^(?:(?:tolong|please|ok(?:e|ay)?)\\s+)*(?:(?:putar(?:kan)?|mainkan|play|cari(?:kan)?|search(?:\\s+for)?)\\s+)?"
             + "(?:(?:lagu(?:nya)?|judul(?:nya)?(?:\\s+(?:lagu(?:nya)?|adalah))?|the\\s+song|title(?:\\s+is)?)\\s+)?");
 
-    /** Spoken title -> search query: first non-blank alternative, lead words ("putar lagu", "judulnya", "play the song")
-     *  removed, "X oleh/by Y" -> "X Y", capped to 14 words / 120 chars. null when nothing usable (-> empty search). */
+
     public static String sayQuery(List<String> alts) {
         if (alts == null) return null;
         for (String a : alts) {
             String s = clean(a);
             if (s.isEmpty()) continue;
             String st = clean(SAY_LEAD.matcher(s).replaceFirst(""));
-            if (Nv146RcPure.norm(st).isEmpty()) st = s;           // e.g. the title itself is "Play"
+            if (Nv146RcPure.norm(st).isEmpty()) st = s;
             String[] ta = titleArtist(st);
             String q = ta != null ? query(ta[0], ta[1]) : null;
             if (q == null) { q = cap(st); if (Nv146RcPure.norm(q).isEmpty()) q = null; }
@@ -330,7 +318,7 @@ public final class Nv147RcPure {
         return null;
     }
 
-    /** Chips for a spoken title: the other speech alternatives (deduplicated, cleaned), max 4. */
+
     public static List<Nv146RcPure.Chip> sayChips(List<String> alts, String main) {
         List<Nv146RcPure.Chip> out = new ArrayList<Nv146RcPure.Chip>();
         if (alts == null) return out;

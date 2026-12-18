@@ -1,11 +1,6 @@
 package com.novarion.app.nv;
 
-/**
- * NovarioN 1.23 (worker aq) — tiny pure-Java DES (ECB, decrypt only) + PKCS5 unpadding.
- * Used only to read JioSaavn's public "encrypted_media_url" (key "38346591"), exactly like their own web player.
- * Own implementation so it never depends on the phone's crypto provider (single DES is missing from some providers).
- * No android.* types -> unit-tested in qa152/aq against OpenSSL output.
- */
+
 final class Nv152AqDes {
     private Nv152AqDes() {}
 
@@ -31,7 +26,7 @@ final class Nv152AqDes {
             {4,11,2,14,15,0,8,13,3,12,9,7,5,10,6,1,13,0,11,7,4,9,1,10,14,3,5,12,2,15,8,6,1,4,11,13,12,3,7,14,10,15,6,8,0,5,9,2,6,11,13,8,1,4,10,7,9,5,0,15,14,2,3,12},
             {13,2,8,4,6,15,11,1,10,9,3,14,5,0,12,7,1,15,13,8,10,3,7,4,12,5,6,11,0,14,9,2,7,11,4,1,9,12,14,2,0,6,10,13,15,3,5,8,2,1,14,7,4,10,8,13,15,12,9,0,3,5,6,11}};
 
-    /** Permutes the low inBits bits of v (bit 1 = most significant) by table t -> t.length bits. */
+
     private static long perm(long v, int inBits, byte[] t) {
         long r = 0;
         for (byte b : t) r = (r << 1) | ((v >>> (inBits - b)) & 1L);
@@ -76,7 +71,7 @@ final class Nv152AqDes {
         return perm((r << 32) | l, 64, FP);
     }
 
-    /** DES-ECB with PKCS5 padding removed; null when the input/padding is not valid. */
+
     static byte[] decrypt(byte[] data, byte[] key) {
         if (data == null || key == null || key.length < 8 || data.length == 0 || data.length % 8 != 0) return null;
         long[] ks = subkeys(key);
@@ -95,7 +90,7 @@ final class Nv152AqDes {
         return r;
     }
 
-    /** Test helper: DES-ECB encrypt with PKCS5 padding. */
+
     static byte[] encrypt(byte[] data, byte[] key) {
         int pad = 8 - (data.length % 8);
         byte[] in = new byte[data.length + pad];

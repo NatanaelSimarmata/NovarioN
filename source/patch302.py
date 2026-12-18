@@ -1,6 +1,6 @@
-# 302 Recap tahunan selengkap video referensi (alur story penuh, data nyata,
-# halaman tanpa data disembunyikan jujur) — NOTES-302-recap.md.
-# Guard read-only/idempoten; TIDAK didaftarkan di patch137.py (tugas 302).
+
+
+
 _nv302 = 'java/com/novarion/app/nv/'
 _pure302 = open(os.path.join(B, _nv302 + 'Nv302RcPure.java'), encoding='utf-8').read()
 _story302 = open(os.path.join(B, _nv302 + 'Nv137RecapStory.java'), encoding='utf-8').read()
@@ -17,7 +17,7 @@ for _n in ['rc302_ready', 'rc302_share_story', 'Nv302RcPure.pages(', 'void taste
            'void closePage(', 'void topBar(', 'void sharePill(', 'Nv174Ui.motionMode()',
            'export(a, st, true, st.page())']:
     assert _n in _story302, '302 story missing ' + _n
-# halaman tanpa data nyata tidak boleh kembali sebagai angka palsu
+
 assert 'P_GLOBE' not in _story302 and 'P_GREET' not in _story302, \
     '302: halaman bola dunia/sapaan palsu kembali'
 assert '0xFF2C1466' not in _story302, '302: ungu dominan lama kembali'

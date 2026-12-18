@@ -36,8 +36,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 
-/** TUGAS 4: cream / dark-red "Make room for your sound." welcome screen (replaces "Your music, your way.").
- *  1.23 r5-acc: colours + art follow the current theme (default Blue Frost) via Nv156Acc; Krem = this original look. */
+
 public final class Nv105Welcome {
     private Nv105Welcome() {}
 
@@ -47,7 +46,7 @@ public final class Nv105Welcome {
     static final int INK = 0xFF15110F;
     static final int TEXT = 0xFF2A2420;
     static final int SUB = 0xFF4A433C;
-    static final float MW = 835f, MH = 1800f; // mockup canvas (without system nav bar)
+    static final float MW = 835f, MH = 1800f;
 
     static Bitmap top, wave;
     static Typeface serif, sans, sansMed;
@@ -75,7 +74,7 @@ public final class Nv105Welcome {
         if (sansMed == null) sansMed = font(c, "Figtree.ttf", 500, Typeface.DEFAULT);
     }
 
-    // ------------------------------------------------------------------ compose entry
+
     public static void content(final Function0 signIn, final Function0 skip, Composer composer) {
         Function1 factory = new Function1() { public Object invoke(Object o) { return new Root((Context) o, signIn, skip); } };
         Function1 update = new Function1() { public Object invoke(Object o) {
@@ -95,7 +94,7 @@ public final class Nv105Welcome {
             super(c);
             signIn = a; skip = b;
             try { NvCtx.init(c); } catch (Throwable ignored) {}
-            int bgc = CREAM; try { bgc = Nv156Acc.palette()[Nv156AccPure.BG]; } catch (Throwable ignored) {}   // r5-acc: current theme (default Blue Frost)
+            int bgc = CREAM; try { bgc = Nv156Acc.palette()[Nv156AccPure.BG]; } catch (Throwable ignored) {}
             setBackgroundColor(bgc);
             load(c);
             setOnApplyWindowInsetsListener(new OnApplyWindowInsetsListener() {
@@ -109,9 +108,9 @@ public final class Nv105Welcome {
 
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            Nv116.WEL = new java.lang.ref.WeakReference<Root>(this); // 1.16 (9): Google login finishes the welcome
+            Nv116.WEL = new java.lang.ref.WeakReference<Root>(this);
             requestApplyInsets();
-            boolean dk = false; try { dk = Nv156Acc.dark(Nv156Acc.palette()); } catch (Throwable ignored) {}   // r5-acc
+            boolean dk = false; try { dk = Nv156Acc.dark(Nv156Acc.palette()); } catch (Throwable ignored) {}
             lightBars(true, !dk);
         }
 
@@ -121,7 +120,7 @@ public final class Nv105Welcome {
         }
 
         int prevFlags;
-        /** r5-acc: on = apply (light = dark icons for a light page, light icons for a dark theme page); off = restore. */
+
         void lightBars(boolean on, boolean light) {
             try {
                 Context c = getContext();
@@ -137,7 +136,7 @@ public final class Nv105Welcome {
                     d.setSystemUiVisibility(light ? (f | LB) : (f & ~LB));
                     lightBarsSet = true;
                 } else if (lightBarsSet) {
-                    d.setSystemUiVisibility((f & ~LB) | prevFlags);   // r5-acc: exactly the flags from before the welcome
+                    d.setSystemUiVisibility((f & ~LB) | prevFlags);
                     lightBarsSet = false;
                 }
             } catch (Throwable ignored) {}
@@ -180,13 +179,13 @@ public final class Nv105Welcome {
 
     static void build(final Root root, int W, int H) {
         final Context c = root.getContext();
-        int[] P; try { P = Nv156Acc.palette(); } catch (Throwable t) { P = Nv156AccPure.CREAM.clone(); }   // r5-acc: theme colours (Krem = original)
+        int[] P; try { P = Nv156Acc.palette(); } catch (Throwable t) { P = Nv156AccPure.CREAM.clone(); }
         final boolean dk = P[Nv156AccPure.DARK] != 0;
         float sw = W / MW;
         float s = Math.min(sw, H / MH);
-        if (s < sw * 0.80f) s = sw * 0.80f; // very short screens scroll instead of shrinking too much
+        if (s < sw * 0.80f) s = sw * 0.80f;
         final float S = s;
-        int side = Math.round((W - MW * s) / 2f); // horizontal offset when vertically constrained
+        int side = Math.round((W - MW * s) / 2f);
 
         ScrollView sv = new ScrollView(c);
         sv.setFillViewport(true);
@@ -197,16 +196,16 @@ public final class Nv105Welcome {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
 
-        // top art (photo cards, swirls, sparkles, N logo + wordmark)
+
         ImageView art = new ImageView(c);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        Bitmap topArt = top; try { topArt = Nv156Acc.top(c, P); } catch (Throwable t) { Log.w(NvCtx.TAG, "156 top", t); }   // r5-acc
+        Bitmap topArt = top; try { topArt = Nv156Acc.top(c, P); } catch (Throwable t) { Log.w(NvCtx.TAG, "156 top", t); }
         if (topArt != null) art.setImageBitmap(topArt);
         art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         col.addView(art, new LinearLayout.LayoutParams(-1, Math.round(672 * Math.max(s, sw * 0.92f))));
 
         int x0 = side + Math.round(70 * s);
-        // headline with "sound." in dark red
+
         String head = Nv105T.t("wl_head"), hl = Nv105T.t("wl_hl");
         SpannableString sp = new SpannableString(head);
         int at = head.lastIndexOf(hl);
@@ -226,7 +225,7 @@ public final class Nv105Welcome {
         TextView sub = tv(c, Nv105T.t("wl_sub"), 28 * s, P[Nv156AccPure.SUB], sans);
         col.addView(sub, lp(Math.round(720 * s), -2, x0, Math.round(26 * s)));
 
-        // three pill rows
+
         String[] keys = {"wl_f1", "wl_f2", "wl_f3"};
         String[] icons = {"notecircle", "people", "download"};
         for (int i = 0; i < 3; i++) {
@@ -251,13 +250,13 @@ public final class Nv105Welcome {
             col.addView(pill, lp(Math.round(616 * s), Math.round(108 * s), side + Math.round(72 * s), Math.round(i == 0 ? 62 * s : 9 * s)));
         }
 
-        // flexible gap so the buttons + wave sit at the bottom on tall screens
+
         View gap = new View(c);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, 0, 1f);
-        gl.height = Math.round(28 * s);   // 1.00 vc37 guest: was 58 (room for the second button)
+        gl.height = Math.round(28 * s);
         col.addView(gap, gl);
 
-        // 1.00 vc37 guest: official "Masuk dengan Google" pill (task 6) + "Masuk sebagai tamu" under it (task 5).
+
         LinearLayout conn = Nv137Guest.googleButton(c, dk, Math.round(96 * s), new View.OnClickListener() { public void onClick(View v) {
             try { Nv116.login(root); } catch (Throwable t) { Log.w(NvCtx.TAG, "welcome google", t); }
         } });
@@ -266,16 +265,16 @@ public final class Nv105Welcome {
             try { Nv137Guest.start(v); } catch (Throwable t) { Log.w(NvCtx.TAG, "welcome guest", t); }
         } });
         col.addView(guest, lp(Math.round(715 * s), Math.round(88 * s), side + Math.round(60 * s), Math.round(18 * s)));
-        TextView later = tv(c, Nv105T.t("gs137_note"), 22 * s, P[Nv156AccPure.NOTE], sans);   // replaces "Akun NovarioN wajib…"
+        TextView later = tv(c, Nv105T.t("gs137_note"), 22 * s, P[Nv156AccPure.NOTE], sans);
         later.setGravity(Gravity.CENTER_HORIZONTAL);
         later.setLineSpacing(0, 1.1f);
         col.addView(later, lp(Math.round(715 * s), -2, side + Math.round(60 * s), Math.round(16 * s)));
 
-        // "You can connect later" over the dark-red wave
+
         FrameLayout bottom = new FrameLayout(c);
         ImageView wv = new ImageView(c);
         wv.setScaleType(ImageView.ScaleType.FIT_XY);
-        Bitmap wvb = wave; try { wvb = Nv156Acc.wave(c); wv.setImageAlpha(Nv156Acc.waveAlpha()); } catch (Throwable t) { Log.w(NvCtx.TAG, "156 wave", t); }   // r5-acc
+        Bitmap wvb = wave; try { wvb = Nv156Acc.wave(c); wv.setImageAlpha(Nv156Acc.waveAlpha()); } catch (Throwable t) { Log.w(NvCtx.TAG, "156 wave", t); }
         if (wvb != null) wv.setImageBitmap(wvb);
         bottom.addView(wv, new FrameLayout.LayoutParams(-1, -1));
         col.addView(bottom, new LinearLayout.LayoutParams(-1, Math.round(144 * W / MW)));
@@ -283,20 +282,19 @@ public final class Nv105Welcome {
         page.addView(col, new FrameLayout.LayoutParams(-1, -1));
         sv.addView(page, new FrameLayout.LayoutParams(-1, -1));
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
-        // area behind the navigation bar continues the wave colour
+
         if (root.insetBottom > 0) {
             View nav = new View(c);
-            int navc = 0xFF3A0610; try { navc = Nv156Acc.navColor(wvb, P); } catch (Throwable ignored) {}   // r5-acc
+            int navc = 0xFF3A0610; try { navc = Nv156Acc.navColor(wvb, P); } catch (Throwable ignored) {}
             nav.setBackgroundColor(navc);
             root.addView(nav, new FrameLayout.LayoutParams(-1, root.insetBottom, Gravity.BOTTOM));
         }
     }
 
-    // ------------------------------------------------------------------ drawables
-    /** Cream page with faint line swirls on the right like the mockup. */
+
     static final class Deco extends Drawable {
         final float s; final int side;
-        final int[] P;   // r5-acc palette
+        final int[] P;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Deco(float s, int side, int[] P) { this.s = s; this.side = side; this.P = P; }
         @Override public void draw(Canvas cv) {
@@ -326,10 +324,10 @@ public final class Nv105Welcome {
         @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
     }
 
-    /** Soft beige pill that fades to the right. */
+
     static final class Pill extends Drawable {
         final float s;
-        final int[] P;   // r5-acc palette
+        final int[] P;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Pill(float s, int[] P) { this.s = s; this.P = P; }
         @Override public void draw(Canvas cv) {
@@ -386,7 +384,6 @@ public final class Nv105Welcome {
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
-    // 1.00 vc37: the old hand-drawn "G" (GLogo) was replaced by the official one in Nv137Guest.GLogo.
 
     static final class YtLogo extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

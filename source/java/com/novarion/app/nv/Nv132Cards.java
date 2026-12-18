@@ -18,17 +18,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * NovarioN 1.22 vc32 — Poster song cards.
- * Task 2: 7 styles = 6 NovarioN designs (Aurora, Kaca 3D, Vinyl, Kaset, Tiket, Polaroid) + the old pre-vc31 card
- * ("Klasik", drawn by the original poster card painter that is still in the app) as the last option; Sembunyikan stays.
- * Task 4: "Acak posisi kartu lagu" — 5 hand-tuned layouts for each of the 8 sizes (40), placed inside the free area of
- * the poster (safe margins, never over the quote, texts, QR or brand); manual drag moves the whole arrangement.
- */
+
 final class Nv132Cards {
     static final String TAG = "NvCards";
 
-    /** Chip order in the Lagu tab (Sembunyikan last). */
+
     static final int[] ORDER = {Nv131PosterR.CARD_GLASS, Nv131PosterR.CARD_3D, Nv131PosterR.CARD_VINYL, Nv131PosterR.CARD_SMALL,
             Nv131PosterR.CARD_TIKET, Nv131PosterR.CARD_POLA, Nv131PosterR.CARD_KLASIK, Nv131PosterR.CARD_NONE};
     static final String[] KEYS = {"po132_c_aurora", "po131_c_3d", "po132_c_vinyl", "po132_c_kaset", "po132_c_tiket", "po132_c_pola", "po132_c_klasik", "po131_c_none"};
@@ -45,35 +39,35 @@ final class Nv132Cards {
         Nv105T.p("po132_lay_off", "Back to the normal column", "Kembali ke susunan biasa", "Revenir à la colonne", "Vissza az oszlophoz", "通常の並びに戻す", "回到一般排列");
     }
 
-    /** width / height of one card. */
+
     static float aspect(int st) {
         switch (st) {
             case Nv131PosterR.CARD_3D: return 4.0f;
             case Nv131PosterR.CARD_VINYL: return 3.5f;
-            case Nv131PosterR.CARD_SMALL: return 1.58f;   // Kaset
+            case Nv131PosterR.CARD_SMALL: return 1.58f;
             case Nv131PosterR.CARD_TIKET: return 2.9f;
             case Nv131PosterR.CARD_POLA: return 0.80f;
-            case Nv131PosterR.CARD_KLASIK: return Nv156PsPure.klasikAspect();   // r5-ps: real portrait face 440x660 (was 1.5 -> clipped)
-            default: return 4.4f;                          // Aurora
+            case Nv131PosterR.CARD_KLASIK: return Nv156PsPure.klasikAspect();
+            default: return 4.4f;
         }
     }
 
     static final class Slot { final RectF r; final float rot; Slot(RectF r, float rot) { this.r = r; this.rot = rot; } }
 
-    // =================================================================== layouts (task 4)
+
     static final int STACK = 0, CASCADE = 1, FAN = 2, GRID = 3, SCATTER = 4, ROW = 5;
-    /** [ratio][layout] = {type, a, b, c} ratio order = Nv122LvR.St.RN: 9:16, 1:1, 16:9, 4:5, 3:4, 4:3, 2:3, 3:2 */
+
     static final float[][][] LAY = {
-            {{STACK, .18f, 3}, {CASCADE, .12f, .78f, -4}, {GRID, 2, .35f, 3}, {FAN, 36, 3.2f}, {SCATTER, 0, 1}},          // 9:16
-            {{GRID, 2, 0, 0}, {CASCADE, .22f, .64f, 0}, {FAN, 50, 2.6f}, {SCATTER, 1, 1}, {STACK, .10f, 2}},              // 1:1
-            {{ROW, .25f, 4}, {GRID, 3, 0, 2}, {CASCADE, .55f, .28f, -3}, {FAN, 60, 2.2f}, {SCATTER, 2, 1}},               // 16:9
-            {{STACK, .14f, 2}, {GRID, 2, .25f, 0}, {CASCADE, .16f, .72f, 3}, {FAN, 44, 2.8f}, {SCATTER, 0, .8f}},         // 4:5
-            {{CASCADE, .10f, .74f, -2}, {STACK, .22f, 4}, {GRID, 2, .5f, 4}, {FAN, 40, 3.0f}, {SCATTER, 1, 1.2f}},        // 3:4
-            {{GRID, 3, .3f, 0}, {ROW, .15f, 3}, {CASCADE, .4f, .36f, 0}, {FAN, 54, 2.4f}, {SCATTER, 2, .8f}},             // 4:3
-            {{STACK, .16f, 0}, {CASCADE, .14f, .76f, 4}, {GRID, 2, 0, 3}, {FAN, 38, 3.0f}, {SCATTER, 0, 1.1f}},           // 2:3
-            {{ROW, .3f, 2}, {CASCADE, .5f, .3f, 3}, {GRID, 3, .25f, 2}, {FAN, 56, 2.3f}, {SCATTER, 2, 1}},                // 3:2
+            {{STACK, .18f, 3}, {CASCADE, .12f, .78f, -4}, {GRID, 2, .35f, 3}, {FAN, 36, 3.2f}, {SCATTER, 0, 1}},
+            {{GRID, 2, 0, 0}, {CASCADE, .22f, .64f, 0}, {FAN, 50, 2.6f}, {SCATTER, 1, 1}, {STACK, .10f, 2}},
+            {{ROW, .25f, 4}, {GRID, 3, 0, 2}, {CASCADE, .55f, .28f, -3}, {FAN, 60, 2.2f}, {SCATTER, 2, 1}},
+            {{STACK, .14f, 2}, {GRID, 2, .25f, 0}, {CASCADE, .16f, .72f, 3}, {FAN, 44, 2.8f}, {SCATTER, 0, .8f}},
+            {{CASCADE, .10f, .74f, -2}, {STACK, .22f, 4}, {GRID, 2, .5f, 4}, {FAN, 40, 3.0f}, {SCATTER, 1, 1.2f}},
+            {{GRID, 3, .3f, 0}, {ROW, .15f, 3}, {CASCADE, .4f, .36f, 0}, {FAN, 54, 2.4f}, {SCATTER, 2, .8f}},
+            {{STACK, .16f, 0}, {CASCADE, .14f, .76f, 4}, {GRID, 2, 0, 3}, {FAN, 38, 3.0f}, {SCATTER, 0, 1.1f}},
+            {{ROW, .3f, 2}, {CASCADE, .5f, .3f, 3}, {GRID, 3, .25f, 2}, {FAN, 56, 2.3f}, {SCATTER, 2, 1}},
     };
-    /** hand-placed scatter sets: x, y (0..1 in the set's box), rotation; box size in card widths/heights. */
+
     static final float[][][] SC = {
             {{.30f, .10f, -6}, {.70f, .30f, 5}, {.32f, .50f, 4}, {.68f, .70f, -5}, {.42f, .90f, 2}},
             {{.28f, .22f, -7}, {.72f, .20f, 6}, {.50f, .52f, -2}, {.26f, .82f, 5}, {.74f, .80f, -4}},
@@ -81,23 +75,23 @@ final class Nv132Cards {
     };
     static final float[][] SCBOX = {{2.3f, 5.6f}, {2.4f, 3.6f}, {4.6f, 2.6f}};
 
-    /** Card rectangles (unrotated) + rotation. */
+
     static List<Slot> slots(Nv131PosterR R, Canvas c, int W, int H, Nv131PosterR.Ps p, int n) {
         float U = Math.min(W, H), a = aspect(p.card);
         List<Slot> out = new ArrayList<Slot>();
         if (p.lay < 0) {
             float cwMax = Math.min(W * 0.86f, U * 0.86f) * p.cs, top = p.cy * H, availH = Math.max(U * 0.2f, H * 0.97f - top);
-            if (a >= 2.5f) {   // strips: the vc31 column (Aurora / 3D keep their old height)
+            if (a >= 2.5f) {
                 float ch = p.card == Nv131PosterR.CARD_GLASS ? U * 0.14f * p.cs : p.card == Nv131PosterR.CARD_3D ? U * 0.15f * p.cs : cwMax / a;
                 float gap = (p.card == Nv131PosterR.CARD_3D ? U * 0.045f : U * 0.022f) * p.cs;
                 if (n * ch + (n - 1) * gap > availH && p.card != Nv131PosterR.CARD_GLASS && p.card != Nv131PosterR.CARD_3D) { float k = availH / (n * ch + (n - 1) * gap); ch *= k; gap *= k; }
                 float cw = p.card == Nv131PosterR.CARD_GLASS || p.card == Nv131PosterR.CARD_3D ? cwMax : ch * a;
                 float left = p.cx * W - cw / 2;
                 for (int i = 0; i < n; i++) out.add(new Slot(new RectF(left, top + i * (ch + gap), left + cw, top + i * (ch + gap) + ch), 0));
-            } else {           // tall cards: small grid
+            } else {
                 int cols = n == 1 ? 1 : n <= 4 ? 2 : 3, rows = (n + cols - 1) / cols;
                 float gap = U * 0.03f * p.cs, cw = Math.min((cwMax - gap * (cols - 1)) / cols, U * 0.5f * p.cs), ch = cw / a;
-                if (p.card == Nv131PosterR.CARD_KLASIK) { cw *= Nv156PsPure.klasikAspect(); ch = cw / a; }   // r5-ps: same visible size as r4
+                if (p.card == Nv131PosterR.CARD_KLASIK) { cw *= Nv156PsPure.klasikAspect(); ch = cw / a; }
                 if (rows * ch + (rows - 1) * gap > availH) { float k = availH / (rows * ch + (rows - 1) * gap); cw *= k; ch *= k; gap *= k; }
                 for (int i = 0; i < n; i++) {
                     int rr = i / cols, cc = i % cols, inRow = Math.min(cols, n - rr * cols);
@@ -108,10 +102,10 @@ final class Nv132Cards {
             }
             return out;
         }
-        // ---- shuffled layout: arrangement in card units (h = 1, w = a), then fitted into the free zone
+
         float[] L = LAY[Math.max(0, Math.min(LAY.length - 1, p.ratio))][Math.max(0, Math.min(4, p.lay))];
         int type = (int) L[0];
-        float[][] u = new float[n][3];   // centre x, centre y, rotation
+        float[][] u = new float[n][3];
         for (int i = 0; i < n; i++) {
             float x = 0, y = 0, r = 0, s = i % 2 == 0 ? -1 : 1;
             switch (type) {
@@ -133,7 +127,7 @@ final class Nv132Cards {
             }
             u[i][0] = x; u[i][1] = y; u[i][2] = r;
         }
-        // bounding box incl. rotation
+
         float bl = 1e9f, bt = 1e9f, br = -1e9f, bb = -1e9f;
         for (int i = 0; i < n; i++) {
             double rad = Math.toRadians(u[i][2]);
@@ -142,7 +136,7 @@ final class Nv132Cards {
         }
         RectF z = zone(R, c, W, H, p);
         float k = Math.min(z.width() / Math.max(1e-3f, br - bl), z.height() / Math.max(1e-3f, bb - bt));
-        k = Math.min(k, Math.min(W * 0.86f, U * 0.86f) / a);       // never wider than the old column card
+        k = Math.min(k, Math.min(W * 0.86f, U * 0.86f) / a);
         k *= Math.min(1f, p.cs);
         float ox = z.centerX() - (bl + br) / 2 * k + p.lx * W, oy = z.centerY() - (bt + bb) / 2 * k + p.ly * H;
         for (int i = 0; i < n; i++) {
@@ -152,7 +146,7 @@ final class Nv132Cards {
         return out;
     }
 
-    // ---- free zone: poster minus safe margins minus quote / texts / QR / brand (largest empty rectangle)
+
     static Bitmap dummyB; static Canvas dummyC;
     static RectF zone(Nv131PosterR R, Canvas c, int W, int H, Nv131PosterR.Ps p) {
         float U = Math.min(W, H), m = U * 0.05f;
@@ -191,7 +185,7 @@ final class Nv132Cards {
         return best != null ? best : safe;
     }
 
-    // =================================================================== drawing
+
     static void draw(Nv131PosterR R, Canvas c, int W, int H, Nv131PosterR.Ps p, long T) {
         R.cardsBox.setEmpty();
         if (p.card == Nv131PosterR.CARD_NONE || p.songs.isEmpty()) return;
@@ -199,11 +193,11 @@ final class Nv132Cards {
         int n = p.songs.size();
         if (p.card == Nv131PosterR.CARD_3D) R.backdrop(W, H, p, T);
         List<Slot> sl = slots(R, c, W, H, p, n);
-        R.cardQuads.clear();   // r5-ps
+        R.cardQuads.clear();
         for (int i = 0; i < n && i < sl.size(); i++) {
             Nv131PosterR.PSong song = p.songs.get(i);
-            Slot s = Nv156Ps.adjust(p, song, sl.get(i), W, H); RectF r = s.r;   // r5-ps: Atur sendiri-sendiri
-            Nv156Ps.colours(R, p, song);                                       // r5-ps: card / border colour
+            Slot s = Nv156Ps.adjust(p, song, sl.get(i), W, H); RectF r = s.r;
+            Nv156Ps.colours(R, p, song);
             int sv = c.save();
             c.rotate(s.rot, r.centerX(), r.centerY());
             RectF box = new RectF(r);
@@ -219,8 +213,8 @@ final class Nv132Cards {
                 }
             } catch (Throwable e) { Log.w(TAG, "card " + p.card, e); }
             c.restoreToCount(sv);
-            R.cBody = 0; R.cRim = 0;   // r5-ps
-            R.cardQuads.add(new float[]{box.centerX(), box.centerY(), box.width(), box.height(), s.rot});   // r5-ps
+            R.cBody = 0; R.cRim = 0;
+            R.cardQuads.add(new float[]{box.centerX(), box.centerY(), box.width(), box.height(), s.rot});
             RectF rb = rotBounds(box, s.rot);
             if (i == 0) R.cardsBox.set(rb); else R.cardsBox.union(rb);
         }
@@ -254,7 +248,7 @@ final class Nv132Cards {
         c.drawText(ell(s.s.artist == null ? "" : s.s.artist, TP, w), x, y2, TP);
     }
 
-    /** r5-ps: own border colour (pinggiran) — drawn only when the user picked one (default look unchanged). */
+
     static void rim(Nv131PosterR R, Canvas c, RectF r, float rad, float h) {
         if (R.cRim == 0) return;
         P.setStyle(Paint.Style.STROKE); P.setStrokeWidth(Math.max(2f, h * 0.03f)); P.setColor(R.cRim | 0xFF000000);
@@ -263,9 +257,9 @@ final class Nv132Cards {
         P.setStyle(Paint.Style.FILL);
     }
 
-    /** 1. Aurora: deep glass strip with a moving aurora gradient, glowing accent edge, cover and live EQ bars. */
+
     static void aurora(Nv131PosterR R, Canvas c, RectF r, Nv131PosterR.PSong s, Nv131PosterR.Ps p, float U, long T, int i) {
-        int acc = R.cBody != 0 ? R.cBody | 0xFF000000 : p.acc | 0xFF000000;   // r5-ps
+        int acc = R.cBody != 0 ? R.cBody | 0xFF000000 : p.acc | 0xFF000000;
         float h = r.height(), rad = h * 0.36f;
         P.setColor(Nv120.alpha(acc, 120)); P.setMaskFilter(new BlurMaskFilter(Math.max(1f, h * 0.22f), BlurMaskFilter.Blur.OUTER));
         c.drawRoundRect(r, rad, rad, P); P.setMaskFilter(null);
@@ -279,7 +273,7 @@ final class Nv132Cards {
         P.setShader(new LinearGradient(r.left, r.top, r.left, r.top + h * 0.55f, 0x40FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
         c.drawRoundRect(new RectF(r.left, r.top, r.right, r.top + h * 0.6f), rad, rad, P); P.setShader(null);
         P.setStyle(Paint.Style.STROKE); P.setStrokeWidth(Math.max(1.5f, h * 0.03f));
-        if (R.cRim != 0) { P.setColor(R.cRim | 0xFF000000); P.setStrokeWidth(Math.max(2f, h * 0.045f)); }   // r5-ps
+        if (R.cRim != 0) { P.setColor(R.cRim | 0xFF000000); P.setStrokeWidth(Math.max(2f, h * 0.045f)); }
         else P.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, new int[]{0xFFFFFFFF, Nv120.mix(acc, 0xFFFFFFFF, 0.3f), 0x88FFFFFF}, null, Shader.TileMode.CLAMP));
         c.drawRoundRect(r, rad, rad, P); P.setShader(null); P.setStyle(Paint.Style.FILL);
         float pad = h * 0.16f, cs = h - pad * 2;
@@ -289,7 +283,7 @@ final class Nv132Cards {
         c.drawCircle(cr.centerX(), cr.centerY(), cs / 2, P); P.setStyle(Paint.Style.FILL);
         float tx = cr.right + pad * 1.2f, eq = h * 0.9f, tw = r.right - tx - eq - pad;
         texts(c, s, tx, r.top + h * 0.47f, r.top + h * 0.74f, tw, h * 0.26f, h * 0.18f, 0xFFFFFFFF, 0xCCFFFFFF, null);
-        // EQ bars (move in Poster hidup)
+
         float bx = r.right - pad - eq * 0.8f, bw = eq * 0.12f, base = r.top + h * 0.72f;
         for (int k = 0; k < 5; k++) {
             float v = p.live ? 0.35f + 0.65f * (float) Math.abs(Math.sin(T / (210.0 + k * 37) + k * 1.7 + i)) : new float[]{.5f, .85f, .6f, 1f, .4f}[k];
@@ -299,19 +293,19 @@ final class Nv132Cards {
         }
     }
 
-    /** 3. Vinyl: album sleeve with the record sliding out (spins in Poster hidup). */
+
     static void vinyl(Nv131PosterR R, Canvas c, RectF r, Nv131PosterR.PSong s, Nv131PosterR.Ps p, float U, long T, int i) {
         int acc = p.acc | 0xFF000000;
         float h = r.height(), rad = h * 0.12f;
         P.setColor(0x66000000); P.setMaskFilter(new BlurMaskFilter(Math.max(1f, h * 0.08f), BlurMaskFilter.Blur.NORMAL));
         c.drawRoundRect(new RectF(r.left + h * 0.03f, r.top + h * 0.06f, r.right + h * 0.03f, r.bottom + h * 0.06f), rad, rad, P); P.setMaskFilter(null);
-        int vb = R.cBody != 0 ? R.cBody | 0xFF000000 : 0;   // r5-ps
+        int vb = R.cBody != 0 ? R.cBody | 0xFF000000 : 0;
         P.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, vb != 0 ? vb : Nv120.mix(0xFF16121F, acc, 0.20f), vb != 0 ? Nv156PsPure.dark(vb, 0.45f) : 0xFF0B0A10, Shader.TileMode.CLAMP));
         c.drawRoundRect(r, rad, rad, P); P.setShader(null);
         rim(R, c, r, rad, h);
         float pad = h * 0.1f, sz = h - pad * 2;
         RectF sleeve = new RectF(r.left + pad, r.top + pad, r.left + pad + sz, r.top + pad + sz);
-        // record
+
         float rcx = sleeve.centerX() + sz * 0.42f, rcy = sleeve.centerY(), rr = sz * 0.47f;
         P.setColor(0xFF070707); c.drawCircle(rcx, rcy, rr, P);
         P.setStyle(Paint.Style.STROKE);
@@ -325,7 +319,7 @@ final class Nv132Cards {
         c.drawCircle(rcx, rcy, rr, P); P.setShader(null);
         c.restoreToCount(sv);
         P.setColor(0xFF000000); c.drawCircle(rcx, rcy, rr * 0.04f, P);
-        // sleeve on top
+
         P.setColor(0x99000000); P.setMaskFilter(new BlurMaskFilter(Math.max(1f, h * 0.05f), BlurMaskFilter.Blur.NORMAL));
         c.drawRect(new RectF(sleeve.left, sleeve.top, sleeve.right + h * 0.03f, sleeve.bottom + h * 0.02f), P); P.setMaskFilter(null);
         cover(R, c, s, sleeve, h * 0.03f, p);
@@ -338,21 +332,21 @@ final class Nv132Cards {
         TP.setLetterSpacing(0.25f); c.drawText("SIDE A \u00B7 33\u2153", tx, r.top + h * 0.86f, TP); TP.setLetterSpacing(0f);
     }
 
-    /** 4. Kaset: cassette tape with the song on the label and two reels (turn in Poster hidup). */
+
     static void kaset(Nv131PosterR R, Canvas c, RectF r, Nv131PosterR.PSong s, Nv131PosterR.Ps p, float U, long T, int i) {
         int acc = p.acc | 0xFF000000;
         float w = r.width(), h = r.height(), rad = h * 0.07f;
         P.setColor(0x66000000); P.setMaskFilter(new BlurMaskFilter(Math.max(1f, h * 0.05f), BlurMaskFilter.Blur.NORMAL));
         c.drawRoundRect(new RectF(r.left, r.top + h * 0.03f, r.right, r.bottom + h * 0.04f), rad, rad, P); P.setMaskFilter(null);
-        int kb = R.cBody != 0 ? R.cBody | 0xFF000000 : 0;   // r5-ps
+        int kb = R.cBody != 0 ? R.cBody | 0xFF000000 : 0;
         P.setShader(new LinearGradient(r.left, r.top, r.left, r.bottom, kb != 0 ? kb : 0xFF2A2833, kb != 0 ? Nv156PsPure.dark(kb, 0.4f) : 0xFF141319, Shader.TileMode.CLAMP));
         c.drawRoundRect(r, rad, rad, P); P.setShader(null);
         rim(R, c, r, rad, h);
-        // screws
+
         P.setColor(0xFF55525E);
         float sr = h * 0.025f;
         for (float[] q : new float[][]{{.04f, .06f}, {.96f, .06f}, {.04f, .94f}, {.96f, .94f}, {.5f, .94f}}) c.drawCircle(r.left + w * q[0], r.top + h * q[1], sr, P);
-        // label
+
         RectF lb = new RectF(r.left + w * 0.07f, r.top + h * 0.09f, r.right - w * 0.07f, r.top + h * 0.66f);
         P.setColor(0xFFF4EEDF); c.drawRoundRect(lb, h * 0.03f, h * 0.03f, P);
         P.setColor(acc); c.drawRect(new RectF(lb.left, lb.top + lb.height() * 0.30f, lb.right, lb.top + lb.height() * 0.40f), P);
@@ -365,7 +359,7 @@ final class Nv132Cards {
         c.drawText(ell(s.s.title, TP, lb.right - tx - cs * 0.3f), tx, cr.top + cs * 0.62f, TP);
         TP.setTypeface(Typeface.create("casual", Typeface.NORMAL)); TP.setTextSize(cs * 0.36f); TP.setColor(0xFF4A4552);
         c.drawText(ell(s.s.artist == null ? "" : s.s.artist, TP, lb.right - tx - cs * 0.3f), tx, cr.bottom + cs * 0.12f, TP);
-        // window with reels
+
         RectF win = new RectF(lb.left + lb.width() * 0.2f, lb.top + lb.height() * 0.54f, lb.right - lb.width() * 0.2f, lb.bottom - lb.height() * 0.08f);
         P.setColor(0xFF1B1A20); c.drawRoundRect(win, win.height() / 2, win.height() / 2, P);
         float rr = win.height() * 0.42f, ang = p.live ? (T % 2400) / 2400f * 360f : 0f;
@@ -387,7 +381,7 @@ final class Nv132Cards {
         c.drawText(b, r.centerX() - TP.measureText(b) / 2, r.top + h * 0.88f, TP);
     }
 
-    /** 5. Tiket: concert ticket with a perforated stub, barcode and play time. */
+
     static void tiket(Nv131PosterR R, Canvas c, RectF r, Nv131PosterR.PSong s, Nv131PosterR.Ps p, float U, long T, int i) {
         int acc = p.acc | 0xFF000000;
         float w = r.width(), h = r.height(), rad = h * 0.08f, cut = r.left + w * 0.74f, nr = h * 0.11f;
@@ -397,29 +391,29 @@ final class Nv132Cards {
         P.setColor(0x66000000); P.setMaskFilter(new BlurMaskFilter(Math.max(1f, h * 0.06f), BlurMaskFilter.Blur.NORMAL));
         int sv = c.save(); c.translate(0, h * 0.05f); c.drawPath(sh, P); c.restoreToCount(sv); P.setMaskFilter(null);
         sv = c.save(); c.clipPath(sh);
-        int tb = R.cBody != 0 ? R.cBody | 0xFF000000 : 0;   // r5-ps
+        int tb = R.cBody != 0 ? R.cBody | 0xFF000000 : 0;
         P.setShader(new LinearGradient(r.left, r.top, cut, r.bottom, tb != 0 ? tb : Nv120.mix(acc, 0xFFFFFFFF, 0.15f), tb != 0 ? Nv156PsPure.dark(tb, 0.45f) : Nv120.mix(acc, 0xFF120A24, 0.55f), Shader.TileMode.CLAMP));
         c.drawRect(new RectF(r.left, r.top, cut, r.bottom), P);
         P.setShader(null); P.setColor(0xFFF6F1E6); c.drawRect(new RectF(cut, r.top, r.right, r.bottom), P);
-        // halftone dots
+
         P.setColor(0x1FFFFFFF);
         for (int y = 0; y < 6; y++) for (int x = 0; x < 6; x++) c.drawCircle(r.left + w * 0.45f + x * h * 0.09f, r.top + h * 0.12f + y * h * 0.15f, h * 0.012f * (1 + x * 0.4f), P);
         c.restoreToCount(sv);
         P.setStyle(Paint.Style.STROKE); P.setStrokeWidth(Math.max(1f, h * 0.012f)); P.setColor(0x88FFFFFF);
         P.setPathEffect(new android.graphics.DashPathEffect(new float[]{h * 0.04f, h * 0.035f}, 0));
         c.drawLine(cut, r.top + nr * 1.2f, cut, r.bottom - nr * 1.2f, P); P.setPathEffect(null); P.setStyle(Paint.Style.FILL);
-        if (R.cRim != 0) { P.setStyle(Paint.Style.STROKE); P.setStrokeWidth(Math.max(2f, h * 0.03f)); P.setColor(R.cRim | 0xFF000000); c.drawPath(sh, P); P.setStyle(Paint.Style.FILL); }   // r5-ps
+        if (R.cRim != 0) { P.setStyle(Paint.Style.STROKE); P.setStrokeWidth(Math.max(2f, h * 0.03f)); P.setColor(R.cRim | 0xFF000000); c.drawPath(sh, P); P.setStyle(Paint.Style.FILL); }
         float pad = h * 0.14f, cs = h - pad * 2;
         RectF cr = new RectF(r.left + pad, r.top + pad, r.left + pad + cs, r.top + pad + cs);
         cover(R, c, s, cr, cs * 0.08f, p);
         float tx = cr.right + pad, tw = cut - tx - pad * 0.6f;
-        boolean tdk = tb != 0 && Nv156PsPure.light(Nv156PsPure.dark(tb, 0.2f));   // r5-ps: dark text on a light ticket
+        boolean tdk = tb != 0 && Nv156PsPure.light(Nv156PsPure.dark(tb, 0.2f));
         TP.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD)); TP.setTextSize(h * 0.09f); TP.setColor(tdk ? 0xCC1E1B25 : 0xCCFFFFFF);
         TP.setLetterSpacing(0.3f); c.drawText("NOVARION LIVE", tx, r.top + h * 0.26f, TP); TP.setLetterSpacing(0f);
         texts(c, s, tx, r.top + h * 0.53f, r.top + h * 0.74f, tw, h * 0.2f, h * 0.13f, tdk ? 0xFF1E1B25 : 0xFFFFFFFF, tdk ? 0xDD1E1B25 : 0xDDFFFFFF, Typeface.create("sans-serif-condensed", Typeface.BOLD));
         TP.setTypeface(Typeface.create("monospace", Typeface.NORMAL)); TP.setTextSize(h * 0.09f); TP.setColor(tdk ? 0xAA1E1B25 : 0xAAFFFFFF);
         c.drawText("ROW " + (char) ('A' + i) + "  \u00B7  SEAT " + (12 + i * 7), tx, r.top + h * 0.9f, TP);
-        // stub: play time + barcode
+
         float sx = cut + (r.right - cut) / 2;
         int d = Math.max(0, s.s.dur);
         String tm = d > 0 ? (d / 60) + ":" + (d % 60 < 10 ? "0" : "") + (d % 60) : "\u266A";
@@ -432,13 +426,13 @@ final class Nv132Cards {
         while (x < bwMax) { float bw = h * (0.008f + 0.02f * Nv131PosterR.rnd(seed, k++)); if (k % 2 == 1) c.drawRect(bx + x, r.top + h * 0.48f, bx + x + bw, r.top + h * 0.84f, P); x += bw; }
     }
 
-    /** 6. Polaroid: instant photo of the cover with a handwritten caption and a strip of tape. */
+
     static void pola(Nv131PosterR R, Canvas c, RectF r, Nv131PosterR.PSong s, Nv131PosterR.Ps p, float U, long T, int i) {
         int acc = p.acc | 0xFF000000;
         float w = r.width(), h = r.height();
         P.setColor(0x73000000); P.setMaskFilter(new BlurMaskFilter(Math.max(1f, w * 0.05f), BlurMaskFilter.Blur.NORMAL));
         c.drawRect(new RectF(r.left + w * 0.02f, r.top + w * 0.04f, r.right + w * 0.02f, r.bottom + w * 0.05f), P); P.setMaskFilter(null);
-        int pb = R.cBody != 0 ? R.cBody | 0xFF000000 : 0xFFFBFAF6;   // r5-ps
+        int pb = R.cBody != 0 ? R.cBody | 0xFF000000 : 0xFFFBFAF6;
         P.setColor(pb); c.drawRect(r, P);
         rim(R, c, r, 0, w);
         float m = w * 0.07f;
@@ -454,7 +448,7 @@ final class Nv132Cards {
         TP.setTypeface(Typeface.create("casual", Typeface.NORMAL)); TP.setTextSize(cap * 0.2f); TP.setColor(R.cBody != 0 && !Nv156PsPure.light(pb) ? 0xCCFFFFFF : Nv120.mix(0xFF55505E, acc, 0.35f));
         String ar = ell(s.s.artist == null ? "" : s.s.artist, TP, w - 2 * m);
         c.drawText(ar, r.centerX() - TP.measureText(ar) / 2, ph.bottom + cap * 0.78f, TP);
-        // tape
+
         int sv = c.save(); c.rotate(i % 2 == 0 ? -4 : 5, r.centerX(), r.top);
         P.setColor(Nv120.alpha(Nv120.mix(0xFFFFF4C8, acc, 0.25f), 170));
         c.drawRect(new RectF(r.centerX() - w * 0.17f, r.top - w * 0.05f, r.centerX() + w * 0.17f, r.top + w * 0.06f), P);

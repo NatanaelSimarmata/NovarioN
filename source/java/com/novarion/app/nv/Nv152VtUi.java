@@ -22,12 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * NovarioN 1.23 (C23–C27) worker vt: built-in templates inside the merged Video editor (Nv122Lv).
- * Template panel: one row of cards (Standar, Gaya Spotify, Yin-Yang Split, Profil, Lirik Karakter, Hujan Sinematik, Kode)
- * with a small live preview each; options of the chosen template. Overlay panel: the template's media slots. Teks panel:
- * the template's texts. Efek panel: the template's effect toggles. Preview + export draw the template via Nv152VtRun.
- */
+
 final class Nv152VtUi {
     static final String TAG = "Nv152VtUi";
 
@@ -39,7 +34,7 @@ final class Nv152VtUi {
         Nv105T.p("vt152_n_kar", "Character Lyrics", "Lirik Karakter", "Paroles personnage", "Karakteres dalszöveg", "キャラクター歌詞", "角色歌詞");
         Nv105T.p("vt152_n_rain", "Cinematic Rain", "Hujan Sinematik", "Pluie cinématique", "Filmes eső", "シネマティック・レイン", "電影感雨景");
         Nv105T.p("vt152_n_code", "Code", "Kode", "Code", "Kód", "コード", "程式碼");
-        // r5-ed item 5: Standar starts empty (Nv156EdStd)
+
         Nv105T.p("vt152_d_std", "Empty canvas: build it yourself with text, photos / videos, lyrics or a song list · any size",
                 "Kanvas kosong: bangun sendiri dengan teks, foto / video, lirik atau daftar lagu · ukuran bebas",
                 "Toile vide : composez-la vous-même avec texte, photos / vidéos, paroles ou liste de titres · tout format",
@@ -107,7 +102,7 @@ final class Nv152VtUi {
         Nv105T.p("vt152_bg_photo_s", "Your own photo (empty = soft gradient)", "Foto milikmu (kosong = gradasi lembut)", "Ta photo (vide = dégradé doux)",
                 "Saját fotó (üres = lágy színátmenet)", "自分の写真（空＝やわらかいグラデーション）", "你自己的相片（空白 = 柔和漸層）");
         Nv105T.p("vt152_char", "Character (PNG)", "Karakter (PNG)", "Personnage (PNG)", "Karakter (PNG)", "キャラクター（PNG）", "角色（PNG）");
-        // 1.23 r2 (tpl, task 7): the old "no automatic cut-out" text now points to the manual cleanup button
+
         Nv105T.p("vt152_char_s", "A transparent PNG works best — or tap Clean up background below", "PNG transparan paling bagus — atau ketuk Bersihkan latar belakang di bawah",
                 "Un PNG transparent rend le mieux — ou touche Nettoyer l'arrière-plan ci-dessous", "Átlátszó PNG a legjobb — vagy koppints lent a Háttér eltávolítása gombra",
                 "透過 PNG がおすすめ。または下の「背景を消す」をタップ", "建議使用透明 PNG，或點下方的「清除背景」");
@@ -219,7 +214,7 @@ final class Nv152VtUi {
                 "Csak az első %1$d rész fér el — mentéskor új másolat készül, az eredeti megmarad.",
                 "最初の %1$d パートだけ入ります。保存すると新しいコピーになり、元は残ります。",
                 "只能放入前 %1$d 段，儲存時會建立新副本，原本的專案保留。");
-        // ---- 1.23 r2 fix build (worker tpl): tasks 7 / 8 / 9
+
         Nv105T.p("tpl153_clean", "Clean up background", "Bersihkan latar belakang", "Nettoyer l'arrière-plan", "Háttér eltávolítása", "背景を消す", "清除背景");
         Nv105T.p("tpl153_clean_s", "Removes the background behind the character, on your phone (only when you tap it). Plain backgrounds like a white box are removed from the picture's edges; photos of people use the AI cut-out.",
                 "Membuang latar di belakang karakter, langsung di HP (hanya saat kamu ketuk). Latar polos seperti kotak putih dibuang dari tepi gambar; foto orang memakai potong AI.",
@@ -250,7 +245,7 @@ final class Nv152VtUi {
         Nv105T.p("tpl153_efx_s", "The same effects as in the other videos — all off until you turn them on", "Efek yang sama seperti di video lain — semua mati sampai kamu nyalakan",
                 "Les mêmes effets que dans les autres vidéos — tous désactivés jusqu'à ce que tu les actives", "Ugyanazok az effektek, mint a többi videóban — mind ki van kapcsolva, amíg be nem kapcsolod",
                 "ほかの動画と同じエフェクト。オンにするまですべてオフです", "與其他影片相同的效果，在你開啟前全部關閉");
-        // r30: Lirik Multi-UI & Koran Editorial 3D
+
         Nv105T.p("koran186_n", "Multi-UI Lyrics & 3D Editorial Newspaper", "Lirik Multi-UI & Koran Editorial 3D", "Paroles multi-UI & journal éditorial 3D", "Multi-UI dalszöveg és 3D újság", "マルチUI歌詞＆3D新聞", "多介面歌詞與 3D 報紙");
         Nv105T.p("koran186_d", "1:1 \u00B7 scenes scale with song length (9 for short songs, up to 40 for long ones): player, search, files, code, maps, quick settings, social, calendar, notes, weather, chat, gallery, magazine, ticket, sticky notes, browser, newspaper headline chorus, zoom-out outro",
                 "1:1 \u00B7 adegan menyesuaikan panjang lagu (9 untuk lagu pendek, sampai 40 untuk lagu panjang): pemutar, pencarian, file, kode, peta, pengaturan cepat, sosial, kalender, catatan, cuaca, chat, galeri, majalah, tiket, sticky notes, browser, headline koran chorus, outro zoom-out",
@@ -281,9 +276,9 @@ final class Nv152VtUi {
         if (Nv152Tpl.KAR.equals(id)) return Nv105T.t("vt152_n_kar");
         if (Nv152Tpl.RAIN.equals(id)) return Nv105T.t("vt152_n_rain");
         if (Nv152Tpl.CODE.equals(id)) return Nv105T.t("vt152_n_code");
-        if (Nv152Tpl.CD.equals(id)) return Nv105T.t("tmpl158_n");   // r7-tmpl
-        if (Nv152Tpl.VIZ.equals(id)) return Nv105T.t("viz158_n");   // r7-viz
-        if (Nv152Tpl.KORAN.equals(id)) return Nv105T.t("koran186_n");   // r30
+        if (Nv152Tpl.CD.equals(id)) return Nv105T.t("tmpl158_n");
+        if (Nv152Tpl.VIZ.equals(id)) return Nv105T.t("viz158_n");
+        if (Nv152Tpl.KORAN.equals(id)) return Nv105T.t("koran186_n");
         return "";
     }
 
@@ -291,7 +286,7 @@ final class Nv152VtUi {
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
 
     static final int MAX_SIDE = 10;
-    /** FX bit -> string index (vt152_fxN). */
+
     static int fxKey(int bit) {
         int[] order = {Nv152Tpl.FX_ZOOM, Nv152Tpl.FX_SHAKE, Nv152Tpl.FX_FLASH, Nv152Tpl.FX_BLUR, Nv152Tpl.FX_LEAK, Nv152Tpl.FX_BADGE, Nv152Tpl.FX_RIM, Nv152Tpl.FX_ICON,
                 Nv152Tpl.FX_RAIN, Nv152Tpl.FX_BLOOM, Nv152Tpl.FX_SWAY, Nv152Tpl.FX_DOF, Nv152Tpl.FX_POPUP, Nv152Tpl.FX_WARN, Nv152Tpl.FX_STATUS, Nv152Tpl.FX_TILT,
@@ -303,7 +298,7 @@ final class Nv152VtUi {
     final Nv122Lv e;
     final Nv152VtMedia media;
     final Nv152VtRun run;
-    LinearLayout cardRow, desc, spotBox, optBox, txBox, lyrBox;   // r8-tmpl: shared lyric controls
+    LinearLayout cardRow, desc, spotBox, optBox, txBox, lyrBox;
     final Map<String, ImageView> cardImg = new HashMap<String, ImageView>();
     final Map<String, View> cardBox = new HashMap<String, View>();
     final Map<String, Bitmap> prevCache = new HashMap<String, Bitmap>();
@@ -325,7 +320,7 @@ final class Nv152VtUi {
     int dp(float v) { return e.ui.dp(v); }
 
     static final String STD = "std", SPOT = "spot";
-    static final String[] CARDS = {STD, SPOT, Nv152Tpl.YY, Nv152Tpl.PROF, Nv152Tpl.KAR, Nv152Tpl.RAIN, Nv152Tpl.CODE, Nv152Tpl.CD, Nv152Tpl.VIZ, Nv152Tpl.KORAN};   // r30 koran   // r7-tmpl, r7-viz
+    static final String[] CARDS = {STD, SPOT, Nv152Tpl.YY, Nv152Tpl.PROF, Nv152Tpl.KAR, Nv152Tpl.RAIN, Nv152Tpl.CODE, Nv152Tpl.CD, Nv152Tpl.VIZ, Nv152Tpl.KORAN};
 
     String current() { Nv152VtSt tp = tp(); return tp.on() ? tp.id : e.st.sin.any() ? SPOT : STD; }
 
@@ -335,15 +330,14 @@ final class Nv152VtUi {
         return name(id);
     }
 
-    static String cardDesc(String id) { return Nv105T.t(Nv152Tpl.CD.equals(id) ? "tmpl158_d" : Nv152Tpl.VIZ.equals(id) ? "viz158_d" : Nv152Tpl.KORAN.equals(id) ? "koran186_d" : "vt152_d_" + id); }   // r30   // r7-tmpl, r7-viz
+    static String cardDesc(String id) { return Nv105T.t(Nv152Tpl.CD.equals(id) ? "tmpl158_d" : Nv152Tpl.VIZ.equals(id) ? "viz158_d" : Nv152Tpl.KORAN.equals(id) ? "koran186_d" : "vt152_d_" + id); }
 
     static String ratioName(String id) {
         int r = Nv152VtPure.ratioOf(id);
         return r < 0 ? "" : Nv122LvR.St.RN[r];
     }
 
-    // =================================================================== Template panel
-    /** Chooser + options (called once from Nv122Pv.controls, before Tema / Warna sorotan). */
+
     void buildTpl(LinearLayout col) {
         col.addView(ui().head(t("sn132_style")));
         HorizontalScrollView hs = new HorizontalScrollView(e.a);
@@ -380,13 +374,13 @@ final class Nv152VtUi {
         renderPreviews();
     }
 
-    /** r8-tmpl (Nova 12:27): Lirik panel box for built-in templates (called once from Nv122Lv.controls). */
+
     void buildLyricBox(LinearLayout col) {
         lyrBox = new LinearLayout(e.a); lyrBox.setOrientation(LinearLayout.VERTICAL);
         col.addView(lyrBox, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** Teks panel box (called once from Nv122Lv.controls). */
+
     void buildText(LinearLayout col) {
         txBox = new LinearLayout(e.a); txBox.setOrientation(LinearLayout.VERTICAL);
         col.addView(txBox, new LinearLayout.LayoutParams(-1, -2));
@@ -415,7 +409,7 @@ final class Nv152VtUi {
                     if (e.bgTv.getVisibility() == View.VISIBLE && e.bgTv.isAvailable()) e.startBgVideo(); else e.bgTv.setVisibility(View.VISIBLE);
                 }
             }
-            // the old Template section behaviour (Nv138Style.fill): Standar / Gaya Spotify presets
+
             Nv132Sin s = e.st.sin;
             if (SPOT.equals(id)) { if (!s.any()) { s.preset(true); e.st.fx.on[Nv122Fx.WATER] = true; e.st.fx.refreshRows(); } }
             else if (s.any()) s.preset(false);
@@ -431,14 +425,14 @@ final class Nv152VtUi {
         if (tp.on()) prefetch();
     }
 
-    /** Video size index for a template (renderer's aspect when it exists). */
+
     static int ratio(String id) {
         int[] asp = null;
         try { Nv152Tpl.R r = Nv152Tpl.create(id); if (r != null) { asp = r.aspect(); r.release(); } } catch (Throwable ignored) {}
         return Nv152VtPure.ratioOf(asp, id);
     }
 
-    /** After restore / gallery apply: a template project keeps its forced size and the parts limit. */
+
     void enforce() {
         Nv152VtSt tp = tp();
         if (tp.id == null) tp.id = "";
@@ -447,7 +441,7 @@ final class Nv152VtUi {
         if (tp.a.size() > MAX_SIDE) tp.a.subList(MAX_SIDE, tp.a.size()).clear();
         if (tp.b.size() > MAX_SIDE) tp.b.subList(MAX_SIDE, tp.b.size()).clear();
         while (tp.fgl.size() > 1) tp.fgl.remove(tp.fgl.size() - 1);
-        // 1.23 r2 (tpl)
+
         if (tp.fgo == null) tp.fgo = new ArrayList<Nv152VtMed>();
         while (tp.fgo.size() > 1) tp.fgo.remove(tp.fgo.size() - 1);
         if (tp.fgl.isEmpty() && !tp.fgo.isEmpty()) { tp.fgl.add(tp.fgo.remove(0)); tp.cutMode = 0; }
@@ -456,7 +450,7 @@ final class Nv152VtUi {
         if (tp.efx == null) tp.efx = new Nv122Fx();
     }
 
-    // =================================================================== refresh (rebuildControls)
+
     void refresh() {
         if (cardRow == null) return;
         Nv152VtSt tp = tp();
@@ -467,12 +461,12 @@ final class Nv152VtUi {
             if (v != null) v.setBackground(Nv120.box(e.th.card, dp(14), sel ? e.th.accFg : e.th.line, sel ? dp(2) : 1));
         }
         boolean on = tp.on();
-        // panels of Standar / Gaya Spotify vs. template
+
         if (e.bgBox != null) e.bgBox.setVisibility(on ? View.GONE : View.VISIBLE);
         if (e.fxOld != null) e.fxOld.setVisibility(on ? View.GONE : View.VISIBLE);
         e.pv.showTheme(!on);
         e.showLyricStyle(!on);
-        // structure key: rebuild text / media boxes only when it changed (keeps the keyboard while typing)
+
         StringBuilder k = new StringBuilder(cur).append('|');
         for (Nv122.Clip c : e.clips) k.append(System.identityHashCode(c)).append(c.lyrDone ? 'l' : '-').append(c.L != null && !c.L.empty() && !c.L.estimated ? 's' : '-').append(',');
         k.append(e.st.sin.band).append(e.st.sin.lyric);
@@ -485,7 +479,7 @@ final class Nv152VtUi {
         spotBox.removeAllViews();
         if (SPOT.equals(cur)) Nv138Style.fillSub(ui(), spotBox, e.st.sin, e.st.fx, new Runnable() { public void run() { force = true; e.rebuildControls(); e.redraw(); } });
         buildOptions(cur);
-        if (lyrBox != null) { lyrBox.removeAllViews(); if (on) Nv159Tmpl.buildLyric(this, lyrBox); }   // r8-tmpl
+        if (lyrBox != null) { lyrBox.removeAllViews(); if (on) Nv159Tmpl.buildLyric(this, lyrBox); }
         buildMedia(cur);
         buildTexts(cur);
         buildFx(cur);
@@ -495,7 +489,7 @@ final class Nv152VtUi {
     void buildOptions(String id) {
         optBox.removeAllViews();
         final Nv152VtSt tp = tp();
-        if (Nv152Tpl.KAR.equals(id) || Nv152Tpl.KORAN.equals(id)) {   // r30 koran accent
+        if (Nv152Tpl.KAR.equals(id) || Nv152Tpl.KORAN.equals(id)) {
             optBox.addView(ui().note(t(Nv152Tpl.KORAN.equals(id) ? "koran186_acc" : "vt152_acc")));
             LinearLayout r = ui().row(optBox);
             ui().swatches(r, new int[]{0xFFE53935, 0xFFFF5FA2, 0xFFFFC24A, 0xFF1ED760, 0xFF3EA6FF, 0xFFB06CFF, 0xFFFFFFFF}, tp.accent | 0xFF000000,
@@ -504,7 +498,7 @@ final class Nv152VtUi {
             optBox.addView(cc, new LinearLayout.LayoutParams(-1, -2));
             ui().customColor(cc, tp.accent | 0xFF000000, new Nv120List.Cb<Integer>() { public void on(Integer c) { tp.accent = c | 0xFF000000; e.redraw(); } });
         } else if (Nv152Tpl.VIZ.equals(id)) {
-            // r7-viz item 20: theme colour (deep purple default)
+
             optBox.addView(ui().note(t("viz158_col")));
             optBox.addView(ui().note(t("viz158_col_s")));
             LinearLayout r = ui().row(optBox);
@@ -522,7 +516,7 @@ final class Nv152VtUi {
         if (Nv152VtPure.isNew(id) && Nv152Tpl.create(id) == null) optBox.addView(ui().note(t("vt152_na")));
     }
 
-    // =================================================================== Overlay panel: media slots
+
     final List<Runnable> thumbFix = new ArrayList<Runnable>();
 
     void buildMedia(String id) {
@@ -541,9 +535,9 @@ final class Nv152VtUi {
         } else if (Nv152Tpl.KAR.equals(id)) {
             single(ov, "vt152_bg", "vt152_bg_photo_s", tp.a, false, 1920);
             single(ov, "vt152_char", "vt152_char_s", tp.fgl, false, 1600);
-            cleanBox(ov, tp);   // 1.23 r2 task 7: manual "Bersihkan latar belakang" next to Karakter (PNG)
+            cleanBox(ov, tp);
         } else if (Nv152Tpl.RAIN.equals(id)) {
-            // 1.23 r2 task 8: Latar = colour only (+Foto / +Video background and "Latar depan" deleted by Nova); scene on the right
+
             ov.addView(ui().head(t("vt152_bg")));
             ov.addView(ui().note(t("tpl153_bgc_s")));
             LinearLayout r = ui().row(ov);
@@ -556,7 +550,7 @@ final class Nv152VtUi {
             ov.addView(ui().head(t("vt152_bg")));
             ov.addView(ui().note(t("vt152_no_media")));
         } else if (Nv152Tpl.CD.equals(id)) {
-            // r7-tmpl item 16: (a) intro insert photos = own set (tp.a), (b) per-song disc picture per slot
+
             ov.addView(ui().head(t("tmpl158_intro")));
             ov.addView(ui().note(t("tmpl158_intro_s")));
             if (!tp.a.isEmpty()) {
@@ -574,29 +568,29 @@ final class Nv152VtUi {
             ov.addView(ui().note(t("tmpl158_disc_s")));
             for (int i = 0; i < e.clips.size(); i++) avatarRow(ov, e.clips.get(i), i);
         } else if (Nv152Tpl.KORAN.equals(id)) {
-            // r30 koran: scene photo/video series + main photo + per-song photo (cover fallback)
+
             seriesPlain(ov, "koran186_media", tp.a);
             single(ov, "koran186_main", "koran186_main_s", tp.fgl, true, 1600);
             ov.addView(ui().head(t("vt152_avatar")));
             ov.addView(ui().note(t("vt152_avatar_s")));
             for (int i = 0; i < e.clips.size(); i++) avatarRow(ov, e.clips.get(i), i);
         } else if (Nv152Tpl.VIZ.equals(id)) {
-            // r7-viz item 20: optional background + silhouette pictures (built-in scene/figure when empty)
+
             single(ov, "viz158_bg", "viz158_bg_s", tp.a, false, 1920);
             single(ov, "viz158_sil", "viz158_sil_s", tp.fgl, false, 1600);
-            Nv159Tmpl.buildVizSliders(this, ov);   // r8-tmpl item 8: background brightness + silhouette size
+            Nv159Tmpl.buildVizSliders(this, ov);
         }
     }
 
-    /** 1.23 r2 task 8: Hujan Sinematik background colours (first = default slate blue-grey sampled from Nova's reference). */
+
     static final int[] RAIN_COLS = {Nv152TpRain.DEF_BG, 0xFF141C2B, 0xFF1B2B4D, 0xFF12343A, 0xFF2E2238, 0xFF3A3633, 0xFF0A0B0E};
-    /** r7-viz item 20: Visualizer theme colours (first = deep purple default). */
+
     static final int[] VIZ_COLS = {Nv158VizPure.DEF_COL, 0xFF3B1D8F, 0xFFB06CFF, 0xFF2B6AD8, 0xFF12B5A5, 0xFFE53935, 0xFFFF5FA2};
 
-    // =================================================================== 1.23 r2 task 7: Bersihkan latar belakang (KAR)
+
     boolean cutting; int cutPct = -1; Runnable tolJob;
 
-    /** Manual cleanup of the character picture: button, then mode chips, tolerance (plain mode) and Restore original. */
+
     void cleanBox(LinearLayout ov, final Nv152VtSt tp) {
         if (tp.fgl.isEmpty()) return;
         LinearLayout box = new LinearLayout(e.a);
@@ -606,7 +600,7 @@ final class Nv152VtUi {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(10);
         ov.addView(box, bl);
         final boolean done = !tp.fgo.isEmpty();
-        // title only once the picture is cleaned (before that the button itself carries the name — nothing doubled)
+
         if (done || cutting) box.addView(Nv120.one(e.a, "\u2702  " + t("tpl153_clean"), 15, Nv120.on(e.th.card), true));
         box.addView(ui().note(t("tpl153_clean_s")));
         if (cutting) { box.addView(ui().note(f("tpl153_cleaning", Math.max(0, cutPct)))); return; }
@@ -630,7 +624,7 @@ final class Nv152VtUi {
         ui().chip(r2, "\u21BA " + t("tpl153_restore"), false, new View.OnClickListener() { public void onClick(View v) { restoreChar(tp); } });
     }
 
-    /** Runs the cleanup on the ORIGINAL character picture (never on an already cleaned one). */
+
     void clean(final int mode) {
         final Nv152VtSt tp = tp();
         if (cutting || tp.fgl.isEmpty()) return;
@@ -647,7 +641,7 @@ final class Nv152VtUi {
             cutting = false; cutPct = -1;
             if (e.closed) return;
             Nv152VtSt now = tp();
-            // the user changed / removed the character meanwhile: drop the result
+
             boolean same = now == tp && !now.fgl.isEmpty() && now.fgl.get(0).key().equals(cur.key());
             if (!same) { changed(); return; }
             if (code == Nv153TpCut.OK && out != null) {
@@ -674,7 +668,7 @@ final class Nv152VtUi {
         changed();
     }
 
-    /** YY side: thumbnails (tap × to remove), + Photo / + Video, colour style. */
+
     void series(LinearLayout ov, String head, final List<Nv152VtMed> l, boolean video, final int side) {
         ov.addView(ui().head(t(head)));
         ov.addView(ui().note(f("vt152_series_s", MAX_SIDE)));
@@ -698,7 +692,7 @@ final class Nv152VtUi {
         }
     }
 
-    /** r30 koran: photo/video series without the YY colour-style chips. */
+
     void seriesPlain(LinearLayout ov, String head, final List<Nv152VtMed> l) {
         ov.addView(ui().head(t(head)));
         ov.addView(ui().note(f("vt152_series_s", MAX_SIDE)));
@@ -714,7 +708,7 @@ final class Nv152VtUi {
         addChips(add, l, MAX_SIDE, true, 1080);
     }
 
-    /** One slot (0 or 1 medium): thumbnail + Change / Remove. */
+
     void single(LinearLayout ov, String head, String sub, final List<Nv152VtMed> l, boolean video, int max) {
         ov.addView(ui().head(t(head)));
         ov.addView(ui().note(t(sub)));
@@ -739,7 +733,7 @@ final class Nv152VtUi {
             if (e.closed || u == null) return;
             Nv152VtMed m = new Nv152VtMed(u, video);
             if (max == 1) l.clear();
-            if (l == tp().fgl) { tp().fgo.clear(); tp().cutMode = 0; }   // 1.23 r2: a new character starts uncleaned
+            if (l == tp().fgl) { tp().fgo.clear(); tp().cutMode = 0; }
             if (l.size() >= max) return;
             l.add(m);
             media.get(m, px);
@@ -747,7 +741,7 @@ final class Nv152VtUi {
         }});
     }
 
-    /** Profil: avatar of one part. */
+
     void avatarRow(LinearLayout ov, final Nv122.Clip c, int i) {
         LinearLayout box = new LinearLayout(e.a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -776,12 +770,12 @@ final class Nv152VtUi {
         Nv121Pick.pick(e.a, video ? "video/*" : "image/*", new Nv120List.Cb<Uri>() { public void on(Uri u) {
             if (e.closed || u == null) return;
             c.tpAv = new Nv152VtMed(u, video);
-            media.get(c.tpAv, Nv152Tpl.CD.equals(tp().id) ? 1024 : 512);   // r7-tmpl
+            media.get(c.tpAv, Nv152Tpl.CD.equals(tp().id) ? 1024 : 512);
             changed();
         }});
     }
 
-    /** Thumbnail tile (still when loaded) with × to remove. */
+
     void thumb(LinearLayout row, final Nv152VtMed m, int px, final Runnable remove) {
         FrameLayout f = new FrameLayout(e.a);
         final ImageView iv = new ImageView(e.a);
@@ -812,13 +806,13 @@ final class Nv152VtUi {
     void changed() { force = true; e.rebuildControls(); e.redraw(); }
 
     boolean failToastShown;
-    /** A medium finished loading: thumbnails + preview; unreadable ones are removed with a toast. */
+
     void onMediaChanged() {
         if (e.closed) return;
         Nv152VtSt tp = tp();
         boolean gone = false;
         gone |= dropFailed(tp.a); gone |= dropFailed(tp.b); gone |= dropFailed(tp.fgl);
-        if (tp.fgl.isEmpty() && !tp.fgo.isEmpty()) { tp.fgl.add(tp.fgo.remove(0)); tp.cutMode = 0; while (tp.fgo.size() > 0) tp.fgo.remove(0); }   // cleaned PNG gone → original
+        if (tp.fgl.isEmpty() && !tp.fgo.isEmpty()) { tp.fgl.add(tp.fgo.remove(0)); tp.cutMode = 0; while (tp.fgo.size() > 0) tp.fgo.remove(0); }
         gone |= dropFailed(tp.fgo);
         for (Nv122.Clip c : e.clips) if (c.tpAv != null) { Nv152VtMedia.Item it = media.items.get(c.tpAv.key() + (c.tpAv.video ? "#v" : "#p")); if (it != null && it.failed) { c.tpAv = null; gone = true; } }
         if (gone) { NvUtil.toast(t("lv121_pick_fail")); changed(); return; }
@@ -836,12 +830,12 @@ final class Nv152VtUi {
         return g;
     }
 
-    // =================================================================== Teks panel
+
     void buildTexts(String id) {
         if (txBox == null) return;
         txBox.removeAllViews();
         final Nv152VtSt tp = tp();
-        if (!Nv152VtPure.isNew(id)) return;   // r5-vid: Standar / Gaya Spotify: the own text layers (Nv156Vid, below) replace the info note
+        if (!Nv152VtPure.isNew(id)) return;
         if (Nv152Tpl.YY.equals(id)) {
             txBox.addView(ui().head(t("vt152_close")));
             txBox.addView(field(t("vt152_close_h"), tp.text, 1, new Nv120List.Cb<String>() { public void on(String s) { tp.text = s; e.redraw(); } }));
@@ -866,16 +860,16 @@ final class Nv152VtUi {
             txBox.addView(field(t("vt152_hdr_a"), tp.art, 1, new Nv120List.Cb<String>() { public void on(String s) { tp.art = s; e.redraw(); } }));
             watermark(tp);
         } else if (Nv152Tpl.CD.equals(id)) {
-            // r7-tmpl: watermark default ON, text empty = "NovarioN", can be turned off (Nova 10:05)
+
             Nv138Style.toggle(ui(), txBox, "tmpl158_wm", "tmpl158_wm_s", tp.cdWm, new Runnable() { public void run() { tp.cdWm = !tp.cdWm; force = true; e.rebuildControls(); e.redraw(); } });
             if (tp.cdWm) txBox.addView(field(t("tmpl158_wm_h"), tp.cdWmT, 1, new Nv120List.Cb<String>() { public void on(String s) { tp.cdWmT = s; e.redraw(); } }));
         } else if (Nv152Tpl.KORAN.equals(id)) {
-            // r30 koran: newspaper headline override (empty = chorus) + watermark
+
             txBox.addView(ui().head(t("koran186_head")));
             txBox.addView(field(t("koran186_head_h"), tp.text, 1, new Nv120List.Cb<String>() { public void on(String s) { tp.text = s; e.redraw(); } }));
             watermark(tp);
         } else if (Nv152Tpl.VIZ.equals(id)) {
-            // r7-viz item 20: centre text (empty = NovarioN); lyrics on/off lives in Efek template (no duplicate)
+
             txBox.addView(ui().head(t("viz158_txt")));
             txBox.addView(field(t("viz158_txt_h"), tp.vizT, 1, new Nv120List.Cb<String>() { public void on(String s) { tp.vizT = s; e.redraw(); } }));
         } else if (Nv152Tpl.CODE.equals(id)) {
@@ -902,7 +896,7 @@ final class Nv152VtUi {
         return x;
     }
 
-    /** Kode: one edit box per lyric line of part k (prefilled hint = automatic code; empty = automatic). */
+
     void codeDialog(int k) {
         if (k < 0 || k >= e.clips.size()) return;
         final Nv122.Clip c = e.clips.get(k);
@@ -946,27 +940,27 @@ final class Nv152VtUi {
         } catch (Throwable x) { Log.w(TAG, "code dialog", x); }
     }
 
-    // =================================================================== Efek panel
+
     void buildFx(String id) {
         LinearLayout fx = e.fxTpl;
         if (fx == null) return;
         fx.removeAllViews();
-        if (Nv152VtPure.isNew(id)) Nv156FxUi.templates(ui(), fx, e.st.fx, new Runnable() { public void run() { e.redraw(); } });   // r5-fx: new effects (compact row + ^) for templates
+        if (Nv152VtPure.isNew(id)) Nv156FxUi.templates(ui(), fx, e.st.fx, new Runnable() { public void run() { e.redraw(); } });
         if (!Nv152VtPure.isNew(id)) return;
         fx.addView(ui().head(t("vt152_fx_head")));
         fx.addView(ui().note(t("vt152_fx_note")));
         final Nv152VtSt tp = tp();
         long m = tp.fx();
         for (final int bit : Nv152VtPure.fxOf(id)) {
-            if (bit == Nv152Tpl.FX_VIZ_LYR) continue;   // r8-tmpl: lyrics on/off lives in the Lirik panel (no duplicate)
+            if (bit == Nv152Tpl.FX_VIZ_LYR) continue;
             final boolean on = (m & (1L << bit)) != 0;
             int k = fxKey(bit);
-            String fk = bit >= 29 ? "koran186_fx" + bit : bit >= 23 ? "viz158_fx" + bit : bit >= 18 ? "tmpl158_fx" + bit : "vt152_fx" + k;   // r30 koran fx names   // r7-tmpl CD, r7-viz effect names
+            String fk = bit >= 29 ? "koran186_fx" + bit : bit >= 23 ? "viz158_fx" + bit : bit >= 18 ? "tmpl158_fx" + bit : "vt152_fx" + k;
             Nv138Style.toggle(ui(), fx, fk, fk + "_s", on, new Runnable() { public void run() {
                 tp.setFx(bit, !on); force = true; e.rebuildControls(); e.redraw(); } });
         }
-        // r8-tmpl (Nova 12:27): the editor's existing effects over EVERY template frame, each
-        // optional, default off (was Kode + Visualizer only). Pecah bursts at lyric line ends.
+
+
         if (tp.efx == null) tp.efx = new Nv122Fx();
         tp.efx.redraws.clear();
         fx.addView(ui().head(t("tpl153_efx")));
@@ -974,23 +968,23 @@ final class Nv152VtUi {
         Nv122Fx.rows(ui(), fx, tp.efx, EFX_ORDER, new Runnable() { public void run() { e.redraw(); } });
     }
 
-    /** Kode: all six editor effects in the editor's own order. */
+
     static final int[] EFX_ORDER = {Nv122Fx.STARS, Nv122Fx.GLOW, Nv122Fx.SHATTER, Nv122Fx.CLOUDS, Nv122Fx.SUN, Nv122Fx.WATER};
 
-    /** Re-fills the Efek box when the Efek panel is built after the chooser (first show). */
+
     void lateBoxes() { force = true; }
 
-    // =================================================================== labels for the timeline
+
     String[] overlayLabels() {
         Nv152VtSt tp = tp();
         List<String> o = new ArrayList<String>();
         String n = name(tp.id);
         if (Nv152Tpl.YY.equals(tp.id)) { if (!tp.a.isEmpty()) o.add(t("vt152_left") + " \u00b7 " + tp.a.size()); if (!tp.b.isEmpty()) o.add(t("vt152_right") + " \u00b7 " + tp.b.size()); }
         else if (Nv152Tpl.KAR.equals(tp.id)) { if (!tp.a.isEmpty()) o.add(t("vt152_bg")); if (!tp.fgl.isEmpty()) o.add(t("vt152_char")); }
-        else if (Nv152Tpl.RAIN.equals(tp.id)) { if (!tp.a.isEmpty()) o.add(t("tpl153_scene")); }   // 1.23 r2: no foreground layer any more
-        else if (Nv152Tpl.CD.equals(tp.id)) { if (!tp.a.isEmpty()) o.add(t("tmpl158_intro") + " \u00B7 " + tp.a.size()); }   // r7-tmpl
-        else if (Nv152Tpl.VIZ.equals(tp.id)) { if (!tp.a.isEmpty()) o.add(t("viz158_bg")); if (!tp.fgl.isEmpty()) o.add(t("viz158_sil")); }   // r7-viz
-        else if (Nv152Tpl.KORAN.equals(tp.id)) { if (!tp.a.isEmpty()) o.add(t("koran186_media") + " \u00B7 " + tp.a.size()); if (!tp.fgl.isEmpty()) o.add(t("koran186_main")); }   // r30
+        else if (Nv152Tpl.RAIN.equals(tp.id)) { if (!tp.a.isEmpty()) o.add(t("tpl153_scene")); }
+        else if (Nv152Tpl.CD.equals(tp.id)) { if (!tp.a.isEmpty()) o.add(t("tmpl158_intro") + " \u00B7 " + tp.a.size()); }
+        else if (Nv152Tpl.VIZ.equals(tp.id)) { if (!tp.a.isEmpty()) o.add(t("viz158_bg")); if (!tp.fgl.isEmpty()) o.add(t("viz158_sil")); }
+        else if (Nv152Tpl.KORAN.equals(tp.id)) { if (!tp.a.isEmpty()) o.add(t("koran186_media") + " \u00B7 " + tp.a.size()); if (!tp.fgl.isEmpty()) o.add(t("koran186_main")); }
         if (o.isEmpty()) o.add(n);
         return o.toArray(new String[0]);
     }
@@ -1001,12 +995,12 @@ final class Nv152VtUi {
         o.add(t("pj122_l_lyrics"));
         if (Nv152Tpl.YY.equals(tp.id) && tp.text != null && tp.text.trim().length() > 0) o.add(tp.text.trim());
         if ((Nv152Tpl.KAR.equals(tp.id) || Nv152Tpl.RAIN.equals(tp.id)) && tp.wmOn) o.add(t("vt152_wm"));
-        if (Nv152Tpl.CD.equals(tp.id) && tp.cdWm) o.add(t("tmpl158_wm"));   // r7-tmpl
-        if (Nv152Tpl.VIZ.equals(tp.id)) o.add(Nv158VizPure.centreText(tp.vizT));   // r7-viz
+        if (Nv152Tpl.CD.equals(tp.id) && tp.cdWm) o.add(t("tmpl158_wm"));
+        if (Nv152Tpl.VIZ.equals(tp.id)) o.add(Nv158VizPure.centreText(tp.vizT));
         return o.toArray(new String[0]);
     }
 
-    // =================================================================== preview drawing
+
     final Nv152VtRun.Frames prevFrames = new Nv152VtRun.Frames() { public Bitmap get(Nv152VtMedia.Item it, long localMs) { return media.preview(it, localMs, !e.playing); } };
 
     void drawOver(Canvas c, int W, int H, long T) {
@@ -1015,9 +1009,8 @@ final class Nv152VtUi {
     }
 
     Nv152VtBeat beat; String beatOf;
-    // r7-perf: e.key() builds strings over all clips; re-checking it every preview frame is waste.
-    // Check at most every 20th frame (a stale beat can drive energy/bpm for <= ~0.3 s after an edit,
-    // then the re-mix path takes over exactly as before). New beat (onMix) resets the counter below.
+
+
     int beatChk;
     Nv152VtBeat beatCache;
     Nv152VtBeat beatFor() {
@@ -1026,9 +1019,9 @@ final class Nv152VtUi {
         return beatCache;
     }
 
-    /** New preview mix: beats / energy in the background. */
+
     void onMix(final Nv121Audio.Pcm p, final String key) {
-        // r7-viz: a beat analysed for another template has no spectrum — re-analyse for the Visualizer
+
         boolean needSpec = Nv152Tpl.VIZ.equals(tp().id) && (beat == null || beat.spec == null);
         if (!tp().on() || p == null || key.equals(beatKey) || (key.equals(beatOf) && !needSpec)) return;
         beatKey = key;
@@ -1036,23 +1029,23 @@ final class Nv152VtUi {
         final long total = e.playLen();
         new Thread(new Runnable() { public void run() {
             final Nv152VtBeat b;
-            // 300: OOM/gagal analisis di thread latar tidak boleh jadi crash
-            // sistem; beat kosong = template tetap jalan tanpa beat.
-            try { b = Nv152VtBeat.analyse(p, outs, Nv122.XF, total, e.cancel, Nv152Tpl.VIZ.equals(tp().id)); }   // r7-viz spectrum
+
+
+            try { b = Nv152VtBeat.analyse(p, outs, Nv122.XF, total, e.cancel, Nv152Tpl.VIZ.equals(tp().id)); }
             catch (Throwable x) { Log.w(TAG, "beat analyse", x); beatKey = null; return; }
             NvUtil.MAIN.post(new Runnable() { public void run() {
                 if (e.closed || !key.equals(beatKey)) return;
-                beat = b; beatOf = key; beatKey = null; beatChk = 0; beatCache = b;   // r7-perf
+                beat = b; beatOf = key; beatKey = null; beatChk = 0; beatCache = b;
                 e.redrawOnly();
-                if (Nv152Tpl.VIZ.equals(tp().id) && b.spec == null) onMix(p, key);   // r7-viz: switched mid-analysis
+                if (Nv152Tpl.VIZ.equals(tp().id) && b.spec == null) onMix(p, key);
             }});
         }}, "nv152-vt-beat").start();
     }
 
-    /** Template on + all songs ready: mix in the background once per key so beats are known before Play / export. */
+
     void prefetch() {
         if (!tp().on() || e.closed || e.clips.isEmpty() || e.playing || e.preparing) return;
-        if (!Nv122.allReady(e.clips) || !Nv122Snd.bedsReady(e.clips) || !Nv158Aud.ready(e.clips)) return;   // r7-aud
+        if (!Nv122.allReady(e.clips) || !Nv122Snd.bedsReady(e.clips) || !Nv158Aud.ready(e.clips)) return;
         final String k = e.key();
         if (k.equals(prefetchKey) || k.equals(beatOf)) return;
         prefetchKey = k;
@@ -1060,9 +1053,9 @@ final class Nv152VtUi {
         final List<Nv122.Clip> snap = new ArrayList<Nv122.Clip>(e.clips);
         new Thread(new Runnable() { public void run() {
             Nv121Audio.Pcm p = null;
-            // 300: prefetch latar; OOM di sini cukup dicatat (pesan jujur
-            // muncul saat pengguna menekan Play/ekspor), tidak crash.
-            try { p = Nv158Aud.mix(snap, e.maxTotal(), e.cancel, e.st); } catch (Throwable x) { Log.w(TAG, "prefetch mix", x); }   // r7-aud
+
+
+            try { p = Nv158Aud.mix(snap, e.maxTotal(), e.cancel, e.st); } catch (Throwable x) { Log.w(TAG, "prefetch mix", x); }
             final Nv121Audio.Pcm fp = p;
             NvUtil.MAIN.post(new Runnable() { public void run() {
                 if (e.closed || fp == null || !k.equals(e.key())) return;
@@ -1078,14 +1071,14 @@ final class Nv152VtUi {
         return o;
     }
 
-    // =================================================================== export
+
     Nv121Export.Frame exportFrame(Nv122LvR.St s, List<Nv122.Clip> cl, int W, int H, long len, Nv121Audio.Pcm pcm, java.util.concurrent.atomic.AtomicBoolean cx) {
-        Nv152VtBeat b = Nv152VtBeat.analyse(pcm, outs(cl), Nv122.XF, len, cx, Nv152Tpl.VIZ.equals(s.tp.id));   // r7-viz spectrum, same PCM as preview
+        Nv152VtBeat b = Nv152VtBeat.analyse(pcm, outs(cl), Nv122.XF, len, cx, Nv152Tpl.VIZ.equals(s.tp.id));
         Nv152VtRun.awaitStills(media, s.tp, cl);
         return Nv152VtRun.exportFrame(e.a.getApplicationContext(), media, s.tp, s, cl, len, W, H, b);
     }
 
-    // =================================================================== card previews
+
     volatile boolean rendering;
     String prevKey;
 
@@ -1094,8 +1087,8 @@ final class Nv152VtUi {
         Nv122.Clip c0 = e.clips.isEmpty() ? null : e.clips.get(0);
         final String key = (c0 == null ? "-" : System.identityHashCode(c0) + ":" + (c0.cover != null) + ":" + (c0.L != null)) + "|" + tp().styleA + tp().styleB + tp().accent + tp().lang
                 + tp().a.size() + tp().b.size() + tp().fgl.size() + "|" + (tp().fg() == null ? "" : tp().fg().key()) + "|" + tp().bgc
-                + "|" + tp().vizCol + "|" + tp().vizT   // r7-viz card follows theme colour + centre text
-                + "|" + tp().lyrOn + tp().lyrFont + tp().lyrCol + tp().lyrSize + tp().lyrY + tp().vizBg + tp().vizSil;   // r8-tmpl
+                + "|" + tp().vizCol + "|" + tp().vizT
+                + "|" + tp().lyrOn + tp().lyrFont + tp().lyrCol + tp().lyrSize + tp().lyrY + tp().vizBg + tp().vizSil;
         if (key.equals(prevKey)) return;
         prevKey = key;
         rendering = true;
@@ -1133,18 +1126,18 @@ final class Nv152VtUi {
             for (int i = 0; i < cl.size(); i++) tot += cl.get(i).out() - (i > 0 ? Nv122.XF : 0);
             long dur = Math.max(3000, Math.min(e.maxTotal(), tot));
             long t = Nv152Tpl.YY.equals(id) ? Math.min(2400, dur / 3) : Nv152Tpl.CODE.equals(id) ? dur / 2 : Nv152Tpl.CD.equals(id) ? Math.min(dur - 1, Math.max(still, 5200))
-                    : Nv152Tpl.VIZ.equals(id) ? Math.min(dur - 1, Math.max(still, 2600)) : Nv152Tpl.KORAN.equals(id) ? Math.min(dur - 1, Math.max(still, dur * 3 / 4)) : Math.min(still, dur - 1);   // r30 koran card = newspaper   // r7-tmpl, r7-viz: card past the fade-in
+                    : Nv152Tpl.VIZ.equals(id) ? Math.min(dur - 1, Math.max(still, 2600)) : Nv152Tpl.KORAN.equals(id) ? Math.min(dur - 1, Math.max(still, dur * 3 / 4)) : Math.min(still, dur - 1);
             rr.draw(c, W, H, t, tp, e.st, cl, dur, new Nv152VtRun.Frames() { public Bitmap get(Nv152VtMedia.Item it, long l) { return it.still; } });
         } catch (Throwable x) { Log.w(TAG, "card " + id, x); }
         finally { rr.release(); }
         return b;
     }
 
-    /** Standar / Gaya Spotify card picture: own simple mock-up of the playlist video. */
+
     static void mock(Canvas c, int W, int H, int acc, boolean spot) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         c.drawColor(0xFF0B0D12);
-        if (!spot) { Nv156EdStd.mockEmpty(c, W, H, acc); return; }   // r5-ed item 5: Standar = empty canvas
+        if (!spot) { Nv156EdStd.mockEmpty(c, W, H, acc); return; }
         float u = Math.min(W, H);
         if (spot) {
             p.setShader(new LinearGradient(0, 0, 0, H, new int[]{0xFF14324A, 0xFF0B0D12}, null, Shader.TileMode.CLAMP));

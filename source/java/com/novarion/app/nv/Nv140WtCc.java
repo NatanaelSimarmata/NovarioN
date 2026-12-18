@@ -14,25 +14,19 @@ import java.util.zip.GZIPInputStream;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * 1.04 vc41 worker "watch": captions (CC) for the watch page. Pure Java + org.json (also runs in qa141/watch harness).
- * Tracks come from the same unauthenticated /player response the player already uses
- * (captions.playerCaptionsTracklistRenderer.captionTracks; VM 2026-12-10: ANDROID_VR + VISIONOS both return them and the
- * baseUrl is fetchable without cookie/poToken). Cues are fetched as fmt=json3 (srv3/xml parsed as fallback) and drawn by
- * our own TextView (no media3-ui / text renderer in the app). Never throws.
- */
+
 final class Nv140WtCc {
     private Nv140WtCc() {}
 
     static final class Track {
         String name, lang, url; boolean asr;
-        String tlang;                       // 1.23 vc23: auto-translated copy (timedtext &tlang=)
-        List<String[]> tls;                 // 1.23 vc23: translationLanguages of the video {code, name} (shared by its tracks)
+        String tlang;
+        List<String[]> tls;
         boolean translatable = true;
     }
     static final class Cue { long s, e; String t; }
 
-    /** Remembered language of this app session (re-applied to the next video if it has a track in that language). */
+
     static volatile String sessionLang; static volatile boolean sessionAsr;
 
     static List<Track> tracks(JSONObject player) {
@@ -42,7 +36,7 @@ final class Nv140WtCc {
             r = r == null ? null : r.optJSONObject("playerCaptionsTracklistRenderer");
             JSONArray a = r == null ? null : r.optJSONArray("captionTracks");
             if (a == null) return out;
-            List<String[]> tls = new ArrayList<String[]>();          // 1.23 vc23: languages YouTube can auto-translate into
+            List<String[]> tls = new ArrayList<String[]>();
             JSONArray tl = r.optJSONArray("translationLanguages");
             if (tl != null) for (int i = 0; i < tl.length(); i++) {
                 JSONObject o = tl.optJSONObject(i); if (o == null) continue;
@@ -81,7 +75,7 @@ final class Nv140WtCc {
         return b.toString();
     }
 
-    /** Best track for the remembered session language (manual before auto-generated), else null. */
+
     static Track pick(List<Track> ts, String lang, boolean asr) {
         if (ts == null || lang == null) return null;
         Track any = null;
@@ -95,7 +89,7 @@ final class Nv140WtCc {
         return u + (u.contains("?") ? "&" : "?") + "fmt=json3";
     }
 
-    /** Blocking: download + parse the cues of a track (null on failure). */
+
     static List<Cue> load(Track t, String ua) {
         if (t == null || t.url == null) return null;
         String body = get(json3Url(t.url), ua);
@@ -172,13 +166,13 @@ final class Nv140WtCc {
         return sb.toString().replace("&amp;", "&");
     }
 
-    /** Text shown at position ms (active cues, last two lines), "" when none. */
+
     static String at(List<Cue> cues, long ms) {
         if (cues == null || cues.isEmpty()) return "";
         StringBuilder b = new StringBuilder();
         int lo = 0, hi = cues.size() - 1, start = cues.size();
         while (lo <= hi) { int mid = (lo + hi) >>> 1; if (cues.get(mid).s <= ms) lo = mid + 1; else hi = mid - 1; }
-        start = lo;   // first cue starting after ms
+        start = lo;
         List<String> act = new ArrayList<String>();
         for (int i = Math.max(0, start - 8); i < start; i++) { Cue c = cues.get(i); if (c.s <= ms && ms < c.e) act.add(c.t); }
         for (int i = Math.max(0, act.size() - 2); i < act.size(); i++) { if (b.length() > 0) b.append('\n'); b.append(act.get(i)); }

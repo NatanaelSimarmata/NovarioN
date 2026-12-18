@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """225 (Nova 19:02-19:03): Jumlah kaca Tinggi kurang banyak.
 "kurang banyak tambahin hingga semua foto yg Gw kirim beneran jadi kaca"
 "Ini kan banyak Gw kirim" — 8 foto patokan wajib dibuka satu per satu:

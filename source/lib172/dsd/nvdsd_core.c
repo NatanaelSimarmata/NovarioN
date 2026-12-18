@@ -1,7 +1,6 @@
-/* NovarioN 1.23 r20 task 5 — libnvdsd core: DSF/DFF parsing + DSD -> PCM24 decimation.
- * Written from the DSF spec (Sony) and DSDIFF spec; cross-checked against the container
- * layouts FFmpeg's demuxers accept. No third-party code. See nvdsd_core.h for honest limits
- * (DST frames and >2 channels are reported unsupported -> FFmpeg fallback in Java). */
+
+
+
 #include "nvdsd_core.h"
 
 #include <math.h>
@@ -13,30 +12,30 @@
 #endif
 
 #define MAX_CH 2
-#define FIR_PER_DECIM 16          /* taps = decim * FIR_PER_DECIM (windowed sinc) */
+#define FIR_PER_DECIM 16
 #define IN_CHUNK 65536
 
 struct NvDsd {
     NvDsdIo io;
     NvDsdInfo info;
     int is_dsf;
-    int msb_first;                /* DFF always MSB; DSF fmt bitsPerSample 8 = MSB, 1 = LSB */
-    int64_t data_pos;             /* file offset of audio data */
-    int64_t data_size;            /* bytes of audio data (all channels) */
-    int64_t block;                /* DSF block size per channel (bytes); DFF: 1 (byte-interleaved) */
-    int decim;                    /* dsd_rate / out_rate */
+    int msb_first;
+    int64_t data_pos;
+    int64_t data_size;
+    int64_t block;
+    int decim;
     int taps;
-    float *coef;                  /* taps, DC gain 1 */
-    float *hist[MAX_CH];          /* ring of +/-1 bit values, taps long */
-    int hist_pos;                 /* next write index in ring */
-    int64_t bit_pos;              /* next 1-bit sample index (per channel) to feed */
-    int64_t frame_pos;            /* next PCM frame to output */
-    uint8_t *inbuf;               /* raw data cache */
-    int64_t inbuf_pos;            /* file offset of inbuf[0], -1 = empty */
+    float *coef;
+    float *hist[MAX_CH];
+    int hist_pos;
+    int64_t bit_pos;
+    int64_t frame_pos;
+    uint8_t *inbuf;
+    int64_t inbuf_pos;
     int inbuf_len;
 };
 
-/* ------------------------------------------------------------------ helpers */
+
 static int read_full(NvDsd *d, int64_t pos, uint8_t *buf, int n) {
     int got = 0;
     while (got < n) {
@@ -53,17 +52,17 @@ static uint32_t be32(const uint8_t *p) { return ((uint32_t)p[0] << 24) | (p[1] <
 static uint64_t be64(const uint8_t *p) { return ((uint64_t)be32(p) << 32) | be32(p + 4); }
 static int tag_eq(const uint8_t *p, const char *t) { return memcmp(p, t, 4) == 0; }
 
-/* ------------------------------------------------------------------ DSF */
+
 static int parse_dsf(NvDsd *d) {
     uint8_t h[92];
     if (read_full(d, 0, h, 92) < 92) return -1;
     if (!tag_eq(h, "DSD ") || le64(h + 4) != 28) return -1;
     if (!tag_eq(h + 28, "fmt ") || le64(h + 32) != 52) return -1;
-    if (le32(h + 40) != 1 || le32(h + 44) != 0) return -1;      /* version / format id */
+    if (le32(h + 40) != 1 || le32(h + 44) != 0) return -1;
     int channels = (int)le32(h + 52);
     int64_t rate = le32(h + 56);
     uint32_t bits = le32(h + 60);
-    uint64_t samples = le64(h + 64);                            /* 1-bit samples per channel */
+    uint64_t samples = le64(h + 64);
     int64_t block = le32(h + 72);
     if (!tag_eq(h + 80, "data")) return -1;
     uint64_t data_chunk = le64(h + 84);
@@ -79,16 +78,16 @@ static int parse_dsf(NvDsd *d) {
     d->info.codec = NV_DSD_CODEC_DSD;
     d->info.dsd_rate = rate;
     d->info.channels = channels;
-    if (samples > 0) d->info.total_frames = -2;                 /* resolved after decim known */
+    if (samples > 0) d->info.total_frames = -2;
     d->info.duration_us = rate > 0 ? (int64_t)(samples * 1000000ULL / (uint64_t)rate) : -1;
-    /* stash sample count in total_frames via duration; recompute frames in finish() */
+
     d->frame_pos = 0;
-    /* keep raw sample count for finish(): abuse inbuf_pos before allocation */
+
     d->inbuf_pos = (int64_t)samples;
     return 0;
 }
 
-/* ------------------------------------------------------------------ DFF (DSDIFF) */
+
 static int parse_dff(NvDsd *d) {
     uint8_t h[16];
     if (read_full(d, 0, h, 16) < 16) return -1;
@@ -129,7 +128,7 @@ static int parse_dff(NvDsd *d) {
             d->data_size = (int64_t)size;
             if (d->io.length > 0 && d->data_pos + d->data_size > d->io.length)
                 d->data_size = d->io.length - d->data_pos;
-            break;                                              /* audio data is last thing we need */
+            break;
         }
         pos = body + (int64_t)size + (size & 1);
     }
@@ -137,18 +136,18 @@ static int parse_dff(NvDsd *d) {
         return -1;
     d->is_dsf = 0;
     d->msb_first = 1;
-    d->block = 1;                                               /* byte-interleaved channels */
+    d->block = 1;
     d->info.codec = codec;
     d->inbuf_pos = -1;
     return 0;
 }
 
-/* ------------------------------------------------------------------ open / finish */
+
 static int finish(NvDsd *d) {
     int64_t rate = d->info.dsd_rate;
     int base44 = rate % 44100 == 0;
     int out = rate >= 2822400 ? (base44 ? 176400 : 192000) : (base44 ? 88200 : 96000);
-    if (rate % out != 0) {                                      /* non-standard rate: nearest exact divisor */
+    if (rate % out != 0) {
         out = 0;
         for (int cand = 192000; cand >= 44100; cand -= 100)
             if (rate % cand == 0) { out = cand; break; }
@@ -166,15 +165,15 @@ static int finish(NvDsd *d) {
         d->info.duration_us = out > 0 ? d->info.total_frames * 1000000LL / out : -1;
     d->info.supported = d->info.codec == NV_DSD_CODEC_DSD && d->info.channels <= MAX_CH;
     d->inbuf_pos = -1;
-    if (!d->info.supported) return 0;                           /* probe-only handle (DST / multichannel) */
+    if (!d->info.supported) return 0;
 
     d->taps = d->decim * FIR_PER_DECIM;
     d->coef = malloc(sizeof(float) * d->taps);
     d->inbuf = malloc(IN_CHUNK);
     for (int c = 0; c < MAX_CH; c++) d->hist[c] = calloc(d->taps, sizeof(float));
     if (!d->coef || !d->inbuf || !d->hist[0] || !d->hist[1]) return -1;
-    /* Windowed sinc, cutoff 0.45 * out_rate (removes shaped ultrasonic noise), Blackman window. */
-    double fc = 0.22 / d->decim;  /* ~39 kHz at 176.4 kHz out: shaped-noise removal like libnvff */
+
+    double fc = 0.22 / d->decim;
     double sum = 0;
     for (int i = 0; i < d->taps; i++) {
         double x = i - (d->taps - 1) / 2.0;
@@ -183,7 +182,7 @@ static int finish(NvDsd *d) {
         d->coef[i] = (float)(sinc * w);
         sum += d->coef[i];
     }
-    for (int i = 0; i < d->taps; i++) d->coef[i] = (float)(d->coef[i] / sum);   /* DC gain 1 */
+    for (int i = 0; i < d->taps; i++) d->coef[i] = (float)(d->coef[i] / sum);
     return 0;
 }
 
@@ -212,8 +211,7 @@ void nv_dsd_close(NvDsd *d) {
     free(d);
 }
 
-/* ------------------------------------------------------------------ bit feeding */
-/* File offset of byte `byte_idx` (per channel) for channel c. */
+
 static int64_t byte_offset(const NvDsd *d, int c, int64_t byte_idx) {
     if (d->is_dsf) {
         int64_t blk = byte_idx / d->block, within = byte_idx % d->block;
@@ -232,7 +230,7 @@ static int fetch_byte(NvDsd *d, int64_t off) {
     return d->inbuf[off - d->inbuf_pos];
 }
 
-/* Feed one 1-bit sample (per channel) into the FIR rings. Returns 0, or -1 at end of data. */
+
 static int feed_bit(NvDsd *d) {
     int64_t byte_idx = d->bit_pos / 8;
     int bit_idx = (int)(d->bit_pos % 8);
@@ -248,19 +246,19 @@ static int feed_bit(NvDsd *d) {
 }
 
 static float fir_out(const NvDsd *d, int c) {
-    /* coef[0] is oldest; hist ring oldest is at hist_pos. */
+
     double acc = 0;
     for (int i = 0; i < d->taps; i++)
         acc += (double)d->coef[i] * d->hist[c][(d->hist_pos + i) % d->taps];
-    return (float)(acc * 0.5);                                  /* DSD 0 dB = 50% modulation */
+    return (float)(acc * 0.5);
 }
 
-/* Produce one PCM frame into out (out_channels * 3 bytes). 1 ok, 0 end. */
+
 static int next_frame(NvDsd *d, uint8_t *out) {
     if (d->info.total_frames > 0 && d->frame_pos >= d->info.total_frames) return 0;
     for (int i = 0; i < d->decim; i++)
         if (feed_bit(d) != 0) {
-            /* pad the tail with silence bits (alternating) so the FIR drains cleanly */
+
             for (int c = 0; c < d->info.channels; c++)
                 d->hist[c][d->hist_pos] = (d->bit_pos & 1) ? 1.0f : -1.0f;
             d->hist_pos = (d->hist_pos + 1) % d->taps;
@@ -281,7 +279,7 @@ static int next_frame(NvDsd *d, uint8_t *out) {
 
 int nv_dsd_read(NvDsd *d, uint8_t *buf, int len) {
     if (!d || !buf || len <= 0) return -1;
-    if (!d->info.supported) return -2;                          /* DST / multichannel: FFmpeg fallback */
+    if (!d->info.supported) return -2;
     int ba = d->info.out_channels * 3;
     int done = 0;
     while (done + ba <= len) {
@@ -294,7 +292,7 @@ int nv_dsd_read(NvDsd *d, uint8_t *buf, int len) {
 int nv_dsd_seek(NvDsd *d, int64_t frame) {
     if (!d || !d->info.supported || frame < 0) return -1;
     if (d->info.total_frames > 0 && frame > d->info.total_frames) frame = d->info.total_frames;
-    /* Pre-roll: start the FIR one window early and discard, so no click at the seek point. */
+
     int64_t preroll = d->taps / d->decim + 1;
     int64_t start = frame > preroll ? frame - preroll : 0;
     for (int c = 0; c < MAX_CH; c++) memset(d->hist[c], 0, sizeof(float) * d->taps);

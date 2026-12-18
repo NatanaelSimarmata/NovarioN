@@ -1,10 +1,5 @@
-# NovarioN 1.23 r14 worker J (Nova 18:06: lock-screen lyrics translate button + animation
-# options). exec'd from patch137.py LAST (globals: smali, rd, wr, LOG, B, os, re).
-# Surface: LockScreenLyricsActivity is our own showWhenLocked Activity (Compose), not a
-# notification — so an interactive overlay button is honest. Hook: Nv165Lock.attach(p0)
-# (PUBLIC, cross-package) right before return-void at the end of onCreate, after setContent.
-# No Compose slot impact (qa162-safe: not inside a composable), no new permissions.
-# Idempotent; asserts exactly one hook in onCreate.
+
+
 
 _p165l = smali('com/metrolist/music/ui/screens/lockscreen/LockScreenLyricsActivity')
 _s165l = rd(_p165l)
@@ -31,7 +26,7 @@ else:
     wr(_p165l, _s165l)
     LOG.append('OK 165-locklyr Nv165Lock.attach at end of LockScreenLyricsActivity.onCreate')
 
-# Structural proof: exactly one hook, inside onCreate, after setContent, before return-void.
+
 _s165l = rd(_p165l)
 _i165l = _s165l.index('.method public final onCreate(Landroid/os/Bundle;)V')
 _body165l = _s165l[_i165l:_s165l.index('.end method', _i165l)]

@@ -17,26 +17,7 @@ import android.util.TypedValue;
 import android.view.View;
 import java.util.HashMap;
 
-/**
- * NovarioN 1.23 r2 task 21 (worker dic) — the lyric line of the Dynamic Island expanded card, now with its own
- * settings (Nv153DiCard): card animation (8, default = follows ly147_anim as before), Lirik / Terjemahan / Keduanya,
- * translation language and lyric colour.
- *
- * A copy of Nv149DiLy (1.12 vc49: fixed slot, font fits 2 lines, never scrolls, same 8 animations as Nv122LvR,
- * smooth song clock) with the same API (setFace / setOn / setTimed / setStatic), plus:
- *  - Terjemahan: the translated line is drawn instead of the original (same start/end times, word timing estimated
- *    by Nv122K); while the translation is loading / unavailable the original line stays (never an empty card).
- *  - Keduanya: smaller text (12 -> 9.5 sp), original on top (max 2 lines, chosen animation) + translation below it
- *    (max 2 lines, 0.86x, softer, fades with the line). The fixed slot is taller in this mode, so the card grows
- *    once when the mode is chosen and never jumps per line. "3 baris" in Keduanya moves like "Geser" (only one pair fits).
- *  - Lyric colour from 'Warna lirik' (dimmed copies for karaoke / next-line follow it).
- *
- * Wiring without editing worker di's files: Nv153DiHook.Lyr.style (called by Nv137DiView for its card line Nv149DiLy,
- * live overlay and settings preview) puts this view right after the Nv149DiLy in the same parent and hides the
- * original (GONE). The original still receives setTimed / setStatic / setFace / setOn from the island; this view
- * mirrors those fields every frame (pull()), so the island code is unchanged. If the hook never runs, the old line
- * stays exactly as in 1.23.
- */
+
 final class Nv153DiCardLy extends View {
     static final String TAG = "Nv153DiCardLy";
 
@@ -45,29 +26,29 @@ final class Nv153DiCardLy extends View {
     final Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
     Typeface face = Typeface.DEFAULT;
     int color = 0xF2FFFFFF;
-    boolean on = true;               // animation gate from the card (false while the island is hidden)
+    boolean on = true;
 
-    Nv121Lrc.Lyrics L;               // timed lyrics of the current song or null
+    Nv121Lrc.Lyrics L;
     String id;
     long base, baseAt, dur;
     boolean playing;
-    int anim = Nv149DiPure.A_FADE;   // effective animation (Keduanya: 3 baris -> Geser)
+    int anim = Nv149DiPure.A_FADE;
     long animReadAt;
     int mode = Nv153DiCardPure.M_LYR;
     String lang = "id";
-    String[] trArr;                  // per-line translations (index = L.lines) or null
-    Nv121Lrc.Lyrics T, tFor;         // L with translated texts (Terjemahan), built from trArr
+    String[] trArr;
+    Nv121Lrc.Lyrics T, tFor;
     String[] tArrFor;
-    float mainRoom, subRoom;         // Keduanya: room (px) of the original / translation part
+    float mainRoom, subRoom;
 
-    // fit cache: line index -> (size, maybe cut copy of the line); cleared on lyrics / width / anim / font change
+
     final HashMap<Integer, Fit> fits = new HashMap<Integer, Fit>();
     int fitW = -1, fitAnim = -1;
     Typeface fitFace;
 
     static final class Fit { float px; Nv121Lrc.Line ln; }
 
-    final Nv149DiLy src;             // mirrored original (null = driven directly through the API below)
+    final Nv149DiLy src;
     long srcBase = -1, srcBaseAt = -1; Typeface srcFace; Nv121Lrc.Lyrics srcL; String srcId;
 
     Nv153DiCardLy(Context c, boolean preview) { this(c, preview, null); }
@@ -84,7 +65,7 @@ final class Nv153DiCardLy extends View {
     float sp(float v) { return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, getResources().getDisplayMetrics()); }
     float pad() { return dp(3); }
 
-    // ------------------------------------------------------------------ API used by Nv137DiView
+
     void setFace(Typeface tf) {
         if (tf == null) tf = Typeface.DEFAULT;
         if (tf == face) return;
@@ -96,7 +77,7 @@ final class Nv153DiCardLy extends View {
 
     void setOn(boolean v) { if (on != v) { on = v; if (v) invalidate(); } }
 
-    /** Timed lyrics of the playing song (null = none) + reported position; called from the island tick (~4×/s). */
+
     void setTimed(String songId, Nv121Lrc.Lyrics lyr, long pos, boolean play, long duration) {
         long now = SystemClock.uptimeMillis();
         boolean idCh = songId == null ? id != null : !songId.equals(id);
@@ -111,7 +92,7 @@ final class Nv153DiCardLy extends View {
         invalidate();
     }
 
-    /** Untimed text (settings preview demo line, or a caller without timing): shown as a looping 5 s demo line. */
+
     void setStatic(String text) {
         if (text == null || Nv149DiPure.blank(text)) { L = null; id = null; fits.clear(); invalidate(); return; }
         Nv121Lrc.Lyrics d = new Nv121Lrc.Lyrics();
@@ -137,7 +118,7 @@ final class Nv153DiCardLy extends View {
         if (lg != null && !lg.equals(lang)) { lang = lg; trArr = null; T = null; fits.clear(); }
     }
 
-    /** Translations for the current lyrics (asks Nv153DiCard; cheap after the first call). */
+
     void readTr() {
         if (mode == Nv153DiCardPure.M_LYR || L == null) { trArr = null; return; }
         String[] arr = Nv153DiCard.lines(id, L, lang);
@@ -148,7 +129,7 @@ final class Nv153DiCardLy extends View {
                 Nv121Lrc.Line o = L.lines.get(i), n = new Nv121Lrc.Line();
                 n.t = o.t; n.end = o.end;
                 String tx = i < trArr.length ? trArr[i] : null;
-                if (tx == null) { n.text = o.text; n.wt = o.wt; n.words = o.words; n.we = o.we; }   // keep the original line
+                if (tx == null) { n.text = o.text; n.wt = o.wt; n.words = o.words; n.we = o.we; }
                 else n.text = tx;
                 d.lines.add(n);
             }
@@ -157,7 +138,7 @@ final class Nv153DiCardLy extends View {
         }
     }
 
-    /** Copies the island's state from the hidden original line (fields set by its setTimed / setStatic / setFace / setOn). */
+
     void pull() {
         Nv149DiLy o = src;
         if (o == null) return;
@@ -176,7 +157,7 @@ final class Nv153DiCardLy extends View {
         return Nv149DiPure.posAt(base, baseAt, now, playing, dur);
     }
 
-    // ------------------------------------------------------------------ measure: fixed 2-line slot
+
     @Override protected void onMeasure(int ws, int hs) {
         int w = MeasureSpec.getSize(ws);
         tp.setTypeface(face);
@@ -217,7 +198,7 @@ final class Nv153DiCardLy extends View {
         return u.length() == s.length() ? u : s;
     }
 
-    /** Size (and a cut copy if needed) at which line i fits 2 lines inside the slot. Cached per line. */
+
     Fit fitFor(int i, Nv121Lrc.Line ln) {
         if (mode == Nv153DiCardPure.M_BOTH)
             return fitFor(200000 + i, ln, Nv153DiCardPure.BOTH_BASE_SP, Nv153DiCardPure.BOTH_MIN_SP, Math.round(mainRoom), anim == Nv149DiPure.A_BIG);
@@ -245,7 +226,7 @@ final class Nv153DiCardLy extends View {
         return f;
     }
 
-    /** Copy of the line cut to what fits 2 lines at size s, with "…"; word timing kept (char ranges clamped). */
+
     Nv121Lrc.Line cut(Nv121Lrc.Line ln, float s, float k, int w, int room, boolean big) {
         try {
             String tx = ln.text;
@@ -272,7 +253,7 @@ final class Nv153DiCardLy extends View {
         return ln;
     }
 
-    // ------------------------------------------------------------------ draw
+
     @Override protected void onDraw(Canvas c) {
         pull();
         if (preview || "~static".equals(id)) readAnim(false);
@@ -302,12 +283,12 @@ final class Nv153DiCardLy extends View {
             } catch (Throwable e) { Log.w(TAG, "draw", e); }
         }
         long d = Nv149DiPure.frameDelay(playing || "~static".equals(id), vis, next);
-        if (d <= 0 && src != null) d = 250;   // mirrored: nobody invalidates this view, keep a slow heartbeat
+        if (d <= 0 && src != null) d = 250;
         if (d > 0 && on && isShown() && getWindowToken() != null) postInvalidateDelayed(d);
-        else if (src != null && !on && isShown() && getWindowToken() != null) postInvalidateDelayed(1000);   // wake up when the island is on again
+        else if (src != null && !on && isShown() && getWindowToken() != null) postInvalidateDelayed(1000);
     }
 
-    /** Keduanya: the translation under the original line (plain fade with the line, 0.86x, softer colour). */
+
     void sub(Canvas c, int i, Nv121Lrc.Line ln, Fit main, long tMs) {
         String[] arr = trArr;
         String tx = arr != null && i < arr.length ? arr[i] : null;
@@ -345,7 +326,7 @@ final class Nv153DiCardLy extends View {
 
     int dimOf(int col) { return Nv120.alpha(Nv120.mix(col, 0xFF808080, 0.35f), 120); }
 
-    /** Copy of Nv122LvR.line (1.22) for the card: same animation timings, left-aligned, card shadow. */
+
     void line(Canvas c, float left, float top, int bw, Nv121Lrc.Line ln, long tMs, float size) {
         long dt = tMs - ln.t;
         float in = Nv122LvR.ease(dt / 380f);
@@ -430,11 +411,7 @@ final class Nv153DiCardLy extends View {
         tp.clearShadowLayer(); tp.setAlpha(255);
     }
 
-    /**
-     * "3 baris" on the card (only 2 lines of room): the current line bright at the top, the next line dimmed below it
-     * (only whole visual lines that fit), the previous line slides up and fades out when the line changes — the same
-     * motion as Nv122LvR.scroll3 (420 ms ease, 0.38 dim alpha). Returns true if something is on screen.
-     */
+
     boolean scroll2(Canvas c, Nv121Lrc.Lyrics lyr, int i, long t) {
         if (i < 0) return false;
         Nv121Lrc.Line cur = lyr.lines.get(i);
@@ -453,7 +430,7 @@ final class Nv153DiCardLy extends View {
         float shift = (1 - e) * (lp != null ? lp.getHeight() + gap : lc.getHeight() * 0.5f);
         float y = top + shift;
         if (lp != null && e < 1f) {
-            float a = 1f - e;   // was the bright line, fades while sliding up
+            float a = 1f - e;
             drawL(c, lp, y - lp.getHeight() - gap, a, false);
         }
         drawL(c, lc, y, 0.38f + 0.62f * e, true);
@@ -486,7 +463,7 @@ final class Nv153DiCardLy extends View {
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); invalidate(); }
 
-    /** The card becomes visible again (expand / island shown): restart drawing (nobody else invalidates a mirrored view). */
+
     @Override public void onVisibilityAggregated(boolean visible) { super.onVisibilityAggregated(visible); if (visible) invalidate(); }
 
     @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(v); if (v == VISIBLE) invalidate(); }

@@ -1,14 +1,10 @@
-# NovarioN 1.02 vc39 — worker "sync" (task 7). exec'd from patch137.py (globals: smali, rd, wr, rep, LOG, re ...).
-# Java: Nv139Sync.java (+ one "// 1.02 vc39 sync" init line in Nv105.init). Smali here:
-#  (a) ListeningStreakManager streak computation: server-restored listening days join the day list (before Nv134.days,
-#      after Nv139Guest.days from patch139_guest.py).
-#  (b) BackupRestoreViewModel.backup: "Backup created" toast -> Nv139Sync.backupDone (Google: short note what is in the
-#      Google account; guests: the original toast).
-#  (c) BackupRestoreViewModel.restore: Nv139Sync.onBackupRestore first (merge with server again before the next upload).
+
+
+
 _S = 'Lcom/novarion/app/nv/Nv139Sync;'
 _L = r'(?:\s*\.line \d+\n|\s*\n)*'
 
-# ---------------------------------------------------------------- (a) streak days
+
 _p = smali('com/metrolist/music/utils/ListeningStreakManager$start$1$2$2')
 s = rd(_p)
 _a = '    invoke-static {v1}, Lcom/novarion/app/nv/Nv134;->days(Ljava/util/List;)V\n'
@@ -16,7 +12,7 @@ assert s.count(_a) == 1, '139 sync: Nv134.days anchor'
 s = s.replace(_a, '    invoke-static {v1}, ' + _S + '->days(Ljava/util/List;)Ljava/util/List;\n\n    move-result-object v1\n\n' + _a)
 wr(_p, s); LOG.append('OK 139-sync streak: server days -> Nv139Sync.days before Nv134.days')
 
-# ---------------------------------------------------------------- (b)(c) Cadangkan / Pulihkan
+
 _p = smali('com/metrolist/music/viewmodels/BackupRestoreViewModel')
 s = rd(_p)
 _b0, _b1 = method_span(s, 'public final backup(Landroid/content/Context;Landroid/net/Uri;)V')

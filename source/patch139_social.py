@@ -1,8 +1,6 @@
-# NovarioN 1.02 vc39 task 4 (worker "social"): real profile photo in Dengar Bersama 'Pengguna tersambung'.
-# ListenTogetherScreenKt.UserAvatar(UserInfo, isMe, ?, onClick): Box { Surface(56 dp circle, initial letter) ; crown Surface (host) }.
-# The FIRST Surface (the circle) is replaced by Nv139Peer.circle (same signature: one replace group + AndroidView with the
-# same 56 dp modifier + requiredSize 96x72 so the Ultimate Supporter gold frame fits). Right before it
-# Nv139Peer.cur(v1 = UserInfo, v2 = isMe) hands over who is drawn. Crown Surface, name, Host/Kamu labels untouched.
+
+
+
 p = smali('com/metrolist/music/ui/screens/ListenTogetherScreenKt')
 _s = rd(p)
 assert 'Nv139Peer' not in _s, '139-social already patched'

@@ -11,31 +11,14 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 259 (worker chord) — network half of the pre-AI web reference lookup
- * (Nova: "utamakan cari dulu di web-web resmi, tidak masalah agak lama penting
- * akurasi tinggi"). Runs on the chord generation thread, before the AI call;
- * every failure is swallowed and simply means "no reference" (the AI then
- * answers with the anti-capo self-check only, labelled as an estimate in UI).
- *
- * Official APIs only, no scraping, no API keys:
- *  1. Wikipedia en -> id, MediaWiki Action API (search + plain-text extract).
- *     Text CC BY-SA 4.0; only key/progression/tempo facts are extracted and
- *     Wikipedia is credited in the chord view (Nv259ChordRefPure.parseWiki).
- *  2. Only when Wikipedia states no key: MusicBrainz recording search (core
- *     data CC0, 1 request, descriptive User-Agent per their rate-limit rules)
- *     -> AcousticBrainz low-level tonal key (CC0, frozen 2022, read-only).
- *     That key is an estimate and is never trusted for auto-correction.
- * Timeouts + response size caps keep a slow source from hanging generation;
- * worst case adds roughly half a minute, which Nova explicitly accepted.
- */
+
 public final class Nv259ChordRef {
     private Nv259ChordRef() {}
     static final String TAG = "Nv259ChordRef";
-    // Descriptive UA with contact, as Wikimedia + MusicBrainz policies require.
+
     static final String UA = "NovarioN/1.0 (https://natanaelsimarmata.github.io/) chord-key-reference";
 
-    /** Never throws. Returns a Ref (possibly key-less) for grounding/validation. */
+
     public static Nv259ChordRefPure.Ref lookup(String title, String artist, int durationSec) {
         Nv259ChordRefPure.Ref wiki = null;
         try { wiki = wikipedia("en", title, artist); } catch (Throwable e) { Log.w(TAG, "wiki en", e); }
@@ -48,7 +31,7 @@ public final class Nv259ChordRef {
         }
         if (wiki != null && wiki.hasKey())
             return Nv259ChordRefPure.merge(wiki, null, 0, 0);
-        // No stated key anywhere: fall back to the CC0 audio-analysis estimate.
+
         String abKey = null; double strength = 0; int tempo = 0;
         try {
             Nv259ChordRefPure.Cand cand = musicBrainz(title, artist, durationSec);
@@ -71,7 +54,7 @@ public final class Nv259ChordRef {
         return Nv259ChordRefPure.merge(wiki, abKey, strength, tempo);
     }
 
-    // ================================================================== Wikipedia
+
     static Nv259ChordRefPure.Ref wikipedia(String lang, String title, String artist) throws Exception {
         String clean = Nv259ChordRefPure.cleanTitle(title);
         String art = Nv259ChordRefPure.cleanArtist(artist);
@@ -90,7 +73,7 @@ public final class Nv259ChordRef {
             String pageTitle = hits.optJSONObject(i) == null ? null
                     : hits.optJSONObject(i).optString("title", null);
             if (pageTitle == null) continue;
-            // only spend an extract fetch on plausible song articles
+
             String at = Nv259ChordRefPure.norm(pageTitle.replaceAll("\\([^)]*\\)", " "));
             if (!at.equals(Nv259ChordRefPure.norm(clean))
                     && !Nv259ChordRefPure.containsWords(at, Nv259ChordRefPure.norm(clean))) continue;
@@ -113,7 +96,7 @@ public final class Nv259ChordRef {
         return best;
     }
 
-    // ================================================================== MusicBrainz
+
     static Nv259ChordRefPure.Cand musicBrainz(String title, String artist, int durationSec)
             throws Exception {
         String clean = Nv259ChordRefPure.cleanTitle(title).replace("\"", "");
@@ -145,10 +128,10 @@ public final class Nv259ChordRef {
         return Nv259ChordRefPure.chooseRecording(cands, title, artist, durationSec);
     }
 
-    // ================================================================== HTTP
+
     static String enc(String s) throws Exception { return URLEncoder.encode(s, "UTF-8"); }
 
-    /** GET JSON with UA, timeouts and a hard size cap; null on any failure. */
+
     static JSONObject getJson(String url, int maxBytes) {
         HttpURLConnection conn = null;
         try {

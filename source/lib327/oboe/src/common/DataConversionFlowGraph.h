@@ -1,18 +1,5 @@
-/*
- * Copyright (C) 2019 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #ifndef OBOE_OBOE_FLOW_GRAPH_H
 #define OBOE_OBOE_FLOW_GRAPH_H
@@ -34,9 +21,7 @@ namespace oboe {
 class AudioStream;
 class AudioSourceCaller;
 
-/**
- * Convert PCM channels, format and sample rate for optimal latency.
- */
+
 class DataConversionFlowGraph : public FixedBlockProcessor {
 public:
 
@@ -45,15 +30,7 @@ public:
 
     void setSource(const void *buffer, int32_t numFrames);
 
-    /** Connect several modules together to convert from source to sink.
-     * This should only be called once for each instance.
-     *
-     * @param sourceFormat
-     * @param sourceChannelCount
-     * @param sinkFormat
-     * @param sinkChannelCount
-     * @return
-     */
+
     oboe::Result configure(oboe::AudioStream *sourceStream, oboe::AudioStream *sinkStream);
 
     int32_t read(void *buffer, int32_t numFrames, int64_t timeoutNanos);
@@ -83,4 +60,4 @@ private:
 };
 
 }
-#endif //OBOE_OBOE_FLOW_GRAPH_H
+#endif

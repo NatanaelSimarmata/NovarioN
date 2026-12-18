@@ -26,17 +26,14 @@ import com.novarion.app.nv.Nv140Yt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 1.03 vc40 worker "ui": the pages of the YouTube mode — tab bodies (Beranda, Subscriber, Account), the shared top
- * bar, inner pages (search, channel, Histori / Tonton nanti / Disukai lists, Download) built as plain Views.
- */
+
 final class Nv140UiPages {
     private Nv140UiPages() {}
 
     static String t(String k) { return Nv140UiKit.t(k); }
     static int dp(Context c, float v) { return Nv140UiKit.dp(c, v); }
 
-    /** Host the pages are pushed into (the mode shell, or a standalone page dialog). */
+
     interface Host {
         Activity act();
         Nv140UiKit.Pal pal();
@@ -46,8 +43,7 @@ final class Nv140UiPages {
         void showTab(int i);
     }
 
-    // ================================================================== top bars
-    /** Tab top bar: YouTube logo, search, account avatar. */
+
     static View tabBar(final Host h, final ImageView[] avatarOut) {
         Activity a = h.act(); Nv140UiKit.Pal p = h.pal();
         LinearLayout bar = new LinearLayout(a);
@@ -64,8 +60,8 @@ final class Nv140UiPages {
         Nv140UiKit.press(s, p, 0, dp(a, 24));
         s.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { h.openSearch(); } });
         bar.addView(s, new LinearLayout.LayoutParams(dp(a, 48), dp(a, 48)));
-        try { bar.addView(Nv142AiUi.ytStar(a), new LinearLayout.LayoutParams(dp(a, 40), dp(a, 48))); } catch (Throwable t142) { Log.w("Nv140UiPages", "142 ai star", t142); }   // 1.05 vc42 AI ✦ beside the account circle
-        try { bar.addView(Nv152Yt.gearButton(h), new LinearLayout.LayoutParams(dp(a, 44), dp(a, 48))); } catch (Throwable t152) { Log.w("Nv140UiPages", "152 gear", t152); }   // 1.23 vc23 C3: ⚙ next to ✦ -> NovarioN settings
+        try { bar.addView(Nv142AiUi.ytStar(a), new LinearLayout.LayoutParams(dp(a, 40), dp(a, 48))); } catch (Throwable t142) { Log.w("Nv140UiPages", "142 ai star", t142); }
+        try { bar.addView(Nv152Yt.gearButton(h), new LinearLayout.LayoutParams(dp(a, 44), dp(a, 48))); } catch (Throwable t152) { Log.w("Nv140UiPages", "152 gear", t152); }
         ImageView av = Nv140UiKit.circle(a, p.ph);
         av.setContentDescription(t("yt140_account"));
         av.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { h.showTab(Nv140YtMode.TAB_ACCOUNT); } });
@@ -78,12 +74,12 @@ final class Nv140UiPages {
 
     static final String TITLE_TAG = "nv140_title";
 
-    /** Inner page: back arrow + title over content. Opaque, swallows touches. */
+
     static View page(final Host h, String title, View content) {
         Activity a = h.act(); Nv140UiKit.Pal p = h.pal();
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        Nv177YtTheme.apply(col, p.bg, p.dark);   // r22 task 10: full theme imagery
+        Nv177YtTheme.apply(col, p.bg, p.dark);
         col.setClickable(true);
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -108,7 +104,7 @@ final class Nv140UiPages {
         return col;
     }
 
-    // ================================================================== Beranda (chips + feed)
+
     static Nv140UiList home(final Host h) {
         final Activity a = h.act(); final Nv140UiKit.Pal p = h.pal();
         final Context c = a.getApplicationContext();
@@ -117,14 +113,14 @@ final class Nv140UiPages {
         });
         final HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
-        hs.setBackgroundColor(0);   // r22 task 10: chips over theme imagery
+        hs.setBackgroundColor(0);
         final LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(a, 8), dp(a, 8), dp(a, 8), dp(a, 8));
         hs.addView(row);
         hs.setLayoutParams(new AbsListView.LayoutParams(-1, -2));
         list.header(hs);
-        Nv157YtUi.attach(list);   // r6-yt pull-to-refresh + reload after Negara konten change
+        Nv157YtUi.attach(list);
         final List<TextView> chips = new ArrayList<TextView>();
         final int[] sel = {0};
         final Runnable restyle = new Runnable() { public void run() {
@@ -137,7 +133,7 @@ final class Nv140UiPages {
         }};
         final Nv140UiKit.Done<String> pick = new Nv140UiKit.Done<String>() { public void on(final String chip) {
             if (chip == null) list.loader = new Nv140UiList.Loader() { public Res<Page<Video>> load(String cont) { return Nv140YtApi.home(c, cont); } };
-            else {   // coordinator vc40: real home-chip feed via Page.chipConts (fallback: search the topic)
+            else {
                 final String cc = list.chipContFor(chip);
                 if (cc != null) list.loader = new Nv140UiList.Loader() { public Res<Page<Video>> load(String cont) { return Nv140YtApi.home(c, cont != null ? cont : cc); } };
                 else list.loader = new Nv140UiList.Loader() { public Res<Page<Video>> load(String cont) { return Nv140YtApi.search(c, chip, cont); } };
@@ -172,7 +168,7 @@ final class Nv140UiPages {
         return list;
     }
 
-    // ================================================================== Subscriber (channel avatars + feed)
+
     static Nv140UiList subs(final Host h) {
         final Activity a = h.act(); final Nv140UiKit.Pal p = h.pal();
         final Context c = a.getApplicationContext();
@@ -218,15 +214,14 @@ final class Nv140UiPages {
                         }
                     }});
         }};
-        list.onStart = loadChannels;   // channel row (re)loads with the feed, independent of the feed result
+        list.onStart = loadChannels;
         return list;
     }
 
-    // ================================================================== Account
+
     static Account ACCOUNT;
 
-    /** 1.23 vc23 (yt, C3/C4): Account tab = official-YouTube "Anda" layout (Nv152YtAccount). "Sign out of YouTube" row +
-     *  its confirmation dialog are DELETED (Nova's explicit C4 deletion); signedOut is kept for the shell's signature only. */
+
     static View account(final Host h, final Runnable signedOut) {
         return Nv152YtAccount.build(h);
     }
@@ -259,7 +254,7 @@ final class Nv140UiPages {
         return list;
     }
 
-    // 247 riwayat pencarian YouTube mode (tersimpan lokal, maks 20)
+
     static java.util.List<String> ytHist() {
         java.util.List<String> out = new ArrayList<String>();
         try {
@@ -281,13 +276,13 @@ final class Nv140UiPages {
         ytHistSave(l);
     }
 
-    // ================================================================== Search
+
     static View search(final Host h) {
         final Activity a = h.act(); final Nv140UiKit.Pal p = h.pal();
         final Context c = a.getApplicationContext();
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        Nv177YtTheme.apply(col, p.bg, p.dark);   // r22 task 10: full theme imagery
+        Nv177YtTheme.apply(col, p.bg, p.dark);
         col.setClickable(true);
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -323,7 +318,7 @@ final class Nv140UiPages {
         results.setVisibility(View.GONE);
         body.addView(results, new FrameLayout.LayoutParams(-1, -1));
         final ListView sug = new ListView(a);
-        sug.setBackgroundColor(0);   // r22 task 10: suggestions over theme imagery
+        sug.setBackgroundColor(0);
         sug.setDivider(null);
         final List<String> items = new ArrayList<String>();
         final Runnable[] submitRef = new Runnable[1];
@@ -419,8 +414,7 @@ final class Nv140UiPages {
         try { ((InputMethodManager) v.getContext().getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(v.getWindowToken(), 0); } catch (Throwable ignored) {}
     }
 
-    // ================================================================== Channel page (returns the full page incl. back bar)
-    // 1.04 vc41 (worker chan): real-YouTube style channel page lives in Nv140ChPage (header, tabs, chips, sheets).
+
     static View channel(final Host h, final String channelId) {
         return Nv140ChPage.build(h, channelId);
     }
@@ -436,13 +430,13 @@ final class Nv140UiPages {
                 }});
     }
 
-    // ================================================================== sign-in gate
+
     static View gate(final Host h, final Runnable signIn) {
         Activity a = h.act(); Nv140UiKit.Pal p = h.pal();
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER);
-        Nv177YtTheme.apply(col, p.bg, p.dark);   // r22 task 10: full theme imagery
+        Nv177YtTheme.apply(col, p.bg, p.dark);
         col.setClickable(true);
         col.setPadding(dp(a, 32), dp(a, 32), dp(a, 32), dp(a, 32));
         Nv140UiKit.Ic ic = Nv140UiKit.icon(a, "acct_o", p.text2);

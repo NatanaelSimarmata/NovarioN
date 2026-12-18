@@ -1,7 +1,6 @@
-# 297 Buat Proyek Video: proyek maks 10 menit, per lagu maks 5 menit (Nova).
-# Guard read-only/idempoten: batas lama total 3 menit / per lagu 1 menit
-# tidak boleh kembali, clamp tambah/restore/undo/template + pesan jujur
-# 6 bahasa harus tetap terpasang. NOTES-297.md.
+
+
+
 _nv297 = 'java/com/novarion/app/nv/'
 _pure297 = open(os.path.join(B, _nv297 + 'Nv297ProjPure.java'), encoding='utf-8').read()
 for _n in ['MAX_TOTAL_MS = 600000L', 'MAX_SONG_MS = 300000L',

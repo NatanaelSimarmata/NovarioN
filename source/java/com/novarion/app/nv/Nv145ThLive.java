@@ -19,16 +19,10 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.View;
 
-/**
- * NovarioN 1.08 (vc45) task 6: the 3 LIVE theme backgrounds, drawn procedurally with Canvas (no video assets).
- * Every frame is a pure function of u = (time mod T) / T through Nv145ThMath, so the loop is seamless by construction.
- * Battery: frames are only requested from draw() (~30 fps, 33 ms), so nothing runs while the window is hidden or the app
- * is in the background (no draw -> no next frame); setVisible(false) cancels the pending frame. Reduced motion
- * (system animator scale 0) -> one still frame. A final dark scrim keeps the light theme text readable.
- */
+
 public final class Nv145ThLive extends Drawable {
     public final int kind;
-    final float dens;            // px per dp (smaller for the picker tiles)
+    final float dens;
     final boolean still;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint add = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -82,7 +76,7 @@ public final class Nv145ThLive extends Drawable {
             rays = new LinearGradient[RAY_STEPS];
             for (int k = 0; k < RAY_STEPS; k++) {
                 int c = mixC(0xFF35FFA0, 0xFFB466FF, k / (float) (RAY_STEPS - 1));
-                // unit gradient 0..1 (top -> bottom edge): faint top, bright lower edge (real aurora rays)
+
                 rays[k] = new LinearGradient(0, 0, 0, 1, new int[]{c & 0x00FFFFFF, (c & 0xFFFFFF) | 0x40000000, (c & 0xFFFFFF) | 0xC0000000, (mixC(c, 0xFFFFFFFF, 0.35f) & 0xFFFFFF) | 0xE0000000, c & 0x00FFFFFF},
                         new float[]{0f, 0.45f, 0.86f, 0.94f, 1f}, Shader.TileMode.CLAMP);
             }
@@ -97,7 +91,7 @@ public final class Nv145ThLive extends Drawable {
         return Color.argb(255, r, g, bl);
     }
 
-    /** Static silhouette (periodic in x so it tiles). */
+
     Path hill(float baseY, float amp, double f, double ph) {
         Path pa = new Path();
         pa.moveTo(0, h);
@@ -112,7 +106,7 @@ public final class Nv145ThLive extends Drawable {
         return pa;
     }
 
-    /** Irregular asteroid outline in unit radius. */
+
     Path rock(int i) {
         Path pa = new Path();
         int n = 11;
@@ -151,7 +145,7 @@ public final class Nv145ThLive extends Drawable {
         return ch;
     }
 
-    // ------------------------------------------------------------------ Alam
+
     static final int[] LEAF = {0xFF8BCB6E, 0xFFC4DE72, 0xFFE8B04F, 0xFF62B067};
 
     void alam(Canvas c, double u, double sh) {
@@ -159,7 +153,7 @@ public final class Nv145ThLive extends Drawable {
         p.setShader(glow1); c.drawRect(0, 0, w, h, p); p.setShader(null);
         p.setColor(0xFF10301F); c.drawPath(hills1, p);
         p.setColor(0xFF0C2618); c.drawPath(hills2, p);
-        // fireflies / pollen behind the grass
+
         for (int i = 0; i < Nv145ThMath.N_FLY; i++) {
             Nv145ThMath.fly(i, u, sh, o);
             float x = (float) (o[0] * w), y = (float) (o[1] * h), a = (float) o[2];
@@ -167,7 +161,7 @@ public final class Nv145ThLive extends Drawable {
             add.setColor(0xFFFFE89A); add.setAlpha((int) (60 * a)); c.drawCircle(x, y, 7 * dens, add);
             add.setAlpha((int) (200 * a)); c.drawCircle(x, y, 1.8f * dens, add);
         }
-        // grass: thin curved blades rooted at the bottom
+
         float gh = h;
         for (int j = 0; j < Nv145ThMath.N_GRASS; j++) {
             Nv145ThMath.grass(j, u, sh, o);
@@ -185,7 +179,7 @@ public final class Nv145ThLive extends Drawable {
             c.drawPath(path, p);
         }
         p.setAlpha(255);
-        // drifting leaves
+
         float ls = Math.min(w, h) * 0.028f;
         for (int i = 0; i < Nv145ThMath.N_LEAF; i++) {
             Nv145ThMath.leaf(i, u, sh, o);
@@ -210,13 +204,13 @@ public final class Nv145ThLive extends Drawable {
         p.setAlpha(255);
     }
 
-    // ------------------------------------------------------------------ Bintang-bintang & Asteroid
+
     void space(Canvas c, double u, double sh) {
         p.setShader(sky); c.drawRect(0, 0, w, h, p);
         p.setShader(glow1); c.drawRect(0, 0, w, h, p);
         p.setShader(glow2); c.drawRect(0, 0, w, h, p); p.setShader(null);
         stars(c, u, sh, Nv145ThMath.N_STAR, 1f);
-        // shooting stars (2 per loop, alpha 0 at both ends)
+
         for (int i = 0; i < 2; i++) {
             Nv145ThMath.meteor2(i, u, o);
             if (o[2] <= 0.01) continue;
@@ -229,7 +223,7 @@ public final class Nv145ThLive extends Drawable {
                 c.drawLine(hx + dx * f0, hy + dy * f0, hx + dx * f1, hy + dy * f1, add);
             }
         }
-        // asteroids
+
         float base = Math.min(w, h) * 0.075f;
         for (int i = 0; i < Nv145ThMath.N_AST; i++) {
             Nv145ThMath.asteroid(i, u, sh, o);
@@ -243,7 +237,7 @@ public final class Nv145ThLive extends Drawable {
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF2A2430);
             c.drawCircle(-0.25f, -0.15f, 0.18f, p); c.drawCircle(0.3f, 0.2f, 0.12f, p); c.drawCircle(0.05f, 0.38f, 0.08f, p);
-            // lit rim (light from top-left)
+
             p.setColor(0x33FFFFFF); c.drawCircle(-0.3f, -0.35f, 0.25f, p);
             c.restore();
         }
@@ -257,7 +251,7 @@ public final class Nv145ThLive extends Drawable {
             add.setColor(i % 7 == 0 ? 0xFFCFE0FF : i % 11 == 0 ? 0xFFFFE4C4 : 0xFFFFFFFF);
             add.setAlpha((int) (255 * a));
             c.drawCircle(x, y, r, add);
-            if (o[3] > 0.82 && a > 0.6f) {   // sparkle cross on the brightest stars
+            if (o[3] > 0.82 && a > 0.6f) {
                 add.setAlpha((int) (120 * (a - 0.6f) / 0.4f));
                 add.setStrokeWidth(0.8f * dens);
                 float L = r * 4.5f;
@@ -266,7 +260,7 @@ public final class Nv145ThLive extends Drawable {
         }
     }
 
-    // ------------------------------------------------------------------ Aurora
+
     void aurora(Canvas c, double u, double sh) {
         p.setShader(sky); c.drawRect(0, 0, w, h, p);
         p.setShader(glow1); c.drawRect(0, 0, w, h, p); p.setShader(null);
@@ -281,12 +275,12 @@ public final class Nv145ThLive extends Drawable {
                 float in = (float) Nv145ThMath.auroraInt(r, x, u, sh);
                 int k = (int) Math.round(Nv145ThMath.auroraHue(r, x, u, sh) * (RAY_STEPS - 1));
                 if (len <= 1f || in <= 0.01f) continue;
-                add.setShader(rays[k]);   // unit-height gradient; canvas scale instead of mutating the shader (no per-ray native shader rebuild)
+                add.setShader(rays[k]);
                 add.setAlpha((int) (255 * in * (r == 0 ? 0.55f : 0.40f)));
                 c.save();
                 c.translate(0, top);
                 c.scale(1f, len);
-                c.drawRect((float) (x * w) - cw, 0f, (float) (x * w) + cw, 1f, add);   // exactly 2 columns overlap everywhere -> no stripes
+                c.drawRect((float) (x * w) - cw, 0f, (float) (x * w) + cw, 1f, add);
                 c.restore();
             }
         }
@@ -299,8 +293,7 @@ public final class Nv145ThLive extends Drawable {
     @Override public void setColorFilter(ColorFilter f) {}
     @Override public int getOpacity() { return PixelFormat.OPAQUE; }
 
-    // ------------------------------------------------------------------ picker tile
-    /** Round animated preview for the theme screen (animates only while attached and its window is visible). */
+
     static final class Tile extends View {
         final Nv145ThLive d;
         boolean sel; int ring;

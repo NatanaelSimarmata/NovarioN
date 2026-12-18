@@ -1,34 +1,26 @@
 package com.novarion.app.nv;
 
-/**
- * NovarioN 1.08 vc45 (worker di): Dynamic Island art — island pill body, expanded card background, glowing edges,
- * emblem orb, waveform, themed progress thumb and control icons for the 10 looks (Yin-Yang, Meleleh, Dinamis, Neon,
- * Runtutan Tingkat 3/4/5/7; 257: Tingkat 6 Kristal Es + Tingkat 8 White Holes looks deleted). Procedural (Canvas-style vector drawing, own NovarioN design after Nova's mockups);
- * the flame emblems use Nova's own Runtutan video frames (assets nv134) through Nv145DiG.emblem.
- * Pure Java over Nv145DiG — rendered on Android by Nv145DiCanvas and on the VM (qa145/di) by an AWT surface.
- * t = seconds (float, monotonic). All motion is periodic so nothing ever "jumps".
- */
+
 final class Nv145DiArt {
     private Nv145DiArt() {}
 
     static final float TAU = (float) (Math.PI * 2);
 
-    // ================================================================== palettes
+
     static final class Pal {
-        int b0, b1, b2;          // base gradient (top-left -> bottom-right), b2 = deep shade
-        int a0, a1, a2;          // accents (ribbons, progress), a2 = highlight
-        int e0, e1;              // edge colours
-        int txt2;                // secondary text tint
+        int b0, b1, b2;
+        int a0, a1, a2;
+        int e0, e1;
+        int txt2;
         Pal(int b0, int b1, int b2, int a0, int a1, int a2, int e0, int e1, int txt2) {
             this.b0 = b0; this.b1 = b1; this.b2 = b2; this.a0 = a0; this.a1 = a1; this.a2 = a2; this.e0 = e0; this.e1 = e1; this.txt2 = txt2;
         }
     }
 
-    // r14-perf: pal() is called by every DI sub-view on every frame (~30 fps x up to 6 views) and
-    // allocated a fresh Pal each time; Pal is never mutated after construction, so cache per theme.
+
     private static final Pal[] PALS = new Pal[24];
-    // r18-perf: constant gradient-position / edge arrays hoisted (were allocated per frame in
-    // body/edge/glowSpot). Gradient constructors copy positions; these are never mutated.
+
+
     private static final float[] POS_BODY = {0f, 0.55f, 1f};
     private static final float[] POS_SCRIM = {0f, 0.5f, 1f};
     private static final float[] POS_BAND = {0f, 0.18f, 0.80f, 1f};
@@ -47,14 +39,14 @@ final class Nv145DiArt {
 
     private static Pal makePal(int th) {
         switch (th) {
-            case Nv145DiPure.TH_OMBAK:   return new Pal(0xFF031B33, 0xFF06395E, 0xFF010A18, 0xFF19C3E6, 0xFF1FE0C3, 0xFFE6FBFF, 0xFF3FD8FF, 0xFF7FF5E0, 0xFFBFE6F2);   // 1.23 Ombak (deep ocean / teal / cyan / foam)
+            case Nv145DiPure.TH_OMBAK:   return new Pal(0xFF031B33, 0xFF06395E, 0xFF010A18, 0xFF19C3E6, 0xFF1FE0C3, 0xFFE6FBFF, 0xFF3FD8FF, 0xFF7FF5E0, 0xFFBFE6F2);
             case Nv145DiPure.TH_DINAMIS: return new Pal(0xFF000000, 0xFF050505, 0xFF000000, 0xFFFFFFFF, 0xFFD9D9D9, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFBDBDBD);
             case Nv145DiPure.TH_NEON:    return new Pal(0xFF07051A, 0xFF120A2E, 0xFF020108, 0xFF00E5FF, 0xFFFF2BD6, 0xFFE9FDFF, 0xFF00E5FF, 0xFFFF2BD6, 0xFFB9C7FF);
-            case 13: return new Pal(0xFF2A1607, 0xFF3D230B, 0xFF120902, 0xFFFFB347, 0xFFFFD27A, 0xFFFFF1C9, 0xFFFFC266, 0xFFFFE3A3, 0xFFF0D2A6);   // Nyala Lilin
-            case 14: return new Pal(0xFF3A0705, 0xFF5E1206, 0xFF1A0202, 0xFFFF4D1F, 0xFFFFA43A, 0xFFFFE2B0, 0xFFFF5A2A, 0xFFFFA347, 0xFFFFC2A6);   // Gelombang Api
-            case 15: return new Pal(0xFF16073A, 0xFF2E0F6B, 0xFF07021A, 0xFF9D5CFF, 0xFFC99BFF, 0xFFF2E8FF, 0xFFA26BFF, 0xFFE0C8FF, 0xFFD3C2FF);   // Api Petir
-            case 17: return new Pal(0xFF0B0803, 0xFF1C1406, 0xFF050301, 0xFFFFC23D, 0xFFFFE08A, 0xFFFFF6D6, 0xFFFFC94D, 0xFFFFE9A8, 0xFFEBD9A8);   // Mahkota Emas (1.19 desain Nova: kartu hitam)
-            default: return new Pal(0xFF0F0E20, 0xFF201D3D, 0xFF06050F, 0xFFC9B8FF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFE4DBFF, 0xFF9C8CFF, 0xFFC9C2E6);  // Yin-Yang
+            case 13: return new Pal(0xFF2A1607, 0xFF3D230B, 0xFF120902, 0xFFFFB347, 0xFFFFD27A, 0xFFFFF1C9, 0xFFFFC266, 0xFFFFE3A3, 0xFFF0D2A6);
+            case 14: return new Pal(0xFF3A0705, 0xFF5E1206, 0xFF1A0202, 0xFFFF4D1F, 0xFFFFA43A, 0xFFFFE2B0, 0xFFFF5A2A, 0xFFFFA347, 0xFFFFC2A6);
+            case 15: return new Pal(0xFF16073A, 0xFF2E0F6B, 0xFF07021A, 0xFF9D5CFF, 0xFFC99BFF, 0xFFF2E8FF, 0xFFA26BFF, 0xFFE0C8FF, 0xFFD3C2FF);
+            case 17: return new Pal(0xFF0B0803, 0xFF1C1406, 0xFF050301, 0xFFFFC23D, 0xFFFFE08A, 0xFFFFF6D6, 0xFFFFC94D, 0xFFFFE9A8, 0xFFEBD9A8);
+            default: return new Pal(0xFF0F0E20, 0xFF201D3D, 0xFF06050F, 0xFFC9B8FF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFE4DBFF, 0xFF9C8CFF, 0xFFC9C2E6);
         }
     }
 
@@ -74,7 +66,7 @@ final class Nv145DiArt {
     static float cs(float x) { return (float) Math.cos(x); }
     static float fr(float x) { return x - (float) Math.floor(x); }
 
-    /** Deterministic pseudo random 0..1 for particle seeds. */
+
     static float rnd(int i, int k) {
         int h = i * 374761393 + k * 668265263;
         h = (h ^ (h >>> 13)) * 1274126177;
@@ -82,17 +74,13 @@ final class Nv145DiArt {
         return (h & 0xFFFFFF) / (float) 0x1000000;
     }
 
-    // ================================================================== body
-    /**
-     * Pill (card=false) or expanded card (card=true) body with all effects and the glowing edge.
-     * energy 0..1 = how "alive" (1 while playing, eases to ~0.35 when paused).
-     */
+
     static void body(Nv145DiG g, float w, float h, float r, int th, float t, boolean card, float energy, float dp) {
         if (w <= 0 || h <= 0) return;
         Pal p = pal(th);
         g.save();
         g.clipRRect(0, 0, w, h, r);
-        g.linear(0, 0, w, h, new int[]{p.b0, p.b1, p.b2}, POS_BODY);   // r18-perf
+        g.linear(0, 0, w, h, new int[]{p.b0, p.b1, p.b2}, POS_BODY);
         g.fill(); g.rect(0, 0, w, h);
         float tt = t * (0.35f + 0.65f * energy);
         switch (th) {
@@ -102,27 +90,27 @@ final class Nv145DiArt {
             case 13: ribbons(g, w, h, tt, card, p, dp, 3, 0.9f); embers(g, w, h, tt, card, p, dp, card ? 16 : 9, 0.10f); glowSpot(g, w * 0.78f, h * 0.45f, h * (card ? 0.9f : 1.6f), p.a1, 0.30f); break;
             case 14: ribbons(g, w, h, tt * 1.4f, card, p, dp, 4, 1.25f); embers(g, w, h, tt * 1.5f, card, p, dp, card ? 26 : 14, 0.16f); glowSpot(g, w * 0.8f, h * 0.6f, h * (card ? 1.0f : 1.8f), p.a0, 0.35f); break;
             case 15: ribbons(g, w, h, tt, card, p, dp, 3, 1.0f); lightning(g, w, h, t, card, p, dp); sparkles(g, w, h, tt, card, p.a2, dp, card ? 10 : 6); break;
-            case 17: mahkota(g, w, h, tt, card, p, dp); break;   // 1.19 desain Nova: gelombang sutra emas + debu emas
+            case 17: mahkota(g, w, h, tt, card, p, dp); break;
             default: yinyangBg(g, w, h, tt, card, p, dp); break;
         }
-        // text scrim on the card (title / artist / lyrics stay readable over every effect)
+
         if (card && th != Nv145DiPure.TH_DINAMIS) {
-            float k = (h * 0.75f) / (w * 0.85f);   // elliptical soft scrim around the text block
+            float k = (h * 0.75f) / (w * 0.85f);
             g.save();
             g.scale(1f, k, 0f, 0f);
-            g.radial(w * 0.30f, h * 0.22f / k, w * 0.85f, new int[]{a(p.b2, 0.62f), a(p.b2, 0.42f), a(p.b2, 0f)}, POS_SCRIM);   // r18-perf
+            g.radial(w * 0.30f, h * 0.22f / k, w * 0.85f, new int[]{a(p.b2, 0.62f), a(p.b2, 0.42f), a(p.b2, 0f)}, POS_SCRIM);
             g.fill(); g.rect(0, 0, w, h / k);
             g.restore();
         }
-        // 1.23 C20b: text scrim on the pill (225 x 45 = 5:1, the ornaments run behind the title and the remaining time):
-        // a soft horizontal band from the orb to the waveform, same zones as Nv152DiPure (orb 0.80 h, wave 0.48 h, pad 0.30 h)
+
+
         if (!card && th != Nv145DiPure.TH_DINAMIS && w > h * 2.4f) {
             float x0 = h * 0.70f, x1 = Math.max(x0 + h, w - h * 0.62f);
             float al = th == Nv145DiPure.TH_OMBAK || th == Nv145DiPure.TH_NEON ? 0.30f : 0.55f;
-            g.linear(x0, 0, x1, 0, new int[]{a(p.b2, 0f), a(p.b2, al), a(p.b2, al), a(p.b2, 0f)}, POS_BAND);   // r18-perf
+            g.linear(x0, 0, x1, 0, new int[]{a(p.b2, 0f), a(p.b2, al), a(p.b2, al), a(p.b2, 0f)}, POS_BAND);
             g.fill(); g.rect(x0, 0, x1, h);
         }
-        // glass sheen
+
         g.linear(0, 0, 0, h * 0.6f, new int[]{0x1CFFFFFF, 0x00FFFFFF}, null);
         g.fill(); g.rect(0, 0, w, h * 0.6f);
         g.restore();
@@ -130,18 +118,18 @@ final class Nv145DiArt {
     }
 
     static void glowSpot(Nv145DiG g, float cx, float cy, float rad, int col, float al) {
-        g.radial(cx, cy, Math.max(1f, rad), new int[]{a(col, al), a(col, al * 0.35f), a(col, 0f)}, POS_GLOW);   // r18-perf
+        g.radial(cx, cy, Math.max(1f, rad), new int[]{a(col, al), a(col, al * 0.35f), a(col, 0f)}, POS_GLOW);
         g.fill(); g.circle(cx, cy, rad);
     }
 
-    // ---------------------------------------------------------------- glowing edge
+
     static void edge(Nv145DiG g, float w, float h, float r, int th, float t, boolean card, Pal p, float dp, float energy) {
         boolean din = th == Nv145DiPure.TH_DINAMIS, neon = th == Nv145DiPure.TH_NEON;
-        // inner glow (drawn inside the clip so it never leaves the window)
+
         g.save();
         g.clipRRect(0, 0, w, h, r);
-        float[] ws = din ? EDGE_W_DIN : neon ? EDGE_W_NEON : EDGE_W;   // r18-perf
-        float[] al = din ? EDGE_A_DIN : neon ? EDGE_A_NEON : EDGE_A;   // r18-perf
+        float[] ws = din ? EDGE_W_DIN : neon ? EDGE_W_NEON : EDGE_W;
+        float[] al = din ? EDGE_A_DIN : neon ? EDGE_A_NEON : EDGE_A;
         float breathe = din ? 0.75f + 0.25f * sn(t * 1.6f) * energy + 0.25f * (1f - energy) * 0f : 1f;
         for (int i = 0; i < ws.length; i++) {
             float sw = ws[i] * dp;
@@ -151,7 +139,7 @@ final class Nv145DiArt {
             g.rrect(0, 0, w, h, r);
         }
         g.restore();
-        // crisp rim with a travelling highlight
+
         float sw = (din || neon ? 1.6f : 1.2f) * dp;
         float i = sw / 2f;
         float rot = (t * (din ? 70f : neon ? 50f : 36f)) % 360f;
@@ -159,11 +147,11 @@ final class Nv145DiArt {
         int[] cols = neon
                 ? new int[]{c0, c1, c0, c1, c0}
                 : new int[]{a(c0, din ? 0.55f : 0.35f), a(c1, din ? 0.75f : 0.55f), 0xFFFFFFFF, a(c1, din ? 0.75f : 0.55f), a(c0, din ? 0.55f : 0.35f), a(c0, din ? 0.55f : 0.3f)};
-        float[] pos = neon ? POS_RIM_NEON : POS_RIM;   // r18-perf
+        float[] pos = neon ? POS_RIM_NEON : POS_RIM;
         g.sweep(w / 2f, h / 2f, rot, cols, pos);
         g.stroke(sw);
         g.rrect(i, i, w - i, h - i, Math.max(0f, r - i));
-        if (th == 17) {          // thin gold hairline inside for Mahkota Emas
+        if (th == 17) {
             g.color(a(0xFFFFD27A, 0.35f));
             g.stroke(0.8f * dp);
             float j = sw + 1.6f * dp;
@@ -171,7 +159,7 @@ final class Nv145DiArt {
         }
     }
 
-    // ---------------------------------------------------------------- flowing energy ribbons (Runtutan)
+
     static void ribbons(Nv145DiG g, float w, float h, float t, boolean card, Pal p, float dp, int n, float amp) {
         Nv145DiG.P path = new Nv145DiG.P();
         int seg = card ? 36 : 28;
@@ -201,7 +189,7 @@ final class Nv145DiArt {
             g.fill();
             g.path(path);
         }
-        // fine bright strands
+
         for (int k = 0; k < (card ? 3 : 2); k++) {
             path.reset();
             float cy = h * (card ? 0.5f : 0.5f), A = h * (card ? 0.26f : 0.34f);
@@ -257,13 +245,13 @@ final class Nv145DiArt {
         }
     }
 
-    // ---------------------------------------------------------------- Yin-Yang (mockup 1): galaxy swirl + pearl liquid wave
+
     static void yinyangBg(Nv145DiG g, float w, float h, float t, boolean card, Pal p, float dp) {
         stars(g, w, h, t, card, dp, card ? 34 : 16);
         float cx = w * (card ? 0.70f : 0.62f), cy = h * 0.52f;
         glowSpot(g, cx, cy, card ? h * 0.85f : h * 1.6f, 0xFF8F7BFF, 0.28f);
         Nv145DiG.P path = new Nv145DiG.P();
-        // galaxy orbits
+
         for (int k = 0; k < 6; k++) {
             float rx = (card ? w * 0.14f : w * 0.10f) + k * (card ? w * 0.075f : w * 0.06f);
             float ry = Math.min(rx * 0.30f, card ? h * 0.55f : h * 0.62f);
@@ -276,7 +264,7 @@ final class Nv145DiArt {
             g.stroke((k == 2 ? 1.6f : 1.0f) * dp);
             g.path(path);
         }
-        // pearl liquid wave (white silk band across the right half)
+
         float x0 = w * (card ? 0.45f : 0.40f), x1 = w * 1.02f;
         int seg = 40;
         path.reset();
@@ -294,7 +282,7 @@ final class Nv145DiArt {
         if (card) g.linear(x0, 0, x1, 0, new int[]{0x00FFFFFF, 0x55F4F0FF, 0x99FFFFFF, 0x66CFC4FF, 0x1AB7A8FF}, new float[]{0f, 0.3f, 0.6f, 0.82f, 1f});
         else g.linear(x0, 0, x1, 0, new int[]{0x00FFFFFF, 0x99F4F0FF, 0xDDFFFFFF, 0x88CFC4FF, 0x22B7A8FF}, new float[]{0f, 0.25f, 0.5f, 0.78f, 1f});
         g.fill(); g.path(path);
-        // silk highlight strand
+
         path.reset();
         for (int i = 0; i <= seg; i++) {
             float u = i / (float) seg, x = x0 + (x1 - x0) * u;
@@ -303,7 +291,7 @@ final class Nv145DiArt {
         }
         g.linear(x0, 0, x1, 0, new int[]{0x00FFFFFF, 0xFFFFFFFF, 0x00FFFFFF}, null);
         g.stroke(1.1f * dp); g.path(path);
-        // constellation lines on the card (mockup)
+
         if (card) {
             float[][] pts = {{0.04f, 0.18f}, {0.16f, 0.06f}, {0.30f, 0.12f}, {0.04f, 0.86f}, {0.18f, 0.95f}, {0.92f, 0.08f}, {0.98f, 0.40f}, {0.90f, 0.94f}};
             int[][] ln = {{0, 1}, {1, 2}, {3, 4}, {5, 6}, {6, 7}};
@@ -315,8 +303,7 @@ final class Nv145DiArt {
         sparkles(g, w, h, t, card, 0xFFFFFFFF, dp, card ? 8 : 5);
     }
 
-    // ---------------------------------------------------------------- Ombak (1.23 C22, replaces Meleleh): ocean water
-    /** Surface height of wave band k (0 = front .. 2 = back) at u = x / w; the same formula as qa152/di/proto_pil.py. */
+
     static float waveY(float u, float h, float t, int k, boolean card) {
         float base = h * ((card ? 0.60f : 0.64f) + (card ? 0.10f : 0.09f) * k);
         float amp = h * ((card ? 0.06f : 0.085f) - 0.012f * k);
@@ -324,10 +311,9 @@ final class Nv145DiArt {
         return base + amp * sn(u * TAU * (1.25f + 0.35f * k) - ph) + amp * 0.35f * sn(u * TAU * 2.9f + ph * 1.6f);
     }
 
-    /** Deep ocean body: drifting caustic light, 3 wave bands (back -> front), a bright crest with foam riding on it,
-     *  rising bubbles. Everything periodic in t. */
+
     static void ombak(Nv145DiG g, float w, float h, float t, boolean card, Pal p, float dp) {
-        // caustic light from above
+
         int nb = card ? 5 : 4;
         for (int i = 0; i < nb; i++) {
             float cx = w * (0.15f + 0.8f * fr(i * 0.37f + 0.03f * t * (0.7f + 0.2f * i)));
@@ -335,7 +321,7 @@ final class Nv145DiArt {
             float rad = card ? h * 0.42f : h * 0.95f;
             glowSpot(g, cx, cy, rad, i % 2 == 0 ? p.a0 : p.a1, card ? 0.16f : 0.22f);
         }
-        if (card) {   // soft light rays from the surface
+        if (card) {
             Nv145DiG.P r = new Nv145DiG.P();
             for (int i = 0; i < 4; i++) {
                 float x = w * (0.20f + 0.22f * i) + w * 0.03f * sn(t * 0.4f + i), sw = w * 0.05f;
@@ -360,7 +346,7 @@ final class Nv145DiArt {
             g.linear(0, top, 0, h, new int[]{a(cols[k], al[k]), a(mix(cols[k], p.b2, 0.45f), al[k])}, null);
             g.fill(); g.path(path);
         }
-        // crest of the front wave + glow
+
         path.reset();
         for (int i = 0; i <= seg; i++) {
             float u = i / (float) seg, x = w * u, y = waveY(u, h, t, 0, card);
@@ -369,7 +355,7 @@ final class Nv145DiArt {
         g.color(a(p.a1, 0.30f)); g.stroke(3.2f * dp); g.path(path);
         g.linear(0, 0, w, 0, new int[]{a(p.a2, 0.35f), a(p.a2, 0.95f), a(p.a2, 0.55f), a(p.a2, 0.95f), a(p.a2, 0.35f)}, null);
         g.stroke(1.15f * dp); g.path(path);
-        // foam riding on the crest
+
         int nf = card ? 16 : 10;
         g.fill();
         for (int i = 0; i < nf; i++) {
@@ -379,7 +365,7 @@ final class Nv145DiArt {
             float tw = 0.55f + 0.45f * sn(t * 2.1f + i * 1.7f);
             g.color(a(p.a2, 0.85f * tw)); g.circle(x, y, rr);
         }
-        // rising bubbles
+
         int nbb = card ? 9 : 5;
         for (int i = 0; i < nbb; i++) {
             float u = fr(t * 0.12f * (0.6f + 0.2f * (i % 4)) + i * 0.27f);
@@ -390,7 +376,7 @@ final class Nv145DiArt {
         g.fill();
     }
 
-    // ---------------------------------------------------------------- Dinamis: pure black, white light
+
     static void dinamis(Nv145DiG g, float w, float h, float t, boolean card, Pal p, float dp, float energy) {
         if (card) {
             g.radial(w * 0.5f, -h * 0.2f, w * 0.7f, new int[]{0x16FFFFFF, 0x00FFFFFF}, null);
@@ -398,7 +384,7 @@ final class Nv145DiArt {
         }
     }
 
-    // ---------------------------------------------------------------- Neon: synthwave tube light + grid
+
     static void neon(Nv145DiG g, float w, float h, float t, boolean card, Pal p, float dp) {
         if (card) {
             float hz = h * 0.58f, vx = w * 0.5f;
@@ -414,7 +400,7 @@ final class Nv145DiArt {
             g.color(a(p.a0, 0.55f)); g.stroke(1.2f * dp); g.line(0, hz, w, hz);
             glowSpot(g, w * 0.5f, hz, h * 0.45f, p.a1, 0.35f);
         }
-        // scanning light band
+
         float u = fr(t * 0.22f);
         float x = -w * 0.3f + w * 1.6f * u;
         g.linear(x - w * 0.18f, 0, x + w * 0.18f, 0, new int[]{a(p.a0, 0f), a(p.a0, 0.22f), a(p.a1, 0f)}, null);
@@ -422,7 +408,7 @@ final class Nv145DiArt {
         sparkles(g, w, h, t, card, p.a2, dp, card ? 6 : 3);
     }
 
-    // ---------------------------------------------------------------- Api Petir lightning
+
     static void lightning(Nv145DiG g, float w, float h, float t, boolean card, Pal p, float dp) {
         Nv145DiG.P path = new Nv145DiG.P();
         int bolts = card ? 3 : 2;
@@ -451,7 +437,7 @@ final class Nv145DiArt {
         }
     }
 
-    // ---------------------------------------------------------------- Mahkota Emas
+
     static void rays(Nv145DiG g, float w, float h, float t, boolean card, Pal p, float dp) {
         float cx = w * (card ? 0.76f : 0.72f), cy = h * (card ? 0.30f : 0.5f);
         float L = Math.max(w, h) * 0.9f;
@@ -468,8 +454,7 @@ final class Nv145DiArt {
         glowSpot(g, cx, cy, card ? h * 0.6f : h * 1.4f, p.a2, 0.40f);
     }
 
-    /** 1.19 Mahkota Emas (desain Nova 22:25): kartu hitam, gelombang sutra emas mengalir melintasi
-     *  kartu, debu emas berkilau beterbangan. Pratinjau pil sama, lebih rapat. */
+
     static void mahkota(Nv145DiG g, float w, float h, float t, boolean card, Pal p, float dp) {
         glowSpot(g, w * 0.62f, h * 0.72f, card ? h * 0.85f : h * 1.5f, p.a0, 0.20f);
         glowSpot(g, w * 0.18f, h * 0.30f, card ? h * 0.55f : h * 1.1f, p.a1, 0.12f);
@@ -497,7 +482,7 @@ final class Nv145DiArt {
                     new float[]{0f, 0.38f, 0.62f, 1f});
             g.fill(); g.path(path);
         }
-        // bright silk strands riding the waves
+
         for (int k = 0; k < (card ? 5 : 3); k++) {
             float cy = h * ((card ? 0.48f : 0.44f) + 0.075f * k);
             float A = h * (card ? 0.17f : 0.24f);
@@ -513,7 +498,7 @@ final class Nv145DiArt {
             g.stroke(Math.max(0.8f, 1.0f * dp));
             g.path(path);
         }
-        // gold dust drifting up, twinkling
+
         int n = card ? 52 : 26;
         g.fill();
         for (int i = 0; i < n; i++) {
@@ -529,7 +514,7 @@ final class Nv145DiArt {
         sparkles(g, w, h, t, card, p.a2, dp, card ? 12 : 7);
     }
 
-    /** Gold crown (orb Mahkota Emas th17). s = height. */
+
     static void crown(Nv145DiG g, float cx, float cy, float s, Pal p, float t, float al) {
         float w2 = s * 0.85f, top = cy - s * 0.45f, base = cy + s * 0.32f;
         Nv145DiG.P path = new Nv145DiG.P();
@@ -545,7 +530,7 @@ final class Nv145DiArt {
         float[] gx = {-0.30f, 0f, 0.30f};
         for (int i = 0; i < 3; i++) {
             float tw = 0.7f + 0.3f * sn(t * 2f + i);
-            g.color(a(0xFFE0113A, tw));   // 1.19 permata merah (desain Nova)
+            g.color(a(0xFFE0113A, tw));
             g.circle(cx + w2 * gx[i], base + s * 0.07f, s * 0.045f);
         }
         g.color(0xFFFFF6D6);
@@ -554,8 +539,7 @@ final class Nv145DiArt {
         g.alpha(1f);
     }
 
-    // ================================================================== emblem orb
-    /** Round emblem at (cx, cy) radius r. Dinamis draws only a ring (the cover shows through). */
+
     static void orb(Nv145DiG g, float cx, float cy, float r, int th, float t, float dp) {
         Pal p = pal(th);
         if (th == Nv145DiPure.TH_DINAMIS) {
@@ -563,7 +547,7 @@ final class Nv145DiArt {
             return;
         }
         glowSpot(g, cx, cy, r * 1.45f, p.e0, 0.45f);
-        if (th == 17) {   // 1.19 desain Nova: mahkota emas permata merah di lingkaran sampul
+        if (th == 17) {
             g.radial(cx, cy, r, new int[]{0xFF2A1D07, 0xFF120B02}, null);
             g.fill(); g.circle(cx, cy, r);
             g.save(); g.clipCircle(cx, cy, r);
@@ -577,7 +561,7 @@ final class Nv145DiArt {
             float s = r * 1.30f;
             g.emblem(th - 10, cx - s, cy - s, cx + s, cy + s, false);
             g.restore();
-        } else if (th == Nv145DiPure.TH_OMBAK) {   // 1.23: water drop over a little sea filling the orb
+        } else if (th == Nv145DiPure.TH_OMBAK) {
             g.radial(cx - r * 0.3f, cy - r * 0.4f, r * 1.5f, new int[]{0xFF1B5C93, 0xFF07284F, 0xFF020E22}, new float[]{0f, 0.55f, 1f});
             g.fill(); g.circle(cx, cy, r);
             g.save(); g.clipCircle(cx, cy, r);
@@ -605,7 +589,7 @@ final class Nv145DiArt {
             g.color(0xFF06040F); g.fill(); g.circle(cx, cy, r);
             g.sweep(cx, cy, (t * 90f) % 360f, new int[]{p.a0, p.a1, p.a0}, null);
             g.stroke(2.4f * dp); g.circle(cx, cy, r - 1.6f * dp);
-            // neon note
+
             float u = r * 0.36f;
             g.color(a(p.a1, 0.35f)); g.stroke(3.6f * dp);
             noteStroke(g, cx, cy, u);
@@ -622,13 +606,13 @@ final class Nv145DiArt {
         g.line(cx - u * 0.2f, cy - u * 1.2f, cx + u * 1.0f, cy - u * 0.75f);
     }
 
-    /** Classic yin-yang (white = yang) rotated by deg, with a soft pearl rim. */
+
     static void yinyang(Nv145DiG g, float cx, float cy, float r, float deg) {
         g.save();
         g.rotate(deg, cx, cy);
         g.color(0xFFF7F4FF); g.fill(); g.circle(cx, cy, r);
         Nv145DiG.P half = new Nv145DiG.P();
-        half.ellipseArc(cx, cy, r, r, 0f, -90f, 180f, 28, true).close();   // right half
+        half.ellipseArc(cx, cy, r, r, 0f, -90f, 180f, 28, true).close();
         g.color(0xFF0B0A16); g.path(half);
         g.color(0xFFF7F4FF); g.circle(cx, cy - r / 2f, r / 2f);
         g.color(0xFF0B0A16); g.circle(cx, cy + r / 2f, r / 2f);
@@ -641,14 +625,14 @@ final class Nv145DiArt {
         g.stroke(Math.max(1f, r * 0.07f)); g.circle(cx, cy, r);
     }
 
-    // ================================================================== waveform
+
     static final float[] WAVE = {0.32f, 0.5f, 0.72f, 0.55f, 1f, 0.6f, 0.78f, 0.5f, 0.3f};
 
     static void wave(Nv145DiG g, float w, float h, int th, float t, float energy, float dp) {
         Pal p = pal(th);
         int n = WAVE.length;
         float bw = w / (n * 1.8f), gap = (w - n * bw) / (n - 1);
-        if (th == Nv145DiPure.TH_OMBAK) {   // 1.23: ripple waveform — a travelling swell runs through the bars, foam caps on top
+        if (th == Nv145DiPure.TH_OMBAK) {
             for (int i = 0; i < n; i++) {
                 float s = 0.5f + 0.5f * sn(i * 0.8f - t * 5f);
                 float bh = Math.max(bw, h * (0.22f + 0.72f * s * (0.3f + 0.7f * energy)));
@@ -669,8 +653,7 @@ final class Nv145DiArt {
         }
     }
 
-    // ================================================================== progress
-    /** Track + gradient fill + themed thumb. thin = pill bottom line (fill only). */
+
     static void progress(Nv145DiG g, float w, float h, int th, float frac, float t, boolean thin, float dp) {
         Pal p = pal(th);
         frac = Math.max(0f, Math.min(1f, frac));
@@ -695,7 +678,7 @@ final class Nv145DiArt {
         Pal p = pal(th);
         glowSpot(g, x, y, R * 2.0f, p.e0, 0.55f);
         if (th == Nv145DiPure.TH_YINYANG) { yinyang(g, x, y, R * 0.92f, (t * 60f) % 360f); return; }
-        if (th == Nv145DiPure.TH_OMBAK) {   // 1.23: water-drop thumb
+        if (th == Nv145DiPure.TH_OMBAK) {
             Nv145DiG.P d = new Nv145DiG.P();
             float k = R * 0.85f;
             d.moveTo(x, y - k * 1.15f).cubicTo(x + k * 0.3f, y - k * 0.55f, x + k * 0.8f, y, x + k * 0.8f, y + k * 0.3f)
@@ -710,10 +693,10 @@ final class Nv145DiArt {
         g.color(a(p.a0, 0.9f)); g.stroke(1.4f * dp); g.circle(x, y, R * 0.82f);
     }
 
-    // ================================================================== icons (white, on dark bodies)
+
     static final int IC_PREV = 0, IC_PLAY = 1, IC_PAUSE = 2, IC_NEXT = 3, IC_AI = 5, IC_LYR = 6;
 
-    /** glass: 0 none, 1 glass circle, 2 glass pill (play/pause). */
+
     static void icon(Nv145DiG g, float w, float h, int kind, int glass, int th, float t, float dp) {
         Pal p = pal(th);
         float cx = w / 2f, cy = h / 2f, s = Math.min(w, h);
@@ -753,8 +736,8 @@ final class Nv145DiArt {
                 g.path(q);
                 star4(g, cx + r * 0.85f, cy - r * 0.8f, r * 0.32f, 0xFFFFE08A);
                 break; }
-            case IC_LYR: {   // 1.10 vc47: lyrics icon = music note + text lines (was a chat bubble)
-                float nx = cx - u * 0.75f, hr = u * 0.42f;           // note head centre x / radius
+            case IC_LYR: {
+                float nx = cx - u * 0.75f, hr = u * 0.42f;
                 float hy = cy + u * 0.72f, top = cy - u * 1.15f;
                 g.color(0xFFFFFFFF); g.fill();
                 g.oval(nx - hr * 1.2f, hy - hr * 0.85f, nx + hr * 0.75f, hy + hr * 0.85f);
@@ -771,8 +754,7 @@ final class Nv145DiArt {
         }
     }
 
-    // ================================================================== battery (1.23 C19, Tempel samping card)
-    /** Battery glyph, h = body height; state 0 normal / 1 low / 2 charging (bolt); pct < 0 = unknown (outline only). */
+
     static void battery(Nv145DiG g, float x, float y, float h, int pct, int state, int th, float dp) {
         Pal p = pal(th);
         float w = h * 1.9f, sw = Math.max(0.9f * dp, h * 0.12f), r = h * 0.24f;
@@ -783,7 +765,7 @@ final class Nv145DiArt {
             int c = state == 1 ? 0xFFFF5A5F : state == 2 ? 0xFF6BF0A0 : th == Nv145DiPure.TH_DINAMIS ? 0xFFFFFFFF : mix(p.a2, 0xFF6BF0A0, 0.65f);
             g.color(c); g.rrect(x + in, y + in, x + in + fw, y + h - in, r * 0.5f);
         }
-        if (state == 2) {   // charging bolt over the middle
+        if (state == 2) {
             Nv145DiG.P q = new Nv145DiG.P();
             float cx = x + w / 2f, cy = y + h / 2f, u = h * 0.42f;
             q.moveTo(cx + u * 0.15f, cy - u).lineTo(cx - u * 0.55f, cy + u * 0.12f).lineTo(cx - u * 0.02f, cy + u * 0.12f)
@@ -793,7 +775,7 @@ final class Nv145DiArt {
         }
     }
 
-    // ================================================================== lock badge (settings chips)
+
     static void lock(Nv145DiG g, float cx, float cy, float s, int col, float dp) {
         g.color(col); g.stroke(Math.max(1.2f, s * 0.13f));
         Nv145DiG.P q = new Nv145DiG.P();

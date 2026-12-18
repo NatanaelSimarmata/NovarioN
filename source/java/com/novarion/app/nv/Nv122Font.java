@@ -4,10 +4,7 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.util.Log;
 
-/**
- * NovarioN 1.22b task 5: 7 distinct lyric fonts (SIL Open Font License, bundled in assets/nv122, licence text in
- * assets/nv122/OFL-fonts.txt) + "Tanpa lirik" (no lyrics drawn). Index 7 = none.
- */
+
 final class Nv122Font {
     private Nv122Font() {}
 
@@ -39,7 +36,7 @@ final class Nv122Font {
 
     static boolean none(int i) { return i == NONE; }
 
-    /** Typeface of font i (falls back to bold sans-serif). Safe on any thread. */
+
     static synchronized Typeface get(int i) {
         if (i < 0 || i >= N) return Typeface.create("sans-serif", Typeface.BOLD);
         if (TF[i] != null) return TF[i];
@@ -53,6 +50,6 @@ final class Nv122Font {
         return t;
     }
 
-    /** Font for list titles etc. ("Tanpa lirik" -> bold sans-serif). */
+
     static Typeface ui(int i) { return none(i) ? Typeface.create("sans-serif", Typeface.BOLD) : get(i); }
 }

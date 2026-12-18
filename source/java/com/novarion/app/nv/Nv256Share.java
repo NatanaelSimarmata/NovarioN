@@ -34,30 +34,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONObject;
 
-/**
- * 256 (Nova 2026-12-16 15:13): Share TikTok / Instagram / YouTube -> NovarioN.
- * Alur nyata, semua jalur existing:
- *   1. Teks/link share masuk (Nv113Share eksternal, atau entri "NovarioN" di
- *      MainActivity lewat Nv147Rc.share) -> dialog progres + Batal.
- *   2. Audio diunduh Pengunduh Video existing (Nv181Dl.resolve; format audio
- *      langsung bila ada, selain itu video <=480p; 257: hasil apa pun
- *      dinormalisasi Nv181Dl.extractAudio jadi .m4a bersih PTS rapi).
- *      Platform menolak (403/login/privat) -> alasan
- *      jujur ditampilkan, tidak ada file palsu.
- *   3. File disimpan PERSISTEN dua tempat: internal app
- *      (filesDir/nv256/, tidak bergantung video asal — asal dihapus pun tetap)
- *      dan Music/NovarioN via MediaStore (masuk Perpustakaan > Musik lokal,
- *      id LOCAL_ jalur content:// normal, 257 bukan lagi nvl:m: FFmpeg).
- *   4. Langsung diputar lewat antrean player existing (Nv120.playAll ->
- *      MusicService: background + lockscreen existing) lalu sheet A-B Loop
- *      existing (Nv149Ab.show) dibuka di atasnya: tandai A/B, loop potongan.
- * Share link yang sama lagi memakai salinan tersimpan (dedupe prefs), tanpa
- * unduh ulang. Back/Chord/Api Petir tidak disentuh.
- */
+
 public final class Nv256Share {
     private Nv256Share() {}
     static final String TAG = "Nv256Share";
-    public static final String EXTRA_INTERNAL = "nv256_internal";   // Bagi ke teman (Nv176Player)
+    public static final String EXTRA_INTERNAL = "nv256_internal";
 
     static {
         Nv105T.p("sh256_t", "Save audio & A-B loop", "Simpan audio & A-B loop", "Audio + boucle A-B",
@@ -135,10 +116,7 @@ public final class Nv256Share {
 
     static final AtomicBoolean BUSY = new AtomicBoolean();
 
-    /**
-     * Titik masuk share eksternal. finishAfter: tutup activity pemanggil
-     * (Nv113Share) sesudah selesai/batal; false untuk MainActivity.
-     */
+
     public static void handle(final Activity a, String text, String subject, final boolean finishAfter) {
         final String url = Nv256SharePure.urlOf(text);
         final String site = Nv256SharePure.siteOf(url);
@@ -231,17 +209,16 @@ public final class Nv256Share {
                     return;
                 }
                 Toast.makeText(app, t("sh256_saved"), Toast.LENGTH_LONG).show();
-                // 257: scan Musik lokal (MediaStore+SAF+tag) ditunda 4 dtk —
-                // dulu jalan persis saat lagu mulai diputar, berebut I/O/CPU
-                // dengan decoder di HP kentang = awal lagu macet-macetan.
+
+
                 try {
                     Nv149LmLib.dirty = true;
                     NvUtil.MAIN.postDelayed(new Runnable() { public void run() {
                         try { Nv149LmLib.reload(app); } catch (Throwable ignored) {}
                     }}, 4000);
                 } catch (Throwable ignored) {}
-                // buka app utama (player + MusicService), tutup dialog/share,
-                // lalu putar + buka A-B begitu player siap
+
+
                 try {
                     Intent i = new Intent(app, MainActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -277,15 +254,14 @@ public final class Nv256Share {
         long msId; String title, artist, ext; long durMs;
     }
 
-    /** Salinan tersimpan untuk link ini, bila file MediaStore-nya masih ada. */
+
     static Saved cached(Context c, String url) {
         try {
             String raw = NvCtx.prefs().getString(Nv256SharePure.keyOf(url), "");
             if (raw.length() == 0) return null;
             JSONObject o = new JSONObject(raw);
-            // 257: salinan sebelum normalisasi bisa macet-macetan (fMP4/TS/PTS
-            // lompat) — share ulang sekali mengunduh salinan bersih, sesudah
-            // itu dedupe jalan lagi seperti biasa.
+
+
             if (o.optInt("v", 0) < 257) return null;
             long msId = o.optLong("ms", -1);
             if (msId < 0 || !msExists(c, msId)) return null;
@@ -310,7 +286,7 @@ public final class Nv256Share {
         finally { if (cu != null) cu.close(); }
     }
 
-    /** Blocking (thread sendiri): resolve -> unduh audio -> simpan persisten. */
+
     static Saved download(Context c, String url, String site, String subject,
                           final AtomicBoolean cancel, final TextView status, final ProgressBar bar) throws Exception {
         Nv181Dl.Result r = Nv181Dl.resolve(url);
@@ -344,13 +320,8 @@ public final class Nv256Share {
         String ext = fmt.ext();
         String mime = fmt.mime == null ? "audio/mp4" : fmt.mime.split(";")[0].trim();
         try {
-            // 257 fix macet-macetan: SELALU normalisasi jadi .m4a bersih
-            // (remux PTS rapi / re-encode AAC), bukan hanya dari video. Dulu
-            // format audio langsung disimpan mentah: fMP4/DASH YouTube, .ts
-            // HLS berkedok .mp3/.m4a, edit-list TikTok — container/timestamp
-            // itulah yang membuat decoder stall berulang. Gagal normalisasi
-            // tapi file asal terbaca -> simpan asal (jujur, seperti dulu),
-            // bukan gagal total.
+
+
             post(status, t("sh256_extracting"));
             try {
                 File clean = Nv181Dl.extractAudio(c, got);
@@ -399,7 +370,7 @@ public final class Nv256Share {
         finally { try { m.release(); } catch (Throwable ignored) {} }
     }
 
-    /** Salinan internal app (filesDir/nv256): persisten, tak bergantung sumber/MediaStore. */
+
     static File saveInternal(Context c, File src, String name) throws Exception {
         File dir = new File(c.getFilesDir(), "nv256");
         if (!dir.exists()) dir.mkdirs();
@@ -415,11 +386,11 @@ public final class Nv256Share {
             byte[] b = new byte[65536]; int n;
             while ((n = in.read(b)) > 0) out.write(b, 0, n);
             out.flush();
-            try { out.getFD().sync(); } catch (Throwable ignored) {}   // 257: benar-benar di disk sebelum diputar
+            try { out.getFD().sync(); } catch (Throwable ignored) {}
         } finally { in.close(); out.close(); }
     }
 
-    /** Music/NovarioN via MediaStore (tanpa izin baru); balikan mediaStoreId. */
+
     static long saveToMusic(Context c, File src, String name, String title,
                             String artist, String mime, long durMs) throws Exception {
         if (Build.VERSION.SDK_INT >= 29) {
@@ -448,7 +419,7 @@ public final class Nv256Share {
                 v2.put(MediaStore.MediaColumns.IS_PENDING, 0);
                 c.getContentResolver().update(uri, v2, null, null);
                 long id = ContentUris.parseId(uri);
-                waitIndexed(c, id);   // 257: tunggu baris+ukuran terbaca sebelum diputar
+                waitIndexed(c, id);
                 return id;
             } catch (Exception e) {
                 try { c.getContentResolver().delete(uri, null, null); } catch (Throwable ignored) {}
@@ -477,7 +448,7 @@ public final class Nv256Share {
         return id[0];
     }
 
-    /** 257 (thread unduh): tunggu sebentar sampai baris MediaStore terbaca berukuran >0. */
+
     static void waitIndexed(Context c, long msId) {
         for (int i = 0; i < 10; i++) {
             Cursor cu = null;
@@ -492,11 +463,7 @@ public final class Nv256Share {
         }
     }
 
-    /**
-     * Main thread, coba berkala s.d. ~20 dtk: player siap -> putar lagu lokal;
-     * lagu itu jadi current -> buka sheet A-B Loop. Gagal: jujur, file tetap
-     * tersimpan di Musik lokal.
-     */
+
     static void playThenAb(final Saved s, final int attempt) {
         Activity act = Nv120.act();
         boolean mainReady = act instanceof MainActivity && Nv120.pc() != null;
@@ -529,9 +496,8 @@ public final class Nv256Share {
             NvUtil.MAIN.postDelayed(new Runnable() { public void run() { playThenAb(s, attempt + 1); } }, 500);
             return;
         }
-        // 257: sheet A-B dibuka sesudah lagu benar-benar bunyi, bukan saat
-        // masih buffering — bangun sheet+lirik di main thread persis saat
-        // decoder mulai = awal macet. Cadangan 4 dtk bila user pause duluan.
+
+
         if (matchedAt == 0) matchedAt = System.currentTimeMillis();
         boolean playing = false;
         try {
@@ -543,13 +509,13 @@ public final class Nv256Share {
             return;
         }
         matchedAt = 0;
-        // sudah diputar MusicService (background/lockscreen existing): buka A-B
+
         try { Nv149Ab.show(act, -1); } catch (Throwable e) { Log.w(TAG, "256 ab", e); }
     }
 
     static volatile String playedId;
     static volatile long playedAt;
-    static volatile long matchedAt;   // 257: sejak lagu share jadi current
+    static volatile long matchedAt;
 
     static void toastSaved() {
         try {

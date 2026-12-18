@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """1.08 sanity check: every field/method reference to an app class (com/metrolist/*, com/novarion/*) in the patched
 smali tree must resolve to a declaration in that class, its app superclasses or app interfaces.
 (Catches R8-stripped members like LyricsPosition.CENTER that patches start referencing.)
@@ -7,7 +7,7 @@ import os, re, sys, glob
 
 W = sys.argv[1]
 APP = ('Lcom/metrolist/', 'Lcom/novarion/')
-cls = {}  # name -> dict(super, ifaces, fields set(name:type), methods set(name(sig)ret))
+cls = {}
 for f in glob.glob(os.path.join(W, 'smali*', '**', '*.smali'), recursive=True):
     with open(f, encoding='utf-8', errors='replace') as fh:
         s = fh.read()
@@ -34,7 +34,7 @@ def has(c, kind, member, seen=None):
         r = has(p, kind, member, seen)
         if r: return True
         if r is None: unknown = True
-    # fields are practically never inherited from framework classes -> unresolved field = missing
+
     if unknown and kind == 'm': return None
     return False
 

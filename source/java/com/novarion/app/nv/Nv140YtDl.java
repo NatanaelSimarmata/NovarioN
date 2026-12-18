@@ -37,7 +37,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 1.03 vc40 — downloads (owner: worker "dl"): "Kualitas download" sheet + "Lokasi download", and the Account › Download list. */
+
 public final class Nv140YtDl {
     private Nv140YtDl() {}
 
@@ -105,7 +105,7 @@ public final class Nv140YtDl {
         MAIN.post(new Runnable() { public void run() { try { Toast.makeText(c, s, Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {} } });
     }
 
-    // ------------------------------------------------------------------ palette (r9-set: same effective theme as Music/YouTube)
+
     static final class Pal {
         boolean dark; int bg, sheet, text, text2, line, press, accent, onAccent;
         static Pal of(Context c) {
@@ -139,7 +139,7 @@ public final class Nv140YtDl {
         } catch (Throwable ignored) {}
     }
 
-    /** Radio dot: ring, filled centre when on. */
+
     static View radio(Context c, Pal p, boolean on) {
         FrameLayout f = new FrameLayout(c);
         GradientDrawable ring = new Nv225Gd(); ring.setShape(GradientDrawable.OVAL); ring.setStroke(dp(c, 2), on ? p.accent : p.text2);
@@ -157,7 +157,7 @@ public final class Nv140YtDl {
     static int lastH() { try { return NvCtx.prefs().getInt("nv140_dl_h", 0); } catch (Throwable t) { return 0; } }
     static void setLastH(int h) { try { NvCtx.prefs().edit().putInt("nv140_dl_h", h).apply(); } catch (Throwable ignored) {} }
 
-    // ================================================================== sheet
+
     public static void showSheet(final Activity a, final Video v) {
         try {
             if (a == null || a.isFinishing() || v == null || v.id == null) return;
@@ -343,8 +343,7 @@ public final class Nv140YtDl {
         }
     }
 
-    // ================================================================== Account › Download list
-    /** Account › Download list view (in-app + Movies/NovarioN). A fresh View on every call. */
+
     public static View listView(final Activity a) {
         final Pal p = Pal.of(a);
         final ScrollView sc = new ScrollView(a);
@@ -365,9 +364,9 @@ public final class Nv140YtDl {
 
     static final class ListUi {
         final Activity a; final Pal p; final LinearLayout col;
-        final Map<String, Object[]> live = new HashMap<String, Object[]>(); // task id -> {ProgressBar, TextView}
+        final Map<String, Object[]> live = new HashMap<String, Object[]>();
         String shape = ""; boolean loadingNow;
-        volatile Map<String, String> metaLines = new HashMap<String, String>(); // vc41 (dl): item id -> "channel · date"
+        volatile Map<String, String> metaLines = new HashMap<String, String>();
 
         ListUi(Activity a, Pal p, LinearLayout col) { this.a = a; this.p = p; this.col = col; }
 
@@ -402,7 +401,7 @@ public final class Nv140YtDl {
                 List<Nv140DlStore.Item> items;
                 try { items = Nv140DlStore.list(app); } catch (Throwable t) { items = new ArrayList<Nv140DlStore.Item>(); }
                 final List<Nv140DlStore.Item> fi = items;
-                final Map<String, String> lines = new HashMap<String, String>(); // vc41: item id -> "channel · date"
+                final Map<String, String> lines = new HashMap<String, String>();
                 for (Nv140DlStore.Item it : items) {
                     try {
                         Nv140Yt.DlMeta m = it.vid == null ? null : Nv140DlMeta.read(metaDir(app), it.vid);
@@ -609,16 +608,15 @@ public final class Nv140YtDl {
         }
     }
 
-    // ---- vc41 contract stubs (owner: worker "dl")
-    // vc41 (worker "dl"): metadata of downloaded videos — storage/logic in Nv140DlMeta (plain Java, unit-tested).
+
     static File metaDir(Context c) { return new File(c.getFilesDir(), "nv140_dl_meta"); }
 
-    /** Saved metadata of a downloaded video; null if none (e.g. 1.03 download not yet opened online). Local, any thread. */
+
     public static Nv140Yt.DlMeta meta(android.content.Context c, String videoId) {
         try {
             if (c == null || videoId == null) return null;
             Nv140Yt.DlMeta m = Nv140DlMeta.read(metaDir(c), videoId);
-            if (m != null && m.thumbFile == null) { // thumbnail of another download of the same video
+            if (m != null && m.thumbFile == null) {
                 for (Nv140DlStore.Item it : Nv140DlStore.load(c))
                     if (videoId.equals(it.vid) && it.thumbFile != null && new File(it.thumbFile).isFile()) { m.thumbFile = it.thumbFile; break; }
             }
@@ -626,7 +624,7 @@ public final class Nv140YtDl {
         } catch (Throwable t) { Log.w(TAG, "141 meta", t); return null; }
     }
 
-    /** Download record of a file (App or Movies/NovarioN) -> its metadata; null if none. */
+
     public static Nv140Yt.DlMeta metaForFile(android.content.Context c, java.io.File f) {
         try {
             String vid = vidForFile(c, f);
@@ -644,8 +642,7 @@ public final class Nv140YtDl {
 
     static final java.util.Set<String> REFRESHING = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
 
-    /** Watch page, bg thread, after details load: fill/refresh the record if this video is downloaded and its
-     *  metadata is missing (1.03 downloads), partial, or older than 7 days. No-op otherwise. */
+
     public static void refreshMeta(android.content.Context c, Nv140Yt.Details d) {
         String vid = d == null || d.video == null ? null : d.video.id;
         if (c == null || Nv140DlMeta.key(vid) == null) return;
@@ -662,7 +659,7 @@ public final class Nv140YtDl {
             Nv140Yt.DlMeta old = Nv140DlMeta.read(dir, vid);
             if (!Nv140DlMeta.needsRefresh(old, now)) return;
             Nv140Yt.DlMeta m = Nv140DlMeta.fromDetails(d, old, now);
-            if (!m.complete) return; // Details carried nothing useful: keep what we have
+            if (!m.complete) return;
             m.videoId = vid;
             if (m.thumbFile == null) m.thumbFile = thumbFile;
             if (Nv140DlMeta.write(dir, m)) Nv140DlMeta.fetchImages(dir, m, old != null);
@@ -670,7 +667,7 @@ public final class Nv140YtDl {
         finally { REFRESHING.remove(vid); }
     }
 
-    /** Download task (bg thread, before the index entry is added): store the record + images. Never throws. */
+
     static void saveMetaAtDownload(Context c, Video v, Nv140Yt.Details det, String thumbFile) {
         try {
             if (v == null || Nv140DlMeta.key(v.id) == null) return;
@@ -685,7 +682,7 @@ public final class Nv140YtDl {
         } catch (Throwable t) { Log.w(TAG, "141 meta save", t); }
     }
 
-    /** After deleting a download: drop the record + images if no other download of the same video remains. */
+
     static void dropMetaIfUnused(Context c, String vid) {
         try {
             if (vid == null) return;
@@ -695,7 +692,7 @@ public final class Nv140YtDl {
         } catch (Throwable t) { Log.w(TAG, "141 meta drop", t); }
     }
 
-    /** Orphan cleanup (files removed from Gallery etc.). keep = vids still indexed. */
+
     static void gcMeta(Context c, List<Nv140DlStore.Item> indexed) {
         try {
             java.util.Set<String> keep = new java.util.HashSet<String>();

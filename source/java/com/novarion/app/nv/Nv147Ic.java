@@ -37,15 +37,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN 1.10 vc47 task 12 (worker ic): Pengaturan › Tampilan › "Ikon aplikasi".
- * Android does not let an app swap its real launcher icon for an arbitrary picture (only pre-bundled activity-alias icons),
- * so the honest route is a pinned home-screen shortcut "NovarioN" with the user's cropped picture:
- *   row -> themed sheet (explanation, Pilih gambar, Kembali ke ikon asli) -> system photo picker (Nv120Pick, no permission)
- *   -> crop screen (Nv147IcCrop: square, pan + pinch, round + rounded-square previews) -> adaptive 108 dp bitmap with the
- *   crop in the 72 dp viewport -> ShortcutManager.requestPinShortcut / updateShortcuts (id nv147_icon, never pinned twice).
- * Strings: ic147_* (6 languages). Hook: one line at the top of Nv137Hub.addTampilan (Nv109.filter render path).
- */
+
 public final class Nv147Ic {
     private Nv147Ic() {}
 
@@ -53,7 +45,7 @@ public final class Nv147Ic {
     static final String SID = "nv147_icon";
     static final String MAIN_ACT = "com.metrolist.music.MainActivity";
     static final String AS = "com.metrolist.music.ui.screens.settings.ComposableSingletons$AppearanceSettingsKt";
-    /** Rows of the Tampilan theme group that survive Nv102.BANNED / Nv109.BANNED109 (AppearanceSettingsKt 1st group). */
+
     static final String[] THEME_MARKS = {"lambda$-1329842309"};
 
     static {
@@ -91,13 +83,13 @@ public final class Nv147Ic {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // =================================================================== settings row (Tampilan)
+
     private static Material3SettingsItem row;
     static volatile int home = Nv147IcPure.H_NONE;
     private static volatile String lastLog;
     private static volatile WeakReference<Context> ctxRef;
 
-    /** Called (one line) at the top of Nv137Hub.addTampilan, i.e. for every normal-mode settings group via Nv109.filter. */
+
     static void add(List<Object> out) {
         if (out == null || out.isEmpty()) return;
         if (Nv109.mode != Nv109.MODE_NORMAL && Nv109.mode != Nv109.MODE_TAMPILAN) return;
@@ -132,7 +124,7 @@ public final class Nv147Ic {
         return s;
     }
 
-    /** The anchor (NvVis waves row) is ours, never in BANNED today; checked anyway so a future ban is logged, not silent. */
+
     static boolean anchorBanned() {
         try {
             Set b = Nv102.banned();
@@ -151,7 +143,7 @@ public final class Nv147Ic {
     static Function2 desc() {
         return new Function2() {
             public Object invoke(Object c, Object i) {
-                try {   // Compose LocalContext = Activity hint for the click (same trick as the Dynamic Island row)
+                try {
                     Object lc = ((androidx.compose.runtime.GapComposer) c).consume(androidx.compose.ui.platform.AndroidCompositionLocals_androidKt.LocalContext);
                     if (lc instanceof Context) ctxRef = new WeakReference<Context>((Context) lc);
                 } catch (Throwable ignored) {}
@@ -183,13 +175,13 @@ public final class Nv147Ic {
         return c instanceof Activity ? (Activity) c : null;
     }
 
-    // =================================================================== state
+
     static SharedPreferences sp(Context c) { return c.getApplicationContext().getSharedPreferences("nv147_ic", Context.MODE_PRIVATE); }
     static File dir(Context c) { File d = new File(c.getFilesDir(), "nv147"); d.mkdirs(); return d; }
     static File iconFile(Context c) { return new File(dir(c), "icon.png"); }
     static File cropFile(Context c) { return new File(dir(c), "crop.png"); }
 
-    /** Custom icon exists: saved state, or our pinned shortcut is still on a home screen and enabled. */
+
     static boolean active(Context c) {
         if (c == null) return false;
         if (sp(c).getBoolean("on", false)) return true;
@@ -200,7 +192,7 @@ public final class Nv147Ic {
         return false;
     }
 
-    // =================================================================== sheet
+
     static void sheet(final Activity a) {
         final Nv120.Th th = Nv120.th(a);
         LinearLayout col = Nv120Pl.col(a);
@@ -250,7 +242,7 @@ public final class Nv147Ic {
         d[0].show();
     }
 
-    /** Small themed message sheet (title + text + OK). */
+
     static void msg(Activity a, String title, String body) {
         try {
             Nv120.Th th = Nv120.th(a);
@@ -278,7 +270,7 @@ public final class Nv147Ic {
         return b;
     }
 
-    // =================================================================== pick + decode
+
     static void pick(final Activity a) {
         Nv120Pick.pick(a, new Nv120List.Cb<Uri>() { public void on(final Uri u) {
             Nv120.IO.execute(new Runnable() { public void run() {
@@ -322,14 +314,13 @@ public final class Nv147Ic {
         } catch (Throwable t) { Log.w(TAG, "decode", t); return null; }
     }
 
-    // =================================================================== build icon + shortcut
-    /** Adaptive 108 dp bitmap: crop fills the centred 72 dp viewport, the bleed shows the crop's real surroundings. */
+
     static Bitmap adaptive(Bitmap src, int[] crop) {
         int S = Nv147IcPure.CANVAS;
         Bitmap out = Bitmap.createBitmap(S, S, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(out);
         Rect cr = new Rect(crop[0], crop[1], crop[0] + crop[2], crop[1] + crop[2]);
-        try {   // background: average colour of the crop (visible only where the bleed leaves the picture)
+        try {
             Bitmap one = Bitmap.createScaledBitmap(Bitmap.createBitmap(src, cr.left, cr.top, cr.width(), cr.height()), 1, 1, true);
             cv.drawColor(one.getPixel(0, 0) | 0xFF000000);
         } catch (Throwable ignored) { cv.drawColor(0xFF101018); }
@@ -341,7 +332,7 @@ public final class Nv147Ic {
             RectF to = new RectF((from.left - bl[0]) * k, (from.top - bl[1]) * k, (from.right - bl[0]) * k, (from.bottom - bl[1]) * k);
             cv.drawBitmap(src, from, to, new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
         }
-        // the crop itself again, exactly on the 72 dp viewport (no rounding drift between bleed and viewport)
+
         int[] z = Nv147IcPure.safeZone(S);
         cv.drawBitmap(src, cr, new Rect(z[0], z[0], z[0] + z[1], z[0] + z[1]), new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
         return out;
@@ -354,7 +345,7 @@ public final class Nv147Ic {
         if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f); }
     }
 
-    /** Called by the crop screen ("Pakai"). Heavy work off the main thread, shortcut calls on it. */
+
     static void apply(final Activity a, final Bitmap src, final int[] crop) {
         Nv120.IO.execute(new Runnable() { public void run() {
             Bitmap ic = null;

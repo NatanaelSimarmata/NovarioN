@@ -9,17 +9,11 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * 1.09 vc46 rc (task 7 "Kenali lagu"): pure logic, no Android classes (unit-tested in qa146/rc with org.json).
- * - Shazam request body / URL / response parsing (same endpoint + JSON shape as Metrolist's com.metrolist.shazamkit.Shazam)
- * - PCM resampling to 16 kHz (VibraSignature.REQUIRED_SAMPLE_RATE)
- * - LRCLIB /api/search parsing + query variants
- * - best-query choice and "Pilihan pencarian suara" chip building
- */
+
 public final class Nv146RcPure {
     private Nv146RcPure() {}
 
-    // ================================================================== text
+
     public static String norm(String s) {
         if (s == null) return "";
         String n = Normalizer.normalize(s, Normalizer.Form.NFKD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
@@ -40,7 +34,7 @@ public final class Nv146RcPure {
         return w;
     }
 
-    /** Speech alternatives: trimmed, non-empty, de-duplicated (normalised), longest-first kept in given order, max n. */
+
     public static List<String> cleanAlts(List<String> in, int max) {
         List<String> out = new ArrayList<String>();
         if (in == null) return out;
@@ -56,31 +50,28 @@ public final class Nv146RcPure {
         return out;
     }
 
-    /** Partial/final merge: the longest partial can hold words the final result dropped (singing often ends early). */
+
     public static List<String> mergeSpeech(List<String> finals, List<String> partial) {
         List<String> all = new ArrayList<String>();
         if (finals != null) all.addAll(finals);
         if (partial != null && !partial.isEmpty()) {
             String p = clean(partial.get(0));
-            if (!all.isEmpty() && words(p).size() > words(all.get(0)).size() + 1) all.add(0, p); // much longer partial first
+            if (!all.isEmpty() && words(p).size() > words(all.get(0)).size() + 1) all.add(0, p);
             else all.addAll(partial);
         }
         return cleanAlts(all, 5);
     }
 
-    // ================================================================== query choice
+
     public static final int SRC_NONE = 0, SRC_SHAZAM = 1, SRC_SPEECH = 2, SRC_TYPED = 3;
 
-    /** Result of the decision: query (null = nothing heard -> open search with hint) + source. */
+
     public static final class Choice {
         public String query; public int src;
         Choice(String q, int s) { query = q; src = s; }
     }
 
-    /**
-     * Shazam title + artist when matched; else typed text; else best speech alternative (max 12 words); else null.
-     * Never "not found": a null query only means "open the search page with a hint".
-     */
+
     public static Choice choose(String shTitle, String shArtist, String typed, List<String> speech) {
         String t = clean(shTitle);
         if (!t.isEmpty()) {
@@ -102,8 +93,7 @@ public final class Nv146RcPure {
         return b.toString();
     }
 
-    // ================================================================== LRCLIB
-    /** LRCLIB /api/search?q= (a JSON array). Row = {trackName, artistName}; instrumental and empty titles skipped. */
+
     public static List<String[]> parseLrclib(String body, int max) {
         List<String[]> out = new ArrayList<String[]>();
         if (body == null) return out;
@@ -125,10 +115,7 @@ public final class Nv146RcPure {
         return out;
     }
 
-    /**
-     * LRCLIB's q matches title / artist / album words (verified 2026-12-10: a whole lyric line returns [] while
-     * "aku yang tersakiti" returns the song), so try the phrase, then short word windows. Max n queries.
-     */
+
     public static List<String> lrcQueries(String text, int n) {
         List<String> out = new ArrayList<String>();
         List<String> w = words(text);
@@ -156,7 +143,7 @@ public final class Nv146RcPure {
         return s.toString();
     }
 
-    /** Merge rows of several LRCLIB calls: same title+artist (normalised) counted once, first-seen order. */
+
     public static List<String[]> mergeRows(List<List<String[]>> lists, int max) {
         List<String[]> out = new ArrayList<String[]>();
         Set<String> seen = new HashSet<String>();
@@ -173,22 +160,19 @@ public final class Nv146RcPure {
         return out;
     }
 
-    // ================================================================== chips
+
     public static final class Chip {
         public final String label, query;
         Chip(String l, String q) { label = l; query = q; }
     }
 
-    /** "Judul – Artis" (en dash), or just the title. */
+
     public static String label(String title, String artist) {
         String t = clean(title), a = clean(artist);
         return a.isEmpty() ? t : t + " \u2013 " + a;
     }
 
-    /**
-     * "Pilihan pencarian suara": LRCLIB titles first (max 5, query = "title artist"), then the other speech/typed
-     * alternatives (max 3). Nothing equal to the main query, nothing twice. Total max 8.
-     */
+
     public static List<Chip> chips(List<String[]> lrc, List<String> alts, String mainQuery) {
         List<Chip> out = new ArrayList<Chip>();
         Set<String> seen = new HashSet<String>();
@@ -217,7 +201,7 @@ public final class Nv146RcPure {
         return out;
     }
 
-    /** Chip row is shown on a results page only for the queries of the current recognizer session (max 15 min). */
+
     public static boolean showChips(List<String> sessionQueries, String current, long ageMs) {
         if (sessionQueries == null || sessionQueries.isEmpty() || current == null) return false;
         if (ageMs < 0 || ageMs > 15L * 60 * 1000) return false;
@@ -227,8 +211,7 @@ public final class Nv146RcPure {
         return false;
     }
 
-    // ================================================================== audio
-    /** Mono 16-bit samples, any rate -> 16 kHz (box-filter average when down-sampling, linear when up-sampling). */
+
     public static short[] resample(short[] in, int n, int inRate, int outRate) {
         if (in == null || n <= 0) return new short[0];
         if (inRate == outRate) { short[] o = new short[n]; System.arraycopy(in, 0, o, 0, n); return o; }
@@ -258,7 +241,7 @@ public final class Nv146RcPure {
         return b;
     }
 
-    /** RMS level 0..1 of a block (for the listening orb). */
+
     public static float level(short[] s, int n) {
         if (n <= 0) return 0;
         double sum = 0;
@@ -267,10 +250,10 @@ public final class Nv146RcPure {
         return (float) Math.min(1.0, r * 6.0);
     }
 
-    /** Sample windows (seconds of audio) at which a Shazam attempt is sent: 5, 8, 12 s (total budget ~12 s). */
+
     public static final int[] ATTEMPT_MS = {5000, 8000, 12000};
 
-    // ================================================================== Shazam (same as com.metrolist.shazamkit.Shazam)
+
     public static final String SH_BASE = "https://amp.shazam.com/discovery/v5/en/US/android/-/tag/";
     public static final String[] SH_UA = {
             "Dalvik/2.1.0 (Linux; U; Android 6.0.1; SM-G920F Build/MMB29K)",
@@ -285,7 +268,7 @@ public final class Nv146RcPure {
                 + "?sync=true&webv3=true&sampling=true&connected=&shazamapiversion=v3&sharehub=true&video=v3";
     }
 
-    /** r1..r3 in [0,1): random geolocation exactly like Metrolist (altitude 100..500, lat -90..90, lon -180..180). */
+
     public static String shBody(String uri, long samplems, long ts, String tz, double r1, double r2, double r3) throws Exception {
         JSONObject geo = new JSONObject();
         geo.put("altitude", r1 * 400.0 + 100.0);
@@ -303,7 +286,7 @@ public final class Nv146RcPure {
         return o.toString();
     }
 
-    /** {title, artist} when the response has a match with a track title, else null. */
+
     public static String[] shParse(String body) {
         if (body == null) return null;
         try {
@@ -319,17 +302,16 @@ public final class Nv146RcPure {
         } catch (Throwable e) { return null; }
     }
 
-    // ================================================================== hand-off chain (Nyanyikan)
-    /** Order of the singing hand-off: Google hum-to-search, YouTube app search, own speech fallback. */
+
     public static final String ACT_GOOGLE_MUSIC = "com.google.android.googlequicksearchbox.MUSIC_SEARCH";
     public static final String PKG_GOOGLE = "com.google.android.googlequicksearchbox";
     public static final String PKG_YT = "com.google.android.youtube";
     public static final int STEP_GOOGLE = 0, STEP_YT = 1, STEP_OWN = 2;
 
-    /** Next step after `failed` (STEP_OWN never fails: it always ends in the in-app search). */
+
     public static int nextStep(int failed) { return failed >= STEP_OWN ? STEP_OWN : failed + 1; }
 
-    /** App-language tag for SpeechRecognizer (Indonesian default). */
+
     public static String speechTag(String lang) {
         if (lang == null || lang.isEmpty()) return "id-ID";
         String l = lang.toLowerCase(Locale.ROOT);

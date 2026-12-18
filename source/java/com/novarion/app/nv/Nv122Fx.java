@@ -14,11 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-/**
- * NovarioN 1.22: optional video effects (Nova 14:14: none on by default, each one a choice).
- * Bintang (stars), Kilau (glow), Pecah (shatter), Awan (clouds), Cahaya matahari (sun rays / light leak),
- * Pantulan air (water reflection; both project types since 1.22 vc30). Each has an on/off and a strength.
- */
+
 final class Nv122Fx {
     static final int STARS = 0, GLOW = 1, SHATTER = 2, CLOUDS = 3, SUN = 4, WATER = 5, N = 6;
     static final String[] KEYS = {"fx122_stars", "fx122_glow", "fx122_shatter", "fx122_clouds", "fx122_sun", "fx122_water"};
@@ -41,9 +37,9 @@ final class Nv122Fx {
     }
 
     final boolean[] on = new boolean[N];
-    /** 1.22 vc33: redraw callbacks of the on/off rows (Sinematik switches Pantulan air on from outside). */
-    final transient java.util.ArrayList<Runnable> redraws = new java.util.ArrayList<Runnable>();   // r5-fx: transient (UI callbacks, never part of the project JSON)
-    /** r5-fx (item 9): the 14 new whole-frame effects (Nv156Fx*), all off; saved/undone with the project as "x". */
+
+    final transient java.util.ArrayList<Runnable> redraws = new java.util.ArrayList<Runnable>();
+
     Nv156FxSet x = new Nv156FxSet();
     void refreshRows() { for (Runnable r : new java.util.ArrayList<Runnable>(redraws)) { try { r.run(); } catch (Throwable ignored) {} } }
     final float[] amt = {0.6f, 0.6f, 0.6f, 0.5f, 0.5f, 0.6f};
@@ -51,11 +47,11 @@ final class Nv122Fx {
     boolean is(int k) { return on[k]; }
     float a(int k) { return on[k] ? amt[k] : 0f; }
 
-    Nv122Fx copy() { Nv122Fx f = new Nv122Fx(); System.arraycopy(on, 0, f.on, 0, N); System.arraycopy(amt, 0, f.amt, 0, N); f.x = x == null ? new Nv156FxSet() : x.copy(); return f; }   // r5-fx: + x
+    Nv122Fx copy() { Nv122Fx f = new Nv122Fx(); System.arraycopy(on, 0, f.on, 0, N); System.arraycopy(amt, 0, f.amt, 0, N); f.x = x == null ? new Nv156FxSet() : x.copy(); return f; }
 
-    // =================================================================== UI section
+
     static void section(final Nv122Ui ui, LinearLayout col, final Nv122Fx fx, boolean water, final Runnable changed) {
-        // r5-fx (item 9, Nova 19:34): compact chip row (6 existing + 14 new) + "^" previews; the old tall rows stay as fallback
+
         if (water) try { fx.redraws.clear(); Nv156FxUi.build(ui, col, fx, true, changed); return; } catch (Throwable e) { android.util.Log.w("Nv122Fx", "r5-fx section", e); col.removeAllViews(); }
         col.addView(ui.head(Nv105T.t("fx122_title")));
         col.addView(ui.note(Nv105T.t("fx122_sub")));
@@ -63,7 +59,7 @@ final class Nv122Fx {
         rows(ui, col, fx, order, changed);
     }
 
-    /** 1.22 vc31 task 9: the same on/off + strength rows in any order (Poster: water, stars, clouds, sun, glow). */
+
     static void rows(final Nv122Ui ui, LinearLayout col, final Nv122Fx fx, int[] order, final Runnable changed) {
         for (final int k : order) {
             final LinearLayout box = new LinearLayout(ui.a);
@@ -94,14 +90,14 @@ final class Nv122Fx {
         }
     }
 
-    // =================================================================== drawing (deterministic: preview == export)
+
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     Bitmap cloud;
 
     static long rnd(long s) { return s * 6364136223846793005L + 1442695040888963407L; }
     static float u(long s) { return ((s >>> 33) & 0xFFFF) / 65535f; }
 
-    /** Twinkling stars + a few cross sparkles (ref1 feel). */
+
     void stars(Canvas c, int W, int H, long t) {
         float k = a(STARS);
         if (k <= 0) return;
@@ -133,7 +129,7 @@ final class Nv122Fx {
 
     Bitmap cloudBmp() {
         if (cloud != null) return cloud;
-        // 1.22b: denser puff (solid white core + soft rim + light grey underside) so clouds read on dark, light and photo backgrounds
+
         Bitmap b = Bitmap.createBitmap(512, 240, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -149,17 +145,14 @@ final class Nv122Fx {
         return b;
     }
 
-    /**
-     * Soft clouds drifting sideways. 1.22b: drawn above photo/video layers (below the text), already spread over the frame at
-     * t = 0, faster drift and stronger opacity so they are clearly visible in preview and export.
-     */
+
     void clouds(Canvas c, int W, int H, long t) {
         float k = a(CLOUDS);
         if (k <= 0) return;
         Bitmap b = cloudBmp();
         float[] ys = {0.10f, 0.30f, 0.55f, 0.80f, 0.20f};
         float[] sc = {0.95f, 0.70f, 1.05f, 0.80f, 0.55f};
-        float[] sp = {0.030f, 0.045f, 0.022f, 0.036f, 0.055f};    // frame widths per second
+        float[] sp = {0.030f, 0.045f, 0.022f, 0.036f, 0.055f};
         float[] x0 = {0.05f, 0.55f, 0.30f, 0.75f, 0.15f};
         p.setShader(null);
         for (int i = 0; i < ys.length; i++) {
@@ -175,7 +168,7 @@ final class Nv122Fx {
 
     final Path ray = new Path();
 
-    /** Warm sun glow in the top corner with slowly turning rays, plus a light leak. */
+
     void sun(Canvas c, int W, int H, long t) {
         float k = a(SUN);
         if (k <= 0) return;
@@ -201,6 +194,6 @@ final class Nv122Fx {
         p.setShader(null);
     }
 
-    /** Text glow radius / alpha factor for a given unit size. */
+
     float glowR(float U) { return U * (0.010f + 0.028f * a(GLOW)); }
 }

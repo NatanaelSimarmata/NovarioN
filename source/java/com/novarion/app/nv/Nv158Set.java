@@ -28,19 +28,13 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function2;
 
-/**
- * NovarioN Truth Final r7 (worker set):
- *  #8 Mode Efisien locks Display Size 100 % (r13 label, old 125 % look) + Waves off + Dynamic Island off (pre-Efisien state remembered,
- *     restored on Netral/Turbo). #9 player Back gate by sheet progress (patch158_set.py calls backEnabled).
- *  #10 themed choice dialogs / builders for settings sub-pages (Nv120 theme, incl. Blue Frost).
- *  #15 "Laporkan masalah" row for Tentang (mail to the support group, version + phone prefilled).
- */
+
 public final class Nv158Set {
     private Nv158Set() {}
 
     static final String TAG = "NvSet158";
     static final String K_HAS = "nv158_pre_has", K_PRE_SIZE = "nv158_pre_size";
-    static final String K_PRE_LEGACY85 = "nv158_pre_legacy85";   // r13: legacy old-85 density follows the snapshot
+    static final String K_PRE_LEGACY85 = "nv158_pre_legacy85";
     static final String K_PRE_WAVES = "nv158_pre_waves", K_PRE_DI = "nv158_pre_di";
     static final String SUPPORT = "novarion-support@googlegroups.com";
 
@@ -81,21 +75,14 @@ public final class Nv158Set {
     public static void toastLocked() { try { NvUtil.toast(t("set158_locked_d")); } catch (Throwable ignored) {} }
     public static boolean locked() { return Nv158SetPure.locked(Nv157Mode.mode()); }
 
-    // ------------------------------------------------------------------ #9 Back gate (called from smali patch)
-    /**
-     * PlayerKt BackHandler enabled: sheet visibly above the mini anchor, at every Display Size (r14,
-     * NOTES-165-back.md). Progress first; if progress says no (it is forced to 0 while the sheet is
-     * "adjusting" to new bounds, when Back used to fall through and pop/exit), fall back to the raw
-     * sheet value vs its collapsed/expanded bounds, which still shows the full-screen player.
-     */
+
     public static boolean backEnabled(BottomSheetState s) {
-        // r15 (NOTES-166-back.md): delegate to Nv166Back. The r14 body called the non-existent
-        // getValue_D9Ej5fM() (underscore; real name has a dash), so its adjusting-window
-        // fallback always threw NoSuchMethodError into the catch-all and returned false.
+
+
         return Nv166Back.armed(s);
     }
 
-    // ------------------------------------------------------------------ #8 snapshot / force / restore
+
     static SharedPreferences sp() { return NvCtx.prefs(); }
 
     static boolean hasSnapshot() {
@@ -106,7 +93,7 @@ public final class Nv158Set {
         try {
             Context c = NvCtx.ctx();
             Boolean b = c == null ? null : NvPrefs.bool(c, "nvWaves");
-            return b == null || b.booleanValue();   // NvVis.enabled(): missing = on
+            return b == null || b.booleanValue();
         } catch (Throwable t) { return true; }
     }
 
@@ -144,7 +131,7 @@ public final class Nv158Set {
         } catch (Throwable t) { Log.w(TAG, "waves", t); }
     }
 
-    /** Efisien force: Waves + DI off now (Display Size via Nv157Set.density() + relock). */
+
     static void force() {
         setWaves(false);
         try { Nv137Di.modeForce(false); } catch (Throwable t) { Log.w(TAG, "di force", t); }
@@ -165,35 +152,35 @@ public final class Nv158Set {
         } catch (Throwable t) { Log.w(TAG, "restore", t); }
     }
 
-    /** Mode picker entry (Nv157Set.chooseMode): transition + refresh + relock, all in one place. */
+
     public static void setMode(Activity a, int newMode) {
         int old = Nv157Mode.mode();
         int act = Nv158SetPure.transition(old, newMode, hasSnapshot());
         if (act == Nv158SetPure.ACT_SAVE_AND_FORCE) snapshot();
-        Nv159Set.beforeMode(old, newMode);   // r8-set #4: snapshot theme/view/video before the flip
+        Nv159Set.beforeMode(old, newMode);
         Nv157Mode.set(newMode);
-        Nv174Ui.applyModePreset(newMode);   // 212: Efisien kanan terkunci / Netral tengah / Turbo kiri
+        Nv174Ui.applyModePreset(newMode);
         if (act == Nv158SetPure.ACT_SAVE_AND_FORCE) force();
         else if (act == Nv158SetPure.ACT_RESTORE) restore();
-        Nv159Set.afterMode(a, old, newMode);   // r8-set #4/#14: original theme + Audio only / exact restore
+        Nv159Set.afterMode(a, old, newMode);
         try { if (a != null) Nv157Mode.apply(a); } catch (Throwable t) { Log.w(TAG, "apply", t); }
         Nv157Set.changed();
         Nv157Set.relock();
     }
 
-    /** From Nv105.init: r6 Efisien users get a snapshot of their current state, then the locks apply. */
+
     public static void init(Context c) {
         try {
-            Nv157Set.migrate164();   // r13: relabel saved/snapshot size first, so snapshot() below stores new labels
+            Nv157Set.migrate164();
             int act = Nv158SetPure.startAction(Nv157Mode.mode(), hasSnapshot());
             if (act == Nv158SetPure.ACT_SAVE_AND_FORCE) { snapshot(); force(); }
             else if (act == Nv158SetPure.ACT_FORCE_ONLY) force();
-            if (locked()) Nv174Ui.applyModePreset(Nv157SetPure.EFISIEN);   // 212: lock holds at start
-            Nv159Set.init(c);   // r8-set #4: theme/view snapshot+force (r7 Efisien users included)
+            if (locked()) Nv174Ui.applyModePreset(Nv157SetPure.EFISIEN);
+            Nv159Set.init(c);
         } catch (Throwable t) { Log.w(TAG, "init", t); }
     }
 
-    /** From Nv107Lock.lockNow (every start + mode/size change): Waves stays off while Efisien. */
+
     public static void lock(Context ctx, Map<String, Object> m) {
         if (!locked() || ctx == null || m == null) return;
         Boolean cur = null;
@@ -201,7 +188,7 @@ public final class Nv158Set {
         if (cur == null || cur.booleanValue()) m.put("nvWaves", Boolean.FALSE);
     }
 
-    /** From Nv109.filter, after the picker/rows are added: Waves switch row dimmed + note while Efisien. */
+
     public static boolean lockRows(List<Object> out) {
         if (out == null || !locked()) return false;
         try {
@@ -226,8 +213,7 @@ public final class Nv158Set {
         return false;
     }
 
-    // ------------------------------------------------------------------ #10 themed dialogs
-    /** AlertDialog builder in the current app theme's light/dark (activity theme is light -> plain white before). */
+
     public static AlertDialog.Builder builder(Context c) {
         boolean dark = true;
         try { dark = Nv120.th(c).dark; } catch (Throwable ignored) {}
@@ -235,7 +221,7 @@ public final class Nv158Set {
                 : android.R.style.Theme_Material_Light_Dialog_Alert);
     }
 
-    /** Show + tint window/buttons to the app theme card/accent (Blue Frost etc.), not stock grey/white. */
+
     public static AlertDialog showThemed(AlertDialog d, Context c) {
         try {
             d.show();
@@ -251,10 +237,7 @@ public final class Nv158Set {
         return d;
     }
 
-    /**
-     * Themed bottom-sheet choice list (settings sub-pages): title, rows with optional subtitle,
-     * check mark on `selected` (-1 = plain items). Callback gets (null, index) like AlertDialog items.
-     */
+
     public static void choice(final Activity a, String title, final String[] titles, final String[] subs,
                               final int selected, final DialogInterface.OnClickListener cb) {
         if (a == null || titles == null) return;
@@ -278,14 +261,14 @@ public final class Nv158Set {
                 final int idx = i;
                 LinearLayout row = new LinearLayout(a);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(Nv120.dp(a, 20), Nv120.dp(a, 13), Nv120.dp(a, 20), Nv120.dp(a, 13));   // r21
-                row.setMinimumHeight(Nv120.dp(a, Nv174Ui.minRowDp()));   // r21: >=56dp touch target
+                row.setPadding(Nv120.dp(a, 20), Nv120.dp(a, 13), Nv120.dp(a, 20), Nv120.dp(a, 13));
+                row.setMinimumHeight(Nv120.dp(a, Nv174Ui.minRowDp()));
                 row.setContentDescription(titles[i]);
                 if (idx == selected) row.setBackground(Nv120.box(th.card2, Nv120.dp(a, 16), 0, 0));
                 LinearLayout tx = Nv120Pl.col(a);
                 tx.addView(Nv120.tv(a, titles[i], 16f, th.fg, idx == selected));
                 if (subs != null && i < subs.length && subs[i] != null && subs[i].length() > 0) {
-                    TextView sub = Nv120.tv(a, subs[i], 13.5f, th.fg2, false);   // r21
+                    TextView sub = Nv120.tv(a, subs[i], 13.5f, th.fg2, false);
                     sub.setLineSpacing(0, 1.2f);
                     sub.setPadding(0, Nv120.dp(a, 2), 0, 0);
                     tx.addView(sub);
@@ -295,7 +278,7 @@ public final class Nv158Set {
                 row.setClickable(true);
                 row.setOnClickListener(new View.OnClickListener() {
                     public void onClick(View v) {
-                        Nv174Ui.haptic(v);   // r21
+                        Nv174Ui.haptic(v);
                         Nv120Pl.dismiss(dlg[0]);
                         if (cb != null) cb.onClick(null, idx);
                     }
@@ -310,9 +293,9 @@ public final class Nv158Set {
         } catch (Throwable t) { Log.w(TAG, "choice", t); }
     }
 
-    // ------------------------------------------------------------------ #15 report a problem
+
     static String version() {
-        try { return Nv135Ver.name(); } catch /* r33 C6 plain 1.23 */ (Throwable t) { return "-"; }
+        try { return Nv135Ver.name(); } catch  (Throwable t) { return "-"; }
     }
 
     static String model() {
@@ -341,7 +324,7 @@ public final class Nv158Set {
         }
     }
 
-    /** Tentang row (glass card like the contact links there). */
+
     public static View reportRow(final Context c) {
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);

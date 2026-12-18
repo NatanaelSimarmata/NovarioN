@@ -1,15 +1,6 @@
-# Truth Final r7 worker "qs" (#19 Quick Settings tile "Penelusuran Lagu").
-# exec'd from patch137.py (globals: smali, rd, wr, rep, replace_method, LOG, W, os, re).
-# The tile service ALREADY exists (Metrolist MusicRecognizerTileService: exported, @drawable/mic,
-# BIND_QUICK_SETTINGS_TILE, QS_TILE filter) — adding a second one would duplicate the tile, so this
-# patch repoints the existing one at Nv158Qs and renames its label. No new permission:
-# RECORD_AUDIO + FOREGROUND_SERVICE_MICROPHONE are already declared (19 total, asserted below).
-# Old behaviour replaced: mic granted -> RecognitionForegroundService only (app never opened);
-# new: tap -> MainActivity RECOGNITION auto-start -> Nv146Rc Kenali lagu listening immediately.
-# RecognitionForegroundService itself is untouched (widget recognition still uses it).
-# Coordinator: add 'patch158_qs.py' to the _f158 list in patch137.py.
 
-# 1) Manifest: assert the existing tile declaration is exactly as expected (pre-rename names here).
+
+
 _mf158qs = os.path.join(W, 'AndroidManifest.xml')
 _s158qs = rd(_mf158qs)
 _tile158qs = ('<service android:exported="true" android:icon="@drawable/mic" '
@@ -23,8 +14,7 @@ assert _s158qs.count('android.permission.FOREGROUND_SERVICE_MICROPHONE') == 1, '
 assert 'Nv158Qs' not in _s158qs, '158-qs manifest already patched'
 LOG.append('OK 158-qs manifest tile service present (BIND_QUICK_SETTINGS_TILE + QS_TILE, no new permission)')
 
-# 2) Tile label in res (edit-panel name before first onStartListening; Nv158Qs then sets the
-#    app-language label/subtitle live). Same 6 languages as qs158_tile.
+
 import re as _re158qs
 _labels158qs = {
     'values': 'Song Search',
@@ -42,7 +32,7 @@ for _d158qs, _v158qs in _labels158qs.items():
     wr(_f158qs, _re158qs.sub(_pat158qs, lambda m: m.group(1) + _v158qs + m.group(2), _x158qs))
 LOG.append('OK 158-qs res qs_tile_music_recognizer label x6 (Penelusuran Lagu / Song Search / ...)')
 
-# 3) TileService bodies -> public Nv158Qs (logic + guards live there; super calls kept).
+
 _p158qs = smali('com/metrolist/music/quicksettings/MusicRecognizerTileService')
 assert 'Nv158Qs' not in rd(_p158qs), '158-qs tile smali already patched'
 _NV158QS = 'Lcom/novarion/app/nv/Nv158Qs;'

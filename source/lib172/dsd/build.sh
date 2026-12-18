@@ -1,6 +1,6 @@
-#!/bin/bash
-# NovarioN 1.23 r20 task 5 — build libnvdsd.so (own DSD/DST native decoder) for the 4 Android ABIs.
-# Usage: bash lib172/dsd/build.sh [abi ...]   Output: lib149/so/<abi>/libnvdsd.so   (NDK r27c, API 26, 16 KB pages)
+
+
+
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 NDK="${NDK:-$HOME/workspace/tools/ndk/android-ndk-r27c}"

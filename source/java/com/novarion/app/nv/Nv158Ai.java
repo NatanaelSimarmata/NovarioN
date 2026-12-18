@@ -25,17 +25,7 @@ import com.metrolist.music.models.MediaMetadata;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Truth Final r7 worker "ai" — #5 AI plays the user's own collections first, #7 AI sheet above the
- * keyboard, #14 one-time welcome card for new users. Pure decisions in Nv158AiPure (qa158/ai).
- *
- * #5 root cause (r6): "putar My Favorite Music" hit Nv143AiCmd.VAGUE (favorite/playlist) -> went to the
- * AI -> playSong query title search -> a similarly titled song. Now collection commands resolve locally
- * (no quota) before the local parser/AI, an AI playSong query that exactly names a collection/own
- * playlist is redirected to the collection, and the model also gets a playCollection function.
- * Collections are played as a real queue (Nv120.playAll / ListQueue) from song.db — the same rows the
- * Perpustakaan screens show. A matched-but-empty collection answers "masih kosong", never a title search.
- */
+
 final class Nv158Ai {
     private Nv158Ai() {}
 
@@ -62,7 +52,7 @@ final class Nv158Ai {
                     "Még nincs lejátszási listád. Hozz létre egyet a Perpustakaan-ban.",
                     "プレイリストがまだありません。Perpustakaan で作成してください。",
                     "你還沒有播放清單,請先在 Perpustakaan 建立。");
-            // r14 (Nova, r13 test): welcome card is English ONLY in every locale — all columns identical.
+
             Nv105T.p("ai158_w_title", "Welcome to NovarioN! 🎉", "Welcome to NovarioN! 🎉",
                     "Welcome to NovarioN! 🎉", "Welcome to NovarioN! 🎉", "Welcome to NovarioN! 🎉", "Welcome to NovarioN! 🎉");
             Nv105T.p("ai158_w_ai", "✦ NovarioN AI — tap the ✦ star on Home, then ask or command: \"play my favorites\", volume, EQ, 3D sound style…",
@@ -90,8 +80,7 @@ final class Nv158Ai {
 
     static String t(String k) { return Nv105T.t(k); }
 
-    // ================================================================== #5 collections
-    /** User playlist names (editable only = buatan sendiri). Off the main thread (DB). */
+
     static List<Nv120.Pl> userPlaylists() {
         try { return Nv120.playlists(true); } catch (Throwable t) { Log.w(TAG, "pls", t); return new ArrayList<Nv120.Pl>(); }
     }
@@ -102,13 +91,10 @@ final class Nv158Ai {
         return out;
     }
 
-    /**
-     * Local collection command, checked BEFORE Nv143AiCmd/AI in Nv142Ai.musicBlocking (bg thread).
-     * true = handled (played, empty, or "which playlist?") — no AI call, no quota.
-     */
+
     static boolean tryLocal(String userText, Nv142Ai.Reply rep) {
         try {
-            // cheap pre-check without DB: alias hit, or a play verb (then playlist names are worth loading)
+
             Nv158AiPure.Hit h = Nv158AiPure.parseCommand(userText, null);
             List<Nv120.Pl> pls = null;
             if (h == null) {
@@ -121,7 +107,7 @@ final class Nv158Ai {
         } catch (Throwable t) { Log.w(TAG, "tryLocal", t); return false; }
     }
 
-    /** AI playSong query redirect: exact collection / own-playlist name -> play it instead of searching. */
+
     static boolean tryQuery(String query, Nv142Ai.Reply rep) {
         try {
             Nv158AiPure.Hit h = Nv158AiPure.matchQuery(query, null);
@@ -136,7 +122,7 @@ final class Nv158Ai {
         } catch (Throwable t) { Log.w(TAG, "tryQuery", t); return false; }
     }
 
-    /** playCollection function call: kind enum / playlist name from the model. */
+
     static boolean tryKind(String kind, String name, boolean shuffle, Nv142Ai.Reply rep) {
         try {
             int k = kindOf(kind);
@@ -144,7 +130,7 @@ final class Nv158Ai {
                 List<Nv120.Pl> pls = userPlaylists();
                 String m = Nv158AiPure.matchPlaylist(Nv158AiPure.norm(name), names(pls));
                 if (m != null) { playHit(new Nv158AiPure.Hit(Nv158AiPure.K_PL_NAMED, shuffle, m), pls, rep); return true; }
-                if (k == Nv158AiPure.K_NONE) return false;   // unknown name: let the caller report, never search it
+                if (k == Nv158AiPure.K_NONE) return false;
             }
             if (k == Nv158AiPure.K_NONE) return false;
             playHit(new Nv158AiPure.Hit(k, shuffle, null), null, rep);
@@ -168,7 +154,7 @@ final class Nv158Ai {
         return Nv158AiPure.K_NONE;
     }
 
-    /** Display/queue title per kind (existing Perpustakaan strings where they exist). */
+
     static String title(int kind, String plName) {
         switch (kind) {
             case Nv158AiPure.K_FAV: return t("lb110_fav");
@@ -185,7 +171,7 @@ final class Nv158Ai {
         }
     }
 
-    /** Rows for a kind, same sources/order as the Perpustakaan screens. Off the main thread. */
+
     static List<Nv120.Row> rows(int kind, String plId) {
         List<Nv120.Row> out = new ArrayList<Nv120.Row>();
         try {
@@ -200,7 +186,7 @@ final class Nv158Ai {
                     out = Nv120.playlistRows("LP_MONTHLY_MOST");
                     if (out.isEmpty()) out = recentTop(30);
                     return out;
-                case Nv158AiPure.K_TOP:   // same definition as sync Teratas 70 (Nv139Sync): event play time
+                case Nv158AiPure.K_TOP:
                     return query("SELECT " + Nv120.ROW_COLS + " FROM song s JOIN (SELECT songId, SUM(playTime) pt FROM event GROUP BY songId) e "
                             + "ON e.songId = s.id WHERE e.pt > 0 ORDER BY e.pt DESC LIMIT 70");
                 case Nv158AiPure.K_LOCAL:
@@ -233,7 +219,7 @@ final class Nv158Ai {
         return out;
     }
 
-    /** Plays the hit as a queue; always adds exactly one user-facing line to rep.did. Bg thread. */
+
     static void playHit(Nv158AiPure.Hit h, List<Nv120.Pl> pls, Nv142Ai.Reply rep) {
         if (h.kind == Nv158AiPure.K_PL_GENERIC) {
             if (pls == null) pls = userPlaylists();
@@ -270,15 +256,9 @@ final class Nv158Ai {
         rep.did.add(Nv105T.f("ai143_c_play", title + " (" + mds.size() + ")"));
     }
 
-    // ================================================================== #7 keyboard
-    /**
-     * In-app AI sheet (overlay already does this in Nv147Di.styleWindow): fixed 66% height + BOTTOM +
-     * ADJUST_RESIZE left the input row under the keyboard (dialog windows are not reliably resized,
-     * esp. edge-to-edge Android 15). Same proven pattern: ADJUST_NOTHING + IME insets -> bottom padding
-     * lifts the input, window grows by the keyboard height so results stay visible; scrolls to bottom.
-     */
+
     static void kbFix(final View root, final Window w, final ScrollView sc) {
-        if (root == null || w == null || Build.VERSION.SDK_INT < 30) return;   // older: ADJUST_RESIZE stays
+        if (root == null || w == null || Build.VERSION.SDK_INT < 30) return;
         try {
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
                     | WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
@@ -306,17 +286,13 @@ final class Nv158Ai {
         } catch (Throwable t) { Log.w(TAG, "kbFix", t); }
     }
 
-    // ================================================================== #14 welcome card
+
     static final String K_SEEN = "ai158_welcome_seen", K_BASE = "ai158_welcome_base",
             K_FRESH = "ai158_welcome_fresh", K_FIRST = "ai158_welcome_first_login";
     static volatile long lastTick;
     static volatile boolean showing;
 
-    /**
-     * From Nv116.gate (main thread, ~1/s). Records the r7 baseline on first run (logged in already =
-     * existing user -> suppress forever; not logged in = fresh), then shows the card once after the
-     * first login of a genuinely new account. Cheap: prefs reads only, throttled to 2 s.
-     */
+
     static void welcomeTick() {
         long now = System.currentTimeMillis();
         if (now - lastTick < 2000 || showing) return;
@@ -327,7 +303,7 @@ final class Nv158Ai {
             boolean loggedIn = Nv116.loggedIn();
             if (!p.getBoolean(K_BASE, false)) {
                 p.edit().putBoolean(K_BASE, true).putBoolean(K_FRESH, !loggedIn).apply();
-                if (loggedIn) p.edit().putBoolean(K_SEEN, true).apply();   // existing user updating: never
+                if (loggedIn) p.edit().putBoolean(K_SEEN, true).apply();
                 return;
             }
             long first = p.getLong(K_FIRST, 0);
@@ -341,7 +317,7 @@ final class Nv158Ai {
             if (a == null || a.isFinishing()) return;
             try {
                 Nv105Welcome.Root wr = Nv116.WEL.get();
-                if (wr != null && wr.isAttachedToWindow()) return;          // still on the welcome/login screen
+                if (wr != null && wr.isAttachedToWindow()) return;
                 if (Nv116.gateDlg != null && Nv116.gateDlg.isShowing()) return;
             } catch (Throwable ignored) {}
             showWelcome(a);

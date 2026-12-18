@@ -41,16 +41,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.05 vc42 — AI UI.
- *  (D) NovarioN's own AI star (✦ style, violet → pink "cosmos" gradient + small companion star; NOT Google's Gemini
- *      logo). Beranda: directly LEFT of the account circle, order api · ✦ · foto (the flame chip moves left by the
- *      star's width, greeting padding grows the same). YouTube mode: in the top bar beside the account circle.
- *      Tap = NovarioN AI chat sheet (text + mic). Guests get the existing "Tautkan dengan Google" prompt (Nv137Guest).
- *  (A) "✦ Tanya AI" sheet for the YouTube watch page: summary / questions / moments; every MM:SS in the answer is a
- *      tappable link that seeks the video.
- *  (B/C) the same sheet in voice mode (Dynamic Island).
- */
+
 public final class Nv142AiUi {
     private Nv142AiUi() {}
 
@@ -111,7 +102,7 @@ public final class Nv142AiUi {
                     "(A cím, a leírás és a feliratok alapján.)",
                     "(動画のタイトル・説明・字幕から回答しました。)",
                     "(根據影片標題、說明與字幕回答。)");
-            // 1.10 vc47 (di): AI panel floating over other apps (Nv147Di)
+
             Nv105T.p("di147_mic_bg", "This phone doesn't let apps use the microphone over other apps. Type your request below \u2014 it works the same.",
                     "HP ini tidak mengizinkan mikrofon dipakai di atas aplikasi lain. Ketik permintaanmu di bawah \u2014 hasilnya sama.",
                     "Ce téléphone n'autorise pas le micro par-dessus d'autres applis. Tapez votre demande ci-dessous \u2014 le résultat est le même.",
@@ -136,7 +127,7 @@ public final class Nv142AiUi {
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // ================================================================== (D) the star
+
     static final class Star extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path path = new Path();
@@ -148,7 +139,7 @@ public final class Nv142AiUi {
             setClickable(true);
         }
         static void star(Path path, float cx, float cy, float r, float waist) {
-            // 4-point sparkle with concave sides (✦)
+
             path.moveTo(cx, cy - r);
             path.quadTo(cx + r * waist, cy - r * waist, cx + r, cy);
             path.quadTo(cx + r * waist, cy + r * waist, cx, cy + r);
@@ -168,7 +159,7 @@ public final class Nv142AiUi {
             glow.setShadowLayer(s * 0.10f, 0, 0, 0x888A5CFF);
             cv.drawPath(path, glow);
             cv.drawPath(path, p);
-            // small companion star (top-right) = the NovarioN "cosmos" touch
+
             path.reset();
             star(path, cx + r * 0.95f, cy - r * 0.92f, r * 0.30f, 0.2f);
             p.setShader(null);
@@ -179,10 +170,10 @@ public final class Nv142AiUi {
 
     static String askLabel() { return "✦ " + t("ai142_ask"); }
 
-    /** Width the Beranda star takes (star + gap), used by Nv139Home for the flame chip and the greeting padding. */
+
     public static int homeW(Context c) { return dp(c, STAR_DP) + dp(c, GAP_DP); }
 
-    /** From Nv112.homeView: star directly left of the profile photo (api · ✦ · foto). */
+
     public static void attachHome(final Context c, FrameLayout f, int avatarW, int avatarMargin) {
         Star s = new Star(c);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(c, STAR_DP), dp(c, STAR_DP), Gravity.END | Gravity.CENTER_VERTICAL);
@@ -197,7 +188,7 @@ public final class Nv142AiUi {
         Nv112.hot(s, open);
     }
 
-    /** From Nv140UiPages.tabBar: star beside the account circle in YouTube mode. */
+
     public static View ytStar(final Activity a) {
         Star s = new Star(a);
         s.pad = 0.26f;
@@ -205,7 +196,7 @@ public final class Nv142AiUi {
         return s;
     }
 
-    // ================================================================== palette
+
     static final class Pal { boolean dark; int bg, card, fg, fg2, acc, onAcc, line; }
 
     static Pal palMusic(Context c) {
@@ -218,7 +209,7 @@ public final class Nv142AiUi {
     }
 
     static Pal palYt(boolean sysDark) {
-        // r9-set: YouTube-layer AI sheet follows the same effective theme as Music (Nv160Set)
+
         Pal p = new Pal();
         int[] y = Nv160Set.ytPalette(sysDark);
         p.dark = y[Nv160SetPure.Y_DARK] != 0;
@@ -234,24 +225,24 @@ public final class Nv142AiUi {
 
     static GradientDrawable box(int col, float r) { GradientDrawable g = new Nv225Gd(); g.setColor(col); g.setCornerRadius(r); return g; }
 
-    // ================================================================== the sheet
+
     interface Seek { void to(long ms); }
 
     static final class Sheet {
-        final Context a; final Pal p; final Dialog d;   // 1.10 vc47: Context (Activity inside NovarioN; themed app context for the overlay panel)
-        final boolean ov;                               // 1.10 vc47: floating over another app (TYPE_APPLICATION_OVERLAY, Nv147Di)
-        int turnNo;                                     // 1.10 vc47: auto-close only for the turn it was scheduled for
+        final Context a; final Pal p; final Dialog d;
+        final boolean ov;
+        int turnNo;
         final LinearLayout list; final ScrollView sc; final EditText in; final TextView status; final Star micStar;
         final LinearLayout chips; final View micBtn; final TextView sendBtn;
         boolean busy, listening, island, autoListen;
-        boolean ytLayer;   // r8-ai #10: opened in the YouTube layer (Favorit = liked videos there)
+        boolean ytLayer;
         boolean pausedForMic;
         Seek seek;
         Nv142Ai.VideoChat video;
         final List<JSONObject> history = new ArrayList<JSONObject>();
         LinearLayout explainCard;
-        TextView quotaTv;   // 1.06 vc43: "Sisa x/8 hari ini" / "∞ tanpa batas"
-        TextView offTv;     // 1.07 vc44: offline hint
+        TextView quotaTv;
+        TextView offTv;
 
         void refreshQuota() {
             refreshOffline();
@@ -268,8 +259,8 @@ public final class Nv142AiUi {
 
         Sheet(Context act, Pal pal, String title, String sub, boolean overlay) {
             a = act; p = pal; ov = overlay;
-            d = ov ? Nv147Di.dialog(a, p.dark)                // 1.10 vc47: overlay window over the current app
-                   : Nv146DiAct.dialog((Activity) a, p.dark); // 1.09 vc46: Material dialog theme inside the translucent island panel; else new Dialog(a)
+            d = ov ? Nv147Di.dialog(a, p.dark)
+                   : Nv146DiAct.dialog((Activity) a, p.dark);
             d.requestWindowFeature(Window.FEATURE_NO_TITLE);
             LinearLayout root = new LinearLayout(a);
             root.setOrientation(LinearLayout.VERTICAL);
@@ -278,13 +269,13 @@ public final class Nv142AiUi {
             float r = dp(a, 22);
             bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
             root.setBackground(bg);
-            // handle
+
             View hdl = new View(a);
             hdl.setBackground(box(p.fg2 & 0x66FFFFFF | 0x22000000, dp(a, 3)));
             LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(dp(a, 36), dp(a, 4));
             hl.gravity = Gravity.CENTER_HORIZONTAL; hl.topMargin = dp(a, 8);
             root.addView(hdl, hl);
-            // header
+
             LinearLayout head = new LinearLayout(a);
             head.setGravity(Gravity.CENTER_VERTICAL);
             head.setPadding(dp(a, 14), dp(a, 6), dp(a, 6), dp(a, 6));
@@ -311,7 +302,7 @@ public final class Nv142AiUi {
             root.addView(head);
             View ln = new View(a); ln.setBackgroundColor(p.line);
             root.addView(ln, new LinearLayout.LayoutParams(-1, Math.max(1, dp(a, 0.7f))));
-            // 1.07 vc44: offline hint (hidden when online; refreshed with the quota pill)
+
             Nv144AiNet.init();
             offTv = tv(t("ai144_offline"), 12.5f, p.fg, false);
             GradientDrawable og = box(p.card, dp(a, 12));
@@ -322,7 +313,7 @@ public final class Nv142AiUi {
             ol.setMargins(dp(a, 14), dp(a, 8), dp(a, 14), 0);
             root.addView(offTv, ol);
             refreshOffline();
-            // messages
+
             sc = new ScrollView(a);
             sc.setFillViewport(true);
             list = new LinearLayout(a);
@@ -330,19 +321,19 @@ public final class Nv142AiUi {
             list.setPadding(dp(a, 14), dp(a, 10), dp(a, 14), dp(a, 10));
             sc.addView(list);
             root.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1f));
-            // suggestion chips
+
             HorizontalScrollView hs = new HorizontalScrollView(a);
             hs.setHorizontalScrollBarEnabled(false);
             chips = new LinearLayout(a);
             chips.setPadding(dp(a, 12), dp(a, 4), dp(a, 12), dp(a, 4));
             hs.addView(chips);
             root.addView(hs);
-            // status
+
             status = tv("", 13, p.fg2, false);
             status.setPadding(dp(a, 16), dp(a, 2), dp(a, 16), dp(a, 2));
             status.setVisibility(View.GONE);
             root.addView(status);
-            // input row
+
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(a, 12), dp(a, 6), dp(a, 8), dp(a, 12));
@@ -356,7 +347,7 @@ public final class Nv142AiUi {
             in.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
             in.setBackground(box(p.card, dp(a, 22)));
             in.setPadding(dp(a, 16), dp(a, 10), dp(a, 16), dp(a, 10));
-            try { String pp = NvCtx.prefs().getString("nv179_ai_prompt", null);   // r23: share sheet NovarioN AI with song context
+            try { String pp = NvCtx.prefs().getString("nv179_ai_prompt", null);
                 if (pp != null && pp.length() > 0) { in.setText(pp); in.setSelection(pp.length()); NvCtx.prefs().edit().remove("nv179_ai_prompt").apply(); } } catch (Throwable ignored) {}
             row.addView(in, new LinearLayout.LayoutParams(0, -2, 1f));
             micStar = null;
@@ -393,15 +384,15 @@ public final class Nv142AiUi {
                 w.setDimAmount(0.25f);
                 w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
             }
-            if (ov && w != null) Nv147Di.styleWindow(this, root, w);   // 1.10 vc47: tap outside / Back close (its kb listener/mode replaced next line)
-            if (w != null) Nv160Ai.kbFix(root, w, sc, in);   // r10-ai: delegates to Nv161Ai (ADJUST_NOTHING + inset pad; r9 pan+measured pad broke typing on both surfaces)
+            if (ov && w != null) Nv147Di.styleWindow(this, root, w);
+            if (w != null) Nv160Ai.kbFix(root, w, sc, in);
             d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface di) { onClose(); } });
         }
 
-        /** 1.10 vc47: the 1.05 island flow sends NovarioN back after an answer; the overlay panel has nothing to send back. */
+
         void back() { if (a instanceof Activity) { try { ((Activity) a).moveTaskToBack(true); } catch (Throwable ignored) {} } }
 
-        /** 1.10 vc47: put the cursor in the text field and show the keyboard (overlay panel when voice is unavailable). */
+
         void focusInput() {
             try {
                 in.requestFocus();
@@ -420,7 +411,7 @@ public final class Nv142AiUi {
             return v;
         }
 
-        // r8-ai #12: chip that runs an action directly (quick chips) instead of sending query text
+
         void chipAction(final String label, final Runnable act) {
             TextView c = tv(label, 13, p.fg, true);
             c.setBackground(box(p.card, dp(a, 999)));
@@ -474,7 +465,7 @@ public final class Nv142AiUi {
             b.setHighlightColor(Color.TRANSPARENT);
         }
 
-        /** Themed notice (daily limit): accent-bordered card in the sheet's colours, not an error-red bubble. */
+
         void note(String s) {
             if (s == null) return;
             TextView b = bubble(s, false);
@@ -499,7 +490,7 @@ public final class Nv142AiUi {
 
         void hideKb() { try { ((InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(in.getWindowToken(), 0); } catch (Throwable ignored) {} }
 
-        // ---------------------------------------------------------------- send
+
         void send(String q) {
             if (q == null) return;
             q = q.trim();
@@ -510,7 +501,7 @@ public final class Nv142AiUi {
             chips.setVisibility(View.GONE);
             bubble(q, true);
             setBusy(true);
-            // r8-ai #10: a collection command on the watch-page sheet plays that YouTube collection
+
             if (video != null && Nv159AiPure.decide(q, true, null) == null) {
                 Nv142Ai.video(a, video, q, new Nv142Ai.Cb() { public void on(Nv142Ai.Reply r) {
                     setBusy(false);
@@ -520,7 +511,7 @@ public final class Nv142AiUi {
                 }});
                 return;
             }
-            Nv142Ai.music(a, history, q, ytLayer, new Nv142Ai.Cb() { public void on(Nv142Ai.Reply r) {   // r8-ai #10
+            Nv142Ai.music(a, history, q, ytLayer, new Nv142Ai.Cb() { public void on(Nv142Ai.Reply r) {
                 setBusy(false);
                 refreshQuota();
                 if (r.text != null) ai(r.text);
@@ -533,7 +524,7 @@ public final class Nv142AiUi {
         void afterTurn(Nv142Ai.Reply r) {
             if (r.changedPlayback) { Nv142AiVoice.musicWasPlaying = false; pausedForMic = false; }
             else resumeIfPaused();
-            if (island && ov) {   // 1.10 vc47: overlay panel closes only after an executed command; answers stay readable
+            if (island && ov) {
                 boolean did = r.changedPlayback || !r.did.isEmpty();
                 int len = r.text == null ? 0 : r.text.length();
                 if (Nv147DiPure.autoCloseAfterTurn(r.err != null, did, len)) {
@@ -559,10 +550,10 @@ public final class Nv142AiUi {
             Nv142AiVoice.resumeMusic();
         }
 
-        // ---------------------------------------------------------------- voice
+
         void listen() {
             if (busy) return;
-            // music pauses while the mic listens (watch page: the video keeps its own state)
+
             if (video == null) {
                 try { ExoPlayerImpl pl = Nv119Menu.player(); if (pl != null && pl.getPlayWhenReady()) { pl.pause(); pausedForMic = true; } } catch (Throwable ignored) {}
             }
@@ -575,9 +566,9 @@ public final class Nv142AiUi {
                 public void result(String s) { listening = false; micBtn.setAlpha(1f); setStatus(null); send(s); }
                 public void error(String msg) {
                     listening = false; micBtn.setAlpha(1f); micBtn.setScaleX(1f); micBtn.setScaleY(1f); setStatus(null);
-                    if (ov) {   // 1.10 vc47: overlay panel stays open, the user types instead (never kicked to NovarioN)
+                    if (ov) {
                         note(msg);
-                        if (pausedForMic) {   // only undo the mic's own pause; the island pause lasts until the panel closes
+                        if (pausedForMic) {
                             pausedForMic = false;
                             try { ExoPlayerImpl pl = Nv119Menu.player(); if (pl != null && !pl.getPlayWhenReady()) pl.play(); } catch (Throwable ignored) {}
                         }
@@ -592,7 +583,7 @@ public final class Nv142AiUi {
                 }
                 public void level(float db) { micBtn.setScaleX(1f + Math.max(0f, Math.min(10f, db)) / 40f); micBtn.setScaleY(micBtn.getScaleX()); }
             };
-            if (ov) Nv142AiVoice.listenOv(a, vl);   // 1.10 vc47: SpeechRecognizer from the app context, no Activity / system dialog
+            if (ov) Nv142AiVoice.listenOv(a, vl);
             else Nv142AiVoice.listen((Activity) a, vl, new Nv142AiVoice.Explain() { public void show(Runnable allow, Runnable deny) { explain(allow, deny); } });
         }
 
@@ -604,7 +595,7 @@ public final class Nv142AiUi {
             resumeIfPaused();
         }
 
-        /** Themed in-sheet card that explains the mic before Android's permission dialog. */
+
         void explain(final Runnable allow, final Runnable deny) {
             if (explainCard != null) list.removeView(explainCard);
             final LinearLayout c = new LinearLayout(a);
@@ -637,8 +628,8 @@ public final class Nv142AiUi {
             if (listening || pausedForMic) resumeIfPaused();
             if (island) Nv142AiVoice.resumeMusic();
             if (OPEN == this) OPEN = null;
-            Nv146DiAct.sheetClosed(a);   // 1.09 vc46: island panel activity finishes back to the previous app
-            if (ov) { try { Nv147Di.onClosed(this); } catch (Throwable ignored) {} }   // 1.10 vc47
+            Nv146DiAct.sheetClosed(a);
+            if (ov) { try { Nv147Di.onClosed(this); } catch (Throwable ignored) {} }
         }
 
         void show() { try { d.show(); OPEN = this; } catch (Throwable t) { Log.w(TAG, "show", t); } }
@@ -646,8 +637,7 @@ public final class Nv142AiUi {
 
     static volatile Sheet OPEN;
 
-    // ================================================================== entry points
-    /** (B/D) NovarioN AI chat sheet. voice = start listening at once; island = opened from the Dynamic Island. */
+
     public static void openMusic(Activity a, boolean voice, boolean island) {
         if (a == null) return;
         if (Nv137Guest.block(a, t("ai142_name"))) { if (island) Nv142AiVoice.resumeMusic(); return; }
@@ -655,21 +645,17 @@ public final class Nv142AiUi {
         boolean yt = false;
         try { yt = Nv140YtMode.isOpen(); } catch (Throwable ignored) {}
         Sheet s = new Sheet(a, yt ? palYt(sysDark(a)) : palMusic(a), t("ai142_name"), null);
-        s.ytLayer = yt;   // r8-ai #10
+        s.ytLayer = yt;
         s.island = island;
         s.bubble(t("ai142_hello"), false);
         if (island) { TextView tip = s.bubble(t("ai142_island_tip"), false); tip.setTextSize(12); tip.setTextColor(s.p.fg2); tip.setBackground(null); }
-        Nv160Ai.addChips(s);   // r9-ai B/C: music Putar My Mix · Favorit · Top 70 · ≈ Gaya Suara · Mode Ambient; YouTube layer chips differ
-        if (island) s.pausedForMic = false;   // the island already paused (Nv142AiVoice.musicWasPlaying)
+        Nv160Ai.addChips(s);
+        if (island) s.pausedForMic = false;
         s.show();
         if (voice) { final Sheet fs = s; s.d.getWindow().getDecorView().postDelayed(new Runnable() { public void run() { if (fs.d.isShowing()) fs.listen(); } }, 250); }
     }
 
-    /**
-     * 1.10 vc47 (di): ✦ on the Dynamic Island card -> the same AI sheet as a window floating over the app the user is in
-     * (TYPE_APPLICATION_OVERLAY from the application context, like the island itself; no Activity, NovarioN stays hidden).
-     * Google users only (guests get Nv147Di.openGuest). Returns the visible sheet, or null when it could not be shown.
-     */
+
     static Sheet openOverlay(Context app) {
         if (app == null) return null;
         try { if (Nv137Guest.isGuest()) return null; } catch (Throwable ignored) {}
@@ -678,12 +664,12 @@ public final class Nv142AiUi {
         try { yt = Nv140YtMode.isOpen(); } catch (Throwable ignored) {}
         Pal pal = yt ? palYt(sysDark(app)) : palMusic(app);
         Sheet s = new Sheet(Nv147Di.themed(app, pal.dark), pal, t("ai142_name"), null, true);
-        s.ytLayer = yt;   // r8-ai #10
+        s.ytLayer = yt;
         s.island = true;
         s.bubble(t("ai142_hello"), false);
         s.tip(t("ai142_island_tip"));
-        Nv160Ai.addChips(s);   // r9-ai B/C: music Putar My Mix · Favorit · Top 70 · ≈ Gaya Suara · Mode Ambient; YouTube layer chips differ
-        s.pausedForMic = false;   // the island already paused (Nv142AiVoice.musicWasPlaying)
+        Nv160Ai.addChips(s);
+        s.pausedForMic = false;
         s.show();
         if (!s.d.isShowing()) { if (OPEN == s) OPEN = null; return null; }
         boolean perm = Nv142AiVoice.has(app), blocked = Nv147Di.micBlocked();
@@ -697,7 +683,7 @@ public final class Nv142AiUi {
         return s;
     }
 
-    /** (A) ✦ Tanya AI on the YouTube watch page. */
+
     public static void openVideo(Activity a, String videoId, String title, String channel, String desc,
                                  List<Nv140WtCc.Track> tracks, String ua, boolean dark, Seek seek) {
         if (a == null || videoId == null) return;
@@ -706,7 +692,7 @@ public final class Nv142AiUi {
         Sheet s = new Sheet(a, palYt(dark), "✦ " + t("ai142_ask"), title);
         Nv142Ai.VideoChat v = new Nv142Ai.VideoChat(videoId);
         v.title = title; v.channel = channel; v.desc = desc; v.tracks = tracks; v.ua = ua;
-        s.video = v; s.seek = seek; s.ytLayer = true;   // r8-ai #10
+        s.video = v; s.seek = seek; s.ytLayer = true;
         s.bubble(t("ai142_v_hello"), false);
         s.chip(t("ai142_v1"), t("ai142_v1q"));
         s.chip(t("ai142_v2"), t("ai142_v2q"));

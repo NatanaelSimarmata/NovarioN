@@ -24,15 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
 
-/**
- * NovarioN 1.18 — one copy routine for "Save to device" (song menu) and Smart Downloads (Penyimpanan Internal).
- *
- * Root cause (1.17 and the stock exporter): the file was named "….webm". Android's MediaProvider derives the
- * MIME type from the extension (.webm -> video/webm) and refuses video/* in the Audio collection, so the insert
- * into Music/NovarioN failed; the stock exporter then fell back to Download/NovarioN. Fix: WebM/Opus audio gets an
- * extension the phone maps to audio/* (.weba -> audio/webm, else .mka -> audio/x-matroska; WebM is Matroska).
- * Everything goes to Music/NovarioN; an existing file with the same name is skipped (no "(1)" copies).
- */
+
 public final class Nv118 {
     private Nv118() {}
 
@@ -55,7 +47,7 @@ public final class Nv118 {
         return fallback;
     }
 
-    /** Candidate extensions for a container, best first; each maps to an audio/* MIME on this phone. */
+
     static List<String> exts(String kind) {
         List<String> out = new ArrayList<String>();
         if ("webm".equals(kind)) {
@@ -84,7 +76,7 @@ public final class Nv118 {
         return "audio/mp4";
     }
 
-    /** Fully cached contiguous span files of a download, or null. */
+
     static List<File> spans(SimpleCache cache, String key) {
         if (cache == null || key == null) return null;
         TreeSet set;
@@ -111,7 +103,7 @@ public final class Nv118 {
         finally { if (c != null) c.close(); }
     }
 
-    /** Copy one finished download to Music/NovarioN. Returns SAVED or EXISTS; throws on failure. */
+
     public static int copy(Context ctx, SimpleCache cache, Download d) throws Exception {
         String id = d.request.id;
         List<File> files = spans(cache, id);
@@ -180,7 +172,7 @@ public final class Nv118 {
         return null;
     }
 
-    /** Song menu "Save to device" (replaces DownloadExporter.export in SongMenu). Returns Unit or Result.Failure. */
+
     public static Object save(Context ctx, DownloadUtil u, String id) {
         try {
             if (u == null) u = Nv105Dl.util();
@@ -192,7 +184,7 @@ public final class Nv118 {
             return kotlin.Unit.INSTANCE;
         } catch (Throwable t) {
             Log.w(TAG, "118 save to device", t);
-            try { // kotlin.Result$Failure (javac can't see the nested class in cp.jar)
+            try {
                 return Class.forName("kotlin.Result$Failure").getDeclaredConstructor(Throwable.class).newInstance(t);
             } catch (Throwable e) { return new Exception("save failed"); }
         }

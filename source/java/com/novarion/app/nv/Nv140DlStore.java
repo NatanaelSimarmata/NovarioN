@@ -22,14 +22,7 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * 1.03 vc40 (worker "dl") — download storage + index.
- *  App      = app-private  <externalFiles>/Movies/NovarioN (fallback filesDir/yt_dl); plays offline in-app; shareable via the
- *             existing FileProvider (external-path ".").
- *  Movies   = public Movies/NovarioN through MediaStore (API 29+, RELATIVE_PATH, no permission). API 26-28: legacy
- *             public dir only if WRITE_EXTERNAL_STORAGE (maxSdk 28, already in manifest) is already granted, else App.
- *  Index    = filesDir/nv140_dl.json {"items":[...]}; Movies files created by this app are also found by a MediaStore scan.
- */
+
 final class Nv140DlStore {
     private Nv140DlStore() {}
 
@@ -60,7 +53,7 @@ final class Nv140DlStore {
 
     static String s(JSONObject o, String k) { return o.isNull(k) ? null : o.optString(k, null); }
 
-    // ------------------------------------------------------------------ dirs
+
     static File appDir(Context c) {
         File d = null;
         try { d = c.getExternalFilesDir(Environment.DIRECTORY_MOVIES); } catch (Throwable ignored) {}
@@ -69,7 +62,7 @@ final class Nv140DlStore {
         return d;
     }
 
-    /** Where Movies downloads are built before being copied into MediaStore. */
+
     static File workDir(Context c) { File d = new File(appDir(c), ".work"); d.mkdirs(); return d; }
 
     static File thumbDir(Context c) { File d = new File(c.getFilesDir(), "yt_dl_thumbs"); d.mkdirs(); return d; }
@@ -80,7 +73,7 @@ final class Nv140DlStore {
         return Build.VERSION.SDK_INT < 29 && c.checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE") == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** Can "Internal (Movies)" be used on this device right now? */
+
     static boolean moviesOk(Context c) { return Build.VERSION.SDK_INT >= 29 || legacyWriteOk(c); }
 
     static long free(File dir) {
@@ -100,7 +93,7 @@ final class Nv140DlStore {
         return f;
     }
 
-    // ------------------------------------------------------------------ index
+
     static List<Item> load(Context c) {
         List<Item> out = new ArrayList<Item>();
         synchronized (LOCK) {
@@ -142,8 +135,7 @@ final class Nv140DlStore {
         }
     }
 
-    // ------------------------------------------------------------------ publish to Movies/NovarioN
-    /** Copies a finished file into Movies/NovarioN; fills it.uri/path. The work file is deleted on success. */
+
     static boolean publishMovies(Context c, File src, Item it) {
         if (Build.VERSION.SDK_INT >= 29) {
             ContentResolver cr = c.getContentResolver();
@@ -195,8 +187,7 @@ final class Nv140DlStore {
         } catch (Throwable t) { android.util.Log.w("NovarioN", "140 publish legacy", t); return false; }
     }
 
-    // ------------------------------------------------------------------ listing
-    /** Index items whose file still exists + Movies/NovarioN videos created by this app that are not indexed. Background thread. */
+
     static List<Item> list(Context c) {
         List<Item> idx = load(c), out = new ArrayList<Item>();
         boolean changed = false;
@@ -211,7 +202,7 @@ final class Nv140DlStore {
             if (i.path != null) seen.add(i.path);
         }
         if (changed) save(c, out);
-        Nv140YtDl.gcMeta(c, out); // vc41: drop metadata of downloads removed outside the app
+        Nv140YtDl.gcMeta(c, out);
         if (Build.VERSION.SDK_INT >= 29) {
             Cursor q = null;
             try {
@@ -247,12 +238,11 @@ final class Nv140DlStore {
         try {
             q = c.getContentResolver().query(Uri.parse(uri), new String[]{MediaStore.MediaColumns._ID}, null, null, null);
             return q != null && q.moveToFirst();
-        } catch (Throwable t) { return true; } // unknown -> keep
+        } catch (Throwable t) { return true; }
         finally { if (q != null) try { q.close(); } catch (Throwable ignored) {} }
     }
 
-    // ------------------------------------------------------------------ actions
-    /** true = gone. */
+
     static boolean delete(Context c, Item it) {
         boolean ok = false;
         try {
@@ -266,7 +256,7 @@ final class Nv140DlStore {
             if (ok) {
                 if (it.thumbFile != null) try { new File(it.thumbFile).delete(); } catch (Throwable ignored) {}
                 if (it.id != null) remove(c, it.id);
-                if (it.vid != null) Nv140YtDl.dropMetaIfUnused(c, it.vid); // vc41: metadata + cached images
+                if (it.vid != null) Nv140YtDl.dropMetaIfUnused(c, it.vid);
             }
         } catch (Throwable t) { android.util.Log.w("NovarioN", "140 del", t); }
         return ok;
@@ -278,7 +268,7 @@ final class Nv140DlStore {
         if (f == null || !f.exists()) return null;
         try { return androidx.core.content.FileProvider.getUriForFile(c, f, c.getPackageName() + ".FileProvider"); }
         catch (Throwable t) {
-            try { // filesDir fallback is not in provider_paths -> share a cache copy (cache-path ".")
+            try {
                 File cp = new File(new File(c.getCacheDir(), "share140"), f.getName());
                 cp.getParentFile().mkdirs();
                 InputStream in = new FileInputStream(f); OutputStream o = new java.io.FileOutputStream(cp);

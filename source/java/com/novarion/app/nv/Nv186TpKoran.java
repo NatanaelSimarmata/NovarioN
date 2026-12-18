@@ -10,20 +10,7 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.text.TextPaint;
 
-/**
- * NovarioN 1.23 r30: built-in Video template "Lirik Multi-UI & Koran Editorial 3D"
- * (1:1, ~38 s at reference length; scenes scale with the song length).
- * Own drawing only (Nova's reference video studied for scene order/layout, nothing
- * reused): music player + editing timeline, search typing the lyric, file explorer
- * with .mp3 lyric names, code editor, maps with a circular photo pin + circular
- * lyric, quick-settings tiles, social/fullscreen lyrics, newspaper headline chorus,
- * outro zoom-out of the newspaper on a wood table fading to black.
- * Whip-pan / match-cut zoom transitions (toggleable), lyrics synced per phrase from
- * the existing lyric system (In.lines/ls/le), user photo/video slots (In.a series,
- * In.fg main photo, per-song avatar, song cover fallback), accent colour, shared
- * lyric settings (on/off, font, colour, size, Y) and editor effects stack on top
- * via Nv152VtRun like every other template. Deterministic, never throws.
- */
+
 public final class Nv186TpKoran implements Nv152Tpl.R {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -39,7 +26,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
     }
     public void release() {}
 
-    // ---------------------------------------------------------------- helpers
+
     float U; int W, H;
     Nv152Tpl.In in;
     int acc() { return in.accent | 0xFF000000; }
@@ -58,10 +45,10 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
     String curLine() { return line(lineIdx()); }
     float lineProg() { return Nv186Pure.lineProg(in.ls, in.le, lineIdx(), in.t); }
 
-    int occ;   // r31: occurrence of current scene (variant repeats rotate media)
+    int occ;
     Bitmap media(int scene) {
         int n = in.a == null ? 0 : in.a.length;
-        int k = n <= 0 ? -1 : (scene + occ * 3) % n;   // short plan: occ=0, same order as r30
+        int k = n <= 0 ? -1 : (scene + occ * 3) % n;
         if (k >= 0 && in.a[k] != null) return in.a[k];
         if (in.fg != null) return in.fg;
         if (in.avatars != null && in.part >= 0 && in.part < in.avatars.length && in.avatars[in.part] != null)
@@ -77,7 +64,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         p.setShader(new LinearGradient(x, y, x, y + h, top, bot, Shader.TileMode.CLAMP));
         p.setStyle(Paint.Style.FILL); c.drawRect(x, y, x + w, y + h, p); p.setShader(null);
     }
-    /** Cover-crop bitmap into a rounded rect (or circle when r >= w/2). Placeholder = accent gradient + note. */
+
     void img(Canvas c, Bitmap b, float x, float y, float w, float h, float r) {
         int save = c.save();
         path.reset(); rf.set(x, y, x + w, y + h); path.addRoundRect(rf, r, r, Path.Direction.CW);
@@ -109,7 +96,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         c.drawText(s, x, y, tp);
         return tp.measureText(s);
     }
-    /** Ellipsize to maxW at the current tp settings (set size/face first via fit()). */
+
     String ell(String s, float maxW) {
         if (s == null) return "";
         if (tp.measureText(s) <= maxW) return s;
@@ -117,7 +104,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         while (e.length() > 1 && tp.measureText(e + "\u2026") > maxW) e = e.substring(0, e.length() - 1);
         return e + "\u2026";
     }
-    /** Shrink font until s fits maxW (returns size used); tp left configured. */
+
     float fit(String s, float size, float maxW, boolean bold, boolean serif) {
         tp.setTypeface(serif ? Typeface.create(Typeface.SERIF, bold ? Typeface.BOLD : Typeface.NORMAL)
                 : bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
@@ -126,7 +113,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         while (sz > size * 0.42f && tp.measureText(s) > maxW) { sz *= 0.92f; tp.setTextSize(sz); }
         return sz;
     }
-    /** Word-wrap into at most maxLines lines fitting maxW at size (tp configured by caller). */
+
     java.util.List<String> wrap(String s, float maxW, int maxLines) {
         java.util.List<String> out = new java.util.ArrayList<String>();
         if (s == null || s.trim().length() == 0) return out;
@@ -174,7 +161,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         c.restoreToCount(save);
     }
 
-    /** Scene-boundary snap points: lyric phrase starts + beat times (beat-matched cuts). */
+
     long[] snapPoints() {
         if (in.beats == null || in.beats.length == 0) return in.ls;
         if (in.ls == null || in.ls.length == 0) return in.beats;
@@ -185,7 +172,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         return all;
     }
 
-    // ---------------------------------------------------------------- draw
+
     public void draw(Canvas c, Nv152Tpl.In inp) {
         try { drawImpl(c, inp); } catch (Throwable e) { try { c.drawColor(0xFF0B0D12); } catch (Throwable ignored) {} }
     }
@@ -194,10 +181,9 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         in = inp; W = Math.max(1, in.W); H = Math.max(1, in.H); U = Math.min(W, H);
         long dur = Math.max(1000, in.dur);
         boolean outro = in.fx(Nv152Tpl.FX_KORAN_OUTRO);
-        // r31: scene plan scales with song length (short = r30 9 scenes; longer =
-        // varied extra scenes), boundaries snapped to lyric phrases. Same draw()
-        // for preview and export, so both match.
-        long[][] plan = Nv187Pure.koranPlan(dur, outro, snapPoints());   // lyric phrases + beats
+
+
+        long[][] plan = Nv187Pure.koranPlan(dur, outro, snapPoints());
         int idx = Nv187Pure.koranAt(plan, in.t);
         int scene = (int) plan[0][idx];
         occ = Nv187Pure.koranOcc(plan, idx);
@@ -205,9 +191,8 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         float prog = Math.max(0f, Math.min(1f, (in.t - s0) / (float) (s1 - s0)));
         c.drawColor(0xFF0B0D12);
         int save = c.save();
-        // r32 camera (reference frame-compare): UI fills/crops the frame, constant
-        // zoom + pan + tilt + skew per scene (Nv188Pure.cam), whip at boundaries.
-        // r31 was a static centred card with margins and red/white lyric below it.
+
+
         float[] whip = in.fx(Nv152Tpl.FX_KORAN_WHIP) ? Nv188Pure.whip(plan, in.t) : new float[]{0f, 0f};
         float[] cam = Nv188Pure.cam(scene, occ, prog, in.fx(Nv152Tpl.FX_KORAN_ZOOM));
         c.translate(W / 2f + (whip[0] + cam[1]) * W, H / 2f + cam[2] * H);
@@ -238,7 +223,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         }
         c.restoreToCount(save2);
         c.restoreToCount(save);
-        // whip-pan motion streaks
+
         if (whip[1] > 0.02f) {
             p.setShader(null); p.setStyle(Paint.Style.FILL);
             for (int i = 0; i < 14; i++) {
@@ -257,7 +242,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         if (fb > 0f) { p.setShader(null); p.setColor(0xFF000000); p.setAlpha((int) (255 * fb)); c.drawRect(0, 0, W, H, p); p.setAlpha(255); }
     }
 
-    // ---------------------------------------------------------------- scenes
+
     void scPlayer(Canvas c, float prog) {
         grad(c, 0, 0, W, H, 0xFF1B2436, 0xFF0B0D12);
         img(c, media(0), W * 0.62f, H * 0.05f, W * 0.34f, H * 0.30f, U * 0.02f);
@@ -271,10 +256,10 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         txt(c, ell(title(), tw), tx, y + U * 0.17f, U * 0.046f, 0xFFFFFFFF, true, Paint.Align.LEFT);
         tp.setTypeface(Typeface.DEFAULT); tp.setTextSize(U * 0.032f);
         txt(c, ell(artist(), tw), tx, y + U * 0.225f, U * 0.032f, 0xFF9FB0C9, false, Paint.Align.LEFT);
-        // r32: lyric INSIDE the player (subtitle line), not red/white text below the card
+
         tp.setTypeface(lyrFace(true)); tp.setTextSize(U * 0.030f);
         txtLyr(c, ell(curLine().length() > 0 ? curLine() : title(), tw), tx, y + U * 0.272f, U * 0.030f, lyrCol(0xFFE8EEF7), Paint.Align.LEFT);
-        // progress + controls
+
         float py = y + U * 0.31f;
         rr(c, tx, py, tw, U * 0.012f, U * 0.006f, 0xFF2A3348);
         float fr = in.dur > 0 ? Math.max(0f, Math.min(1f, in.t / (float) in.dur)) : prog;
@@ -285,7 +270,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         p.setColor(acc()); c.drawCircle(cxm, cy, U * 0.045f, p);
         txt(c, "\u23F8", cxm, cy + U * 0.021f, U * 0.052f, 0xFFFFFFFF, true, Paint.Align.CENTER);
         txt(c, "\u23ED", cxm + U * 0.11f, cy + U * 0.02f, U * 0.05f, 0xFFDCE6F5, true, Paint.Align.CENTER);
-        // editing timeline tracks
+
         float ty = y + h - U * 0.185f;
         txt(c, "EDIT", x + U * 0.05f, ty - U * 0.018f, U * 0.022f, 0xFF7E8CA6, true, Paint.Align.LEFT);
         int[] cols = {acc(), 0xFF3EA6FF, 0xFFFFC24A};
@@ -321,7 +306,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         float vw = tp.measureText(vis);
         txtLyr(c, vis, bx + U * 0.09f, by + U * 0.057f, U * 0.036f, lyrCol(0xFFFFFFFF), Paint.Align.LEFT);
         if ((in.t / 450) % 2 == 0) { p.setShader(null); p.setColor(acc()); c.drawRect(bx + U * 0.095f + vw, by + U * 0.020f, bx + U * 0.098f + vw, by + U * 0.066f, p); }
-        // results appear as typing completes
+
         float ra = Math.max(0f, Math.min(1f, (prog - 0.22f) / 0.25f));
         if (ra > 0f) {
             int save = c.save(); c.translate(0, (1f - ra) * U * 0.03f);
@@ -368,7 +353,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
             txt(c, ell(Nv186Pure.fileName(src, i), fw - U * 0.10f), fx + U * 0.085f, ry + U * 0.030f, U * 0.030f, 0xFFE8EEF7, i == sel, Paint.Align.LEFT);
             txt(c, (2 + i) + "," + (i * 7 % 10) + " MB \u00B7 MP3", fx + U * 0.085f, ry + U * 0.062f, U * 0.023f, 0xFF7E8CA6, false, Paint.Align.LEFT);
         }
-        taskbar(c);   // r32: lyric is the selected file name inside the explorer
+        taskbar(c);
     }
 
     void scCode(Canvas c, float prog) {
@@ -409,7 +394,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
                 c.drawRect(cx0 + tw2 + U * 0.006f, ry - U * 0.034f, cx0 + tw2 + U * 0.010f, ry + U * 0.008f, p);
             }
         }
-        // minimap
+
         float mx = x + w - U * 0.085f;
         for (int i = 0; i < 26; i++) {
             float mw = U * (0.02f + 0.045f * Nv152VtPure.rnd(in.seed, i * 5L));
@@ -421,7 +406,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
 
     void scMaps(Canvas c, float prog) {
         grad(c, 0, 0, W, H, 0xFFDFF3E4, 0xFFBFE6D2);
-        // park / water blobs + roads
+
         p.setShader(null); p.setStyle(Paint.Style.FILL);
         p.setColor(0xFFA8D8B9); c.drawCircle(W * 0.16f, H * 0.20f, U * 0.20f, p);
         c.drawCircle(W * 0.88f, H * 0.78f, U * 0.24f, p);
@@ -437,20 +422,20 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
             p.setColor(0xFFF2C94C); p.setStrokeWidth(U * 0.006f);
             c.drawLine(W * r[0], H * r[1], W * r[2], H * r[3], p);
         }
-        // route to pin
+
         p.setColor(acc()); p.setStrokeWidth(U * 0.012f);
         path.reset(); path.moveTo(W * 0.12f, H * 0.90f);
         path.cubicTo(W * 0.30f, H * 0.66f, W * 0.38f, H * 0.62f, W * 0.5f, H * 0.52f);
         float dash = (in.t / 60f) % 40f;
         p.setPathEffect(new android.graphics.DashPathEffect(new float[]{U * 0.03f, U * 0.022f}, -dash));
         c.drawPath(path, p); p.setPathEffect(null); p.setStyle(Paint.Style.FILL);
-        // logo markers
+
         float[][] mk = {{0.18f, 0.34f}, {0.82f, 0.26f}, {0.76f, 0.62f}, {0.24f, 0.72f}};
         for (float[] m : mk) {
             p.setColor(0xFF141824); c.drawCircle(W * m[0], H * m[1], U * 0.040f, p);
             txt(c, "N", W * m[0], H * m[1] + U * 0.016f, U * 0.042f, 0xFFFFFFFF, true, Paint.Align.CENTER);
         }
-        // circular pin photo + circular lyric
+
         float cxm = W * 0.5f, cym = H * 0.46f, r = U * 0.185f;
         float bob = (float) Math.sin(prog * Math.PI * 2) * U * 0.008f;
         path.reset(); path.moveTo(cxm - U * 0.045f, cym + r * 0.82f + bob);
@@ -494,7 +479,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
             tp.setTypeface(Typeface.DEFAULT_BOLD); tp.setTextSize(U * 0.026f);
             txt(c, ell(tiles[i][0], gw - U * 0.03f), tx + U * 0.02f, ty + gh - U * 0.028f, U * 0.026f, 0xFFFFFFFF, true, Paint.Align.LEFT);
         }
-        // brightness slider + lyric notification card
+
         float sy = gy + 3 * (gh + U * 0.025f) + U * 0.02f;
         rr(c, gx, sy, W * 0.86f, U * 0.055f, U * 0.027f, 0xCC2A3140);
         rr(c, gx, sy, W * 0.86f * (0.35f + 0.5f * prog), U * 0.055f, U * 0.027f, 0xFFF2F5FA);
@@ -514,7 +499,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         txt(c, "Mengikuti", W * 0.38f, H * 0.075f, U * 0.032f, 0xAAFFFFFF, true, Paint.Align.CENTER);
         txt(c, "Untuk Kamu", W * 0.60f, H * 0.075f, U * 0.034f, 0xFFFFFFFF, true, Paint.Align.CENTER);
         rr(c, W * 0.545f, H * 0.088f, W * 0.11f, U * 0.008f, U * 0.004f, 0xFFFFFFFF);
-        // side actions
+
         String[][] act = {{"\u2665", "128 rb"}, {"\u25A6", "4.096"}, {"\u21AA", "Bagikan"}};
         for (int i = 0; i < act.length; i++) {
             float ay = H * (0.52f + i * 0.13f);
@@ -524,7 +509,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         }
         img(c, media(6), W * 0.862f, H * 0.845f, U * 0.086f, U * 0.086f, U * 0.043f);
         txt(c, "@" + artist().replaceAll("\\s+", "").toLowerCase(java.util.Locale.ROOT), W * 0.06f, H * 0.655f, U * 0.036f, 0xFFFFFFFF, true, Paint.Align.LEFT);
-        // fullscreen lyric stack: prev / active karaoke / next
+
         int li = lineIdx();
         float baseY = H * (0.79f + in.lyrY);
         if (line(li - 1).length() > 0) txtLyr(c, ell2(line(li - 1), W * 0.72f, U * 0.034f), W * 0.06f, baseY - U * 0.085f, U * 0.034f, 0x99FFFFFF, Paint.Align.LEFT);
@@ -575,7 +560,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         c.drawRect(ix, y + U * 0.162f, ix + iw, y + U * 0.170f, p);
         txt(c, artist().toUpperCase(java.util.Locale.ROOT) + "  \u00B7  " + title().toUpperCase(java.util.Locale.ROOT),
                 x + w / 2f, y + U * 0.205f, U * 0.023f, 0xFF5A5344, true, Paint.Align.CENTER);
-        // headline = chorus (typed in like the reference), user override via Teks
+
         String head = Nv186Pure.headline(in.text, in.lyrOn ? in.lines : null, title());
         int hn = Nv186Pure.typed(head, Math.min(1f, prog * 1.7f));
         String shown = head.substring(0, Math.max(1, hn));
@@ -593,7 +578,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
             rf.set(ix, py, ix + pw, py + ph); c.drawRect(rf, p); p.setStyle(Paint.Style.FILL);
             txt(c, title() + " \u2014 " + artist(), ix, py + ph + U * 0.032f, U * 0.022f, 0xFF5A5344, false, Paint.Align.LEFT);
         }
-        // editorial columns: lyric lines + ruled filler
+
         float colx = ix + pw + U * 0.035f, colw = ix + iw - colx;
         float ly2 = py + U * 0.01f;
         tp.setTypeface(Typeface.create(Typeface.SERIF, Typeface.NORMAL)); tp.setTextSize(U * 0.027f);
@@ -617,7 +602,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         c.restoreToCount(save);
     }
 
-    // ---------------------------------------------------------------- r31 extra scenes (long songs)
+
     void scCal(Canvas c, float prog) {
         grad(c, 0, 0, W, H, 0xFF1E2432, 0xFF10141F);
         float x = W * 0.07f, y = H * 0.08f, w = W * 0.86f, h = H * 0.76f;
@@ -666,7 +651,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
             float ry = ly + k * U * 0.105f;
             p.setShader(null); p.setColor(0xFFD8CDA8);
             c.drawRect(x + U * 0.05f, ry + U * 0.022f, x + w - U * 0.05f, ry + U * 0.022f + Math.max(1.5f, U * 0.003f), p);
-            if (s.length() == 0) s = k % 2 == 0 ? title() : artist() + " \u00B7 NovarioN";   // no-lyric fallback
+            if (s.length() == 0) s = k % 2 == 0 ? title() : artist() + " \u00B7 NovarioN";
             String shown = k == 1 ? s.substring(0, Nv186Pure.typed(s, Math.min(1f, prog * 1.7f))) : s;
             tp.setTypeface(lyrFace(k == 1)); tp.setTextSize(U * (k == 1 ? 0.038f : 0.032f));
             txtLyr(c, ell(shown, w - U * 0.12f), x + U * 0.05f, ry, U * (k == 1 ? 0.038f : 0.032f),
@@ -756,7 +741,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
                 p.setStyle(Paint.Style.FILL);
             }
         }
-        // r32: lyric as the gallery caption bar inside the grid, not below it
+
         rr(c, W * 0.07f, H * 0.885f, W * 0.86f, U * 0.062f, U * 0.018f, 0xE61B2130);
         tp.setTypeface(lyrFace(true)); tp.setTextSize(U * 0.032f);
         txtLyr(c, ell(curLine().length() > 0 ? curLine() : title(), W * 0.76f), W * 0.11f, H * 0.885f + U * 0.042f, U * 0.032f, lyrCol(0xFFFFFFFF), Paint.Align.LEFT);
@@ -817,7 +802,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
         txt(c, ell(title(), w - U * 0.1f), x + U * 0.05f, y + h * 0.385f, U * 0.044f, 0xFFFFFFFF, true, Paint.Align.LEFT);
         txt(c, artist() + " \u00B7 LIVE", x + U * 0.05f, y + h * 0.50f, U * 0.032f, 0xFF5A5344, true, Paint.Align.LEFT);
         karaoke(c, curLine(), x + w / 2f, y + h * 0.60f, U * 0.038f, lyrCol(0xFF1D1810), w * 0.88f);
-        // perforation + barcode
+
         float py = y + h * 0.70f;
         p.setColor(0xFF1B2436);
         c.drawCircle(x, py, U * 0.028f, p); c.drawCircle(x + w, py, U * 0.028f, p);
@@ -909,7 +894,7 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
     }
 
     void scOutro(Canvas c, float prog) {
-        // wood table
+
         grad(c, 0, 0, W, H, 0xFF6B4A2E, 0xFF3E2A18);
         for (int i = 0; i < 6; i++) {
             float py = H * i / 6f;
@@ -923,24 +908,24 @@ public final class Nv186TpKoran implements Nv152Tpl.R {
             }
         }
         float e = Nv186Pure.ease(prog);
-        float scale = 1.06f - 0.44f * e;   // r32: reference pulls far back on the wood table
+        float scale = 1.06f - 0.44f * e;
         float rot = -4.5f * e;
-        // newspaper drawn at full size then scaled by scNews' own transform over the table:
-        // scNews paints its own backdrop, so draw it scaled inside a clip of the paper area.
+
+
         int save = c.save();
         c.translate(W / 2f, H / 2f); c.scale(scale, scale); c.rotate(rot); c.translate(-W / 2f, -H / 2f);
         scNewsPaperOnly(c, 1f);
         c.restoreToCount(save);
     }
 
-    /** Newspaper page only (no backdrop) for the outro; prog=1 = headline complete. */
+
     void scNewsPaperOnly(Canvas c, float prog) {
         float x = W * 0.07f, y = H * 0.055f, w = W * 0.86f, h = H * 0.89f;
         rr(c, x + U * 0.014f, y + U * 0.022f, w, h, U * 0.006f, 0x77000000);
         int save = c.save();
         c.clipRect(x, y, x + w, y + h);
-        // reuse the news scene drawing but skip its backdrop by overpainting is wasteful;
-        // draw the page via scNews with identity transform after clearing backdrop area:
+
+
         scNews(c, prog, 1f, 0f);
         c.restoreToCount(save);
     }

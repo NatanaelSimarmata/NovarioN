@@ -7,22 +7,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
 
-/**
- * NovarioN 1.23 vc23 C12 "Perbarui data" — pure logic (no android.*), unit-tested in qa152/sync/.
- *  - fmt(): "Terakhir diperbarui" date/time in the 6 app languages (own month names, no Locale dependency)
- *  - parseIso(): Firestore timestampValue (RFC 3339) -> epoch ms
- *  - remind()/toastDue(): 7-day reminder rule
- *  - plan(): which sync docs to write / delete, comparing local hashes with the hashes stored ON THE SERVER
- *    (so another phone's upload or an upload interrupted by process death is never mistaken for "unchanged")
- */
+
 public final class Nv152SyncPure {
     private Nv152SyncPure() {}
 
     public static final long DAY = 86400000L;
     public static final long REMIND_MS = 7L * DAY;
-    public static final int MAX_D = 900000;                 // rules 1.23/1.24: d.size() <= 900000 (characters)
+    public static final int MAX_D = 900000;
 
-    // ------------------------------------------------------------------ part names (rules: streak|hist|top|art|alb|liked[0-3]|pl[0-3])
+
     public static boolean validPart(String p) {
         if (p == null) return false;
         if (p.equals("streak") || p.equals("hist") || p.equals("top") || p.equals("art") || p.equals("alb")) return true;
@@ -33,19 +26,14 @@ public final class Nv152SyncPure {
 
     public static boolean isChunk(String p) { return validPart(p) && (p.startsWith("liked") || p.startsWith("pl")); }
 
-    // ------------------------------------------------------------------ plan
+
     public static final class Plan {
-        public final List<String> write = new ArrayList<String>();     // in docs order
-        public final List<String> delete = new ArrayList<String>();    // sorted
-        public final List<String> tooBig = new ArrayList<String>();    // would be refused by the rules -> not sent
+        public final List<String> write = new ArrayList<String>();
+        public final List<String> delete = new ArrayList<String>();
+        public final List<String> tooBig = new ArrayList<String>();
     }
 
-    /**
-     * @param docs     part -> d (local, freshly built), iteration order kept
-     * @param hashes   part -> sha1(d) (same keys as docs)
-     * @param server   part -> h stored on the server (null = server state unknown -> everything is written)
-     * @param always   a part that is always written (manual press: "streak", so the server 'at' = time of the press)
-     */
+
     public static Plan plan(Map<String, String> docs, Map<String, String> hashes, Map<String, String> server, String always) {
         Plan p = new Plan();
         for (Map.Entry<String, String> e : docs.entrySet()) {
@@ -64,42 +52,37 @@ public final class Nv152SyncPure {
         return p;
     }
 
-    // ------------------------------------------------------------------ reminder
-    /** true = show the "not updated for 7+ days" line. last <= 0 (never) -> true. Clock moved back (last in the future) -> false. */
+
     public static boolean remind(long last, long now) {
         if (last <= 0) return true;
         return now - last >= REMIND_MS;
     }
 
-    /** Whole days since last (>= 0), -1 when never. */
+
     public static int daysSince(long last, long now) {
         if (last <= 0) return -1;
         if (now <= last) return 0;
         return (int) Math.min(9999, (now - last) / DAY);
     }
 
-    /** Once-a-week toast on opening the account page: only when the reminder is due and the last toast is >= 7 days old. */
+
     public static boolean toastDue(long last, long lastToast, long now) {
         if (!remind(last, now)) return false;
         if (lastToast <= 0 || lastToast > now) return true;
         return now - lastToast >= REMIND_MS;
     }
 
-    // ------------------------------------------------------------------ 309 automatic schedule (opt-in, default off)
+
     public static final int AUTO_DAILY = 1, AUTO_WEEKLY = 2, AUTO_MONTHLY = 3;
-    /** Minimum gap between automatic attempts that reached the network and failed (offline never marks an attempt). */
+
     public static final long AUTO_RETRY_MS = 30L * 60L * 1000L;
 
-    /** Stored period -> valid period; anything unknown falls back to daily. */
+
     public static int autoPeriod(int stored) {
         return stored == AUTO_WEEKLY || stored == AUTO_MONTHLY ? stored : AUTO_DAILY;
     }
 
-    /**
-     * Next automatic update time after the last successful update {@code last} (the same "Terakhir diperbarui"
-     * stamp the manual button writes): +1 day / +7 days / +1 calendar month at the same local wall-clock time
-     * (Calendar, so month-end clamps: 31 Jan -> 28 Feb, and DST keeps the wall time). 0 when never updated.
-     */
+
     public static long autoNextDue(long last, int period, TimeZone tz) {
         if (last <= 0) return 0;
         Calendar c = Calendar.getInstance(tz == null ? TimeZone.getDefault() : tz);
@@ -112,23 +95,19 @@ public final class Nv152SyncPure {
         return c.getTimeInMillis();
     }
 
-    /**
-     * true = an automatic update is due now. Never updated (last <= 0) is due (enabling Otomatis finally saves
-     * the data at the next app-open/background check). A last stamp in the future (clock moved back) is not due
-     * until its period has really passed.
-     */
+
     public static boolean autoDue(long last, int period, long now, TimeZone tz) {
         if (last <= 0) return true;
         return now >= autoNextDue(last, period, tz);
     }
 
-    /** true = a failed automatic attempt may be retried (no attempt yet, clock moved back, or retry gap passed). */
+
     public static boolean autoRetryOk(long lastTry, long now) {
         if (lastTry <= 0 || lastTry > now) return true;
         return now - lastTry >= AUTO_RETRY_MS;
     }
 
-    // ------------------------------------------------------------------ time formatting
+
     static final String[][] MON = {
         {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
         {"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"},
@@ -138,11 +117,7 @@ public final class Nv152SyncPure {
 
     static String two(int v) { return v < 10 ? "0" + v : String.valueOf(v); }
 
-    /**
-     * Local date + time of epoch ms in the given zone, language column col (0 en, 1 id, 2 fr, 3 hu, 4 ja, 5 zh).
-     *  en "12 Dec 2026, 00:45" | id "12 Des 2026, 00.45" | fr "12 déc. 2026, 00:45" | hu "2026. dec. 12. 00:45"
-     *  ja/zh "2026年12月12日 00:45"
-     */
+
     public static String fmt(long ms, TimeZone tz, int col) {
         Calendar c = Calendar.getInstance(tz == null ? TimeZone.getDefault() : tz);
         c.setTimeInMillis(ms);
@@ -157,8 +132,7 @@ public final class Nv152SyncPure {
         }
     }
 
-    // ------------------------------------------------------------------ Firestore timestamp
-    /** "2026-12-11T17:45:07.123456Z" / "...+07:00" -> epoch ms; 0 on anything unparsable. */
+
     public static long parseIso(String s) {
         try {
             if (s == null || s.length() < 19 || s.charAt(4) != '-' || s.charAt(10) != 'T') return 0;
@@ -188,11 +162,11 @@ public final class Nv152SyncPure {
         } catch (Throwable t) { return 0; }
     }
 
-    // ------------------------------------------------------------------ result -> message key
-    public static final int OK = 0, OFFLINE = 1, NET = 2, RULES = 3, BUSY = 4, GUEST = 5, ERR = 6, MERGE = 7, KILL = 8;
-    public static final int GUARD = 9;   // r16: some parts refused by the upload guard (local empty, server copy kept)
 
-    /** Maps an HTTP-ish code (-1 = no response) + online flag to a result. */
+    public static final int OK = 0, OFFLINE = 1, NET = 2, RULES = 3, BUSY = 4, GUEST = 5, ERR = 6, MERGE = 7, KILL = 8;
+    public static final int GUARD = 9;
+
+
     public static int classify(int code, boolean online) {
         if (code == -1) return online ? NET : OFFLINE;
         if (code == 0) return KILL;

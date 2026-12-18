@@ -8,14 +8,12 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.json.JSONObject;
 
-/** 1.04 vc41 worker "chan": Android side of the channel data. Transport = Nv140YtApi.call (same signed-in WEB
- *  session, cookie + SAPISIDHASH, visitorData, client version as every other YouTube-mode call). Blocking: call off
- *  the main thread. Never throws; failed results carry Indonesian text from the core strings. */
+
 final class Nv140ChApi {
     private Nv140ChApi() {}
 
     static final String TAG = "NvCh141";
-    /** Channel info cache (tab params, about) for this process; header is re-read on every page open. */
+
     static final Map<String, Info> CACHE = new ConcurrentHashMap<String, Info>();
 
     static Tx tx(final Context c, final boolean auth) {
@@ -58,7 +56,7 @@ final class Nv140ChApi {
         catch (Throwable t) { Log.w(TAG, "notif", t); return fix(null); }
     }
 
-    /** Playlist page items (VL + playlist id), same parser as Tonton nanti. */
+
     static Res<Page<Video>> playlist(Context c, String playlistId, String cont) {
         try { return Nv140YtApi.browseVideos(c, playlistId.startsWith("VL") ? playlistId : "VL" + playlistId, null, cont, false); }
         catch (Throwable t) { Log.w(TAG, "playlist", t); return fix(null); }

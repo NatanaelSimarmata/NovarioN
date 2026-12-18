@@ -6,21 +6,14 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 
-/**
- * NovarioN 1.23 r5 (fx, item 9): GLES 2 post-processing of the 14 new effects on the WHOLE composed frame.
- * Used by both the export (inside Nv121Export's EGL context, via {@link #take}) and the editor preview (own pbuffer context
- * in Nv156FxPv), with the same shaders (Nv156FxSh) and the same pass pipeline — preview == export, any size up to 4K.
- * GPU memory: two full-size RGBA targets (+ a small blur chain); no full-size Java bitmaps (no OOM risk at 4K).
- * Pipeline: begin() binds target A (the caller composes the frame into it) → end(): blur chain if needed → effect passes
- * ping-pong A/B → last pass into the destination framebuffer (0 = encoder surface in the export).
- */
+
 public final class Nv156FxGl {
     static final String TAG = "Nv156FxGl";
 
-    // ------------------------------------------------------------------ export hand-over (same worker thread)
+
     static final ThreadLocal<Nv156FxSet> ARMED = new ThreadLocal<Nv156FxSet>();
 
-    /** Nv122Ed.export (worker thread, right before Nv121Export.run): settings of this export (copy; null/none = no effects). */
+
     public static void arm(Nv122Fx fx) {
         try {
             Nv156FxSet x = fx == null || fx.x == null ? null : fx.x.copy();
@@ -29,11 +22,7 @@ public final class Nv156FxGl {
         } catch (Throwable e) { ARMED.remove(); }
     }
 
-    /**
-     * Nv121Export.run (inside its EGL context, after glViewport): returns the post-processor for this export, or null when
-     * nothing is armed / the GPU can't do it (then the export runs exactly as before). Consumes the armed settings, so a later
-     * export on the same thread (e.g. Poster) never inherits them.
-     */
+
     public static Nv156FxGl take(int W, int H) {
         Nv156FxSet x = ARMED.get();
         ARMED.remove();
@@ -46,7 +35,7 @@ public final class Nv156FxGl {
         } catch (Throwable e) { Log.w(TAG, "take", e); return null; }
     }
 
-    // ------------------------------------------------------------------ instance
+
     final int W, H;
     boolean ok;
     Nv156FxSet set;
@@ -60,7 +49,7 @@ public final class Nv156FxGl {
 
     static final FloatBuffer POS = fb(new float[]{-1, -1, 1, -1, -1, 1, 1, 1});
     static final FloatBuffer UV = fb(new float[]{0, 0, 1, 0, 0, 1, 1, 1});
-    /** Bitmap upload (row 0 = top) drawn upright into A: v flipped. */
+
     static final FloatBuffer UV_FLIP = fb(new float[]{0, 1, 1, 1, 0, 0, 1, 0});
 
     public Nv156FxGl(int W, int H) {
@@ -110,7 +99,7 @@ public final class Nv156FxGl {
         return s;
     }
 
-    /** 0 when the program doesn't compile/link on this GPU (that effect is then skipped, the frame still goes out). */
+
     static int program(String fs) {
         int v = shader(GLES20.GL_VERTEX_SHADER, Nv156FxSh.VS), f = shader(GLES20.GL_FRAGMENT_SHADER, fs);
         if (v == 0 || f == 0) return 0;
@@ -129,23 +118,23 @@ public final class Nv156FxGl {
         return prog[id];
     }
 
-    /** Export: the caller composes the frame into target A from here on (same viewport W×H). */
+
     public void begin() {
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo[0]);
         GLES20.glViewport(0, 0, W, H);
     }
 
-    /** Preview: puts a bitmap texture (row 0 = top) upright into A. */
+
     public void loadUpright(int srcTex) {
         begin();
         GLES20.glDisable(GLES20.GL_BLEND);
         draw(pCopy, srcTex, 0, UV_FLIP, W, H, 0, 0);
     }
 
-    /** Export: applies the effects of {@link #set} at time ms and writes the result into framebuffer dst (0 = encoder). */
+
     public void end(long ms) { end(ms, set, 0); }
 
-    /** Applies settings x (any enabled ids, render order) at video time ms; result in dst. Restores fb dst, viewport, unit 0. */
+
     public void end(long ms, Nv156FxSet x, int dst) {
         try {
             GLES20.glDisable(GLES20.GL_BLEND);
@@ -153,7 +142,7 @@ public final class Nv156FxGl {
             float T = Nv156FxPure.seconds(ms);
             int blur = Nv156FxPure.planNeedsBlur(plan) ? blur(tex[0]) : 0;
             int in = 0;
-            // drop effects whose program failed (frame is never lost)
+
             int n = 0; for (int id : plan) if (fx(id) != 0) n++;
             if (n == 0) { GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, dst); GLES20.glViewport(0, 0, W, H); draw(pCopy, tex[0], 0, UV, W, H, 0, 0); }
             int k = 0;
@@ -178,7 +167,7 @@ public final class Nv156FxGl {
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
     }
 
-    /** Small blurred copy of texture src (W×H): halving chain to short side 270 px, then 9-tap H + V. Returns its texture. */
+
     int blur(int src) {
         if (chain.length == 0) {
             chain = Nv156FxPure.downChain(W, H);
@@ -198,15 +187,15 @@ public final class Nv156FxGl {
             cur = chainTex[i]; cw = chain[i][0]; ch = chain[i][1];
         }
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFbo2);
-        drawR(pBlur, cur, cw, ch, 0f, 1f);   // K = 1 (x), T = 0 → horizontal  (uniform order: K, T)
+        drawR(pBlur, cur, cw, ch, 0f, 1f);
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, chainFbo[chain.length - 1]);
-        drawR(pBlur, blurTex2, cw, ch, 1f, 0f);   // vertical
+        drawR(pBlur, blurTex2, cw, ch, 1f, 0f);
         return chainTex[chain.length - 1];
     }
 
-    /** Pass with R = (rw, rh), T = t, K = k. Note argument order of the blur calls: t then k. */
+
     void drawR(int p, int src, int rw, int rh, float t, float k) {
-        // blur: horizontal = K 1 / T 0 ; called as drawR(p, src, w, h, T, K)
+
         draw(p, src, 0, UV, rw, rh, t, k);
     }
 

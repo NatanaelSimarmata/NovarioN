@@ -1,18 +1,5 @@
-/*
- * Copyright 2016 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+
+
 
 #include <sys/types.h>
 
@@ -35,24 +22,16 @@ bool oboe::OboeGlobals::mWorkaroundsEnabled = true;
 
 namespace oboe {
 
-/**
- * The following default values are used when oboe does not have any better way of determining the optimal values
- * for an audio stream. This can happen when:
- *
- * - Client is creating a stream on API < 26 (OpenSLES) but has not supplied the optimal sample
- * rate and/or frames per burst
- * - Client is creating a stream on API 16 (OpenSLES) where AudioManager.PROPERTY_OUTPUT_* values
- * are not available
- */
-int32_t DefaultStreamValues::SampleRate = 48000; // Common rate for mobile audio and video
-int32_t DefaultStreamValues::FramesPerBurst = 192; // 4 msec at 48000 Hz
-int32_t DefaultStreamValues::ChannelCount = 2; // Stereo
+
+int32_t DefaultStreamValues::SampleRate = 48000;
+int32_t DefaultStreamValues::FramesPerBurst = 192;
+int32_t DefaultStreamValues::ChannelCount = 2;
 
 constexpr int knumBurstsForLowLatencyStreams = 2;
 
 #ifndef OBOE_ENABLE_AAUDIO
-// Set OBOE_ENABLE_AAUDIO to 0 if you want to disable the AAudio API.
-// This might be useful if you want to force all the unit tests to use OpenSL ES.
+
+
 #define OBOE_ENABLE_AAUDIO 1
 #endif
 
@@ -61,9 +40,8 @@ bool AudioStreamBuilder::isAAudioSupported() {
 }
 
 bool AudioStreamBuilder::isAAudioRecommended() {
-    // See https://github.com/google/oboe/issues/40,
-    // AAudio may not be stable on Android O, depending on how it is used.
-    // To be safe, use AAudio only on O_MR1 and above.
+
+
     return (getSdkVersion() >= __ANDROID_API_O_MR1__) && isAAudioSupported();
 }
 
@@ -120,13 +98,13 @@ Result AudioStreamBuilder::openStreamInternal(AudioStream **streamPP) {
 
     AudioStream *streamP = nullptr;
 
-    // Maybe make a FilterInputStream.
+
     AudioStreamBuilder childBuilder(*this);
 
 #ifndef DISABLE_CONVERSION
-    // Check need for conversion and modify childBuilder for optimal stream.
+
     bool conversionNeeded = QuirksManager::getInstance().isConversionNeeded(*this, childBuilder);
-    // Do we need to make a child stream and convert.
+
     if (conversionNeeded) {
         if (isPartialDataCallbackSpecified()) {
             LOGW("%s(), partial data callback is not supported when data conversion is required",
@@ -140,12 +118,12 @@ Result AudioStreamBuilder::openStreamInternal(AudioStream **streamPP) {
         }
 
         if (isCompatible(*tempStream)) {
-            // The child stream would work as the requested stream so we can just use it directly.
+
             *streamPP = tempStream;
             return result;
         } else {
             AudioStreamBuilder parentBuilder = *this;
-            // Build a stream that is as close as possible to the childStream.
+
             if (getFormat() == oboe::AudioFormat::Unspecified) {
                 parentBuilder.setFormat(tempStream->getFormat());
             }
@@ -159,7 +137,7 @@ Result AudioStreamBuilder::openStreamInternal(AudioStream **streamPP) {
                 parentBuilder.setFramesPerCallback(tempStream->getFramesPerDataCallback());
             }
 
-            // Use childStream in a FilterAudioStream.
+
             LOGI("%s() create a FilterAudioStream for data conversion.", __func__);
             std::shared_ptr<AudioStream> childStream(tempStream);
             FilterAudioStream *filterStream = new FilterAudioStream(parentBuilder, childStream);
@@ -168,7 +146,7 @@ Result AudioStreamBuilder::openStreamInternal(AudioStream **streamPP) {
             if (result !=  Result::OK) {
                 filterStream->close();
                 delete filterStream;
-                // Just open streamP the old way.
+
             } else {
                 streamP = static_cast<AudioStream *>(filterStream);
             }
@@ -183,7 +161,7 @@ Result AudioStreamBuilder::openStreamInternal(AudioStream **streamPP) {
         }
     }
 
-    // If MMAP has a problem in this case then disable it temporarily.
+
     bool wasMMapOriginallyEnabled = AAudioExtensions::getInstance().isMMapEnabled();
     bool wasMMapTemporarilyDisabled = false;
     if (wasMMapOriginallyEnabled) {
@@ -195,19 +173,19 @@ Result AudioStreamBuilder::openStreamInternal(AudioStream **streamPP) {
     }
     result = streamP->open();
     if (wasMMapTemporarilyDisabled) {
-        AAudioExtensions::getInstance().setMMapEnabled(wasMMapOriginallyEnabled); // restore original
+        AAudioExtensions::getInstance().setMMapEnabled(wasMMapOriginallyEnabled);
     }
     if (result == Result::OK) {
-        // AAudio supports setBufferSizeInFrames() so use it.
+
         if (streamP->getAudioApi() == AudioApi::AAudio) {
             int32_t  optimalBufferSize = -1;
-            // Use a reasonable default buffer size.
+
             if (streamP->getDirection() == Direction::Input) {
-                // For input, small size does not improve latency because the stream is usually
-                // run close to empty. And a low size can result in XRuns so always use the maximum.
+
+
                 optimalBufferSize = streamP->getBufferCapacityInFrames();
             } else if (streamP->getPerformanceMode() == PerformanceMode::LowLatency
-                    && streamP->getDirection() == Direction::Output)  { // Output check is redundant.
+                    && streamP->getDirection() == Direction::Output)  {
                 optimalBufferSize = streamP->getFramesPerBurst() *
                                         knumBurstsForLowLatencyStreams;
             }
@@ -243,10 +221,10 @@ Result AudioStreamBuilder::openStream(std::shared_ptr<AudioStream> &sharedStream
     auto result = openStreamInternal(&streamptr);
     if (result == Result::OK) {
         sharedStream.reset(streamptr);
-        // Save a weak_ptr in the stream for use with callbacks.
+
         streamptr->setWeakThis(sharedStream);
     }
     return result;
 }
 
-} // namespace oboe
+}

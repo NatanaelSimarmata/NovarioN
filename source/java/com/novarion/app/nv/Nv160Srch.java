@@ -36,15 +36,7 @@ import kotlin.jvm.functions.Function2;
 import kotlinx.coroutines.AwaitKt;
 import kotlinx.coroutines.CoroutineScope;
 
-/**
- * r9 worker "srch" (r8 item 13 F). The summary page often lacks the original entirely
- * ("blinding lights": no The Weeknd in Songs), so r8 re-ranking alone could never surface it.
- * When Nv160SrchPure.needsFetch says the summary cannot show the original, fetch the Songs-filter
- * search in the background (same call the Songs tab makes, history off), pick the exact-title
- * clean candidate, and merge it as Top result #1 and Songs #1. Cached per query so the enriched
- * page, the summary cache and the Songs tab all converge on the merged result whichever lands
- * first. Every entry point is fail-safe: any error returns the input unchanged.
- */
+
 public final class Nv160Srch {
     private Nv160Srch() {}
 
@@ -53,19 +45,17 @@ public final class Nv160Srch {
     private static final long FAIL_TTL_MS = 2 * 60 * 1000L;
 
     private static final class Entry {
-        SongItem candidate;          // null = fetched, nothing acceptable (or fetch failed)
+        SongItem candidate;
         long at;
         boolean failed;
-        String cacheKey;             // summary cache key last seen for this query
-        Set<String> knownArtists;    // normalized, from the summary page
+        String cacheKey;
+        Set<String> knownArtists;
     }
 
     private static final Map<String, Entry> CACHE = new HashMap<String, Entry>();
     private static final Set<String> IN_FLIGHT = new HashSet<String>();
 
-    // ------------------------------------------------------------------ hooks (patch160_srch.py)
 
-    /** All tab, initial page + summary-cache hit (loadSummaryPage). */
     public static SearchSummaryPage onSummary(OnlineSearchViewModel vm, SearchSummaryPage page,
                                               String query, String cacheKey, SearchFlags flags) {
         try {
@@ -77,8 +67,7 @@ public final class Nv160Srch {
         }
     }
 
-    /** All tab, enriched page (enrichSummary$2): merge synchronously if the fetch already landed,
-     *  so the caller's setValue + summary-cache put store the merged page. */
+
     public static SearchSummaryPage onEnriched(OnlineSearchViewModel vm, SearchSummaryPage page,
                                                String query) {
         try {
@@ -90,7 +79,7 @@ public final class Nv160Srch {
         }
     }
 
-    /** Filtered tabs: r8 re-rank, plus the fetched original pinned first on the Songs tab. */
+
     public static List onFiltered(List items, String query, String filter) {
         try {
             Entry e = fresh(query);
@@ -112,7 +101,6 @@ public final class Nv160Srch {
         }
     }
 
-    // ------------------------------------------------------------------ decision + fetch
 
     private static SearchSummaryPage maybeFetch(OnlineSearchViewModel vm, SearchSummaryPage page,
                                                 String query, String cacheKey, SearchFlags flags) {
@@ -148,7 +136,7 @@ public final class Nv160Srch {
                     && Nv160SrchPure.accept(score(query, e.candidate, known), bestScore)) {
                 return mergeCandidate(page, e.candidate, query);
             }
-            return page;   // fresh fetch already done: nothing (better) to merge
+            return page;
         }
         if (!Nv160SrchPure.needsFetch(query, bestScore, bestKnown, known.size(), topExactArtist)) {
             return page;
@@ -194,7 +182,7 @@ public final class Nv160Srch {
         }, "nv160-srch").start();
     }
 
-    /** Songs-filter search via the app's own client; exact clean candidate or null. */
+
     private static SongItem fetchCandidate(String query, SearchFlags flags,
                                            Set<String> known, int pageBestScore) {
         Object r = AwaitKt.runBlockingK$default(new FetchSongs(query));
@@ -232,7 +220,7 @@ public final class Nv160Srch {
         return Nv160SrchPure.accept(score(query, cand, known), pageBestScore) ? cand : null;
     }
 
-    /** Suspend lambda: YouTube.search(query, SONGS_FILTER, saveHistory=false). */
+
     private static final class FetchSongs extends SuspendLambda implements Function2 {
         private final String query;
         private boolean label;
@@ -263,7 +251,7 @@ public final class Nv160Srch {
         }
     }
 
-    /** Fetch landed after first paint: merge into the live page, summary cache and Songs tab. */
+
     private static void applyToUi(final OnlineSearchViewModel vm, final String query,
                                   final Entry e) {
         if (vm == null || e.candidate == null) return;
@@ -307,13 +295,7 @@ public final class Nv160Srch {
         }
     }
 
-    // ------------------------------------------------------------------ page surgery
 
-    /**
-     * Candidate becomes Top result #1 and Songs #1 (deduped inside each section). The displaced
-     * top song is kept in Songs at its re-ranked position, never dropped; other Top items
-     * (artist row) stay. Sections are created only if missing, mirroring arrange()/Nv159Srch.
-     */
     public static SearchSummaryPage mergeCandidate(SearchSummaryPage page, SongItem candidate,
                                                    String query) {
         try {
@@ -343,7 +325,7 @@ public final class Nv160Srch {
                 items.add(topIdx + 1, new ArrayList());
                 songsIdx = topIdx + 1;
             }
-            // Already merged (enriched page after first-paint merge): unchanged.
+
             if (!items.get(topIdx).isEmpty() && candidate.id.equals(idOf(items.get(topIdx).get(0)))
                     && !items.get(songsIdx).isEmpty()
                     && candidate.id.equals(idOf(items.get(songsIdx).get(0)))) {
@@ -388,7 +370,6 @@ public final class Nv160Srch {
         }
     }
 
-    // ------------------------------------------------------------------ helpers
 
     private static Entry fresh(String query) {
         if (query == null) return null;

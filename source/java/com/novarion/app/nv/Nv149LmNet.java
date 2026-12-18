@@ -10,29 +10,26 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * NovarioN 1.12 vc49 (worker lm) — Musik lokal: WebDAV + SMB clients (pure Java; Android-free so the VM tests run them
- * against local test servers). Passwords only ever live in memory here; storage/encryption is Nv149LmStore.
- */
+
 final class Nv149LmNet {
     private Nv149LmNet() {}
 
     static final class Server {
         String id, name;
-        int type;              // Nv149LmPure.WEBDAV / SMB
-        String url;            // WebDAV base ("https://nas:5006/music/")
-        String host, share, sub, domain;  // SMB
-        int port;              // SMB port (0 = 445)
+        int type;
+        String url;
+        String host, share, sub, domain;
+        int port;
         String user = "";
         transient String pass = "";
-        boolean trust;         // WebDAV: accept self-signed certificate
+        boolean trust;
 
         String label() {
             if (name != null && name.length() > 0) return name;
             return type == Nv149LmPure.SMB ? host + "/" + share : url;
         }
 
-        /** Root path for browsing: WebDAV = decoded path of the base url; SMB = sub folder inside the share ("" = share root). */
+
         String root() {
             if (type == Nv149LmPure.SMB) return sub == null ? "" : sub;
             try { String p = new java.net.URI(url).getRawPath(); return Nv149LmPure.dec(p == null || p.length() == 0 ? "/" : p); }
@@ -57,7 +54,7 @@ final class Nv149LmNet {
         }
     };
 
-    // =================================================================== client cache (one per server, reused by player + browser)
+
     static final Map<String, Client> CLIENTS = new HashMap<String, Client>();
 
     static synchronized Client client(Server s) throws IOException {
@@ -73,7 +70,7 @@ final class Nv149LmNet {
         if (c != null) try { c.close(); } catch (Throwable ignored) {}
     }
 
-    // =================================================================== WebDAV
+
     static final class Dav implements Client {
         final Server s; final Nv149LmHttp.Auth auth; final String origin;
 
@@ -100,7 +97,7 @@ final class Nv149LmNet {
             for (Nv149LmPure.DavEntry d : l) {
                 Entry e = new Entry();
                 e.name = d.name; e.path = d.href; e.dir = d.dir; e.size = d.size;
-                if (e.name != null && e.name.startsWith(".")) continue;   // hidden files
+                if (e.name != null && e.name.startsWith(".")) continue;
                 out.add(e);
             }
             Collections.sort(out, ORDER);
@@ -109,14 +106,14 @@ final class Nv149LmNet {
 
         public Nv149Ra open(String path) throws IOException {
             DavRa ra = new DavRa(this, path);
-            ra.connect(0);   // fail early (auth / 404) and learn the length
+            ra.connect(0);
             return ra;
         }
 
         public void close() {}
     }
 
-    /** Seekable WebDAV/HTTP file: one GET with "Range: bytes=pos-" per position jump; small forward jumps are skipped in-stream. */
+
     static final class DavRa implements Nv149Ra {
         final Dav d; final String path, nm;
         long total = -1, cur = -1;
@@ -135,7 +132,7 @@ final class Nv149LmNet {
             if (r.code == 206) {
                 String cr = r.header("content-range");
                 if (cr != null && cr.lastIndexOf('/') > 0) try { String t = cr.substring(cr.lastIndexOf('/') + 1).trim(); if (!"*".equals(t)) total = Long.parseLong(t); } catch (Throwable ignored) {}
-            } else {   // server ignored Range: whole file from 0
+            } else {
                 if (r.len >= 0) total = r.len;
                 long skip = pos;
                 while (skip > 0) { long k = s.skip(skip); if (k <= 0) { int b = s.read(); if (b < 0) break; k = 1; } skip -= k; }
@@ -159,7 +156,7 @@ final class Nv149LmNet {
             if (in == null) return -1;
             int n;
             try { n = in.read(b, off, len); }
-            catch (IOException e) { connect(pos); if (in == null) return -1; n = in.read(b, off, len); }   // one reconnect (idle timeout)
+            catch (IOException e) { connect(pos); if (in == null) return -1; n = in.read(b, off, len); }
             if (n < 0) { closeStream(); return -1; }
             cur += n;
             return n;
@@ -170,7 +167,7 @@ final class Nv149LmNet {
         public synchronized void close() { closeStream(); }
     }
 
-    // =================================================================== SMB (smbj, relocated jar lib149/nv149-smbj.jar)
+
     static final class Smb implements Client {
         final Server s;
         com.hierynomus.smbj.SMBClient client;
@@ -221,7 +218,7 @@ final class Nv149LmNet {
                 String n = f.getFileName();
                 if (n == null || n.equals(".") || n.equals("..") || n.startsWith(".")) continue;
                 long at = f.getFileAttributes();
-                if ((at & 0x2L) != 0 || (at & 0x4L) != 0) continue;   // hidden / system
+                if ((at & 0x2L) != 0 || (at & 0x4L) != 0) continue;
                 Entry e = new Entry();
                 e.name = n;
                 e.dir = (at & 0x10L) != 0;
@@ -283,7 +280,7 @@ final class Nv149LmNet {
                     int k = f.read(b, pos, off, want);
                     return k <= 0 ? -1 : k;
                 } catch (RuntimeException e) {
-                    // connection dropped (Wi-Fi sleep, server restart): reconnect once
+
                     try { if (f != null) f.closeNoWait(); } catch (Throwable ignored) {}
                     f = null;
                     c.drop();

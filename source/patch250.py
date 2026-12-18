@@ -1,10 +1,6 @@
-# 250 (1.33B): NvText.t miss must never show the raw key.
-# NvText (smali-only table, 166 keys) returned the key itself on a miss, same bug
-# class as Nv105T.t (Nova 1.32: n109_shuffle / ui213_3d / set157_neu_d /
-# lv121_a_type raw). Delegate the miss to Nv105T.t, which preloads every text
-# class, knows the mirrored NvText keys (Nv152Tx.keys, 250) and otherwise
-# humanizes the key. Nv105T is public; t(String) is public.
-# Integration: exec this from the patch chain (same globals: smali, rd, wr, LOG, W, B).
+
+
+
 import glob, os
 _hits = glob.glob(os.path.join(W, 'smali*', 'com/novarion/app/nv/NvText.smali'))
 assert len(_hits) == 1, _hits

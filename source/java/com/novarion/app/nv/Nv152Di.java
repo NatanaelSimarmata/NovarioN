@@ -6,15 +6,7 @@ import android.os.BatteryManager;
 import android.os.SystemClock;
 import android.util.Log;
 
-/**
- * NovarioN 1.23 vc23 (worker di) — Android side of the Dynamic Island changes:
- *  - one-time migration (pref Nv152DiPure.K_MIG = "di152_mig1"): Lebar 225 dp / Tinggi 45 dp for everybody (C20),
- *    preset Meleleh -> Ombak (C22), "Menempel di bawah" users -> "Menempel di samping" on the RIGHT (C19; the stored
- *    position value 2 is reused, so only the side is written);
- *  - side card prefs (side + vertical centre fraction);
- *  - battery level for the side card (BatteryManager, no permission; cached 30 s).
- * Only called from Nv137Di / Nv145Di (same package).
- */
+
 final class Nv152Di {
     private Nv152Di() {}
 
@@ -22,7 +14,7 @@ final class Nv152Di {
 
     static SharedPreferences sp() { return NvCtx.prefs(); }
 
-    /** Runs the one-time migration once per install (cheap no-op afterwards). */
+
     static void migrate() {
         if (migChecked) return;
         try {
@@ -54,11 +46,11 @@ final class Nv152Di {
         try { sp().edit().putInt(Nv152DiPure.K_SIDE, right ? Nv152DiPure.SIDE_RIGHT : Nv152DiPure.SIDE_LEFT).putFloat(Nv152DiPure.K_SY, frac).apply(); } catch (Throwable ignored) {}
     }
 
-    // ---------------------------------------------------------------- battery (no permission needed)
+
     static long batAt;
     static int batPct = -1, batSt;
 
-    /** {pct (-1 unknown), state 0 normal / 1 low / 2 charging}; re-read at most every 30 s. */
+
     static int[] battery(Context c) {
         long now = SystemClock.uptimeMillis();
         if (c != null && (batAt == 0 || now - batAt > 30000)) {

@@ -40,15 +40,7 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * NovarioN 1.14 item 1: Perpustakaan > Akses cepat > Artis (+) -> full-screen artist picker inside the app
- * (like Spotify "Pilih artis lain yang kamu suka"): big title, search bar, 3-column grid of round photos + names,
- * tap = check mark + saved to Perpustakaan > Artis (bookmarkedAt), tap again = removed, last tile "Artis lain yang mungkin
- * kamu suka" loads more (YouTube Music "Fans might also like" of artists you play / picked), floating "Selesai".
- * Never navigates anywhere (no Jelajahi, no artist page).
- * Suggestions: 1) your most-played artists from song.db (play time), 2) YTM related artists of those / of picks,
- * 3) fallback: YTM artist search for popular music in your content country. Search bar = YTM artist search.
- */
+
 public final class Nv114Artists {
     private Nv114Artists() {}
 
@@ -69,7 +61,7 @@ public final class Nv114Artists {
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f); }
 
-    // ------------------------------------------------------------------ data
+
     static MusicDatabase db() {
         try {
             Activity a = NvCtx.activity();
@@ -78,31 +70,12 @@ public final class Nv114Artists {
         return null;
     }
 
-    // ------------------------------------------------------------------ 253 anti-hilang (kambuh lagi 2026-12-16)
-    // Akar kambuh: (1) SyncUtils asli (sync langganan artis YTM / full sync) meng-unbookmark
-    // artis lokal yang tidak ada di langganan YTM — artis picker memang bukan langganan YTM,
-    // apalagi akun YouTube beda/kosong; (2) cadangan prefs 237 hanya diisi picker, artis dari
-    // halaman artis / impor YTM / restore server tidak pernah masuk prefs; (3) repair hanya
-    // jalan saat Perpustakaan dibuka, sync YTM sesudahnya mengosongkan lagi; (4) pulih-dari-
-    // server hanya terpicu bila likes+playlist kosong, artis saja hilang tidak pernah pulih.
-    // Fix: prefs = union semua sumber (harvest DB->prefs + prefs->DB dua arah, commit, lock),
-    // repair dipanggil di semua jalur baca/tulis artis, trigger server khusus artis di
-    // Nv139Sync. Hapus artis yang disengaja lewat picker ini (toggle off menghapus prefs);
-    // unbookmark di tempat lain dianggap hilang dan dipulihkan (prioritas Nova: tidak hilang).
-    // 257 (kambuh di 1.33, video Nova): repair saja tidak cukup — full sync YTM yang
-    // terpicu refresh Perpustakaan/Beranda selesai SESUDAH repair load dan mengosongkan
-    // Artis lagi dalam ~1 dtk. patch257.py menetralkan unbookmark di SyncUtils itu
-    // sendiri (sync artis jadi union-only); di sini simpan picker dibuat serial (SAVE_Q)
-    // + repair penutup sesudah "Selesai". Lihat NOTES-257-artis.md.
-    static final String KEY = "nv237_artists";   // [id, name, thumb, bookmarkedAtLocalMs]
+
+    static final String KEY = "nv237_artists";
     static final Object LOCK = new Object();
     static volatile long lastRepairMs;
 
-    // 257: picker saves run on ONE thread, FIFO. Dulu pool SOC 6 thread: simpan
-    // async balapan dengan reload Perpustakaan sesudah "Selesai" (jumlah artis
-    // sempat kurang, mis. 2 dari 3) dan repair bisa menyela di tengah toggle-off
-    // lalu menghidupkan lagi artis yang sengaja dihapus. Antrean serial ini juga
-    // membuat repair penutup di Picker.after() selalu jalan sesudah semua simpan.
+
     static final java.util.concurrent.ExecutorService SAVE_Q =
             java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory() {
                 public Thread newThread(Runnable r) {
@@ -117,7 +90,7 @@ public final class Nv114Artists {
         return n + java.util.TimeZone.getDefault().getOffset(n);
     }
 
-    /** id -> [id, name, thumb, at] dari prefs (format lama 3 kolom diterima, at=0). */
+
     static LinkedHashMap<String, String[]> readPrefs() {
         LinkedHashMap<String, String[]> m = new LinkedHashMap<String, String[]>();
         try {
@@ -132,7 +105,7 @@ public final class Nv114Artists {
         return m;
     }
 
-    /** commit(), bukan apply(): pilihan tidak boleh hilang bila proses mati sesudah toggle. */
+
     static void writePrefs(LinkedHashMap<String, String[]> m) {
         try {
             org.json.JSONArray out = new org.json.JSONArray();
@@ -145,11 +118,11 @@ public final class Nv114Artists {
 
     static long lng(String s) { try { return s == null ? 0 : Long.parseLong(s); } catch (Throwable t) { return 0; } }
 
-    /** Union dua JSON prefs (Cadangkan restore): tidak pernah menyusut. */
+
     public static String unionJson(String cur, String inc) {
         try {
             LinkedHashMap<String, String[]> m = new LinkedHashMap<String, String[]>();
-            for (String src : new String[]{inc, cur}) {   // cur menang nama/foto/at
+            for (String src : new String[]{inc, cur}) {
                 if (src == null || src.length() == 0) continue;
                 org.json.JSONArray arr = new org.json.JSONArray(src);
                 for (int i = 0; i < arr.length(); i++) {
@@ -173,9 +146,7 @@ public final class Nv114Artists {
         } catch (Throwable t) { Log.w(TAG, "253 artist union", t); return cur == null ? "[]" : cur; }
     }
 
-    /** Bookmark / unbookmark. SQL lewat koneksi Room (Nv120.w) supaya layar asli refresh,
-     *  dan hanya bookmarkedAt yang diubah — update(entity) lama menimpa nama/foto/channelId/
-     *  isLocal/isPodcastChannel/cachedPageJson baris yang sudah ada. Background thread. */
+
     static boolean save(A a, boolean on) {
         long nowL = nowLocal();
         boolean ok;
@@ -188,7 +159,7 @@ public final class Nv114Artists {
         } else {
             ok = Nv120.w1("UPDATE artist SET bookmarkedAt = NULL WHERE id = ?", a.id);
         }
-        if (!ok) {   // fallback jalur lama (Room entity) bila SQL gagal total
+        if (!ok) {
             MusicDatabase d = db();
             if (d == null) return false;
             LocalDateTime now = LocalDateTime.now();
@@ -196,7 +167,7 @@ public final class Nv114Artists {
             if (on) d.insert(e);
             d.update(e);
         }
-        persist(a, on);          // 237/253 cadangan persisten anti-hilang
+        persist(a, on);
         return true;
     }
 
@@ -216,13 +187,8 @@ public final class Nv114Artists {
         }
     }
 
-    /**
-     * Off main. Dua arah, union saja (tidak pernah menghapus):
-     *  DB bookmarked -> prefs (menangkap halaman artis / impor YTM / restore server /
-     *  sebelum reset ganti akun), lalu prefs -> DB (memulihkan yang di-unbookmark
-     *  SyncUtils YTM / reset / restore Cadangkan lama). Tulis hanya bila ada beda.
-     */
-    public static void repair() {   // signature ()V dipertahankan (pemanggil smali lama)
+
+    public static void repair() {
         synchronized (LOCK) {
             try {
                 lastRepairMs = System.currentTimeMillis();
@@ -244,7 +210,7 @@ public final class Nv114Artists {
                     }
                 }
                 if (prefsChanged) writePrefs(m);
-                // prefs -> DB: hanya yang bookmark-nya hilang di DB
+
                 java.util.List<String> sql = new ArrayList<String>();
                 java.util.List<Object[]> args = new ArrayList<Object[]>();
                 long nowL = nowLocal();
@@ -266,7 +232,7 @@ public final class Nv114Artists {
         }
     }
 
-    /** Repair versi hemat untuk jalur foreground (mergeIfNeeded): maks 1x/60 dtk. */
+
     public static void repairThrottled() {
         if (System.currentTimeMillis() - lastRepairMs >= 60000L) repair();
     }
@@ -285,7 +251,7 @@ public final class Nv114Artists {
         return s;
     }
 
-    /** Your artists: bookmarked first, then most played (YouTube channel ids only). */
+
     static List<A> local(Context c, Set<String> bm) {
         List<A> out = new ArrayList<A>();
         SQLiteDatabase db = null;
@@ -308,7 +274,7 @@ public final class Nv114Artists {
         return out;
     }
 
-    /** YouTube Music artist page -> related artists ("Fans might also like" carousel). */
+
     static List<A> related(String artistId) throws Exception {
         JSONObject r = NvYtm.browse(artistId, null, null);
         return artistsIn(r);
@@ -341,7 +307,7 @@ public final class Nv114Artists {
         } catch (Throwable t) { return null; }
     }
 
-    /** Largest thumbnail url anywhere under the renderer. */
+
     static String bestThumb(Object o) {
         String[] best = {null}; int[] w = {-1};
         bestThumb(o, best, w, 0);
@@ -376,7 +342,7 @@ public final class Nv114Artists {
         }
     }
 
-    /** YouTube Music charts (content country) -> "Top artists" rows; fallback suggestions for new users. */
+
     static List<A> charts() throws Exception {
         JSONObject r = NvYtm.browse("FEmusic_charts", null, null);
         List<A> out = new ArrayList<A>();
@@ -408,7 +374,7 @@ public final class Nv114Artists {
         return out;
     }
 
-    // ------------------------------------------------------------------ UI
+
     static void open(Context c0) {
         try { new Picker(NvCtx.activity() != null ? NvCtx.activity() : c0).show(); }
         catch (Throwable t) { Log.w(TAG, "114 picker", t); Toast.makeText(c0, t("ar114_err") + " (" + Nv114.exName(t) + ")", Toast.LENGTH_SHORT).show(); }
@@ -423,7 +389,7 @@ public final class Nv114Artists {
         final EditText q;
         final Map<String, A> shown = new LinkedHashMap<String, A>();
         final Set<String> bm = new HashSet<String>();
-        final List<String> seeds = new ArrayList<String>();   // artists whose related list is not fetched yet
+        final List<String> seeds = new ArrayList<String>();
         final Set<String> seeded = new HashSet<String>();
         int changed;
         boolean busy, searching;
@@ -519,13 +485,10 @@ public final class Nv114Artists {
             if (changed > 0) {
                 try { Toast.makeText(c, Nv105T.f("ar114_added", bm.size()), Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
             }
-            // Perpustakaan dashboard counts / (+) badges
+
             try { Nv110Lib.Dash ds = Nv110Lib.CUR == null ? null : Nv110Lib.CUR.get(); if (ds != null) ds.reload(); } catch (Throwable ignored) {}
-            // 257: sesudah SEMUA simpan picker selesai (antrean serial SAVE_Q),
-            // tegaskan lagi prefs->DB lalu reload hitungan sekali lagi, supaya
-            // jumlah Artis yang tampil = pilihan terakhir, bukan keadaan tengah
-            // simpan. Toggle-off yang disengaja tidak hidup lagi: prefs-nya sudah
-            // dihapus save() sebelum repair ini jalan.
+
+
             SAVE_Q.execute(new Runnable() { public void run() {
                 try { repair(); } catch (Throwable ignored) {}
                 NvUtil.MAIN.post(new Runnable() { public void run() {
@@ -540,14 +503,14 @@ public final class Nv114Artists {
             Nv114.SOC.execute(new Runnable() { public void run() {
                 List<A> l = new ArrayList<A>();
                 String err = null;
-                repair();   // 253: pulihkan dulu sebelum membaca bookmark
+                repair();
                 Set<String> b = bookmarked(ac);
                 List<A> mine = local(ac, b);
                 l.addAll(mine);
                 List<String> sd = new ArrayList<String>();
                 for (A a : mine) sd.add(a.id);
                 try {
-                    // first related batch from your top artist so new things show right away
+
                     if (!sd.isEmpty()) { l.addAll(related(sd.get(0))); }
                     if (l.size() < 12) l.addAll(charts());
                 } catch (Throwable t) { err = Nv114.exName(t); Log.w(TAG, "114 artists first", t); }
@@ -567,7 +530,7 @@ public final class Nv114Artists {
         void add(List<A> l) {
             for (A a : l) {
                 if (a == null || a.id == null) continue;
-                if (shown.containsKey(a.id)) { Nv153FixArt.adoptThumb(shown.get(a.id), a.thumb); continue; }   // 1.23 r2 task 23
+                if (shown.containsKey(a.id)) { Nv153FixArt.adoptThumb(shown.get(a.id), a.thumb); continue; }
                 a.on = bm.contains(a.id);
                 shown.put(a.id, a);
             }
@@ -578,7 +541,7 @@ public final class Nv114Artists {
             busy = true;
             if (moreTile != null) moreTile.setAlpha(0.5f);
             final List<String> todo = new ArrayList<String>();
-            // picked artists first (taste you just told us), then your most played
+
             for (String id : bm) if (!seeded.contains(id) && todo.size() < 2) todo.add(id);
             for (String id : seeds) if (!seeded.contains(id) && !todo.contains(id) && todo.size() < 2) todo.add(id);
             if (todo.isEmpty()) for (A a : shown.values()) if (!seeded.contains(a.id) && todo.size() < 2) todo.add(a.id);
@@ -624,7 +587,7 @@ public final class Nv114Artists {
                     for (A a : fr) {
                         A known = shown.get(a.id);
                         A use = known != null ? known : a;
-                        if (known != null) Nv153FixArt.adoptThumb(known, a.thumb);   // 1.23 r2 task 23: stored row had no photo
+                        if (known != null) Nv153FixArt.adoptThumb(known, a.thumb);
                         use.on = bm.contains(use.id);
                         grid.addView(tile(use), lp());
                     }
@@ -660,7 +623,7 @@ public final class Nv114Artists {
             iv.setBackground(ov);
             iv.setClipToOutline(true);
             if (a.thumb != null) { try { NvUtil.image(iv, a.thumb, sz); } catch (Throwable ignored) {} }
-            else Nv153FixArt.fillTile(iv, a, sz);   // 1.23 r2 task 23: grey circle -> artist page photo
+            else Nv153FixArt.fillTile(iv, a, sz);
             ph.addView(iv, new FrameLayout.LayoutParams(sz, sz));
             final Check ck = new Check(c, acc);
             ck.on = a.on;
@@ -682,7 +645,7 @@ public final class Nv114Artists {
             a.on = on; ck.on = on; ck.invalidate();
             if (on) bm.add(a.id); else bm.remove(a.id);
             changed++;
-            SAVE_Q.execute(new Runnable() { public void run() {   // 257: serial, lihat SAVE_Q
+            SAVE_Q.execute(new Runnable() { public void run() {
                 boolean ok = false; String why = null;
                 try { ok = save(a, on); } catch (Throwable t) { why = Nv114.exName(t); Log.w(TAG, "114 artist save", t); }
                 if (!ok) {
@@ -716,7 +679,7 @@ public final class Nv114Artists {
         }
     }
 
-    /** Selected overlay: dim + round check badge. */
+
     static final class Check extends View {
         boolean on;
         final int acc;

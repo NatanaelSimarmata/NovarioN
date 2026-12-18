@@ -1,14 +1,6 @@
-# 310 Foto halaman Tentang (Nova 2026-12-17 13:21): foto bulat kartu
-# 'Dibuat oleh' di Nv110About diganti gambar Nova apa adanya
-# (1000665495_82_atpk.webp, JPEG 1600x1600) -> aset khusus
-# assets_add/nv310/about310.jpg (1080x1080 JPEG q85, 252.744 B).
-# Aset lama nv105/default_bg.jpg TIDAK ditimpa: berkas itu juga foto
-# latar tema bawaan (Nv105Theme.installDefaultPhoto), jadi menimpanya
-# akan ikut mengganti latar di luar halaman Tentang. Logo aplikasi di
-# header Tentang (getApplicationIcon), splash, dan profil tidak disentuh.
-# assets_add/** disalin utuh ke assets/** oleh patch105_part2.py, jadi
-# aset baru ikut APK tanpa pendaftaran tambahan.
-# Guard read-only/idempoten; TIDAK didaftarkan di patch137.py (tugas 310).
+
+
+
 import hashlib as _hashlib310
 
 _nv310 = 'java/com/novarion/app/nv/'

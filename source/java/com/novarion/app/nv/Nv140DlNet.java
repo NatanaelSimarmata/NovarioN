@@ -15,18 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * 1.03 vc40 (worker "dl") — PURE JAVA (no android.* imports, desktop-testable in qa140/dl/).
- * Direct-URL stream resolution for downloads + chunked range download.
- *
- * Verified on VM 2026-12-10 (qa140/dl/probe.py, seq.py, speed.py, Harness):
- *  - VISIONOS 1.02 /player (no cookie, no poToken, no JS n/sig solving) returns plain "url" adaptive formats
- *    144p..2160p (avc1/vp9/av01) + m4a/opus audio; whole files download with 10 MB Range requests (~4 MB/s on VM).
- *  - ANDROID_VR 1.65.10 also returns urls but they 403 after ~1 MB without a GVS PO token -> NOT used.
- *  - IOS/ANDROID = SABR only; TVHTML5/MWEB "Halaman perlu dimuat ulang"; WEB_EMBEDDED "tidak tersedia".
- * This mirrors yt-dlp 2026.12.06 default unauthenticated client (visionos). Client versions copied from the app's own
- * YouTubeClient table (VISIONOS / VISIONOS_0_1).
- */
+
 final class Nv140DlNet {
     private Nv140DlNet() {}
 
@@ -42,17 +31,16 @@ final class Nv140DlNet {
     }
 
     static final Client[] CLIENTS = {
-        // 247: unduhan hanya VISIONOS -> googlevideo 403 (Blinding Lights, Nova 11:11).
-        // ANDROID_VR 1.61.48 = client pemutaran yang terbukti jalan di HP Nova, URL langsung
-        // range 206 terverifikasi VM 2026-12-10. VISIONOS tetap cadangan.
+
+
         new Client("ANDROID_VR", "1.61.48", "28",
             "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1; Cronet/132.0.6808.3)",
             "Android", "12", "Oculus", "Quest 3", 32),
         new Client("VISIONOS", "1.02", "101",
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
             "visionOS", "26.5.23O471", "Apple", "RealityDevice17,1"),
-        // 249: client cadangan ketiga. Terverifikasi VM 2026-12-16 (tanpa akun): status OK,
-        // adaptive+progressive URL langsung, Range awal & tengah (>2MB) video/audio/progressive 206.
+
+
         new Client("ANDROID", "20.10.38", "3",
             "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",
             "Android", "11", "", "", 30),
@@ -67,13 +55,13 @@ final class Nv140DlNet {
     static final long CHUNK = 10L << 20;
     static String hl = "id", gl = "ID";
 
-    /** Error with an Indonesian message + machine code. */
+
     static final class DlEx extends IOException {
         final String code;
         DlEx(String code, String msg) { super(msg); this.code = code; }
     }
 
-    // ------------------------------------------------------------------ http
+
     static HttpURLConnection open(String url, String ua, int timeoutMs) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(timeoutMs); c.setReadTimeout(timeoutMs);
@@ -130,10 +118,10 @@ final class Nv140DlNet {
         return new JSONObject(readText(in));
     }
 
-    // ------------------------------------------------------------------ formats
+
     static final class Fmt {
-        int itag, height, fps, bitrate; long len; String mime, codecs, url, ql; boolean video, hdr, drc, defAudio = true, prog; // 248
-        boolean lenEst; // 250: len hasil taksiran bitrate x durasi (itag 18 tanpa contentLength), bukan ukuran pasti
+        int itag, height, fps, bitrate; long len; String mime, codecs, url, ql; boolean video, hdr, drc, defAudio = true, prog;
+        boolean lenEst;
         String container() { return mime != null && mime.endsWith("webm") ? "webm" : "mp4"; }
         String vcodec() { String c = codecs == null ? "" : codecs; if (c.startsWith("avc1")) return "avc1"; if (c.startsWith("vp9") || c.startsWith("vp09")) return "vp9"; if (c.startsWith("av01")) return "av01"; return c; }
     }
@@ -145,7 +133,7 @@ final class Nv140DlNet {
     static final Map<String, Info> CACHE = new HashMap<String, Info>();
 
     static Fmt parseFmt(JSONObject f) {
-        if (!f.has("url")) return null; // signatureCipher -> unusable without JS (never seen for VISIONOS)
+        if (!f.has("url")) return null;
         Fmt m = new Fmt();
         m.itag = f.optInt("itag"); m.url = f.optString("url");
         String mt = f.optString("mimeType", "");
@@ -156,7 +144,7 @@ final class Nv140DlNet {
         m.video = m.mime.startsWith("video/");
         m.height = f.optInt("height", 0); m.fps = f.optInt("fps", 0); m.bitrate = f.optInt("bitrate", 0);
         try { m.len = Long.parseLong(f.optString("contentLength", "0")); } catch (Throwable t) { m.len = 0; }
-        if (m.len <= 0 && m.bitrate > 0) { // 250: format progressive (itag 18) tidak memberi contentLength
+        if (m.len <= 0 && m.bitrate > 0) {
             long durMs = 0;
             try { durMs = Long.parseLong(f.optString("approxDurationMs", "0")); } catch (Throwable t) { durMs = 0; }
             if (durMs > 0) { m.len = m.bitrate * durMs / 8000L; m.lenEst = true; }
@@ -171,7 +159,7 @@ final class Nv140DlNet {
         return m;
     }
 
-    /** Parse a /player response; null if it has no usable direct video+audio formats. */
+
     static Info parse(String vid, JSONObject j, Client cl) throws Exception { return parse(vid, j, cl, false); }
 
     static Info parse(String vid, JSONObject j, Client cl, boolean allowProgOnly) throws Exception {
@@ -186,20 +174,17 @@ final class Nv140DlNet {
             JSONArray ta = th == null ? null : th.optJSONArray("thumbnails");
             if (ta != null && ta.length() > 0) in.thumb = ta.getJSONObject(ta.length() - 1).optString("url");
         }
-        JSONArray pf = sd.optJSONArray("formats"); // 248: progressive (video+audio) untuk fallback
+        JSONArray pf = sd.optJSONArray("formats");
         if (pf != null) for (int i = 0; i < pf.length(); i++) { Fmt f = parseFmt(pf.getJSONObject(i)); if (f != null) { f.prog = true; in.fmts.add(f); } }
         JSONArray af = sd.optJSONArray("adaptiveFormats");
         if (af != null) for (int i = 0; i < af.length(); i++) { Fmt f = parseFmt(af.getJSONObject(i)); if (f != null) in.fmts.add(f); }
         boolean hasV = false, hasA = false, hasProg = false;
-        for (Fmt f : in.fmts) { if (f.prog) { hasProg = true; continue; } if (f.video) hasV = true; else hasA = true; } // 248
-        if ((!hasV || !hasA) && !(allowProgOnly && hasProg)) return null; // 250
+        for (Fmt f : in.fmts) { if (f.prog) { hasProg = true; continue; } if (f.video) hasV = true; else hasA = true; }
+        if ((!hasV || !hasA) && !(allowProgOnly && hasProg)) return null;
         return in;
     }
 
-    // 249: buktikan URL benar bisa diambil, bukan cuma formatnya ada. Tanpa PO token,
-    // googlevideo bisa melayani ~1MB pertama lalu 403 (terbukti ANDROID_VR 1.65.10 di VM
-    // 2026-12-16: audio tengah 403, progressive 403 langsung), jadi probe di offset >1MB.
-    // Return 1 = bisa (200/206), -1 = ditolak server (401/403/410), 0 = tidak tahu (jaringan).
+
     static int probeUrl(String url, String ua, long len) {
         if (url == null || url.length() == 0) return -1;
         long start = len > 1_300_000L ? 1_200_000L : 0L;
@@ -219,7 +204,7 @@ final class Nv140DlNet {
         finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    /** Probe satu video + satu audio representatif dari Info. -1 bila salah satu ditolak. */
+
     static int probeInfo(Info in) {
         Fmt v = null, a = null;
         for (Fmt f : in.fmts) {
@@ -236,17 +221,17 @@ final class Nv140DlNet {
         return (pv > 0 && pa > 0) ? 1 : 0;
     }
 
-    /** Resolve direct formats. fresh=true skips the 10-minute cache (used after a 403). */
+
     static Info resolve(String vid, boolean fresh) throws DlEx { return resolve(vid, fresh, (java.util.Set<String>) null); }
 
-    /** skipKey = client yang URL-nya baru saja 403; coba client lain dulu. */
+
     static Info resolve(String vid, boolean fresh, String skipKey) throws DlEx {
         java.util.Set<String> skip = null;
         if (skipKey != null) { skip = new java.util.HashSet<String>(); skip.add(skipKey); }
         return resolve(vid, fresh, skip);
     }
 
-    /** skip = kunci "NAMA/versi" atau nama client saja yang sudah terbukti ditolak; jangan diulang. */
+
     static Info resolve(String vid, boolean fresh, java.util.Set<String> skip) throws DlEx {
         if (!fresh) synchronized (CACHE) {
             Info i = CACHE.get(vid);
@@ -266,15 +251,15 @@ final class Nv140DlNet {
                 if (!"OK".equals(st)) { dbg(cl.ver + " status " + st); lastReason = ps == null ? null : ps.optString("reason", null); continue; }
                 Info in = parse(vid, j, cl);
                 if (in == null) continue;
-                // 249: format ada != URL bisa diambil. Client yang URL-nya ditolak (403/PO token)
-                // jangan dikembalikan sebagai sukses; lanjut client berikutnya.
+
+
                 if (probeInfo(in) < 0) { dbg(cl.key() + " url ditolak"); rejected = true; continue; }
                 synchronized (CACHE) { CACHE.put(vid, in); }
                 return in;
             } catch (DlEx e) { throw e; }
             catch (java.net.UnknownHostException e) { net = true; }
             catch (java.net.SocketTimeoutException e) { net = true; }
-            catch (Throwable t) { dbg(cl.name + " " + cl.ver + ": " + t); if (DBG) t.printStackTrace(); /* try next client */ }
+            catch (Throwable t) { dbg(cl.name + " " + cl.ver + ": " + t); if (DBG) t.printStackTrace();  }
         }
         if (net) throw new DlEx("net", Nv105T.t("tx152_yt_nonet"));
         if (rejected) throw new DlEx("rules", "YouTube menolak stream video ini dari semua jalur yang dicoba. Coba lagi nanti.");
@@ -282,7 +267,7 @@ final class Nv140DlNet {
         throw new DlEx("parse", Nv105T.t("tx152_yt_dlrestr"));
     }
 
-    // ------------------------------------------------------------------ quality picks
+
     static final class Pick {
         int height, fps; Fmt v, a; boolean webm; String label; long bytes;
         String ext() { return webm ? "webm" : "mp4"; }
@@ -294,7 +279,7 @@ final class Nv140DlNet {
     static Fmt bestVideo(List<Fmt> fs, int h, String codec, String container) {
         Fmt best = null;
         for (Fmt f : fs) {
-            if (f.prog || !f.video || f.hdr || f.height != h || !codec.equals(f.vcodec()) || !container.equals(f.container())) continue; // 248
+            if (f.prog || !f.video || f.hdr || f.height != h || !codec.equals(f.vcodec()) || !container.equals(f.container())) continue;
             if (best == null || f.fps > best.fps || (f.fps == best.fps && f.bitrate > best.bitrate)) best = f;
         }
         return best;
@@ -303,7 +288,7 @@ final class Nv140DlNet {
     static Fmt bestAudio(List<Fmt> fs, String container) {
         Fmt best = null;
         for (Fmt f : fs) {
-            if (f.prog || f.video || f.drc || !container.equals(f.container())) continue; // 248
+            if (f.prog || f.video || f.drc || !container.equals(f.container())) continue;
             if (container.equals("mp4") && !f.codecs.startsWith("mp4a")) continue;
             if (container.equals("webm") && !f.codecs.startsWith("opus")) continue;
             if (best == null || (f.defAudio && !best.defAudio) || (f.defAudio == best.defAudio && f.bitrate > best.bitrate)) best = f;
@@ -311,11 +296,7 @@ final class Nv140DlNet {
         return best;
     }
 
-    /**
-     * One pick per height, best first. <=1080p: H.264 mp4 + AAC m4a -> MP4 (plays everywhere).
-     * 1440p (2K): YouTube has no H.264 -> VP9 webm + Opus -> WebM (MediaMuxer WebM+Opus needs API 29).
-     * If a height has no H.264 (rare), VP9+Opus WebM is used when webmOk.
-     */
+
     static List<Pick> picks(Info in, boolean webmOk) {
         List<Pick> out = new ArrayList<Pick>();
         Fmt aMp4 = bestAudio(in.fmts, "mp4"), aWebm = bestAudio(in.fmts, "webm");
@@ -337,27 +318,19 @@ final class Nv140DlNet {
         return out;
     }
 
-    // 248: format progressive terbaik (sudah ada audio) <= maxH, untuk fallback bila mux tanpa suara
+
     static Fmt bestProgressive(Info in, int maxH) {
         Fmt best = null;
         for (Fmt f : in.fmts) {
             if (!f.prog || f.height <= 0 || f.height > Math.max(360, maxH)) continue;
             if (best == null || f.height > best.height
                     || (f.height == best.height && "mp4".equals(f.container()) && !"mp4".equals(best.container()))
-                    || (f.height == best.height && f.container().equals(best.container()) && f.bitrate > best.bitrate)) best = f; // 250
+                    || (f.height == best.height && f.container().equals(best.container()) && f.bitrate > best.bitrate)) best = f;
         }
         return best;
     }
 
-    /**
-     * 250: cari format progressive dari client LAIN. Fallback lama hanya melihat
-     * Info yang sama; padahal VISIONOS tidak memberi format progressive sama
-     * sekali (formats=[]) sedangkan ANDROID_VR/ANDROID memberi itag 18 — jadi
-     * bila resolve jatuh ke VISIONOS, fallback mati sebelum dicoba. Di sini
-     * semua client yang belum dicoba ditanya, URL progressive-nya di-probe
-     * (probe adaptive tidak relevan: yang dipakai file progressive-nya).
-     * Hasil tidak di-cache agar tidak meracuni resolve adaptive berikutnya.
-     */
+
     static Info resolveProgressive(String vid, int maxH, java.util.Set<String> skip) {
         for (Client cl : CLIENTS) {
             if (skip != null && (skip.contains(cl.key()) || skip.contains(cl.name))) continue;
@@ -382,15 +355,12 @@ final class Nv140DlNet {
         return null;
     }
 
-    // ------------------------------------------------------------------ download
+
     interface Prog { void on(long done, long total); }
 
     static void checkCancel(AtomicBoolean c) throws DlEx { if (c != null && c.get()) throw new DlEx("cancel", Nv105T.t("tx152_yt_cancel")); }
 
-    /**
-     * Sequential 10 MB Range download of one format into out (overwritten). Retries each chunk 4x;
-     * a 403/410 re-resolves the video once per chunk (fresh URL for the same itag) and continues at the same offset.
-     */
+
     static void fetch(String vid, Fmt f0, String ua, File out, AtomicBoolean cancel, Prog p) throws IOException {
         fetch(vid, f0, ua, null, out, cancel, p);
     }
@@ -398,10 +368,10 @@ final class Nv140DlNet {
     static void fetch(String vid, Fmt f0, String ua0, String clientKey, File out, AtomicBoolean cancel, Prog p) throws IOException {
         Fmt f = f0;
         String ua = ua0; String curClient = clientKey;
-        java.util.Set<String> tried = new java.util.HashSet<String>(); // 249: client yang sudah 403 jangan diulang (dulu VR->VISION->VR...)
+        java.util.Set<String> tried = new java.util.HashSet<String>();
         long chunk = CHUNK;
         long total = f.len, pos = 0;
-        boolean exact = f.len > 0 && !f.lenEst; // 250: ukuran pasti vs taksiran (itag 18)
+        boolean exact = f.len > 0 && !f.lenEst;
         boolean eof = false;
         int refreshes = 0;
         byte[] buf = new byte[65536];
@@ -409,7 +379,7 @@ final class Nv140DlNet {
         try {
             while (!eof && (total <= 0 || pos < total)) {
                 checkCancel(cancel);
-                long end = total > 0 ? Math.min(total, pos + chunk) - 1 : pos + chunk - 1; // 250: selalu Range per chunk, juga bila ukuran belum diketahui
+                long end = total > 0 ? Math.min(total, pos + chunk) - 1 : pos + chunk - 1;
                 int attempt = 0; boolean refreshedThisChunk = false;
                 while (true) {
                     checkCancel(cancel);
@@ -419,9 +389,8 @@ final class Nv140DlNet {
                         c.setRequestProperty("Range", "bytes=" + pos + "-" + end);
                         int code = c.getResponseCode();
                         if (code == 403 || code == 410 || code == 401 || (code == 200 && pos > 0)) {
-                            // 247: range besar tanpa PO token bisa 403 di tengah; coba range
-                            // kecil dulu pada URL yang sama, baru ganti client/URL segar.
-                            // 249: 200 di pos>0 = Range diabaikan, sama-sama harus ganti client.
+
+
                             if (code != 200 && chunk > (1L << 20)) { chunk = 1L << 20; if (total > 0) end = Math.min(total, pos + chunk) - 1; continue; }
                             if (refreshedThisChunk || refreshes >= CLIENTS.length) throw new DlEx("rules", "YouTube menolak unduhan (" + code + "). Coba lagi nanti.");
                             refreshedThisChunk = true; refreshes++;
@@ -434,9 +403,9 @@ final class Nv140DlNet {
                             if (total > 0) end = Math.min(total, pos + chunk) - 1;
                             continue;
                         }
-                        if (code == 416 && pos > 0) { total = pos; exact = true; eof = true; break; } // 250: taksiran ukuran kelebihan, file sebenarnya habis di sini
+                        if (code == 416 && pos > 0) { total = pos; exact = true; eof = true; break; }
                         if (code >= 400) throw new IOException("HTTP " + code);
-                        if (code == 206) { // 250: ukuran pasti dari Content-Range
+                        if (code == 206) {
                             String cr = c.getHeaderField("Content-Range");
                             if (cr != null) {
                                 int slash = cr.lastIndexOf('/');
@@ -454,11 +423,11 @@ final class Nv140DlNet {
                             if (cancel != null && cancel.get()) { try { in.close(); } catch (Throwable ignored) {} checkCancel(cancel); }
                         }
                         in.close();
-                        if (code == 200 && pos > 0 && got > 0 && !exact) { total = pos; exact = true; eof = true; break; } // 250: Range diabaikan, seluruh file sudah terbaca
+                        if (code == 200 && pos > 0 && got > 0 && !exact) { total = pos; exact = true; eof = true; break; }
                         if (total <= 0) { total = pos; exact = true; break; }
-                        if (pos > end) break;          // chunk complete
+                        if (pos > end) break;
                         if (got == 0) throw new IOException("empty");
-                        // short read: continue the same chunk from pos
+
                         end = Math.min(total, pos + chunk) - 1;
                     } catch (DlEx e) {
                         throw e;
@@ -478,7 +447,7 @@ final class Nv140DlNet {
         } finally {
             try { fo.close(); } catch (Throwable ignored) {}
         }
-        if (exact && total > 0 && out.length() != total) throw new DlEx("net", Nv105T.t("tx152_yt_incomplete")); // 250: hanya ukuran pasti yang dicek persis
+        if (exact && total > 0 && out.length() != total) throw new DlEx("net", Nv105T.t("tx152_yt_incomplete"));
     }
 
     static void fetchUrl(String url, String ua, File out) throws IOException {

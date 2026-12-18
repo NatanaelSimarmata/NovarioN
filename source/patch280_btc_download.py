@@ -1,8 +1,6 @@
-# 280 unduhan BTC tanpa release chord-btc-1 (404): checkpoint resmi upstream
-# jayg996/BTC-ISMIR19 (MIT, commit+SHA terpin) diunduh, byte tensornya
-# di-splice di HP ke skeleton ONNX tanpa bobot (assets/nv280, 109.180 B gz),
-# hasil wajib hash persis MODEL_SHA ekspor terbukti atau dibuang. Release
-# hanya fallback. Lisensi dari upstream raw. NOTES-280.md.
+
+
+
 _nv280 = 'java/com/novarion/app/nv/'
 _pu280 = open(os.path.join(B, _nv280 + 'Nv260BtcPure.java'), encoding='utf-8').read()
 _cl280 = open(os.path.join(B, _nv280 + 'Nv260Btc.java'), encoding='utf-8').read()

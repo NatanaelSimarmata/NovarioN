@@ -1,5 +1,5 @@
-// NovarioN 1.23 (vc23) C15 — Audio 3D engine 0: Google Resonance Audio (Apache-2.0).
-// 4 sound objects rendered with 3rd-order ambisonics -> SADIE binaural decoder, light shoebox room (reflections + reverb).
+
+
 #include "nva3d_core.h"
 #include <math.h>
 #include <string.h>
@@ -22,7 +22,7 @@ public:
             id[i] = api->CreateSoundObjectSource(RenderingMode::kBinauralHighQuality);
             if (id[i] < 0) { good = false; return; }
             float az = L.az[i] * (float)M_PI / 180.f, el = L.el[i] * (float)M_PI / 180.f, d = L.dist[i];
-            // Resonance world: -z forward, +x right, +y up (see SphericalAngle::FromWorldPosition)
+
             api->SetSourcePosition(id[i], d * sinf(az) * cosf(el), d * sinf(el), -d * cosf(az) * cosf(el));
             api->SetSourceDistanceModel(id[i], DistanceRolloffModel::kNone, 0.f, 0.f);
             api->SetSourceDistanceAttenuation(id[i], 1.f);
@@ -31,7 +31,7 @@ public:
             api->SetSoundObjectSpread(id[i], i < 2 ? 20.f : 60.f);
             api->SetSourceRoomEffectsGain(id[i], i < 2 ? 0.35f : 0.5f);
         }
-        // light living-room sized space: wood + curtains, short tail
+
         RoomProperties rp;
         rp.dimensions[0] = 5.0f; rp.dimensions[1] = 3.0f; rp.dimensions[2] = 6.0f;
         rp.material_names[0] = MaterialName::kWoodPanel;
@@ -68,4 +68,4 @@ private:
 
 Engine* makeResonance(int rate) { return new (std::nothrow) ResonanceEngine(rate); }
 
-}  // namespace nva3d
+}

@@ -1,6 +1,6 @@
 # MANIFEST-PUBLISH — NovarioN paket sumber patch328 (1.20 vc20)
 
-Status: **DIPUBLISH 2026-12-18** atas perintah Nova ("Publish source sekarang")
+Status: **DIPUBLISH 2026-12-18**; 2026-12-18 malam semua komentar kode dihapus atas perintah Nova (21.343 komentar, 1.025 file), logika tidak diubah atas perintah Nova ("Publish source sekarang")
 ke https://github.com/NatanaelSimarmata/NovarioN/tree/main/source .
 File teks terpublish via snapshot; 68 file aset biner menyusul via upload web GitHub
 (connector snapshot hanya UTF-8) — daftarnya dapat diturunkan dari CHECKSUMS.sha256

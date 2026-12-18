@@ -1,18 +1,5 @@
-# NovarioN 1.23 r10 worker "chord" (item 12 F: 🎹 logo missing in Audio + Vinyl),
-# placement fixed r11 (see patch162_chord.py / NOTES-162-chord.md).
-# exec'd from patch137.py (globals: smali, rd, wr, rep, LOG, W, B, os, re).
-#
-# r10 root cause was Java-side: Nv160Chord.button() called SizeKt.size_3ABfNKs, a
-# name that exists only in the cp.jar compile stub; the real Kotlin method is
-# mangled "size-3ABfNKs", so composition threw NoSuchMethodError (swallowed) and no
-# logo node was ever emitted. Fixed in Nv160Chord.java (plain Modifier; LogoView
-# onMeasure = 40dp). Vinyl additionally has its own canvas logo (Nv145PlView).
-#
-# This patch guards the Audio/lyrics emission point: PlayerKt.PlayerMoreMenuButton
-# must contain exactly one Nv160Chord.button call, INSIDE the execute branch right
-# before the ⋮ IconButton (patch160_chord.py inserts it there; a legacy
-# emit-before-shouldExecute placement is moved by patch162_chord.py, which runs
-# last). Self-heals if absent; asserts if duplicated. Idempotent.
+
+
 
 _p161c = smali('com/metrolist/music/ui/player/PlayerKt')
 _s161c = rd(_p161c)

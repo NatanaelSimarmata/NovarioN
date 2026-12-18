@@ -8,14 +8,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/**
- * NovarioN 1.23 r8 (worker tmpl, Nova 12:27 + item 8): shared lyric controls for EVERY template
- * (the Lirik panel no longer says "this template styles the lyrics itself"), the Visualizer
- * background-brightness / silhouette-size sliders, and the generic editor-effects overlay
- * (Bintang / Kilau / Pecah / Awan / Cahaya matahari) so the editor effects work over every
- * built-in template frame, not only Kode / Visualizer. Defaults are neutral: nothing changes
- * until the user touches a control. TEXT_CLASSES: add "Nv159Tmpl" (auto-generated at build).
- */
+
 final class Nv159Tmpl {
     private Nv159Tmpl() {}
 
@@ -55,7 +48,7 @@ final class Nv159Tmpl {
     }
     static void init() {}
 
-    // cached template-default lyric typefaces (no per-frame Typeface.create)
+
     static final android.graphics.Typeface TF_SANS_BOLD =
             android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD);
     static final android.graphics.Typeface TF_SANS =
@@ -65,14 +58,13 @@ final class Nv159Tmpl {
     static final android.graphics.Typeface TF_MONO_BOLD =
             android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
 
-    /** r8-tmpl: lyric typeface for a frame (picked bundled font, else the template's own). */
+
     static android.graphics.Typeface lyrTypeface(Nv152Tpl.In in, android.graphics.Typeface def) {
         return in != null && in.lyrFont >= 0 ? Nv122Font.get(in.lyrFont) : def;
     }
     static String t(String k) { return Nv105T.t(k); }
 
-    // =================================================================== Lirik panel (built-in templates)
-    /** Lyric controls for the chosen built-in template. Called from Nv152VtUi.refresh. */
+
     static void buildLyric(final Nv152VtUi vt, LinearLayout col) {
         final Nv122Lv e = vt.e;
         final Nv152VtSt tp = vt.tp();
@@ -83,11 +75,11 @@ final class Nv159Tmpl {
             boolean now = !Nv159TmplPure.lyricOn(id, tp.lyrOn,
                     !Nv152Tpl.VIZ.equals(id) || (tp.fx() & (1L << Nv152Tpl.FX_VIZ_LYR)) != 0);
             tp.lyrOn = now ? Nv159TmplPure.LYR_ON : Nv159TmplPure.LYR_OFF;
-            if (Nv152Tpl.VIZ.equals(id)) tp.setFx(Nv152Tpl.FX_VIZ_LYR, now);   // keep r7 toggle in sync, one entry only
+            if (Nv152Tpl.VIZ.equals(id)) tp.setFx(Nv152Tpl.FX_VIZ_LYR, now);
             vt.force = true; e.rebuildControls(); e.redraw();
         }});
         if (!on) return;
-        // font: template default + the 7 bundled lyric fonts (same list as Standar / Gaya Spotify)
+
         col.addView(vt.ui().note(t("pj122_font")));
         LinearLayout fr = vt.ui().row(col);
         vt.ui().chip(fr, t("tmpl159_lyr_def"), tp.lyrFont < 0, new View.OnClickListener() {
@@ -98,7 +90,7 @@ final class Nv159Tmpl {
                 public void onClick(View v) { tp.lyrFont = k; vt.force = true; e.rebuildControls(); e.redraw(); } });
             c.setTypeface(Nv122Font.ui(i));
         }
-        // colour: template default + swatches + custom
+
         col.addView(vt.ui().note(t("pj122_lcolor")));
         LinearLayout cr = vt.ui().row(col);
         vt.ui().chip(cr, t("tmpl159_lyr_def"), tp.lyrCol == 0, new View.OnClickListener() {
@@ -119,7 +111,7 @@ final class Nv159Tmpl {
         }});
     }
 
-    /** Lyric size + vertical position sliders (shared: built-in templates and Standar / Gaya Spotify). */
+
     static void buildSizeY(final Nv122Lv e, LinearLayout col) {
         final Nv152VtSt tp = e.st.tp;
         final TextView sizeLab = e.ui.note(t("tmpl159_lyr_size") + " · " + Nv159TmplPure.normSize(tp.lyrSize) + "%");
@@ -155,8 +147,7 @@ final class Nv159Tmpl {
                 + Math.round(Math.max(0, Math.min(100, seek)) * (Nv159TmplPure.Y_MAX - Nv159TmplPure.Y_MIN) / 100f));
     }
 
-    // =================================================================== Visualizer Overlay sliders (item 8)
-    /** Background brightness + silhouette size, under the Visualizer media slots. */
+
     static void buildVizSliders(final Nv152VtUi vt, LinearLayout col) {
         final Nv122Lv e = vt.e;
         final Nv152VtSt tp = vt.tp();
@@ -186,17 +177,11 @@ final class Nv159Tmpl {
             }}), new LinearLayout.LayoutParams(-1, vt.dp(36)));
     }
 
-    // =================================================================== generic editor effects overlay
+
     private static final Paint GP = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static RadialGradient glowGrad; private static int glowKey;
 
-    /**
-     * Editor effects over a built-in template frame (all templates, Nova 12:27): clouds + stars +
-     * sunlight (Nv122Fx, deterministic) plus, for templates without their own handling, Kilau as a
-     * soft centre glow and Pecah as sparks bursting where a lyric line just ended. Kode keeps its
-     * own glow/shatter inside the renderer and Visualizer its ring glow (ownFx = true skips the
-     * generic glow/shatter so nothing is doubled). Water is composed by Nv152VtRun (scene mirror).
-     */
+
     static void editorFx(Canvas c, int W, int H, long T, Nv122Fx ef, Nv152Tpl.In in, boolean ownFx, boolean withSun) {
         ef.clouds(c, W, H, T);
         if (!ownFx) {
@@ -224,7 +209,7 @@ final class Nv159Tmpl {
         if (withSun) ef.sun(c, W, H, T);
     }
 
-    /** Pecah: sparks burst across the lyric band when a line ends (deterministic from seed + line). */
+
     private static void shatter(Canvas c, int W, int H, long T, float k, Nv152Tpl.In in) {
         long[] le = in.le;
         for (int i = 0; i < le.length; i++) {

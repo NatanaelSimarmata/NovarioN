@@ -11,21 +11,7 @@ import java.util.WeakHashMap;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
-/**
- * NovarioN 1.08 vc45 task 7 (worker pl) — "Default" cover: iOS-style motion of the STATIC cover.
- *
- * The moving cover itself (Apple Music motion artwork -> Spotify Canvas when Spotify is connected) is the original
- * Metrolist pipeline (com.metrolist.music.canvas.AnimatedArtworkRepository + AnimatedArtworkKt.LoopingVideo, setting
- * "Sampul animasi" = DataStore "animatedArtwork"). It draws a muted looping video OVER the cover when one exists.
- * This class only animates the cover image underneath (ThumbnailKt.ThumbnailImage modifier), so when no motion video
- * exists the user still sees a living cover: slow breathing zoom + drift, shrinks on pause, grows back on play.
- *
- * Hook (patch145_pl.py): first lines of ThumbnailKt.ThumbnailImage(String, Modifier, Composer, I):
- *   p1 = Nv145PlCover.img(p0, p1)
- * The wrapper is graphicsLayer(modifier, BLOCK): BLOCK reads one snapshot float (TICK) so only the layer is redrawn per
- * frame (no recomposition). Same wrapper object for the same original modifier (stable identity); a wrapped modifier
- * passed again (restart lambda) is returned unchanged -> never wrapped twice.
- */
+
 public final class Nv145PlCover {
     private Nv145PlCover() {}
 
@@ -33,7 +19,7 @@ public final class Nv145PlCover {
     static final ParcelableSnapshotMutableFloatState TICK = new ParcelableSnapshotMutableFloatState(0f);
 
     static volatile float scale = 1f, tx = 0f, ty = 0f;
-    static volatile boolean active;           // Default style + motion on (read by BLOCK)
+    static volatile boolean active;
     static float size = Nv145PlPure.SIZE_PLAY;
     static long last, t0;
     static volatile boolean broken;
@@ -44,9 +30,9 @@ public final class Nv145PlCover {
     static final Function1 BLOCK = new Function1() {
         public Object invoke(Object o) {
             try {
-                TICK.getFloatValue();   // snapshot read -> this layer is re-run when TICK changes
+                TICK.getFloatValue();
                 GraphicsLayerScope g = (GraphicsLayerScope) o;
-                if (!active) return Unit.INSTANCE;   // defaults of the reusable scope = identity
+                if (!active) return Unit.INSTANCE;
                 float d = android.content.res.Resources.getSystem().getDisplayMetrics().density;
                 g.setScaleX(scale);
                 g.setScaleY(scale);
@@ -57,7 +43,7 @@ public final class Nv145PlCover {
         }
     };
 
-    /** Drop-in at the start of ThumbnailImage: the (possibly) wrapped modifier. Never throws. */
+
     public static Modifier img(String url, Modifier m) {
         if (m == null || broken) return m;
         try {
@@ -76,7 +62,7 @@ public final class Nv145PlCover {
         }
     }
 
-    /** Main thread, from the Nv145Pl controller (~30 fps only while the expanded original player is on screen). */
+
     static void frame(long now, boolean playing, boolean on, boolean breath) {
         try {
             if (!on) {
@@ -95,7 +81,7 @@ public final class Nv145PlCover {
         } catch (Throwable t) { Log.w(TAG, "cover frame", t); }
     }
 
-    /** Is a frame needed (still easing or breathing)? */
+
     static boolean animating(boolean playing, boolean breath) {
         float target = playing ? Nv145PlPure.SIZE_PLAY : Nv145PlPure.SIZE_PAUSE;
         return breath || Math.abs(size - target) > 0.0005f;

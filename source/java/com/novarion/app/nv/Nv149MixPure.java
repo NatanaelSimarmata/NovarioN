@@ -1,24 +1,13 @@
 package com.novarion.app.nv;
 
-/**
- * NovarioN 1.12 vc49 task 13 (worker mix): Smart AutoMix — pure maths, no Android (unit-tested in qa149/mix).
- *  - Feat: streaming feature extractor (decimate to ~11-12 kHz, low band < 150 Hz, vocal band 300–3400 Hz on mid and side)
- *    -> one feature slot every 20 ms: energy all / low / vocal-mid / vocal-side.
- *  - Track: per-song slot arrays (absolute media slot index = ms / 20).
- *  - analyse(): BPM (onset autocorrelation 70–180 BPM, log-normal prior around 120), beat grid (phase + refined period),
- *    downbeat (strongest low band of the 4 beat phases), energy curve, vocal-activity estimate (centre-panned vocal band
- *    with syllabic modulation, adaptive threshold — an ESTIMATE), intro start, outro (last vocal, fade start, last sound).
- *  - plan(): transition start in the outgoing song, overlap in beats (16 if tempi match, else 8; 3–12 s), entry point in the
- *    incoming song (its first downbeat at/before the intro), curve by character, never fades out over the outgoing vocals.
- *  - gains() / alignDelta() / tailDrop(): ramp curves, beat-phase correction, online outro detection on first play.
- */
+
 final class Nv149MixPure {
     private Nv149MixPure() {}
 
     static final int SLOT_MS = 20;
     static final int C_ORIG = 0, C_EQ = 1, C_FAST_IN = 2, C_SMOOTH = 3;
 
-    // =================================================================== streaming features
+
     static final class Bq {
         double b0, b1, b2, a1, a2, z1, z2;
         float run(float x) {
@@ -56,7 +45,7 @@ final class Nv149MixPure {
             vmH = Bq.hp(fs, 300); vmL = Bq.lp(fs, Math.min(3400, fs * 0.45));
             vsH = Bq.hp(fs, 300); vsL = Bq.lp(fs, Math.min(3400, fs * 0.45));
         }
-        /** One input frame (mid = (l+r)/2, side = (l-r)/2, full scale ±1). */
+
         void add(float mid, float side, Sink out) {
             accM += mid; accS += side;
             if (++accN >= dec) {
@@ -94,22 +83,22 @@ final class Nv149MixPure {
         int lastFilled() { for (int i = n - 1; i >= 0; i--) if (has[i]) return i; return -1; }
     }
 
-    // =================================================================== analysis result
+
     static final class Result {
         String id;
         long durMs;
-        float bpm, conf;            // 0 = unknown
-        float beat0Ms, periodMs;    // beat grid: beat0 + k * period
-        float down0Ms;              // a downbeat (bar = 4 beats)
-        long introMs = -1, firstVocalMs = -1, lastVocalMs = -1, fadeStartMs = -1, lastSoundMs = -1, analysedToMs = -1; // 248
+        float bpm, conf;
+        float beat0Ms, periodMs;
+        float down0Ms;
+        long introMs = -1, firstVocalMs = -1, lastVocalMs = -1, fadeStartMs = -1, lastSoundMs = -1, analysedToMs = -1;
         boolean headOk, tailOk;
         float coverage;
-        // 259 model pack: grid source (0 = DSP, 1 = Beat This! small0, 2 = final0)
-        // + DSP key (root 0..11, -1 unknown). Old caches without these parse as DSP.
+
+
         int modelKind;
         int keyRoot = -1; boolean keyMinor; float keyConf;
-        byte[] energy;              // 2 Hz, level dB rel. song ref (+60), 0..255
-        byte[] vocal;               // 2 Hz, 0..255 vocal-activity estimate
+        byte[] energy;
+        byte[] vocal;
 
         int energyAt(long ms) { if (energy == null || energy.length == 0) return 0; int i = (int) Math.min(energy.length - 1, Math.max(0, ms / 500)); return energy[i] & 255; }
         int vocalAt(long ms) { if (vocal == null || vocal.length == 0) return 0; int i = (int) Math.min(vocal.length - 1, Math.max(0, ms / 500)); return vocal[i] & 255; }
@@ -178,7 +167,7 @@ final class Nv149MixPure {
         return b;
     }
 
-    // =================================================================== analysis
+
     static float pct(float[] v, int cnt, float q) {
         if (cnt <= 0) return 0;
         float[] c = new float[cnt];
@@ -189,21 +178,21 @@ final class Nv149MixPure {
 
     static float db(float e) { return (float) (10 * Math.log10(e + 1e-12)); }
 
-    /** Analyse whatever part of the song is in t. durMs = song length. */
+
     static Result analyse(Track t, long durMs) {
         Result r = new Result();
         r.id = t.id; r.durMs = durMs;
         int n = Math.min(t.n, (int) (durMs / SLOT_MS) + 1);
         if (n < 10 || t.filled < 50) { r.coverage = t.filled / (float) Math.max(1, n); return r; }
         r.coverage = Math.min(1f, t.filled / (float) n);
-        int lf = t.lastFilled(); r.analysedToMs = lf < 0 ? -1 : (long) lf * SLOT_MS; // 248: how far analysis really reached
-        // levels
+        int lf = t.lastFilled(); r.analysedToMs = lf < 0 ? -1 : (long) lf * SLOT_MS;
+
         float[] L = new float[n];
         float[] tmp = new float[n]; int cnt = 0;
         for (int i = 0; i < n; i++) if (t.has[i]) { L[i] = db(t.all[i]); tmp[cnt++] = L[i]; }
         float ref = pct(tmp, cnt, 0.9f), med = pct(tmp, cnt, 0.5f);
         float silent = Math.max(ref - 38f, -75f);
-        // head / tail coverage
+
         int head = 0; for (int i = 0; i < Math.min(n, 50); i++) if (t.has[i]) head++;
         int tail = 0; for (int i = Math.max(0, n - 75); i < n - 25 && i >= 0; i++) if (t.has[i]) tail++;
         r.headOk = head >= 40;
@@ -212,7 +201,7 @@ final class Nv149MixPure {
         int lastIdx = -1;
         for (int i = n - 1; i >= 0; i--) if (t.has[i] && L[i] > silent) { lastIdx = i; break; }
         if (r.tailOk && lastIdx >= 0) r.lastSoundMs = (long) lastIdx * SLOT_MS;
-        // onset envelope
+
         float[] o = new float[n];
         for (int i = 1; i < n; i++) {
             if (!t.has[i] || !t.has[i - 1]) continue;
@@ -222,7 +211,7 @@ final class Nv149MixPure {
             if (L[i] < silent) continue;
             o[i] = 1.5f * Math.max(0, d1) + Math.max(0, d2) + 0.5f * Math.max(0, d3);
         }
-        // remove local mean (±0.5 s) and clip
+
         float[] oc = new float[n];
         double run = 0; int W = 25;
         for (int i = 0; i < Math.min(n, W); i++) run += o[i];
@@ -235,7 +224,7 @@ final class Nv149MixPure {
         }
         beats(r, oc, t.low, t.has, n);
         vocals(r, t, L, silent, n);
-        // energy curve 2 Hz
+
         int m = (n + 24) / 25;
         r.energy = new byte[m];
         for (int k = 0; k < m; k++) {
@@ -244,7 +233,7 @@ final class Nv149MixPure {
             float lv = c == 0 ? -99 : db((float) (s / c)) - ref;
             r.energy[k] = (byte) Math.max(0, Math.min(255, Math.round((lv + 60f) * 4f)));
         }
-        // fade start (needs tail): latest-starting run, after the last vocal, where the 1 s level stays <= med - 6 dB
+
         if (r.tailOk && lastIdx > 0) {
             float[] sm = new float[n];
             for (int i = 0; i < n; i++) {
@@ -259,7 +248,7 @@ final class Nv149MixPure {
             for (int i = lastIdx; i >= lim; i--) {
                 if (!t.has[i]) break;
                 if (sm[i] > thr) break;
-                if (sm[i] + 1.5f < peakAfter) break;   // level was rising towards the end -> not a fade
+                if (sm[i] + 1.5f < peakAfter) break;
                 peakAfter = Math.max(peakAfter, sm[i]);
                 fs = i;
             }
@@ -272,7 +261,7 @@ final class Nv149MixPure {
     }
 
     static void beats(Result r, float[] o, float[] low, boolean[] has, int n) {
-        int lagMin = 16, lagMax = 44;   // 187..68 BPM at 50 Hz
+        int lagMin = 16, lagMax = 44;
         if (n < lagMax * 6) return;
         double[] R = new double[lagMax * 2 + 2];
         for (int L = lagMin; L < R.length; L++) {
@@ -291,13 +280,13 @@ final class Nv149MixPure {
         }
         if (bl == 0 || best <= 0) return;
         mean /= mc;
-        // parabolic refinement
+
         double lag = bl;
         if (bl > lagMin && bl < lagMax) {
             double y0 = R[bl - 1], y1 = R[bl], y2 = R[bl + 1], den = y0 - 2 * y1 + y2;
             if (den < 0) lag = bl + 0.5 * (y0 - y2) / den;
         }
-        // joint period / phase search (period ±1.2 %, phase 0.25 slot)
+
         double bestS = -1, bp = lag, bph = 0;
         for (int k = -60; k <= 60; k++) {
             double P = lag * (1 + k * 0.0002);
@@ -314,7 +303,7 @@ final class Nv149MixPure {
         r.bpm = (float) (60000.0 / r.periodMs);
         r.beat0Ms = (float) (bph * SLOT_MS);
         r.conf = (float) Math.max(0, Math.min(1, (best - mean) / (best + 1e-9)));
-        // downbeat: strongest low band among the 4 beat phases
+
         double[] lb = new double[4];
         int b = 0;
         for (double x = bph; x < n; x += bp, b++) {
@@ -334,7 +323,7 @@ final class Nv149MixPure {
             float centre = vm / (vm + vs + 1e-12f), share = vm / all;
             sc[i] = centre * share;
         }
-        // syllabic modulation: std of vocal-band dB over ±0.3 s
+
         float[] mod = new float[n];
         for (int i = 0; i < n; i++) {
             if (sc[i] <= 0) continue;
@@ -351,7 +340,7 @@ final class Nv149MixPure {
         }
         if (cnt < 100) return;
         float p10 = pct(tmp, cnt, 0.1f), p50 = pct(tmp, cnt, 0.5f), p90 = pct(tmp, cnt, 0.9f);
-        // smooth 0.5 s
+
         float[] s = new float[n];
         double run = 0;
         for (int i = 0; i < n; i++) {
@@ -365,11 +354,11 @@ final class Nv149MixPure {
             float x = s[Math.min(n - 1, k * 25 + 12)];
             r.vocal[k] = (byte) Math.max(0, Math.min(255, Math.round(255 * x / Math.max(1e-9f, p90 * 1.2f))));
         }
-        if (p90 < p10 * 1.8f || p90 <= 0) return;   // flat distribution -> no clear vocal part (instrumental / unclear)
-        float thr = p10 + (p90 - p10) * 0.35f;   // vocals usually cover > 50 % of a song -> not a median rule
+        if (p90 < p10 * 1.8f || p90 <= 0) return;
+        float thr = p10 + (p90 - p10) * 0.35f;
         boolean[] on = new boolean[n];
         for (int i = 0; i < n; i++) on[i] = s[i] > thr;
-        // close gaps < 0.6 s, drop runs < 0.4 s
+
         int gap = 30, minRun = 20;
         int last = -1;
         for (int i = 0; i < n; i++) if (on[i]) { if (last >= 0 && i - last > 1 && i - last <= gap) for (int k = last; k < i; k++) on[k] = true; last = i; }
@@ -382,16 +371,16 @@ final class Nv149MixPure {
         for (int i = 0; i < n; i++) if (on[i]) { if (r.headOk || i > 0) r.firstVocalMs = Math.max(0, (long) (i - 12) * SLOT_MS); break; }
         for (int i = n - 1; i >= 0; i--) if (on[i]) { r.lastVocalMs = (long) i * SLOT_MS; break; }
         if (!r.headOk) r.firstVocalMs = -1;
-        // 248: lastVocal kept even without tail coverage (live analysis); plan() only cuts when analysedToMs nears the end
+
     }
 
-    // =================================================================== plan
+
     static final class Plan {
         long startMs, overlapMs, entryMs;
         int curve = C_EQ, beats;
         boolean smart;
-        // 1.32: fromId identifies the outgoing song this plan belongs to, so a stale
-        // plan from the previous song can never arm (or cancel) the next transition.
+
+
         String fromId, nextId, why = "";
         boolean same(Plan o) {
             return o != null && Math.abs(o.startMs - startMs) < 150 && Math.abs(o.overlapMs - overlapMs) < 150
@@ -420,29 +409,22 @@ final class Nv149MixPure {
         return Math.round(g0 + k * per);
     }
 
-    /** a = outgoing (may be null), b = incoming (may be null), fbMs = plain crossfade length for the fallback. */
+
     static Plan plan(Result a, long durA, Result b, long fbMs, long nowMs) {
         return plan(a, durA, b, fbMs, nowMs, 0);
     }
 
-    /**
-     * 1.32 Smart AutoMix levels (Nova tes 1.31: Seimbang/Tinggi/Ultra terasa sama,
-     * cut terlalu dekat akhir lagu). Level 0 Seimbang = the plan below, unchanged.
-     * Level 1 Tinggi = vocal + energy mix point (refineLvl). Level 2 Ultra =
-     * structure + vocal + energy + 8-bar phrase exit/entry (refineLvl, deeper).
-     * Higher levels only use analysis that really exists; without it they honestly
-     * fall back to the Seimbang plan instead of inventing a mix point.
-     */
+
     static Plan plan(Result a, long durA, Result b, long fbMs, long nowMs, int level) {
         Plan p = new Plan();
         fbMs = Math.max(1000, Math.min(12000, fbMs));
         boolean bOk = b != null && b.headOk;
         if (a == null || a.bpm <= 0 || a.periodMs <= 0 || durA <= 0) {
-            // 248: no tempo analysis must not mean no intro/outro cut (Teardrop first play)
+
             p.overlapMs = fbMs; p.startMs = durA - fbMs; p.entryMs = entry248(b, fbMs);
             p.curve = C_EQ; p.smart = false; p.why = "fallback";
-            // 1.32: Tinggi/Ultra also cut a known long outro here (vocal analysis can
-            // exist without a tempo), with a lower long-outro threshold than Seimbang.
+
+
             long cut = level >= 1 ? outroCutLvl(a, durA, 2000, level >= 2 ? 6000 : 8000)
                     : outroCut248(a, durA, 2000);
             if (cut > 0 && cut < p.startMs) { p.startMs = cut; p.why += level >= 1 ? " lvl-exit" : " long-outro-cut"; }
@@ -467,24 +449,22 @@ final class Nv149MixPure {
             start = a.lastVocalMs + 250;
             why.append(" after-vocal");
         }
-        // 247 Smart AutoMix pintar (Nova: Teardrop intro/outro sangat panjang):
-        // outro instrumental panjang setelah vokal terakhir jangan dibiarkan
-        // berlarut — mulai mix tepat setelah vokal terakhir (+1 bar napas),
-        // snap downbeat di bawah tetap berlaku. Hanya bila analisis tail ada.
+
+
         long cut248 = outroCut248(a, endA, Math.round(bar));
         if (cut248 > 0 && cut248 < start) { start = cut248; why.append(" long-outro-cut"); }
         else if (a.tailOk && a.fadeStartMs > 0 && endA - a.fadeStartMs > 15000 && a.fadeStartMs < start) {
             start = a.fadeStartMs;
             why.append(" long-fade-cut");
         }
-        // snap to the bar grid (else beat grid) of the outgoing song
+
         long s2 = nextGrid(a.down0Ms, bar, start);
         if (s2 + 2500 > endA) s2 = nextGrid(a.beat0Ms, beat, start);
         if (s2 + 2000 > endA) s2 = start;
         start = s2;
         ov = Math.min(ov, endA - start);
         if (ov < 2500) { ov = Math.min(2500, Math.max(1500, durA - start)); why.append(" short"); }
-        // entry in the incoming song: its downbeat at/before the intro (else beat, else intro)
+
         long entry = 0;
         if (bOk) {
             long in = Math.max(0, b.introMs);
@@ -493,27 +473,24 @@ final class Nv149MixPure {
                 if (e < 0 || in - e > b.periodMs * 4) e = prevGrid(b.beat0Ms, b.periodMs, in + 30);
                 entry = Math.max(0, e);
             } else entry = in;
-            // 247: intro panjang (vokal inti jauh dari awal, mis. Teardrop)
-            // jangan diputar utuh — masuk dekat bagian inti: entry digeser
-            // ke downbeat sebelum vokal pertama dikurangi lead overlap,
-            // supaya vokal tiba saat mix selesai. Tanpa vokal jelas, pakai
-            // lonjakan energi pertama (>= -6 dB ref) sebagai inti.
-            long core = core248(b); // 248 sustained vocal, not first loud intro hit
-            if (core > 0 && core - entry > 12000) { // 248
+
+
+            long core = core248(b);
+            if (core > 0 && core - entry > 12000) {
                 long want = core - ov;
                 long e2 = b.periodMs > 0 ? prevGrid(b.down0Ms, b.periodMs * 4, want + 30) : want;
                 if (e2 < entry || core - e2 > ov + b.periodMs * 4) e2 = b.periodMs > 0 ? prevGrid(b.beat0Ms, b.periodMs, want + 30) : want;
                 if (e2 > entry) { entry = e2; why.append(" long-intro-skip"); }
             }
-            if (b.firstVocalMs > 0 && b.firstVocalMs - entry < ov) {   // incoming vocals: arrive at full volume, not over A
+            if (b.firstVocalMs > 0 && b.firstVocalMs - entry < ov) {
                 ov = Math.max(2500, b.firstVocalMs - entry - 200);
                 why.append(" before-B-vocal");
             }
         }
-        // curve by character
+
         int eA = a.energyAt(start), eB = bOk ? b.energyAt(entry + 1000) : 0;
         if (a.tailOk && a.fadeStartMs > 0 && start + ov > a.fadeStartMs) p.curve = C_FAST_IN;
-        else if (eA >= 216 && eB >= 208) p.curve = C_EQ;        // both loud (>= -6 / -8 dB of their ref)
+        else if (eA >= 216 && eB >= 208) p.curve = C_EQ;
         else p.curve = C_SMOOTH;
         if (start < nowMs + 500) start = nowMs + 500;
         p.startMs = start; p.overlapMs = ov; p.entryMs = entry; p.beats = beats;
@@ -522,8 +499,7 @@ final class Nv149MixPure {
         return p;
     }
 
-    // =================================================================== 1.32 levels Tinggi / Ultra
-    /** Average of a 2 Hz curve (energy or vocal) over [fromMs, toMs]; -1 when unknown. */
+
     static int avgCurve(byte[] c, long fromMs, long toMs) {
         if (c == null || c.length == 0) return -1;
         int i0 = (int) Math.max(0, fromMs / 500), i1 = (int) Math.min(c.length - 1, Math.max(fromMs, toMs) / 500);
@@ -532,11 +508,7 @@ final class Nv149MixPure {
         return n == 0 ? -1 : (int) (s / n);
     }
 
-    /**
-     * End (ms) of the last sustained vocal run in the 2 Hz vocal curve
-     * (>= 1.5 s at >= 140/255), or -1. Complements lastVocalMs, which comes from
-     * the adaptive threshold in vocals() and can end a phrase early.
-     */
+
     static long lastSustainedVocal(Result a) {
         if (a == null || a.vocal == null) return -1;
         int run = 0; long last = -1;
@@ -547,20 +519,12 @@ final class Nv149MixPure {
         return last;
     }
 
-    /** True when a's last-vocal point can be trusted as the FINAL vocal (analysis reached the end). */
+
     static boolean tailKnown(Result a, long endA) {
         return a != null && (a.tailOk || (a.analysedToMs > 0 && a.analysedToMs >= endA - 6000));
     }
 
-    /**
-     * Tinggi/Ultra refinement of the Seimbang plan p, from real analysis only.
-     * Exit: after the final vocal phrase (bar boundary for Tinggi, 8-bar phrase
-     * boundary anchored on the downbeat grid for Ultra) instead of waiting for
-     * end-overlap, provided the outro after the vocal is long enough and the
-     * energy curve shows no later climax that would be cut off. Overlap/curve:
-     * vocal + energy at the exit and (when known) at the incoming entry.
-     * Entry: incoming vocal arrives at/after the end of the ramp.
-     */
+
     static void refineLvl(Plan p, Result a, long endA, Result b, boolean bOk,
                           long nowMs, int level, StringBuilder why) {
         long bar = Math.max(500, Math.round(a.periodMs * 4));
@@ -568,15 +532,14 @@ final class Nv149MixPure {
         long sustained = lastSustainedVocal(a);
         if (sustained > lv) lv = sustained;
         long anchor = -1;
-        if (tailKnown(a, endA) && lv > 0) anchor = lv + bar;              // one bar of breath after the last vocal
+        if (tailKnown(a, endA) && lv > 0) anchor = lv + bar;
         if (a.tailOk && a.fadeStartMs > 0) {
             long fadeCand = a.fadeStartMs + bar / 2;
-            if (anchor < 0 || fadeCand < anchor) anchor = fadeCand;       // mix into the fade, not after it
+            if (anchor < 0 || fadeCand < anchor) anchor = fadeCand;
         }
         if (anchor > 0 && a.energy != null) {
-            // Structure guard (Ultra relies on it, Tinggi too): a much louder section
-            // later in the outro is a climax/chorus return, not a dying outro — do not
-            // cut before it. Energy scale is 4 units per dB, so +48 = 12 dB louder.
+
+
             int eAnchor = avgCurve(a.energy, anchor, anchor + p.overlapMs);
             int ePeak = -1; long peakMs = -1;
             int k0 = (int) Math.max(0, anchor / 500);
@@ -585,7 +548,7 @@ final class Nv149MixPure {
                 if (e > ePeak) { ePeak = e; peakMs = k * 500L; }
             }
             if (eAnchor >= 0 && ePeak > eAnchor + 48 && peakMs > anchor + p.overlapMs + 4000) {
-                anchor = -2;   // known tail, but a later climax must not be cut
+                anchor = -2;
                 why.append(" lvl-energy-rise");
             }
         }
@@ -593,12 +556,11 @@ final class Nv149MixPure {
         if (anchor > 0 && endA - (lv > 0 ? lv : anchor) >= minOutro) {
             long cand;
             if (lv <= 0) {
-                cand = anchor;   // fade-only anchor: no vocal phrase to snap to
+                cand = anchor;
                 why.append(level >= 2 ? " ultra-fade-exit" : " tinggi-fade-exit");
             } else if (level >= 2) {
-                // 8-bar phrase boundary on the real downbeat grid (the old code used
-                // startMs % phrase, i.e. phrases anchored at 0:00, not at the music),
-                // preferring the boundary just after the vocal over waiting a phrase.
+
+
                 long phrase = bar * 8;
                 long prev = prevGrid(a.down0Ms, phrase, anchor);
                 long next = nextGrid(a.down0Ms, phrase, anchor);
@@ -613,43 +575,39 @@ final class Nv149MixPure {
             if (cand + 2500 > endA) cand = anchor;
             if (cand < p.startMs) {
                 p.startMs = cand;
-                // Overlap stays a musical length (8/16 beats); it is NOT stretched to
-                // fill the whole outro, so the transition finishes well before the
-                // outgoing song would have ended.
+
+
                 long ovBeats = Math.round((p.beats > 0 ? p.beats : 8) * a.periodMs);
                 p.overlapMs = Math.max(3000, Math.min(level >= 2 ? 14000 : 12000, ovBeats));
                 p.overlapMs = Math.min(p.overlapMs, Math.max(2500, endA - p.startMs));
             }
         } else if (anchor == -1) {
-            why.append(" lvl-no-tail-analysis");   // honest: exit stays Seimbang
+            why.append(" lvl-no-tail-analysis");
         }
-        // Vocal + energy at the mix point -> overlap length and curve. This runs even
-        // when the incoming song has no analysis yet (the old code required a AND b,
-        // so on a first play Tinggi/Ultra were identical to Seimbang).
+
+
         int vOut = avgCurve(a.vocal, p.startMs, p.startMs + 2000);
         int eOut = avgCurve(a.energy, p.startMs, p.startMs + 2000);
         int vIn = bOk ? avgCurve(b.vocal, p.entryMs, p.entryMs + 2000) : -1;
         int eIn = bOk ? avgCurve(b.energy, p.entryMs, p.entryMs + 2000) : -1;
-        if (vOut > 150 && vIn > 150) {                       // both singing: firmer, shorter handover
+        if (vOut > 150 && vIn > 150) {
             p.overlapMs = Math.max(2000, p.overlapMs / 2);
             p.curve = C_FAST_IN;
             why.append(" lvl-both-vocal");
         } else if (vOut >= 0 && vOut < 110 && (vIn < 0 || vIn < 110)
                 && (eIn < 0 || eOut < 0 || Math.abs(eOut - eIn) < 40)) {
-            // No vocals and matched (or unknown incoming) energy: longer blend,
-            // starting at the same exit point so the vocal breath is not eaten.
-            // Ultra blends longer than Tinggi (structure-aware, up to 14 s).
+
+
             p.overlapMs = Math.min(level >= 2 ? 14000 : 12000, p.overlapMs + (level >= 2 ? 4000 : 2000));
             p.overlapMs = Math.min(p.overlapMs, Math.max(2500, endA - p.startMs));
             if (p.curve != C_FAST_IN) p.curve = C_SMOOTH;
             why.append(" lvl-blend");
-        } else if (eOut >= 0 && eOut < 160) {                // quiet outro: bring the next song in firmly
+        } else if (eOut >= 0 && eOut < 160) {
             p.curve = C_FAST_IN;
             why.append(" lvl-quiet-outro");
         }
-        // 259 harmonic key (DSP chroma, only when both songs really have a key):
-        // a clash gets a shorter, firmer handover so the dissonant overlap is brief;
-        // a great match may blend longer. Unknown key = no change, never guessed.
+
+
         if (bOk) {
             int kc = Nv259BeatPure.keyCompat(a.keyRoot, a.keyMinor, a.keyConf, b.keyRoot, b.keyMinor, b.keyConf);
             if (kc == 0) {
@@ -664,16 +622,15 @@ final class Nv149MixPure {
         }
         if (bOk) entryVocalLvl(p, b, level, why);
         if (p.startMs < nowMs + 400) {
-            // The musical exit was discovered late (live analysis only knows the tail
-            // near the end): start now instead of at the old near-the-end point.
-            // Nv149Mix arms this immediately; pos() clamps it into the future.
+
+
             p.startMs = nowMs + 400;
             if (endA > p.startMs) p.overlapMs = Math.min(p.overlapMs, Math.max(2000, endA - p.startMs));
             why.append(" lvl-late-exit");
         }
     }
 
-    /** Bar boundary at/just after the last vocal: previous bar if it clears the vocal, else next bar. */
+
     static long barSnap(Result a, long anchor, long lv, long bar) {
         long prev = prevGrid(a.down0Ms, bar, anchor);
         if (prev >= lv + 500) return prev;
@@ -681,15 +638,10 @@ final class Nv149MixPure {
         return next - anchor <= bar ? next : anchor;
     }
 
-    /**
-     * Incoming entry so its first vocal arrives at/after the ramp ends, by moving the
-     * entry point (downbeat-snapped) instead of only shrinking the overlap. Ultra
-     * additionally prefers an 8-bar phrase boundary for a long-intro entry.
-     * why may be null (fallback path).
-     */
+
     static void entryVocalLvl(Plan p, Result b, int level, StringBuilder why) {
         if (b == null || b.firstVocalMs <= 0) return;
-        long want = b.firstVocalMs - p.overlapMs;            // entry that lands the vocal at ramp end
+        long want = b.firstVocalMs - p.overlapMs;
         if (want > p.entryMs + 500) {
             long e = b.periodMs > 0 ? prevGrid(b.down0Ms, b.periodMs * 4, want + 30) : want;
             if (e > p.entryMs) {
@@ -704,7 +656,7 @@ final class Nv149MixPure {
             }
         }
         if (level >= 2 && b.periodMs > 0 && p.entryMs > b.periodMs * 32) {
-            long phrase = Math.round(b.periodMs * 32);       // 8 bars
+            long phrase = Math.round(b.periodMs * 32);
             long next = nextGrid(b.down0Ms, phrase, p.entryMs);
             if (next - p.entryMs <= b.periodMs * 8 && b.firstVocalMs - next >= 1000) {
                 p.entryMs = next;
@@ -713,14 +665,12 @@ final class Nv149MixPure {
         }
     }
 
-    // 248: outro cut point, or -1. Trusts lastVocal only when analysis reached near the end
-    // (cached full play or live analysis in the final seconds) — root cause of Teardrop not
-    // cutting: tailOk only becomes true in the last ~1.5 s, after the plan was already locked.
+
     static long outroCut248(Result a, long endA, long breathMs) {
-        return outroCutLvl(a, endA, breathMs, 12000);   // outro >12 s after last vocal = long
+        return outroCutLvl(a, endA, breathMs, 12000);
     }
 
-    /** 1.32: outro cut with a level-dependent long-outro threshold (Seimbang 12 s, Tinggi 8 s, Ultra 6 s). */
+
     static long outroCutLvl(Result a, long endA, long breathMs, long minOutroMs) {
         if (a == null || endA <= 0) return -1;
         long lv = a.lastVocalMs;
@@ -732,7 +682,7 @@ final class Nv149MixPure {
         return lv + Math.max(1000, breathMs);
     }
 
-    // 248: entry point skipping a long intro, from vocal/energy analysis of the incoming song.
+
     static long entry248(Result b, long ov) {
         if (b == null || !b.headOk) return 0;
         long entry = Math.max(0, b.introMs);
@@ -745,7 +695,7 @@ final class Nv149MixPure {
         return entry;
     }
 
-    // 248: first sustained vocal activity (2 Hz vocal curve, >=3 s above half scale), else firstVocal.
+
     static long core248(Result b) {
         if (b == null) return -1;
         if (b.vocal != null) {
@@ -760,7 +710,7 @@ final class Nv149MixPure {
         return -1;
     }
 
-    /** {out, in} gains for ramp step i of n (i = 0..n). */
+
     static float[] gains(int i, int n, int curve) {
         float t = n <= 0 ? 1f : Math.max(0f, Math.min(1f, i / (float) n));
         switch (curve) {
@@ -771,7 +721,7 @@ final class Nv149MixPure {
         }
     }
 
-    /** ms to add to the incoming position so its beat phase matches the outgoing one (0 = leave it). */
+
     static long alignDelta(Result a, long posA, Result b, long posB) {
         if (a == null || b == null || a.periodMs <= 0 || b.periodMs <= 0) return 0;
         if (!similarTempo(a.bpm, b.bpm) || a.conf < 0.08f || b.conf < 0.08f) return 0;
@@ -783,10 +733,7 @@ final class Nv149MixPure {
     }
     static double frac(double x) { return x - Math.floor(x); }
 
-    /**
-     * Online outro on a first play (no tail known yet): true (only in the last 25 s) when the last 3 s are >= 8 dB below the song's median level
-     * so far, still falling vs the 3 s before, and the vocal band no longer dominant. upto = last analysed slot.
-     */
+
     static boolean tailDrop(Track t, int upto, long durMs) {
         if (t == null || upto < 1500 || (durMs - (long) upto * SLOT_MS) > 25000) return false;
         float[] tmp = new float[upto]; int c = 0;
@@ -799,7 +746,7 @@ final class Nv149MixPure {
         for (int i = Math.max(0, upto - 200); i <= upto; i++) if (t.has[i]) { vm += t.vm[i]; va += t.all[i]; }
         if (k < 100 || k0 < 100) return false;
         float lv = db((float) (s / k)), lv0 = db((float) (s0 / k0));
-        boolean quietVocal = va <= 0 || vm / (va + 1e-12) < 0.5;   // vocal band no longer dominant
-        return lv <= med - 8f && lv < lv0 - 1f && quietVocal;      // quiet AND still falling (a fade, not a breakdown)
+        boolean quietVocal = va <= 0 || vm / (va + 1e-12) < 0.5;
+        return lv <= med - 8f && lv < lv0 - 1f && quietVocal;
     }
 }

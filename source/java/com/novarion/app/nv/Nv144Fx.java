@@ -7,15 +7,7 @@ import androidx.compose.runtime.MutableState;
 import androidx.navigation.NavHostController;
 import java.lang.ref.WeakReference;
 
-/**
- * NovarioN 1.07 vc44 worker "fix".
- *  1. Recap: Perpustakaan › Statistik shows exactly ONE Recap tile. While the Recap Tahunan entry is visible (season 1 Nov – 31 Dec,
- *     or Nova's preview) the old period "recap_entry" item is skipped (patch144_fix.py) and the Recap Tahunan card carries a
- *     "Recap per periode" row that opens the old Recap screen (route "recap"). Outside the season the old tile shows as before.
- *     Guests: the old period Recap is locked like Recap Tahunan (same "Perlu akun Google" card).
- *  2. Dynamic Island: Compose snapshot counter read by Nv137Di.summary() -> the Tampilan row "· Aktif/Nonaktif/Perlu izin"
- *     recomposes when it is bumped (every activity resume, switch change, permission result).
- */
+
 public final class Nv144Fx {
     private Nv144Fx() {}
 
@@ -29,24 +21,21 @@ public final class Nv144Fx {
         Nv105T.p("fx144_already", "Already in \"%1$s\"", "Sudah ada di \"%1$s\"", "Déjà dans « %1$s »", "Már benne van: „%1$s”", "「%1$s」に追加済みです", "已喺「%1$s」入面");
     }
 
-    /** Forces the static string block (callers that use fx144_* keys before any other Nv144Fx call). */
+
     public static void strings() {}
 
-    // ============================================================== 1. Recap
+
     static volatile WeakReference<NavHostController> STATS_NAV = new WeakReference<NavHostController>(null);
 
-    /**
-     * Patched before the "recap_entry" item of StatsScreen (LazyList builder, data only). Remembers the NavHostController for the
-     * "Recap per periode" row. true = skip the old tile (the Recap Tahunan card is shown and contains the period link).
-     */
+
     public static boolean statsOldRecap(NavHostController nav) {
         try {
             if (nav != null) STATS_NAV = new WeakReference<NavHostController>(nav);
             return !Nv144FxPure.statsRecap(Nv137Recap.mode()).oldTile;
-        } catch (Throwable t) { Log.w(TAG, "stats recap", t); return false; }   // on any doubt: old behaviour
+        } catch (Throwable t) { Log.w(TAG, "stats recap", t); return false; }
     }
 
-    /** Patched into the old Recap card onClick (YouScreenKt lambda, route "recap"). true = guest, message shown, stop. */
+
     public static boolean blockOldRecap() {
         try {
             if (!Nv137Guest.isGuest()) return false;
@@ -56,7 +45,7 @@ public final class Nv144Fx {
         } catch (Throwable t) { Log.w(TAG, "block recap", t); return false; }
     }
 
-    /** "Recap per periode" row of the merged Statistik card. */
+
     public static void openOldRecap(Context c) {
         try {
             if (blockOldRecap()) return;
@@ -67,7 +56,7 @@ public final class Nv144Fx {
         } catch (Throwable t) { Log.w(TAG, "open recap", t); }
     }
 
-    // ============================================================== 2. Dynamic Island row refresh
+
     static MutableState DI_TICK;
 
     static MutableState diState() {
@@ -75,12 +64,12 @@ public final class Nv144Fx {
         return DI_TICK;
     }
 
-    /** Called from Nv137Di.summary() (inside the row's composable) -> registers a snapshot read. */
+
     public static void diRead() {
         try { diState().getValue(); } catch (Throwable ignored) {}
     }
 
-    /** Main thread: invalidates every composable that read diRead(). Cheap: only the DI row reads it. */
+
     public static void diBump() {
         try {
             final Runnable r = new Runnable() { public void run() {

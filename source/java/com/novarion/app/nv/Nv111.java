@@ -17,16 +17,7 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.List;
 
-/**
- * NovarioN 1.11 (Nova 2026-12-06 11:36-15:03):
- *  (1) contrast: text / icons always contrast with the surface they sit on. Cards stay as the theme made them (dark slate
- *      on Krem / light themes) and their content becomes white; labels directly on the page follow the page colour.
- *      onCard* are patched into the card composables (settings rows, account tiles, nav bar), onPage* into page labels.
- *  (3) parallax: the window background (5 theme arts + gallery photo) slides sideways one step per tab
- *      (Beranda = base, Jelajahi, Perpustakaan, Pengaturan), animated, like a sliding home-screen wallpaper.
- *  (4) collapsed top title hidden on transparent (art / gallery) backgrounds -> no "Beranda" over scrolled content,
- *      no old "Perpustakaan" over the Perpustakaan dashboard header.
- */
+
 public final class Nv111 {
     private Nv111() {}
 
@@ -42,23 +33,22 @@ public final class Nv111 {
         return 0xFF000000 | (Math.round(ar + (br - ar) * t) << 16) | (Math.round(ag + (bg - ag) * t) << 8) | Math.round(ab + (bb - ab) * t);
     }
 
-    /** Called by Nv105Theme.adjust with the final scheme. */
+
     static ColorScheme note(ColorScheme cs) { if (cs != null) CS = cs; return cs; }
 
-    // ------------------------------------------------------------------ surfaces
-    /** Opaque colour of the page behind the content. */
+
     static int page(ColorScheme cs) {
         try {
             int b = argb(cs.background);
             if ((b >>> 24) == 0xFF) return b;
-            int m = Nv160Set.effMode();   // r9-set: effective theme
+            int m = Nv160Set.effMode();
             if (m >= Nv105Theme.M_WHITE && m <= Nv105Theme.M_TEAL) return Nv105Theme.MODE_BG[m];
-            // gallery / transparent: page text colour tells whether the page is light or dark
+
             return lum(argb(cs.onSurface)) < 0.5f ? 0xFFF4F4F4 : 0xFF101018;
         } catch (Throwable t) { return 0xFF101018; }
     }
 
-    /** Opaque colour a card (surfaceContainer) shows on top of the page. */
+
     static int card(ColorScheme cs) {
         try {
             int p = page(cs), k = argb(cs.surfaceContainer);
@@ -71,27 +61,27 @@ public final class Nv111 {
     static int onV(int surface) { return lum(surface) < 0.5f ? 0xC8FFFFFF : 0xB314161A; }
     static int onO(int surface) { return lum(surface) < 0.5f ? 0x99FFFFFF : 0x8014161A; }
 
-    // Compose hooks (ColorScheme -> packed Color long)
+
     public static long onCard(ColorScheme cs) { try { return c(on(card(cs))); } catch (Throwable t) { return cs.onSurface; } }
     public static long onCardV(ColorScheme cs) { try { return c(onV(card(cs))); } catch (Throwable t) { return cs.onSurfaceVariant; } }
     public static long onCardO(ColorScheme cs) { try { return c(onO(card(cs))); } catch (Throwable t) { return cs.outline; } }
     public static long onPage(ColorScheme cs) { try { return c(on(page(cs))); } catch (Throwable t) { return cs.onSurface; } }
     public static long onPageV(ColorScheme cs) { try { return c(onV(page(cs))); } catch (Throwable t) { return cs.onSurfaceVariant; } }
 
-    // View helpers (Perpustakaan dashboard)
+
     static ColorScheme cs() { return CS; }
     static int cardArgb(int fallback) { ColorScheme s = CS; return s == null ? fallback : card(s); }
     static int pageArgb(int fallback) { ColorScheme s = CS; return s == null ? fallback : page(s); }
 
-    // ------------------------------------------------------------------ transparent background + collapsed title
+
     static boolean transparent() {
         try {
             if (Nv110Bg.on()) return true;
-            return Nv105Theme.configured() && Nv160Set.effMode() == Nv105Theme.M_GALLERY && NvBg.active();   // r9-set
+            return Nv105Theme.configured() && Nv160Set.effMode() == Nv105Theme.M_GALLERY && NvBg.active();
         } catch (Throwable t) { return false; }
     }
 
-    /** LargeTitleKt lambda case 0 (alpha of the collapsed top title). */
+
     public static float titleAlpha(float a, boolean present) {
         try {
             if (!transparent()) return a;
@@ -102,16 +92,16 @@ public final class Nv111 {
         return a;
     }
 
-    // ------------------------------------------------------------------ parallax
-    static final float P = 0.16f;            // total sideways travel, fraction of the screen width
-    static volatile float px;                // 0 = Beranda .. 1 = last tab
+
+    static final float P = 0.16f;
+    static volatile float px;
     static float target = -1f;
     static ValueAnimator anim;
     static volatile WeakReference<Drawable> BG = new WeakReference<Drawable>(null);
 
     static void attach(Drawable d) { BG = new WeakReference<Drawable>(d); }
 
-    /** PillNavBar / LiquidTabsBar: (tabs, selected index). */
+
     public static void tab(List tabs, int i) {
         try {
             int n = tabs == null ? 4 : tabs.size();
@@ -120,7 +110,7 @@ public final class Nv111 {
         } catch (Throwable t) { Log.w(NvCtx.TAG, "111 tab", t); }
     }
 
-    /** AppNavigationRail (landscape): (tabs, current route). */
+
     public static void rail(List tabs, String route) {
         try {
             if (tabs == null || route == null) return;
@@ -146,7 +136,7 @@ public final class Nv111 {
         boolean first = target < 0f;
         target = t;
         if (anim != null) { anim.cancel(); anim = null; }
-        if (first || !Nv157Mode.animate()) { px = t; inval(); return; }   // r6-set: Efisien = no slide animation
+        if (first || !Nv157Mode.animate()) { px = t; inval(); return; }
         ValueAnimator a = ValueAnimator.ofFloat(px, t);
         a.setDuration(480);
         a.setInterpolator(new DecelerateInterpolator(1.6f));
@@ -162,7 +152,7 @@ public final class Nv111 {
         if (d != null) d.invalidateSelf();
     }
 
-    /** NvBg.apply: gallery photo as an oversized, centre-cropped, sliding background. */
+
     public static Drawable gallery(Bitmap b) {
         Drawable d = new Gallery(b);
         attach(d);

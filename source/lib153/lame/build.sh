@@ -1,9 +1,6 @@
-#!/bin/bash
-# NovarioN 1.23 r2 (worker loc) — build libnvlame.so (LAME 3.100 MP3 encoder + JNI glue) for the 4 Android ABIs.
-# Usage: bash lib153/lame/build.sh [abi ...]        -> lib149/so/<abi>/libnvlame.so  (NDK r27c, API 26, 16 KB pages)
-#        bash lib153/lame/build.sh host             -> /tmp/nvlame_host/libnvlame.so (host JVM test)
-# LAME source: lame-3.100.tar.gz from https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
-#   sha256 ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e (unmodified; only our own config.h + JNI glue are added)
+
+
+
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 L="$HERE/lame-3.100"

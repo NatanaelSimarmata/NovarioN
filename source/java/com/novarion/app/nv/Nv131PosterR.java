@@ -16,20 +16,15 @@ import android.text.TextPaint;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.22 vc31 task 9: the new Poster (our own design, Buat Proyek). Shared by preview, still export and
- * "Poster hidup" (MP4 / GIF), so all three look the same. Coordinates are fractions of the picture (W x H).
- * Draw order: background (template / colour / photo / blurred cover) → stars → photo layers → clouds → song cards →
- * lyric quote → texts → NovarioN mark → QR → (water reflection of all of that) → sunlight.
- */
+
 final class Nv131PosterR {
     static final int T_COSMOS = 0, T_KRISTAL = 1, T_VOID = 2, T_QUOTE = 3, T_STATS = 4, N_TPL = 5;
     static final String[] TPL_KEY = {"po131_t_cosmos", "po131_t_kristal", "po131_t_void", "po131_t_quote", "po131_t_stats"};
     static final int BG_TPL = 0, BG_COLOR = 1, BG_PHOTO = 2, BG_COVER = 3;
-    // 1.22 vc32 (task 2): GLASS = Aurora, SMALL = Kaset, 3D = Kaca 3D, + Vinyl, Tiket, Polaroid, Klasik (old card); order in Nv132Cards.ORDER
+
     static final int CARD_GLASS = 0, CARD_SMALL = 1, CARD_NONE = 2, CARD_3D = 3, CARD_VINYL = 4, CARD_TIKET = 5, CARD_POLA = 6, CARD_KLASIK = 7;
     static final int QR_NONE = 0, QR_LISTEN = 1, QR_LIST = 2;
-    static final int[] RATIOS = {0, 3, 1, 2, 4, 5, 6, 7};   // 9:16, 4:5, 1:1, 16:9, 3:4, 4:3, 2:3, 3:2 (Nv122LvR.St indices)
+    static final int[] RATIOS = {0, 3, 1, 2, 4, 5, 6, 7};
 
     static final class PSong {
         final Nv122.Song s; volatile Bitmap cover; volatile Nv121Lrc.Lyrics L; volatile long playMs = -1;
@@ -41,25 +36,25 @@ final class Nv131PosterR {
 
     static final class Ps {
         int tpl = T_COSMOS, ratio = 0, acc = 0xFF9B6BFF;
-        int bg = BG_TPL, bgColor = 0xFF1A1030; Bitmap bgPhoto; android.net.Uri bgUri;   // bgUri: 1.22 vc32 saved projects
+        int bg = BG_TPL, bgColor = 0xFF1A1030; Bitmap bgPhoto; android.net.Uri bgUri;
         final List<PSong> songs = new ArrayList<PSong>();
         final List<Nv122LvR.Layer> layers = new ArrayList<Nv122LvR.Layer>();
         int card = CARD_GLASS; float cx = 0.5f, cy = 0.66f, cs = 1f, tilt = 0.5f;
-        int lay = -1; float lx, ly;   // 1.22 vc32 (task 4): shuffled layout 0..4 of this size (-1 = normal column), drag offset           // song cards block: centre x, top y, scale
-        boolean quote = true; String quoteText = ""; int quoteSong = 0;         // lyric quote
+        int lay = -1; float lx, ly;
+        boolean quote = true; String quoteText = ""; int quoteSong = 0;
         int font = 1, qColor = 0xFFFFFFFF, qAlign = Nv122LvR.AL_LEFT;
         float qx = 0.70f, qy = 0.20f, qw = 0.50f, qs = 1f;
         final List<Txt> texts = new ArrayList<Txt>();
         boolean brand = true;
-        int qr = QR_NONE; int qrPos = 0; String qrUrl;                           // 0 = bottom right, 1 = bottom left, 2 = top right, 3 = top left
+        int qr = QR_NONE; int qrPos = 0; String qrUrl;
         Nv122Fx fx = new Nv122Fx();
-        boolean live = true; int liveFmt = 0; int liveSec = 6;                   // 0 = MP4, 1 = GIF (r6-ps: live always true = motion on; liveFmt only read for old saves)
-        int ofmt = Nv157PsPure.F_LIVE;                                           // r6-ps: 0 Live Photo (default) / 1 MP4 / 2 GIF / 3 Gambar diam; old saves -> Nv157Ps.restored
-        int stillFmt = 0;                                                        // 0 = PNG, 1 = JPG
-        // r5-ps: song cards — 0 = Atur bersama, 1 = Atur sendiri-sendiri; group card / border colour (0 = default look); per-card settings
+        boolean live = true; int liveFmt = 0; int liveSec = 6;
+        int ofmt = Nv157PsPure.F_LIVE;
+        int stillFmt = 0;
+
         int cmode; int cBody, cRim;
         final List<Nv156PsCard> pcards = new ArrayList<Nv156PsCard>();
-        // r5-ps end
+
         int W() { return Nv122LvR.St.RW[ratio]; }
         int H() { return Nv122LvR.St.RH[ratio]; }
         Ps copy() {
@@ -73,8 +68,8 @@ final class Nv131PosterR {
             for (Txt t : texts) p.texts.add(t.copy());
             p.brand = brand; p.qr = qr; p.qrPos = qrPos; p.qrUrl = qrUrl; p.fx = fx.copy();
             p.live = live; p.liveFmt = liveFmt; p.liveSec = liveSec; p.stillFmt = stillFmt;
-            p.ofmt = ofmt;   // r6-ps
-            p.cmode = cmode; p.cBody = cBody; p.cRim = cRim; for (Nv156PsCard k : pcards) p.pcards.add(k.copy());   // r5-ps
+            p.ofmt = ofmt;
+            p.cmode = cmode; p.cBody = cBody; p.cRim = cRim; for (Nv156PsCard k : pcards) p.pcards.add(k.copy());
             return p;
         }
     }
@@ -83,16 +78,16 @@ final class Nv131PosterR {
     final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     final RectF quoteBox = new RectF(), cardsBox = new RectF(), qrBox = new RectF();
-    int cBody, cRim; final List<float[]> cardQuads = new ArrayList<float[]>();   // r5-ps: colours of the card being painted; {cx,cy,w,h,rot} per drawn card
+    int cBody, cRim; final List<float[]> cardQuads = new ArrayList<float[]>();
     final List<RectF> textBoxes = new ArrayList<RectF>();
     final Nv122Water water = new Nv122Water();
-    final Nv122LvR lv = new Nv122LvR();   // photo layer frames (glow / outline) are drawn the same way as in Video lirik
-    Nv132Void voidV; boolean still;   // 1.22 vc32 (8)
+    final Nv122LvR lv = new Nv122LvR();
+    Nv132Void voidV; boolean still;
     Bitmap scene; Canvas sc; Bitmap qrBmp; String qrFor; Bitmap blurCover; Bitmap blurFrom;
 
     static float clamp(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
-    // =================================================================== whole picture
+
     void draw(Canvas c, int W, int H, Ps p, long T) {
         body(c, W, H, p, T);
         if (p.fx.is(Nv122Fx.WATER)) {
@@ -125,7 +120,7 @@ final class Nv131PosterR {
         qr(c, W, H, p);
     }
 
-    // =================================================================== backgrounds (colours follow the theme accent)
+
     void background(Canvas c, int W, int H, Ps p, long T) {
         int acc = p.acc | 0xFF000000;
         if (p.bg == BG_COLOR) { c.drawColor(p.bgColor | 0xFF000000); return; }
@@ -139,7 +134,7 @@ final class Nv131PosterR {
             case T_KRISTAL: {
                 fp.setShader(new LinearGradient(0, 0, W, H, new int[]{Nv120.mix(0xFF0E2A3A, acc, 0.25f), Nv120.mix(0xFF1D5E7A, acc, 0.20f), 0xFF07121C}, null, Shader.TileMode.CLAMP));
                 c.drawRect(0, 0, W, H, fp); fp.setShader(null);
-                // crystal facets
+
                 float U = Math.min(W, H);
                 long seed = 7;
                 for (int i = 0; i < 14; i++) {
@@ -153,7 +148,7 @@ final class Nv131PosterR {
                     c.drawPath(pa, fp);
                     fp.setStyle(Paint.Style.FILL);
                 }
-                // crystal frame
+
                 fp.setStyle(Paint.Style.STROKE); fp.setStrokeWidth(U * 0.012f);
                 fp.setShader(new LinearGradient(0, 0, W, H, new int[]{0xFFE8FDFF, Nv120.mix(0xFF7FE3FF, acc, 0.35f), 0xFFE8FDFF}, null, Shader.TileMode.CLAMP));
                 float m = U * 0.03f;
@@ -161,7 +156,7 @@ final class Nv131PosterR {
                 fp.setShader(null); fp.setStyle(Paint.Style.FILL);
                 break;
             }
-            case T_VOID: {   // 1.22 vc32 (8): Nova's yin-yang video (looped, silent), representative frame in still exports
+            case T_VOID: {
                 if (voidV == null) voidV = new Nv132Void();
                 voidV.draw(c, W, H, T, still);
                 break;
@@ -176,7 +171,7 @@ final class Nv131PosterR {
                 c.drawRect(0, 0, W, H, fp); fp.setShader(null);
                 break;
             }
-            default: {   // Cosmos
+            default: {
                 fp.setShader(new LinearGradient(0, 0, 0, H, new int[]{Nv120.mix(0xFF3B1E8F, acc, 0.35f), Nv120.mix(0xFF22105A, acc, 0.15f), 0xFF0C0718}, new float[]{0, 0.55f, 1}, Shader.TileMode.CLAMP));
                 c.drawRect(0, 0, W, H, fp); fp.setShader(null);
                 fp.setShader(new RadialGradient(W * 0.75f, H * 0.25f, Math.max(W, H) * 0.45f, Nv120.alpha(Nv120.mix(0xFFB06CFF, acc, 0.4f), 90), 0, Shader.TileMode.CLAMP));
@@ -199,7 +194,7 @@ final class Nv131PosterR {
         return ((h >>> 40) & 0xFFFF) / 65535f;
     }
 
-    /** Centre-crop b into r. */
+
     static void cropInto(Canvas c, Bitmap b, RectF r, Paint p) {
         float s = Math.max(r.width() / b.getWidth(), r.height() / b.getHeight());
         float sw = r.width() / s, sh = r.height() / s;
@@ -216,9 +211,9 @@ final class Nv131PosterR {
         return o;
     }
 
-    // =================================================================== photo layers (rounded card + optional glow / outline)
+
     void photo(Canvas c, int W, int H, Nv122LvR.Layer l, float U, Ps p, long T) {
-        if (l.kind == 1) {   // NovarioN sticker (vector, sharp at any size, moves in Poster hidup)
+        if (l.kind == 1) {
             int sv = c.save();
             c.translate(l.cx * W, l.cy * H); c.rotate(l.rot);
             Nv131Sticker.draw(c, l.stk, l.w(W, H), l.stkStyle, p.acc, T, p.live, l.glow, l.outline);
@@ -251,7 +246,7 @@ final class Nv131PosterR {
         c.restoreToCount(sv);
     }
 
-    /** Person cut-out: drawn by its own shape (no frame); Pendar tepi = halo around the person, Garis tepi = rim. */
+
     void cutout(Canvas c, int W, int H, Nv122LvR.Layer l, float U, Ps p) {
         float w = l.w(W, H), h = l.h(W, H);
         int sv = c.save();
@@ -279,15 +274,15 @@ final class Nv131PosterR {
         c.restoreToCount(sv);
     }
 
-    // =================================================================== song cards
-    void cards(Canvas c, int W, int H, Ps p, long T) { Nv132Cards.draw(this, c, W, H, p, T); }   // 1.22 vc32 tasks 2 + 4
 
-    // ---- Kaca 3D: frosted glass card tilted in perspective (NovarioN design), blur of what is behind it, theme tint
+    void cards(Canvas c, int W, int H, Ps p, long T) { Nv132Cards.draw(this, c, W, H, p, T); }
+
+
     final android.graphics.Camera cam = new android.graphics.Camera();
     final android.graphics.Matrix m3 = new android.graphics.Matrix();
     Bitmap bd; Canvas bdc;
 
-    /** Small copy of the background + stars + photo layers; drawn scaled up it becomes the frosted blur behind the glass. */
+
     void backdrop(int W, int H, Ps p, long T) {
         int bw = Math.max(12, W / 22), bh = Math.max(12, H / 22);
         if (bd == null || bd.getWidth() != bw || bd.getHeight() != bh) {
@@ -307,7 +302,7 @@ final class Nv131PosterR {
     }
 
     RectF card3d(Canvas c, int W, int H, RectF r, PSong s, Ps p, float U, long T, int i, int n) {
-        int acc = cBody != 0 ? cBody | 0xFF000000 : p.acc | 0xFF000000;   // r5-ps: own card colour
+        int acc = cBody != 0 ? cBody | 0xFF000000 : p.acc | 0xFF000000;
         float sway = p.live ? (float) Math.sin(T / 1700.0 + i * 1.3) * 5f : 0f;
         float ry = p.tilt * 24f * (n == 1 || i % 2 == 0 ? -1f : 1f) + sway, rx = p.tilt * 16f;
         cam.save();
@@ -320,21 +315,21 @@ final class Nv131PosterR {
         Path shape = new Path(); shape.addRoundRect(r, rad, rad, Path.Direction.CW);
         Path scr = new Path(); shape.transform(m3, scr);
         RectF bounds = new RectF(); scr.computeBounds(bounds, true);
-        // soft shadow below the floating card
+
         fp.setColor(0x73000000);
         fp.setMaskFilter(new BlurMaskFilter(Math.max(1f, U * 0.03f), BlurMaskFilter.Blur.NORMAL));
         int sv = c.save(); c.translate(U * 0.01f, U * 0.025f); c.drawPath(scr, fp); c.restoreToCount(sv);
         fp.setMaskFilter(null);
-        // 1.22 vc32: soft accent halo around the floating glass
+
         fp.setColor(Nv120.alpha(acc, 90)); fp.setMaskFilter(new BlurMaskFilter(Math.max(1f, U * 0.04f), BlurMaskFilter.Blur.OUTER)); c.drawPath(scr, fp); fp.setMaskFilter(null);
-        // frosted: blurred copy of what is behind the card
+
         if (bd != null) { sv = c.save(); c.clipPath(scr); c.drawBitmap(bd, null, new RectF(0, 0, W, H), bp); c.restoreToCount(sv); }
         sv = c.save();
         c.concat(m3);
-        fp.setColor(cBody != 0 ? Nv120.alpha(cBody, 150) : Nv120.alpha(Nv120.mix(0xFFFFFFFF, acc, 0.35f), 64));   // r5-ps
+        fp.setColor(cBody != 0 ? Nv120.alpha(cBody, 150) : Nv120.alpha(Nv120.mix(0xFFFFFFFF, acc, 0.35f), 64));
         c.drawPath(shape, fp);
         int s2 = c.save(); c.clipPath(shape);
-        // glass highlight + a light streak that slides across in Poster hidup
+
         fp.setShader(new LinearGradient(r.left, r.top, r.left + r.width() * 0.55f, r.bottom, 0x70FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
         c.drawRect(r, fp); fp.setShader(null);
         float k = p.live ? ((T / 3200f + i * 0.27f) % 1.6f) - 0.3f : 0.18f;
@@ -343,9 +338,9 @@ final class Nv131PosterR {
         streak.moveTo(gx, r.top); streak.lineTo(gx + r.height() * 0.5f, r.top); streak.lineTo(gx + r.height() * 0.1f, r.bottom); streak.lineTo(gx - r.height() * 0.4f, r.bottom); streak.close();
         fp.setColor(0x2EFFFFFF); c.drawPath(streak, fp);
         c.restoreToCount(s2);
-        // rim: white -> accent -> white
+
         fp.setStyle(Paint.Style.STROKE); fp.setStrokeWidth(Math.max(1.5f, U * 0.005f));
-        if (cRim != 0) { fp.setColor(cRim | 0xFF000000); fp.setStrokeWidth(Math.max(2f, U * 0.007f)); }   // r5-ps: own border colour
+        if (cRim != 0) { fp.setColor(cRim | 0xFF000000); fp.setStrokeWidth(Math.max(2f, U * 0.007f)); }
         else fp.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, new int[]{0xF2FFFFFF, Nv120.mix(0xFFFFFFFF, acc, 0.7f), 0xB3FFFFFF}, null, Shader.TileMode.CLAMP));
         c.drawPath(shape, fp);
         fp.setShader(null); fp.setStyle(Paint.Style.FILL);
@@ -357,7 +352,7 @@ final class Nv131PosterR {
     void card(Canvas c, RectF r, PSong s, Ps p, float U, long T, int i) {
         float rad = r.height() * 0.32f;
         boolean kristal = p.tpl == T_KRISTAL;
-        fp.setColor(cBody != 0 ? Nv120.alpha(cBody, 200) : kristal ? 0x33DFFBFF : 0x2EFFFFFF);   // r5-ps
+        fp.setColor(cBody != 0 ? Nv120.alpha(cBody, 200) : kristal ? 0x33DFFBFF : 0x2EFFFFFF);
         c.drawRoundRect(r, rad, rad, fp);
         fp.setStyle(Paint.Style.STROKE); fp.setStrokeWidth(U * (cRim != 0 ? 0.006f : 0.004f));
         fp.setColor(cRim != 0 ? cRim | 0xFF000000 : kristal ? 0xCCE8FDFF : Nv120.alpha(Nv120.mix(0xFFFFFFFF, p.acc, 0.45f), 220));
@@ -366,7 +361,7 @@ final class Nv131PosterR {
         content(c, r, s, p, U, T, i, p.card == CARD_GLASS);
     }
 
-    /** Cover, title, artist (+ play button and moving progress bar when controls). */
+
     void content(Canvas c, RectF r, PSong s, Ps p, float U, long T, int i, boolean controls) {
         float pad = r.height() * 0.14f, cs = r.height() - pad * 2;
         RectF cr = new RectF(r.left + pad * 1.6f, r.top + pad, r.left + pad * 1.6f + cs, r.top + pad + cs);
@@ -376,14 +371,14 @@ final class Nv131PosterR {
         } else { fp.setColor(p.acc | 0xFF000000); c.drawRoundRect(cr, cs * 0.18f, cs * 0.18f, fp); }
         float tx = cr.right + pad * 1.4f, tw = r.right - tx - r.height() * 1.3f;
         tp.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        boolean dk = cBody != 0 && Nv156PsPure.light(cBody);   // r5-ps: readable text on a light card colour
+        boolean dk = cBody != 0 && Nv156PsPure.light(cBody);
         tp.setTextSize(r.height() * 0.26f); tp.setColor(dk ? 0xFF1E1B25 : 0xFFFFFFFF);
         c.drawText(ell(s.s.title, tw), tx, r.top + r.height() * 0.45f, tp);
         tp.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tp.setTextSize(r.height() * 0.19f); tp.setColor(dk ? 0xFF4A4552 : 0xCCFFFFFF);
         c.drawText(ell(s.s.artist == null ? "" : s.s.artist, tw), tx, r.top + r.height() * 0.72f, tp);
         if (controls) {
-            // play button + progress bar (the bar moves in Poster hidup)
+
             float bx = r.right - r.height() * 0.95f, by = r.centerY() - r.height() * 0.08f, bs = r.height() * 0.16f;
             Path tri = new Path(); tri.moveTo(bx, by - bs); tri.lineTo(bx + bs * 1.6f, by); tri.lineTo(bx, by + bs); tri.close();
             fp.setColor(dk ? 0xFF1E1B25 : 0xFFFFFFFF); c.drawPath(tri, fp);
@@ -398,7 +393,7 @@ final class Nv131PosterR {
 
     String ell(String s, float w) { return s == null ? "" : android.text.TextUtils.ellipsize(s, tp, Math.max(10, w), android.text.TextUtils.TruncateAt.END).toString(); }
 
-    // =================================================================== Statistik template: ranking with listening time
+
     void stats(Canvas c, int W, int H, Ps p, long T) {
         cardsBox.setEmpty();
         if (p.card == CARD_NONE || p.songs.isEmpty()) return;
@@ -435,14 +430,14 @@ final class Nv131PosterR {
         }
     }
 
-    // =================================================================== lyric quote
+
     String quoteText(Ps p) {
         if (p.quoteText != null && p.quoteText.trim().length() > 0) return p.quoteText.trim();
         if (p.songs.isEmpty()) return Nv105T.t("po131_quote_ph");
         PSong s = p.songs.get(Math.max(0, Math.min(p.quoteSong, p.songs.size() - 1)));
         Nv121Lrc.Lyrics L = s.L;
         if (L != null && !L.empty()) {
-            // a lyric line from the middle of the song as a default quote
+
             Nv121Lrc.Line ln = L.lines.get(Math.min(L.lines.size() - 1, L.lines.size() / 3));
             if (ln.text != null && ln.text.trim().length() > 0) return ln.text.trim();
         }
@@ -462,7 +457,7 @@ final class Nv131PosterR {
         if (p.fx.is(Nv122Fx.GLOW) && !dark) tp.setShadowLayer(p.fx.glowR(U), 0, 0, Nv120.alpha(p.qColor, 235));
         else tp.setShadowLayer(U * 0.01f, 0, U * 0.003f, dark ? 0xAAFFFFFF : 0xAA000000);
         Layout.Alignment al = p.qAlign == Nv122LvR.AL_LEFT ? Layout.Alignment.ALIGN_NORMAL : p.qAlign == Nv122LvR.AL_RIGHT ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_CENTER;
-        // big quote mark
+
         TextPaint mk = new TextPaint(tp);
         mk.setTextSize(tp.getTextSize() * 1.6f); mk.setColor(Nv120.alpha(Nv120.mix(p.qColor, p.acc, 0.5f), 200));
         float markH = mk.getTextSize() * 0.55f;
@@ -484,7 +479,7 @@ final class Nv131PosterR {
         quoteBox.set(left, top, left + bw, y);
     }
 
-    // =================================================================== texts, brand, QR
+
     void texts(Canvas c, int W, int H, Ps p) {
         textBoxes.clear();
         float U = Math.min(W, H);

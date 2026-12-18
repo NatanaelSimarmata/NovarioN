@@ -12,26 +12,7 @@ import com.metrolist.music.lyrics.LyricsTranslationHelper;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
-/**
- * NovarioN 1.23 r10 (worker lyr) — translation loading pill INSIDE the lyrics settings sheet.
- *
- * Root cause of the r9 Nt: the r9 pill/dots (Nv160Lyr) live on the lyrics surface, which the
- * settings sheet (LyricsMenu — the same sheet over the Vinyl panel and over full lyrics)
- * covers; and in Vinyl the request itself only started after the sheet closed, because
- * Nv145Pl.step() hides the overlay while a menu is visible and only binds (Nv151LyFx.poll:
- * latch -> translateLyrics + loading state) while it is shown. So in the sheet the user saw
- * no movement at all, then the pill appeared on exit.
- *
- * Fix: patch161_lyr.py inserts panel(Composer) in LyricsMenuKt lambda 25 just above the
- * settings group (directly above the "Terjemahan lirik AI" toggle row) — one row, in the one
- * shared sheet, so Vinyl and full-lyrics both get it and nothing is duplicated. The view ticks
- * while attached, feeds Nv161LyrPure.Episode with the sheet-visible facts (tap latch from
- * Nv159Pl, hasActiveTranslations, helper status) and draws the same glass pill as the lyrics
- * surface (Nv160Lyr.drawPill); height collapses to 0 while hidden, so the sheet is unchanged
- * until the toggle is tapped. Nv145Pl now also keeps binding while the menu is visible, so
- * the Vinyl request (and the surface pill episode) starts on the tap, not on sheet exit;
- * closing the sheet mid-translation hands over to the existing surface pill/dots.
- */
+
 public final class Nv161Lyr {
     private Nv161Lyr() {}
     static final String TAG = "Nv161Lyr";
@@ -77,8 +58,8 @@ public final class Nv161Lyr {
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             attached = true;
-            // Collect the sheet-toggle triggers even in a full-lyrics-first flow (Nv151LyFx.poll
-            // only starts this in Vinyl), so the tap latch is seen the moment it is tapped.
+
+
             try { Nv159Pl.ensureStarted(); } catch (Throwable ignored) {}
             removeCallbacks(tick);
             post(tick);
@@ -109,10 +90,7 @@ public final class Nv161Lyr {
         public Object invoke(Object o) { return Unit.INSTANCE; }
     };
 
-    /**
-     * Called from patched smali in LyricsMenuKt lambda 25, above the settings group
-     * (patch161_lyr.py). Public: cross-package smali call.
-     */
+
     public static void panel(Composer composer) {
         try {
             AndroidView_androidKt.AndroidView(FACTORY,

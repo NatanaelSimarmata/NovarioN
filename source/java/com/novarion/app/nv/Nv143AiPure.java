@@ -11,18 +11,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
 
-/**
- * NovarioN 1.06 vc43 — pure (Android-free) logic for AI quota/usage, VM-tested by qa143/ai:
- *  - built-in model order + exhausted-model memory until the next midnight America/Los_Angeles (Gemini daily reset)
- *  - error kind for a 429: real quota (daily / per-minute) vs "overloaded" (busy)
- *  - Gemma response handling (reasoning text before functionCall / thought parts)
- *  - per-user daily limit decision (8/day, creator unlimited, date in the locked first-login timezone)
- *  - App Check ttl parsing / cache validity
- */
+
 final class Nv143AiPure {
     private Nv143AiPure() {}
 
-    /** Nova 2026-12-10 14:47/15:00: biggest free quota first, 20/day Flash models last. */
+
     static final String[] DEF_MODELS = {"gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma-4-31b-it", "gemma-4-26b-a4b-it",
             "gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3-flash"};
 
@@ -31,8 +24,7 @@ final class Nv143AiPure {
 
     static boolean isGemma(String model) { return model != null && model.toLowerCase(Locale.ROOT).startsWith("gemma"); }
 
-    // ================================================================== model order + exhausted memory
-    /** Next 00:00 America/Los_Angeles strictly after now (DST-aware). */
+
     static long nextPacificMidnight(long now) {
         Calendar c = Calendar.getInstance(PACIFIC, Locale.US);
         c.setTimeInMillis(now);
@@ -41,7 +33,7 @@ final class Nv143AiPure {
         return c.getTimeInMillis();
     }
 
-    /** "model=untilMs;model2=untilMs" (SharedPreferences string) -> map, expired entries dropped. */
+
     static Map<String, Long> parseEx(String s, long now) {
         Map<String, Long> m = new LinkedHashMap<String, Long>();
         if (s == null || s.length() == 0) return m;
@@ -61,7 +53,7 @@ final class Nv143AiPure {
 
     static boolean exhausted(Map<String, Long> m, String model, long now) { Long u = m.get(model); return u != null && u > now; }
 
-    /** Try order: last good model first (unless exhausted), then config models, then built-ins; exhausted ones skipped. */
+
     static List<String> order(String okModel, String[] cfg, Map<String, Long> ex, long now) {
         List<String> all = new ArrayList<String>();
         if (cfg != null) for (String m : cfg) if (m != null && m.length() > 0 && !all.contains(m)) all.add(m);
@@ -72,17 +64,12 @@ final class Nv143AiPure {
         return out;
     }
 
-    // ================================================================== the fallback loop (used by Nv142Ai.generate)
+
     interface Poster { JSONObject post(String model, boolean mergedSystem); }
     interface ExStore { void mark(String model, long until); }
     interface Clock { long now(); }
 
-    /**
-     * Tries the models in order. Quota -> mark exhausted (daily until Pacific midnight / per-minute retryDelay) + next;
-     * busy/overloaded/404 -> next; Gemma 400 -> next; Gemma 400 "system instruction" -> retry merged once.
-     * Returns the OK response with "_model", or the error to show: {_code:429,_allQuota:true} when every tried model
-     * was out of quota (or none was left), {_code:503,_busy:true} for a quota+busy mix, else the last error.
-     */
+
     static JSONObject fallback(List<String> order, boolean noGemma, Poster p, ExStore ex, Clock clk) {
         JSONObject last = null;
         boolean allQuota = true, tried = false;
@@ -102,7 +89,7 @@ final class Nv143AiPure {
             allQuota = false;
             if (e == Nv142AiCore.E_BUSY || e == Nv142AiCore.E_MODEL) continue;
             if (e == Nv142AiCore.E_BADREQ && isGemma(m)) continue;
-            return r;   // off / auth / net / bad request: other models won't help
+            return r;
         }
         try {
             if (!tried || allQuota) return new JSONObject().put("_code", 429).put("_allQuota", true);
@@ -111,14 +98,10 @@ final class Nv143AiPure {
         return last;
     }
 
-    // ================================================================== 429 kinds
+
     static final int Q_NONE = 0, Q_OVERLOAD = 1, Q_MINUTE = 2, Q_DAY = 3;
 
-    /**
-     * For an error response: Q_OVERLOAD = "Gemini Developer API is overloaded" (429 RESOURCE_EXHAUSTED, reason
-     * GEMINI_DEVELOPER_OVERLOADED — seen live 2026-12-10 for gemma-4-*), Q_MINUTE = per-minute rate limit,
-     * Q_DAY = daily (or unknown) quota exhausted, Q_NONE = not a quota error.
-     */
+
     static int quotaKind(JSONObject r) {
         if (r == null) return Q_NONE;
         int code = r.optInt("_code", 0);
@@ -131,7 +114,7 @@ final class Nv143AiPure {
         return Q_DAY;
     }
 
-    /** RetryInfo.retryDelay ("35s" / "35.2s") in ms, or def. */
+
     static long retryDelayMs(JSONObject r, long def) {
         try {
             JSONObject e = r.optJSONObject("error");
@@ -144,7 +127,7 @@ final class Nv143AiPure {
         return def;
     }
 
-    /** Until when a model is skipped after this error (0 = do not remember). */
+
     static long exhaustUntil(JSONObject r, long now) {
         int k = quotaKind(r);
         if (k == Q_DAY) return nextPacificMidnight(now);
@@ -152,8 +135,7 @@ final class Nv143AiPure {
         return 0;
     }
 
-    // ================================================================== Gemma response handling
-    /** Display text: thought parts and leading reasoning dropped. Gemma: last non-thought text part only. */
+
     static String answer(JSONObject resp, boolean gemma) {
         JSONObject c = Nv142AiCore.content(resp);
         JSONArray ps = c == null ? null : c.optJSONArray("parts");
@@ -173,7 +155,7 @@ final class Nv143AiPure {
         return s.length() == 0 ? null : s;
     }
 
-    /** Removes inline reasoning blocks: <think>…</think>, <thought>…</thought>, Gemma channel markers. */
+
     static String stripThink(String s) {
         if (s == null) return null;
         String x = s.replaceAll("(?s)<think>.*?</think>", "").replaceAll("(?s)<thought>.*?</thought>", "");
@@ -182,15 +164,14 @@ final class Nv143AiPure {
         return x;
     }
 
-    // ================================================================== Gemma without system instructions (fallback)
-    /** 400 "Developer instruction is not enabled for models/gemma-…" style error. */
+
     static boolean sysErr(JSONObject r) {
         if (r == null || r.optInt("_code", 0) != 400) return false;
         String s = r.toString().toLowerCase(Locale.ROOT);
         return s.contains("developer instruction") || s.contains("system instruction") || s.contains("systeminstruction");
     }
 
-    /** Copy of body with systemInstruction moved into the first user turn as a leading text part. */
+
     static JSONObject mergeSystem(JSONObject body) throws Exception {
         JSONObject b = new JSONObject(body.toString());
         JSONObject si = (JSONObject) b.remove("systemInstruction");
@@ -212,8 +193,7 @@ final class Nv143AiPure {
         return b;
     }
 
-    // ================================================================== per-user daily limit
-    /** 'YYYY-MM-DD' of now in tz (the timezone locked at first login; fallback device tz). */
+
     static String day(long now, String tz) {
         TimeZone z = tz == null || tz.length() == 0 ? TimeZone.getDefault() : TimeZone.getTimeZone(tz);
         Calendar c = Calendar.getInstance(z, Locale.US);
@@ -221,23 +201,20 @@ final class Nv143AiPure {
         return String.format(Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
     }
 
-    /** Decision for one reservation. */
+
     static final class Plan {
-        boolean allow;     // AI call may run
-        boolean write;     // write the counter (d, n)
-        String d; int n;   // values to write (server-consistent)
-        int shown;         // used count after this request (max of server/local) -> local cache + header
-        boolean limit;     // used up (show the limit message)
+        boolean allow;
+        boolean write;
+        String d; int n;
+        int shown;
+        boolean limit;
     }
 
-    /**
-     * serverD/serverN: current doc (null/0 = none or unreadable), localD/localN: cached counter.
-     * today = day(now, lockedTz). creator = ∞ account (unlimited, never writes).
-     */
+
     static Plan plan(boolean creator, String today, String serverD, int serverN, String localD, int localN) {
         Plan p = new Plan();
         if (creator) { p.allow = true; p.write = false; p.d = today; p.n = 0; return p; }
-        // effective day: never go back in time (rules: d >= old d)
+
         String d = today;
         if (serverD != null && serverD.compareTo(d) > 0) d = serverD;
         int used = 0;
@@ -245,20 +222,19 @@ final class Nv143AiPure {
         if (localD != null && localD.equals(d)) used = Math.max(used, localN);
         if (used >= LIMIT) { p.limit = true; p.d = d; p.n = used; p.shown = used; return p; }
         p.allow = true; p.write = true; p.d = d;
-        // value written must follow the rules (n == old n + 1, or 1 on a new day) -> based on the server doc only
+
         p.n = (serverD != null && serverD.equals(d)) ? serverN + 1 : 1;
         p.shown = Math.min(LIMIT, used + 1);
         return p;
     }
 
-    /** Remaining requests for the header ("x/8"). */
+
     static int remaining(String today, String localD, int localN) {
         if (localD == null || !localD.equals(today)) return LIMIT;
         return Math.max(0, LIMIT - localN);
     }
 
-    // ================================================================== App Check token cache
-    /** Duration "3600s" / "3.5s" / "3600" -> ms (0 on failure). */
+
     static long ttlMs(String s) {
         if (s == null) return 0;
         String x = s.trim();
@@ -266,6 +242,6 @@ final class Nv143AiPure {
         try { return Math.round(Double.parseDouble(x) * 1000.0); } catch (Throwable t) { return 0; }
     }
 
-    /** Cached token usable when at least 5 minutes remain. */
+
     static boolean tokenValid(String tok, long exp, long now) { return tok != null && tok.length() > 0 && exp - 5 * 60 * 1000L > now; }
 }

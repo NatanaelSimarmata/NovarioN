@@ -1,5 +1,5 @@
-// NovarioN 1.23 (vc23) C15 — JNI bridge for com.novarion.app.nv.Nv152A3dN (own code, GPL-3.0 with the app).
-// The coordinator renames com.metrolist -> com.novarion only; our package is already com.novarion.app.nv.
+
+
 #include <jni.h>
 #include <new>
 #include "nva3d_core.h"
@@ -23,7 +23,7 @@ JNIEXPORT void JNICALL Java_com_novarion_app_nv_Nv152A3dN_nReset(JNIEnv*, jclass
     if (h) ((Proc*)(intptr_t)h)->reset();
 }
 
-// in/out must be direct ByteBuffers; positions in bytes; frames = stereo frames. Returns frames or -1.
+
 JNIEXPORT jint JNICALL Java_com_novarion_app_nv_Nv152A3dN_nProcess(JNIEnv* env, jclass, jlong h, jobject in, jint inPos,
                                                                   jobject out, jint outPos, jint frames, jint enc,
                                                                   jfloat g0, jfloat g1) {
@@ -46,7 +46,7 @@ JNIEXPORT void JNICALL Java_com_novarion_app_nv_Nv152A3dN_nInfo(JNIEnv* env, jcl
     env->SetIntArrayRegion(o, 0, 6, v);
 }
 
-// 249 (1.32): Steam Audio (Amura) support probe + custom .sofa HRTF path. PUBLIC via Nv152A3dN.
+
 JNIEXPORT jint JNICALL Java_com_novarion_app_nv_Nv152A3dN_nSteamVersion(JNIEnv*, jclass) {
     return (jint)nva3d::steamVersion();
 }
@@ -58,4 +58,4 @@ JNIEXPORT void JNICALL Java_com_novarion_app_nv_Nv152A3dN_nSetSofaPath(JNIEnv* e
     if (c) env->ReleaseStringUTFChars(path, c);
 }
 
-}  // extern "C"
+}

@@ -26,12 +26,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONObject;
 
-/**
- * Bagi ke teman. r23 task 5: exact IG share-sheet layout (share-sheet-ref.jpg) — "Cari" search on
- * top, 3-column friend avatar grid with names, bottom row Salin tautan / NovarioN AI (replaces
- * Meta AI) / WhatsApp / Status WhatsApp, NO story row. Background follows the theme
- * colour (not white). Friend tap sends the song card to chat.
- */
+
 public final class Nv113Share extends Activity {
     static String t(String k) { return Nv105T.t(k); }
     String vid, subject, song;
@@ -54,11 +49,11 @@ public final class Nv113Share extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        try { if (NvCtx.ctx() == null) NvCtx.init(getApplicationContext()); } catch (Throwable ignored) {}   // 193: never init(this), see Nv146DiAct
+        try { if (NvCtx.ctx() == null) NvCtx.init(getApplicationContext()); } catch (Throwable ignored) {}
         String text = null;
         try { text = getIntent().getStringExtra(Intent.EXTRA_TEXT); } catch (Throwable ignored) {}
-        // 256: share MASUK dari TikTok/IG/YouTube (tanpa flag internal Nv176Player)
-        // = simpan audio ke HP + putar + A-B loop. Bagi ke teman internal tetap di bawah.
+
+
         boolean internal = false;
         try { internal = getIntent().getBooleanExtra(Nv256Share.EXTRA_INTERNAL, false); } catch (Throwable ignored) {}
         if (!internal) {
@@ -72,9 +67,8 @@ public final class Nv113Share extends Activity {
         subject = getIntent().getStringExtra(Intent.EXTRA_SUBJECT);
         th = Nv120.th(this);
         buildUi();
-        // r24 task 4 ROOT CAUSE: friends waited for songFor() oEmbed network (up to ~18 s)
-        // before fillGrid -> empty grid. Now: cached graph instantly, fresh graph next,
-        // song JSON lazy on send. Fallback: chat peers / following when mutual is empty.
+
+
         try {
             Nv113Social.Graph g0 = Nv113Social.LAST;
             if (g0 != null && !g0.mutual().isEmpty()) { friends = g0.mutual(); fillGrid(""); }
@@ -96,10 +90,10 @@ public final class Nv113Share extends Activity {
 
     @Override protected void onDestroy() {
         super.onDestroy();
-        try { Nv145Pl.resume(); } catch (Throwable ignored) {}   // 193: explicit return arm (15s guard + forceHideMenu + kick)
+        try { Nv145Pl.resume(); } catch (Throwable ignored) {}
     }
 
-    /** Mutual empty/failed: people already chatted with, else following (dedup, no self). */
+
     static List<Nv113Social.Edge> fallbackFriends(Nv113Social.Graph g) {
         java.util.LinkedHashMap<String, Nv113Social.Edge> out = new java.util.LinkedHashMap<String, Nv113Social.Edge>();
         try {
@@ -118,9 +112,9 @@ public final class Nv113Share extends Activity {
     void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(th.bg);   // theme colour, not white
+        root.setBackgroundColor(th.bg);
         root.setPadding(dp(16), dp(14), dp(16), dp(12));
-        // r24 task 4: bottom actions were cut off under the nav bar -> real insets
+
         root.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
             public android.view.WindowInsets onApplyWindowInsets(android.view.View v, android.view.WindowInsets in) {
                 int top = in.getSystemWindowInsetTop(), bot = in.getSystemWindowInsetBottom();
@@ -128,7 +122,7 @@ public final class Nv113Share extends Activity {
                 return in;
             }
         });
-        // drag handle + title
+
         View handle = new View(this);
         GradientDrawable hg = new Nv225Gd(); hg.setColor(th.line); hg.setCornerRadius(dp(3));
         handle.setBackground(hg);
@@ -143,7 +137,7 @@ public final class Nv113Share extends Activity {
             sub.setGravity(Gravity.CENTER); sub.setPadding(0, dp(3), 0, 0);
             root.addView(sub);
         }
-        // Cari search on top
+
         final EditText search = new EditText(this);
         search.setHint(t("sh179_search"));
         search.setTextColor(th.fg); search.setHintTextColor(th.fg2); search.setTextSize(15f);
@@ -158,14 +152,14 @@ public final class Nv113Share extends Activity {
             public void onTextChanged(CharSequence s, int a, int b, int c) {}
             public void afterTextChanged(Editable s) { fillGrid(s.toString()); }
         });
-        // friend grid (scrolls)
+
         ScrollView sv = new ScrollView(this);
         grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setPadding(0, dp(12), 0, dp(8));
         sv.addView(grid);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
-        // bottom action row
+
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, dp(10), 0, dp(4));
@@ -307,7 +301,7 @@ public final class Nv113Share extends Activity {
         return m.find() ? m.group(1) : null;
     }
 
-    /** Title/artist: the playing song if it matches, else YouTube oEmbed (no key). */
+
     static String songFor(String vid, String subject) {
         try {
             String[] cur = NvFb.currentSong();

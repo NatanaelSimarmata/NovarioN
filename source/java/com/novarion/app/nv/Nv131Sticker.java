@@ -11,11 +11,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.View;
 
-/**
- * NovarioN 1.22 vc31 (Poster rev.): our own sticker set, drawn in code (no third-party art), so every sticker is sharp at
- * any export size and can move in "Poster hidup". 15 cosmos / void / crystal / music stickers x 3 styles (Neon, Kristal,
- * Emas). Neon follows the app theme accent. Drawn in a box of size s centred on (0, 0).
- */
+
 final class Nv131Sticker {
     static final int N = 15;
     static final int ST_NEON = 0, ST_CRYSTAL = 1, ST_GOLD = 2, N_ST = 3;
@@ -46,7 +42,7 @@ final class Nv131Sticker {
 
     static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    /** Main ink of a style: [light, mid, dark]. */
+
     static int[] ink(int style, int acc) {
         acc |= 0xFF000000;
         switch (style) {
@@ -64,10 +60,7 @@ final class Nv131Sticker {
         }
     }
 
-    /**
-     * Draw sticker k centred on (0, 0) inside an s x s box. T = time (ms) for the moving stickers; live = animate.
-     * glow = soft halo, outline = white rim (the layer's Pendar tepi / Garis tepi switches).
-     */
+
     static void draw(Canvas c, int k, float s, int style, int acc, long T, boolean live, boolean glow, boolean outline) {
         if (k < 0 || k >= N) return;
         float R = s / 2f;
@@ -87,12 +80,12 @@ final class Nv131Sticker {
             c.drawPath(p, fp);
             fp.setStyle(Paint.Style.FILL);
         }
-        // body: diagonal gradient of the style
+
         fp.setShader(new LinearGradient(-R, -R, R, R, in, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
         c.drawPath(p, fp);
         fp.setShader(null);
         details(c, k, R, t, style, acc, in, live);
-        // soft rim so the sticker reads on any background
+
         fp.setStyle(Paint.Style.STROKE); fp.setStrokeWidth(Math.max(1f, R * 0.025f)); fp.setColor(Nv120.alpha(in[0], 170));
         c.drawPath(p, fp);
     }
@@ -108,18 +101,18 @@ final class Nv131Sticker {
         return p;
     }
 
-    /** The filled silhouette of sticker k (unit radius R). */
+
     static Path shape(int k, float R, float t) {
         Path p = new Path();
         switch (k) {
-            case 0: {   // sparkle (twinkles)
+            case 0: {
                 float tw = 0.85f + 0.15f * (float) Math.sin(t * 3.1);
                 p.addPath(star4(-R * 0.12f, R * 0.08f, R * 0.82f * tw, 0.16f));
                 p.addPath(star4(R * 0.58f, -R * 0.58f, R * 0.30f * (1.8f - tw), 0.2f));
                 p.addPath(star4(R * 0.62f, R * 0.62f, R * 0.18f * tw, 0.2f));
                 break;
             }
-            case 1: {   // planet with ring
+            case 1: {
                 p.addCircle(0, 0, R * 0.52f, Path.Direction.CW);
                 Path ring = new Path();
                 ring.addOval(new RectF(-R * 0.98f, -R * 0.24f, R * 0.98f, R * 0.24f), Path.Direction.CW);
@@ -131,23 +124,23 @@ final class Nv131Sticker {
                 p.op(ring, Path.Op.UNION);
                 break;
             }
-            case 2: {   // crescent moon + tiny star
+            case 2: {
                 p.addCircle(0, 0, R * 0.80f, Path.Direction.CW);
                 Path cut = new Path(); cut.addCircle(R * 0.36f, -R * 0.22f, R * 0.68f, Path.Direction.CW);
                 p.op(cut, Path.Op.DIFFERENCE);
                 p.addPath(star4(R * 0.52f, R * 0.18f, R * 0.20f * (0.8f + 0.2f * (float) Math.sin(t * 2.4)), 0.2f));
                 break;
             }
-            case 3: {   // void yin-yang disc (details draw the halves)
+            case 3: {
                 p.addCircle(0, 0, R * 0.86f, Path.Direction.CW);
                 break;
             }
-            case 4: {   // crystal gem
+            case 4: {
                 p.moveTo(-R * 0.55f, -R * 0.62f); p.lineTo(R * 0.55f, -R * 0.62f); p.lineTo(R * 0.90f, -R * 0.18f);
                 p.lineTo(0, R * 0.90f); p.lineTo(-R * 0.90f, -R * 0.18f); p.close();
                 break;
             }
-            case 5: {   // two beamed eighth notes
+            case 5: {
                 p.addOval(new RectF(-R * 0.86f, R * 0.30f, -R * 0.30f, R * 0.74f), Path.Direction.CW);
                 p.addOval(new RectF(R * 0.20f, R * 0.12f, R * 0.76f, R * 0.56f), Path.Direction.CW);
                 p.addRect(-R * 0.42f, -R * 0.56f, -R * 0.32f, R * 0.52f, Path.Direction.CW);
@@ -157,7 +150,7 @@ final class Nv131Sticker {
                 p.op(beam, Path.Op.UNION);
                 break;
             }
-            case 6: {   // heart (beats a little)
+            case 6: {
                 float b = 1f + 0.05f * (float) Math.max(0, Math.sin(t * 5.0));
                 float r = R * b;
                 p.moveTo(0, r * 0.86f);
@@ -166,7 +159,7 @@ final class Nv131Sticker {
                 p.close();
                 break;
             }
-            case 7: {   // comet: head + tapered tail
+            case 7: {
                 p.addCircle(R * 0.50f, -R * 0.50f, R * 0.30f, Path.Direction.CW);
                 Path tail = new Path();
                 tail.moveTo(R * 0.30f, -R * 0.75f); tail.quadTo(-R * 0.30f, -R * 0.10f, -R * 0.92f, R * 0.92f);
@@ -174,7 +167,7 @@ final class Nv131Sticker {
                 p.op(tail, Path.Op.UNION);
                 break;
             }
-            case 8: {   // equalizer bars (dance)
+            case 8: {
                 float[] base = {0.45f, 0.80f, 1.0f, 0.65f, 0.38f};
                 float bw = R * 0.26f, gap = R * 0.10f, x0 = -(5 * bw + 4 * gap) / 2f;
                 for (int i = 0; i < 5; i++) {
@@ -184,17 +177,17 @@ final class Nv131Sticker {
                 }
                 break;
             }
-            case 9: {   // vinyl disc
+            case 9: {
                 p.addCircle(0, 0, R * 0.92f, Path.Direction.CW);
                 break;
             }
-            case 10: {  // void crown
+            case 10: {
                 p.moveTo(-R * 0.86f, R * 0.56f); p.lineTo(-R * 0.94f, -R * 0.52f); p.lineTo(-R * 0.48f, -R * 0.06f);
                 p.lineTo(0, -R * 0.78f); p.lineTo(R * 0.48f, -R * 0.06f); p.lineTo(R * 0.94f, -R * 0.52f); p.lineTo(R * 0.86f, R * 0.56f); p.close();
                 p.addRoundRect(new RectF(-R * 0.86f, R * 0.62f, R * 0.86f, R * 0.84f), R * 0.06f, R * 0.06f, Path.Direction.CW);
                 break;
             }
-            case 11: {  // spiral galaxy (turns slowly)
+            case 11: {
                 double rot = t * 0.35;
                 for (int arm = 0; arm < 3; arm++) {
                     for (int i = 0; i < 26; i++) {
@@ -206,12 +199,12 @@ final class Nv131Sticker {
                 p.addCircle(0, 0, R * 0.24f, Path.Direction.CW);
                 break;
             }
-            case 12: {  // lightning bolt
+            case 12: {
                 p.moveTo(R * 0.20f, -R * 0.96f); p.lineTo(-R * 0.62f, R * 0.12f); p.lineTo(-R * 0.04f, R * 0.12f);
                 p.lineTo(-R * 0.26f, R * 0.96f); p.lineTo(R * 0.64f, -R * 0.20f); p.lineTo(R * 0.06f, -R * 0.20f); p.close();
                 break;
             }
-            case 13: {  // headphones
+            case 13: {
                 Path band = new Path();
                 band.addArc(new RectF(-R * 0.80f, -R * 0.84f, R * 0.80f, R * 0.76f), 180, 180);
                 Paint sp = new Paint(); sp.setStyle(Paint.Style.STROKE); sp.setStrokeWidth(R * 0.16f); sp.setStrokeCap(Paint.Cap.ROUND);
@@ -221,7 +214,7 @@ final class Nv131Sticker {
                 p.addRoundRect(new RectF(R * 0.50f, -R * 0.06f, R * 0.96f, R * 0.80f), R * 0.18f, R * 0.18f, Path.Direction.CW);
                 break;
             }
-            default: {  // flame (flickers)
+            default: {
                 float fl = 0.06f * (float) Math.sin(t * 7.0);
                 p.moveTo(0, R * 0.92f);
                 p.cubicTo(-R * 0.82f, R * 0.84f, -R * 0.80f, -R * 0.05f, -R * 0.26f, -R * 0.45f);
@@ -235,17 +228,17 @@ final class Nv131Sticker {
         return p;
     }
 
-    /** Inner details drawn over the body. */
+
     static void details(Canvas c, int k, float R, float t, int style, int acc, int[] in, boolean live) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         switch (k) {
-            case 1: {   // planet shading band
+            case 1: {
                 p.setColor(Nv120.alpha(in[2], 90));
                 c.drawArc(new RectF(-R * 0.52f, -R * 0.52f, R * 0.52f, R * 0.52f), 20, 140, false, p);
                 p.setColor(0x55FFFFFF); c.drawCircle(-R * 0.18f, -R * 0.22f, R * 0.12f, p);
                 break;
             }
-            case 3: {   // yin-yang halves (rotate in Poster hidup)
+            case 3: {
                 int sv = c.save(); c.rotate(live ? t * 24f : 0);
                 float r = R * 0.86f;
                 RectF o = new RectF(-r, -r, r, r);
@@ -257,7 +250,7 @@ final class Nv131Sticker {
                 c.restoreToCount(sv);
                 break;
             }
-            case 4: {   // gem facets
+            case 4: {
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(R * 0.035f); p.setColor(Nv120.alpha(0xFFFFFFFF, 170));
                 c.drawLine(-R * 0.90f, -R * 0.18f, R * 0.90f, -R * 0.18f, p);
                 c.drawLine(-R * 0.28f, -R * 0.62f, -R * 0.40f, -R * 0.18f, p);
@@ -270,17 +263,17 @@ final class Nv131Sticker {
                 glint(c, R * 0.42f, -R * 0.40f, R * 0.22f, t, live);
                 break;
             }
-            case 6: {   // star inside the heart
+            case 6: {
                 p.setColor(0xCCFFFFFF);
                 c.drawPath(star4(-R * 0.28f, -R * 0.12f, R * 0.20f, 0.2f), p);
                 break;
             }
-            case 7: {   // comet head glow
+            case 7: {
                 p.setShader(new RadialGradient(R * 0.50f, -R * 0.50f, R * 0.36f, 0xFFFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
                 c.drawCircle(R * 0.50f, -R * 0.50f, R * 0.36f, p);
                 break;
             }
-            case 9: {   // vinyl grooves + label + turning highlight
+            case 9: {
                 p.setColor(0xF0121216); c.drawCircle(0, 0, R * 0.86f, p);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f, R * 0.012f)); p.setColor(0x33FFFFFF);
                 for (float g = 0.40f; g < 0.84f; g += 0.07f) c.drawCircle(0, 0, R * g, p);
@@ -295,7 +288,7 @@ final class Nv131Sticker {
                 p.setColor(0xFF121216); c.drawCircle(0, 0, R * 0.05f, p);
                 break;
             }
-            case 10: {  // crown gems
+            case 10: {
                 p.setColor(0xF0100818);
                 c.drawCircle(0, R * 0.20f, R * 0.13f, p);
                 c.drawCircle(-R * 0.50f, R * 0.30f, R * 0.09f, p);
@@ -304,18 +297,18 @@ final class Nv131Sticker {
                 glint(c, 0, -R * 0.78f, R * 0.20f, t, live);
                 break;
             }
-            case 11: {  // galaxy core
+            case 11: {
                 p.setShader(new RadialGradient(0, 0, R * 0.36f, 0xFFFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
                 c.drawCircle(0, 0, R * 0.36f, p);
                 break;
             }
-            case 13: {  // headphone cushions
+            case 13: {
                 p.setColor(Nv120.alpha(in[2], 160));
                 c.drawRoundRect(new RectF(-R * 0.86f, R * 0.06f, -R * 0.60f, R * 0.68f), R * 0.1f, R * 0.1f, p);
                 c.drawRoundRect(new RectF(R * 0.60f, R * 0.06f, R * 0.86f, R * 0.68f), R * 0.1f, R * 0.1f, p);
                 break;
             }
-            case 14: {  // inner flame
+            case 14: {
                 p.setColor(Nv120.alpha(0xFFFFFFFF, 150));
                 Path q = new Path();
                 q.moveTo(0, R * 0.80f);
@@ -332,7 +325,7 @@ final class Nv131Sticker {
         }
     }
 
-    /** Small white 4-point glint; twinkles in Poster hidup. */
+
     static void glint(Canvas c, float x, float y, float r, float t, boolean live) {
         float k = live ? 0.55f + 0.45f * (float) Math.abs(Math.sin(t * 2.7 + x)) : 1f;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -340,7 +333,7 @@ final class Nv131Sticker {
         c.drawPath(star4(x, y, r * k, 0.14f), p);
     }
 
-    /** Picker tile that draws sticker k. */
+
     static View thumb(Context a, final int k, final int style, final int acc) {
         View v = new View(a) {
             @Override protected void onDraw(Canvas c) {

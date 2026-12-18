@@ -9,11 +9,7 @@ import android.util.Log;
 import java.io.File;
 import java.io.InputStream;
 
-/**
- * NovarioN 1.22 vc31 task 1: runs the AI vocal separation in its own process (android:process=":nvai"), so a native crash or an
- * out-of-memory there can never take NovarioN down — the editor just sees no result and falls back (Nv131Ai).
- * Protocol is plain files: in (.nvraw), out (.nvraw, written as .tmp then renamed), out.p = "done/total", out.x = cancel, out.err.
- */
+
 public class Nv131AiSvc extends Service {
     static final String TAG = "Nv131AiSvc";
     static final java.util.concurrent.atomic.AtomicInteger JOBS = new java.util.concurrent.atomic.AtomicInteger();
@@ -28,11 +24,10 @@ public class Nv131AiSvc extends Service {
             try { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND); } catch (Throwable ignored) {}
             final File o = new File(out), prog = new File(out + ".p"), stop = new File(out + ".x"), tmp = new File(out + ".tmp");
             try {
-                if (!inAiProc()) throw new Exception("not in the :nvai process");   // never run the model inside NovarioN itself
+                if (!inAiProc()) throw new Exception("not in the :nvai process");
                 Nv131Ai.writeText(prog, "0/1");
-                // 260 BTC chord model pack: chord segments from the whole song
-                // (Nv260BtcEng). in = mono 22050 Hz s16, plan = {jar, libs, model},
-                // out = "startMs endMs idx conf" lines.
+
+
                 if ("btc".equals(it.getStringExtra("mode"))) {
                     String pj = Nv131Ai.readFull(new File(it.getStringExtra("plan")));
                     org.json.JSONObject po = new org.json.JSONObject(pj);
@@ -48,8 +43,8 @@ public class Nv131AiSvc extends Service {
                     if (!tmp.renameTo(o)) throw new Exception("rename");
                     return;
                 }
-                // 259 Smart AutoMix model pack: beat/downbeat + key analysis (Nv259BeatEng).
-                // in = mono 22050 Hz s16, plan = {jar, libs, model, startMs}, out = result text.
+
+
                 if ("beat".equals(it.getStringExtra("mode"))) {
                     String pj = Nv131Ai.readFull(new File(it.getStringExtra("plan")));
                     org.json.JSONObject po = new org.json.JSONObject(pj);
@@ -67,7 +62,7 @@ public class Nv131AiSvc extends Service {
                 }
                 short[] pcm = Nv131Ai.readAll(new File(in));
                 int th = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 1));
-                // 1.01 vc38 task 7: plan from Nv138Ai (one model, or several + ensemble); old vc32 intents without a plan = pack-1 SCNet
+
                 String planPath = it.getStringExtra("plan");
                 String pj = planPath == null ? null : Nv131Ai.readFull(new File(planPath));
                 if (pj == null) {
@@ -109,7 +104,7 @@ public class Nv131AiSvc extends Service {
                 tmp.delete();
             } finally {
                 stopSelf(startId);
-                // free the model memory: this process only ever runs the separation
+
                 if (JOBS.decrementAndGet() == 0) { try { Thread.sleep(300); } catch (Throwable ignored) {} if (JOBS.get() == 0 && inAiProc()) Process.killProcess(Process.myPid()); }
             }
         }}, "nv131-ai").start();
@@ -118,12 +113,12 @@ public class Nv131AiSvc extends Service {
 
     static final java.util.HashMap<String, ClassLoader> LOADERS = new java.util.HashMap<String, ClassLoader>();
 
-    /** Loads one engine jar (pack-1 "v1" = Nv132Eng, pack-2 "v2" = Nv138Eng) and runs one model; progress mapped into part k of n. */
+
     static void runOne(String eng, String jar, String libs, String model, org.json.JSONObject params, short[] pcm, int th,
                        final File prog, final File stop, final int k, final int n, File dst) throws Exception {
         File jf = new File(jar);
-        jf.setReadOnly();   // Android 14+: dynamically loaded code must not be writable
-        // one loader per jar: the ONNX Runtime JNI library can be bound to only one class loader per process
+        jf.setReadOnly();
+
         ClassLoader cl;
         synchronized (LOADERS) {
             cl = LOADERS.get(jar);
@@ -146,7 +141,7 @@ public class Nv131AiSvc extends Service {
         }
     }
 
-    /** True only in the separate ":nvai" process. */
+
     static boolean inAiProc() {
         try {
             byte[] b = new byte[256];

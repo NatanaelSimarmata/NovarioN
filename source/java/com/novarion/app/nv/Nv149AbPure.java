@@ -3,13 +3,13 @@ package com.novarion.app.nv;
 import java.util.ArrayList;
 import java.util.List;
 
-/** NovarioN 1.12 vc49 task 14 (worker mix): A-B Loop — pure helpers (saved sections, loop timing, lyric-line range). */
+
 final class Nv149AbPure {
     private Nv149AbPure() {}
 
-    static final int MAX = 30;          // saved sections per song
-    static final long MIN_LEN = 300;    // ms
-    static final long PAST_B = 1500;    // user seeked this far past B -> loop stops
+    static final int MAX = 30;
+    static final long MIN_LEN = 300;
+    static final long PAST_B = 1500;
 
     static final class Loop {
         String name; long a, b;
@@ -47,7 +47,7 @@ final class Nv149AbPure {
         return b.toString();
     }
 
-    /** Adds (newest last); oldest dropped beyond MAX. */
+
     static String add(String s, String name, long a, long b) {
         List<Loop> l = parse(s);
         if (!valid(a, b)) return format(l);
@@ -66,7 +66,7 @@ final class Nv149AbPure {
 
     static boolean shouldJump(long pos, long a, long b) { return pos >= b - 15 && pos <= b + PAST_B; }
 
-    /** Delay (ms) until the next loop check. */
+
     static long nextCheck(long pos, long a, long b, float speed) {
         float sp = speed <= 0.05f ? 1f : speed;
         if (pos >= b) return 15;
@@ -75,7 +75,7 @@ final class Nv149AbPure {
         return Math.max(5, Math.min(15, left / 2));
     }
 
-    /** Start/end of synced lyric lines i..j (end = next line's start, or durMs / +5 s for the last line). */
+
     static long[] lineRange(long[] starts, int i, int j, long durMs) {
         if (starts == null || starts.length == 0) return null;
         int lo = Math.max(0, Math.min(i, j)), hi = Math.min(starts.length - 1, Math.max(i, j));

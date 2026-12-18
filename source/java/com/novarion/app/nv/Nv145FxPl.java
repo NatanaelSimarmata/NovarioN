@@ -16,12 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * NovarioN 1.08 vc45 worker "fx", task 2: "Pilih playlist" = put imported songs into one of the user's EXISTING local
- * playlists (Nova 2026-12-10 19:34: "gk ada pilihan pilih playlist"). Same NovarioN bottom-sheet look as Nv144FxDlg / the
- * 1.20 picker (Nv120Pl.sheet/cover/pill, colours Nv120.th). Songs already in the chosen playlist are skipped (no duplicates).
- * Playlists = Nv120.playlists(true): the user's editable playlists, without the automatic Terpopuler ones (LP_…), newest first.
- */
+
 public final class Nv145FxPl {
     private Nv145FxPl() {}
 
@@ -51,13 +46,13 @@ public final class Nv145FxPl {
                 "曲を追加できませんでした", "加唔到首歌");
     }
 
-    /** Calling it loads the fx145_* strings (class init). */
+
     static void strings() {}
 
     static int dp(android.content.Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
     static String t(String k) { return Nv105T.t(k); }
 
-    /** Main thread. Reads the playlists off the main thread, then shows the picker. after = run after a successful add (may be null). */
+
     public static void pick(final Activity a, final List<MediaMetadata> mds, final Runnable after) {
         if (a == null || mds == null || mds.isEmpty()) return;
         Nv120.IO.execute(new Runnable() { public void run() {
@@ -150,7 +145,7 @@ public final class Nv145FxPl {
         }
     }
 
-    /** Off the main thread: append (Nv120.addAll skips songs already in the playlist and repeats), then toast. */
+
     static void addTo(final String plId, final String plName, final List<MediaMetadata> mds, final Runnable after) {
         Nv120.IO.execute(new Runnable() { public void run() {
             int total = new HashSet<String>(ids(mds)).size();

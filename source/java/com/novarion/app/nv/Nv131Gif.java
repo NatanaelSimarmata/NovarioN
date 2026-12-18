@@ -7,10 +7,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 
-/**
- * NovarioN 1.22 vc31 task 9: tiny looping GIF89a writer (our own code, no library).
- * Fixed 6x7x6 colour cube (252 colours) + 4x4 ordered dither, LZW per frame, NETSCAPE loop forever.
- */
+
 final class Nv131Gif {
     static final int[] BAYER = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
     final OutputStream o; final int w, h, delayCs;
@@ -22,13 +19,13 @@ final class Nv131Gif {
         o = new BufferedOutputStream(new FileOutputStream(f), 1 << 16);
         o.write(new byte[]{'G', 'I', 'F', '8', '9', 'a'});
         short16(w); short16(h);
-        o.write(0xF7);   // global colour table, 8 bits, 256 entries
+        o.write(0xF7);
         o.write(0); o.write(0);
         for (int i = 0; i < 256; i++) {
             if (i < 252) { int r = i / 42, g = (i / 6) % 7, b = i % 6; o.write(r * 255 / 5); o.write(g * 255 / 6); o.write(b * 255 / 5); }
             else { o.write(0); o.write(0); o.write(0); }
         }
-        // NETSCAPE2.0 loop forever
+
         o.write(new byte[]{0x21, (byte) 0xFF, 0x0B, 'N', 'E', 'T', 'S', 'C', 'A', 'P', 'E', '2', '.', '0', 0x03, 0x01, 0x00, 0x00, 0x00});
     }
 
@@ -48,7 +45,7 @@ final class Nv131Gif {
                 idx[y * w + x] = (byte) (r * 42 + g * 6 + bl);
             }
         }
-        // graphic control (delay), image descriptor, data
+
         o.write(new byte[]{0x21, (byte) 0xF9, 0x04, 0x00});
         short16(delayCs);
         o.write(0); o.write(0);
@@ -62,7 +59,7 @@ final class Nv131Gif {
         return k < 0 ? 0 : k > levels ? levels : k;
     }
 
-    // ---- LZW (8-bit codes), variable code size up to 12 bits
+
     int acc, nbits; final byte[] blk = new byte[255]; int blen;
 
     void lzw(byte[] data) throws IOException {
@@ -97,11 +94,11 @@ final class Nv131Gif {
             prefix = c;
         }
         put(prefix, size);
-        if (next >= (1 << size) && size < 12) size++;   // same rule the decoder follows for the last entry
+        if (next >= (1 << size) && size < 12) size++;
         put(eoi, size);
         if (nbits > 0) byteOut(acc & 255);
         if (blen > 0) { o.write(blen); o.write(blk, 0, blen); blen = 0; }
-        o.write(0);   // block terminator
+        o.write(0);
     }
 
     void put(int code, int size) throws IOException {

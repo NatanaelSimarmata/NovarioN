@@ -25,18 +25,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
-/**
- * 1.03 vc40 worker "ui": shared look of the YouTube mode (old YouTube app, circa 2020-2021).
- * Colours follow the NovarioN theme (r9-set: same effective theme as the Music layer via Nv160Set,
- * not system night mode), red accents, vector icons drawn from a tiny path DSL (no emoji),
- * background executor for the blocking Nv140YtApi calls, image loading through NvUtil.image (disk + memory cache).
- */
+
 final class Nv140UiKit {
     private Nv140UiKit() {}
 
     static final String TAG = "Nv140Ui";
 
-    // ------------------------------------------------------------------ texts (Indonesian primary)
+
     static {
         try {
             Nv105T.p("yt140_home", "Home", "Beranda", "Accueil", "Kezdőlap", "ホーム", "主頁");
@@ -70,7 +65,7 @@ final class Nv140UiKit {
             Nv105T.p("yt140_m_dl", "Download", "Download", "Télécharger", "Letöltés", "オフラインに保存", "下載");
             Nv105T.p("yt140_m_share", "Share", "Bagikan", "Partager", "Megosztás", "共有", "分享");
             Nv105T.p("yt140_m_rm_wl", "Remove from Watch later", "Hapus dari Tonton nanti", "Retirer de À regarder plus tard", "Eltávolítás a Megnézendők közül", "[後で見る] から削除", "從「稍後觀看」移除");
-            Nv105T.p("yt140_m_rm_hist", "Remove from watch history", "Hapus dari histori tontonan", "Retirer de l'historique", "Eltávolítás az előzményekből", "再生履歴から削除", "从观看记录中移除");   // coordinator vc40
+            Nv105T.p("yt140_m_rm_hist", "Remove from watch history", "Hapus dari histori tontonan", "Retirer de l'historique", "Eltávolítás az előzményekből", "再生履歴から削除", "从观看记录中移除");
             Nv105T.p("yt140_m_rm_like", "Remove from Liked videos", "Hapus dari Video yang disukai", "Retirer des vidéos J'aime", "Eltávolítás a kedveltek közül", "高く評価した動画から削除", "從喜歡的影片移除");
             Nv105T.p("yt140_m_channel", "Go to channel", "Buka channel", "Accéder à la chaîne", "Ugrás a csatornára", "チャンネルに移動", "前往頻道");
             Nv105T.p("yt140_saved_wl", "Saved to Watch later", "Disimpan ke Tonton nanti", "Enregistrée dans À regarder plus tard", "Mentve a Megnézendők közé", "[後で見る] に保存しました", "已儲存至「稍後觀看」");
@@ -107,15 +102,14 @@ final class Nv140UiKit {
     static String t(String k) { return Nv105T.t(k); }
     static String f(String k, Object... a) { return Nv105T.f(k, a); }
 
-    // ------------------------------------------------------------------ colours (old YouTube app)
+
     static final int RED = 0xFFFF0000, RED_BTN = 0xFFCC0000;
     static boolean dark(Context c) {
         try { return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
         catch (Throwable t) { return false; }
     }
-    /** Palette resolved once per mode open (theme changes need a reopen).
-     *  r9-set: derived from the SAME effective NovarioN theme as Music (Nv160Set.ytPalette);
-     *  system night is only the unconfigured fallback inside that palette. */
+
+
     static final class Pal {
         boolean dark; int bg, bar, text, text2, line, chip, chipOn, chipOnText, ph, badge, press, sheet, greyBtn, greyBtnText;
         static Pal of(Context c) {
@@ -146,7 +140,7 @@ final class Nv140UiKit {
 
     static TextView lines(TextView v, int n) { v.setMaxLines(n); v.setEllipsize(TextUtils.TruncateAt.END); return v; }
 
-    /** Pressed-state feedback (ripple) over an optional solid background. */
+
     static void press(View v, Pal p, int solid, float radiusPx) {
         GradientDrawable content = null;
         if (solid != 0) { content = new Nv225Gd(); content.setColor(solid); content.setCornerRadius(radiusPx); }
@@ -157,7 +151,7 @@ final class Nv140UiKit {
 
     static GradientDrawable round(int col, float r) { GradientDrawable g = new Nv225Gd(); g.setColor(col); g.setCornerRadius(r); return g; }
 
-    // ------------------------------------------------------------------ background work
+
     static final ExecutorService EX = Executors.newFixedThreadPool(3, new ThreadFactory() {
         int n;
         public synchronized Thread newThread(Runnable r) { Thread t = new Thread(r, "nv140ui-" + (++n)); t.setDaemon(true); return t; }
@@ -166,7 +160,7 @@ final class Nv140UiKit {
     interface Job<T> { T run(); }
     interface Done<T> { void on(T v); }
 
-    /** Runs job off the main thread, then done on the main thread (both guarded: never crash). */
+
     static <T> void bg(final Job<T> job, final Done<T> done) {
         try {
             EX.execute(new Runnable() { public void run() {
@@ -182,14 +176,14 @@ final class Nv140UiKit {
 
     static void toast(String s) { try { NvUtil.toast(s); } catch (Throwable ignored) {} }
 
-    /** Indonesian error text for a failed Res (null-safe). */
+
     static String errText(Nv140Yt.Res<?> r) {
         if (r == null) return t("yt140_err");
         if ("todo".equals(r.code)) return t("yt140_notyet");
         return r.err != null && r.err.length() > 0 ? r.err : t("yt140_err");
     }
 
-    // ------------------------------------------------------------------ images
+
     static String fixUrl(String u) {
         if (u == null || u.length() == 0) return null;
         if (u.startsWith("//")) return "https:" + u;
@@ -209,7 +203,7 @@ final class Nv140UiKit {
         @Override public void getOutline(View v, Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
     };
 
-    /** Circular image (channel avatars). */
+
     static ImageView circle(Context c, int placeholder) {
         ImageView iv = new ImageView(c);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -220,12 +214,7 @@ final class Nv140UiKit {
         return iv;
     }
 
-    // ------------------------------------------------------------------ vector icons (path DSL, 24x24 viewport)
-    /**
-     * Parts separated by '|'. Part prefix: F = fill (even-odd), S = stroke, C = clear (punch through earlier parts).
-     * Commands (absolute): M x y, L x y, H x, V y, C x1 y1 x2 y2 x y, Z, O cx cy r (circle), R l t r b rad (round rect),
-     * G deg cx cy (rotate the following shapes of this part). Same DSL is rendered by qa140/ui/icons.py for previews.
-     */
+
     static final Map<String, String> ICONS = new HashMap<String, String>();
     static {
         ICONS.put("home_o", "S M3.5 10 L12 3 L20.5 10 V20.5 H14.5 V14 H9.5 V20.5 H3.5 Z");
@@ -256,7 +245,7 @@ final class Nv140UiKit {
 
     static final Map<String, Object[]> PARSED = new HashMap<String, Object[]>();
 
-    /** Parsed parts: {char type, Path} pairs. */
+
     static synchronized Object[] parts(String name) {
         Object[] r = PARSED.get(name);
         if (r != null) return r;
@@ -276,7 +265,7 @@ final class Nv140UiKit {
     static Path parse(String d) {
         Path p = new Path();
         p.setFillType(Path.FillType.EVEN_ODD);
-        String[] tk = d.replaceAll("([A-Za-z])", " $1 ").trim().split("[\\s,]+");   // "M3.5" -> "M", "3.5"
+        String[] tk = d.replaceAll("([A-Za-z])", " $1 ").trim().split("[\\s,]+");
         int i = 0;
         float x = 0, y = 0, rot = 0, rcx = 0, rcy = 0;
         android.graphics.Matrix m = null;
@@ -296,7 +285,7 @@ final class Nv140UiKit {
                     case 'O': { float cx = fl(tk[i++]), cy = fl(tk[i++]), rr = fl(tk[i++]); cur.addCircle(cx, cy, rr, Path.Direction.CW); break; }
                     case 'R': { float l = fl(tk[i++]), tt = fl(tk[i++]), rr = fl(tk[i++]), bb = fl(tk[i++]), rad = fl(tk[i++]); cur.addRoundRect(new RectF(l, tt, rr, bb), rad, rad, Path.Direction.CW); break; }
                     case 'G': {
-                        // flush shapes so far untransformed, then rotate the rest
+
                         if (m != null) cur.transform(m);
                         p.addPath(cur); cur = new Path();
                         rot = fl(tk[i++]); rcx = fl(tk[i++]); rcy = fl(tk[i++]);
@@ -314,11 +303,11 @@ final class Nv140UiKit {
 
     static float fl(String s) { return Float.parseFloat(s); }
 
-    /** Icon view drawing a DSL icon in a colour. */
+
     static final class Ic extends View {
         String name; int color;
         final Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG), ps = new Paint(Paint.ANTI_ALIAS_FLAG), pc = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float pad = 0f;   // fraction of the size
+        float pad = 0f;
         Ic(Context c, String name, int color) {
             super(c);
             this.name = name; this.color = color;
@@ -327,7 +316,7 @@ final class Nv140UiKit {
             pc.setStyle(Paint.Style.FILL); pc.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
             layer();
         }
-        /** Offscreen layer only for icons that punch holes (C parts), so list rows stay cheap. */
+
         void layer() {
             boolean clear = false;
             Object[] pr = parts(name);
@@ -358,7 +347,7 @@ final class Nv140UiKit {
 
     static Ic icon(Context c, String name, int color) { return new Ic(c, name, color); }
 
-    /** Old YouTube wordmark: red rounded "play" box + "YouTube" in bold. */
+
     static final class Logo extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path tri = new Path(); final RectF r = new RectF();
@@ -394,7 +383,7 @@ final class Nv140UiKit {
         }
     }
 
-    /** Duration / LIVE badge text for a thumbnail. */
+
     static TextView badge(Context c) {
         TextView b = tv(c, "", 12f, 0xFFFFFFFF, true);
         b.setPadding(dp(c, 4), dp(c, 2), dp(c, 4), dp(c, 2));
@@ -410,7 +399,7 @@ final class Nv140UiKit {
         else b.setVisibility(View.GONE);
     }
 
-    /** "channel · views · published" */
+
     static String meta(Nv140Yt.Video v, boolean withChannel) {
         StringBuilder sb = new StringBuilder();
         if (withChannel && v.channel != null && v.channel.length() > 0) sb.append(v.channel);

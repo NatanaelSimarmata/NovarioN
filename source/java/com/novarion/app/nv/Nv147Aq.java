@@ -26,39 +26,24 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.10 vc47 task 5 (worker aq): "Kualitas audio" section in the "Volume Suara & Equalizer" screen (NvSound, tab Volume).
- *
- * vc46 put the rows into Pengaturan › Suara by replacing Metrolist's "Kualitas audio" row — but that row is removed earlier by the
- * original NovarioN Nv102.BANNED filter (and Nv103.forceHigh locks audioQuality=HIGH), so the replacement never found its anchor
- * and nothing appeared anywhere. Now the section is built with plain Views inside NvSound's own Volume tab:
- *
- *   Kualitas audio
- *   [wifi]   Saat Wi-Fi          [DIPAKAI] High ›    -> vc46 3-tier page (Nv146Aq.open)
- *   [signal] Saat data seluler   [DIPAKAI] Medium ›  -> vc46 3-tier page
- *   [waves]  Suara Spasial       (switch, default off)
- *
- * Hook (patch147_aq.py, NvSound.show): View vol = Nv147Aq.vol(activity, NvSound.volPage(activity)).
- * Placement: after the Volume note (anchor); anchor missing -> top of the tab; unexpected page shape -> page wrapped, section on top.
- * Values / prefs / format hook / spatial DSP = Nv146Aq unchanged. Colours = NvSound's palette (navy, ice, cyan).
- */
+
 public final class Nv147Aq {
     private Nv147Aq() {}
 
     static final String TAG = "Nv147Aq";
 
-    // NvSound palette (compile-time copies of NvSound.TXT / MUTED / ICE / CYAN)
+
     static final int TXT = 0xFFEAF6FF, MUTED = 0xFF9DC2E8, ICE = 0xFF7FE3FF, CYAN = 0xFF5FD4FF, NAVY = 0xFF0A1F4D;
 
-    static { Nv105T.p("aq149_fmt", "Local format: ", "Format lokal: ", "Format local : ", "Helyi formátum : ", "ローカル形式：", "本機格式："); }   // 1.12 vc49
-    static String t(String k) { return Nv146Aq.t(k); }   // aq146_* keys (Nv146Aq is in Nv105T.TEXT_CLASSES)
+    static { Nv105T.p("aq149_fmt", "Local format: ", "Format lokal: ", "Format local : ", "Helyi formátum : ", "ローカル形式：", "本機格式："); }
+    static String t(String k) { return Nv146Aq.t(k); }
 
     static int dp(Context c, float v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()); }
 
-    /** last placement, for logs / QA */
+
     static volatile String lastPlacement = "";
 
-    /** patch147_aq.py: called in NvSound.show with the Volume tab page. Never throws; returns the page (or a wrapper). */
+
     public static View vol(Activity a, View page) {
         if (a == null || page == null) return page;
         try {
@@ -103,12 +88,12 @@ public final class Nv147Aq {
         }
     }
 
-    // ================================================================== section
-    static final int K_WIFI = Nv146Aq.K_WIFI_ROW, K_CELL = Nv146Aq.K_CELL_ROW, K_SP = Nv146Aq.K_SP_ROW;
-    static final int K_BP = 48;   // 1.11 vc48 task 9: Bit-perfect USB DAC
-    static final int K_ADV = 49;  // 1.22: Audio Lanjutan (moved here from Pengaturan Suara, Nova 08:48)
 
-    /** Root of the section: refreshes on attach / when the tier page closes (focus back) / on network change. */
+    static final int K_WIFI = Nv146Aq.K_WIFI_ROW, K_CELL = Nv146Aq.K_CELL_ROW, K_SP = Nv146Aq.K_SP_ROW;
+    static final int K_BP = 48;
+    static final int K_ADV = 49;
+
+
     static final class Sec extends LinearLayout {
         final List<Row> rows = new ArrayList<Row>();
         ConnectivityManager.NetworkCallback cb;
@@ -119,8 +104,8 @@ public final class Nv147Aq {
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             refresh();
-            try { Nv152Aq.addListener(live); } catch (Throwable ignored) {}     // 1.23: source change -> refresh (Audio 3D bit-exact paused state)
-            try { Nv152A3d.addListener(live); } catch (Throwable ignored) {}    // 1.23: Dol by Amura › Audio 3D state
+            try { Nv152Aq.addListener(live); } catch (Throwable ignored) {}
+            try { Nv152A3d.addListener(live); } catch (Throwable ignored) {}
             if (cb != null) return;
             try {
                 ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -146,12 +131,12 @@ public final class Nv147Aq {
 
     static final class Row {
         int kind;
-        TextView sub, badge, value, note, fmt;   // fmt: 1.12 vc49 last FFmpeg (local DSD/ALAC…) format
-        View mode;   // 1.22 vc22: mode line Android 14 / Driver NovarioN (Nv151Usb.modeRow)
+        TextView sub, badge, value, note, fmt;
+        View mode;
         Sw sw;
         void refresh() {
             Context c = sub.getContext();
-            if (kind == K_SP) {   // 1.23 vc23 C15: Dol by Amura › Audio 3D (state from worker a3d; paused while Lossless bit-exact)
+            if (kind == K_SP) {
                 String st;
                 try { Nv152A3d.setBitExact(Nv152Aq.bitExactNow()); st = Nv152A3d.summary(); } catch (Throwable t) { st = ""; }
                 sub.setText(st);
@@ -160,25 +145,25 @@ public final class Nv147Aq {
                 if (value != null) value.setTextColor(on ? ICE : TXT);
                 return;
             }
-            if (kind == K_BP) {   // 1.11 vc48
+            if (kind == K_BP) {
                 boolean on = Nv148Bp.on();
                 sub.setText(Nv148Bp.state());
                 if (sw != null) sw.set(on);
                 View rowV = (View) sub.getParent().getParent();
-                rowV.setAlpha(on || Nv148Bp.canEnable() ? 1f : 0.5f);   // 1.22: Driver NovarioN also works below Android 14
+                rowV.setAlpha(on || Nv148Bp.canEnable() ? 1f : 0.5f);
                 if (note != null) note.setVisibility(on ? View.VISIBLE : View.GONE);
                 if (mode != null) {
                     mode.setVisibility(on ? View.VISIBLE : View.GONE);
                     try { Object pr = mode.getTag(); if (pr instanceof Runnable) ((Runnable) pr).run(); } catch (Throwable ignored) {}
                 }
-                if (fmt != null) {   // 1.12 vc49 (ff): format of the last local file decoded by FFmpeg
+                if (fmt != null) {
                     String lb = null; try { lb = Nv149Ff.lastLabel(); } catch (Throwable ignored) {}
                     if (lb != null && lb.length() > 0) { fmt.setText(NvText.t("aq149_fmt") + lb); fmt.setVisibility(View.VISIBLE); }
                     else fmt.setVisibility(View.GONE);
                 }
                 return;
             }
-            if (kind == K_ADV) {   // 1.22 Audio Lanjutan status line
+            if (kind == K_ADV) {
                 try { sub.setText(Nv242Audio.outputName(Nv242Audio.outputChoice()) + " · " + Nv242Audio.outputStatus()); }
                 catch (Throwable t) { sub.setText(""); }
                 return;
@@ -205,7 +190,7 @@ public final class Nv147Aq {
         sec.setTag(Nv147AqPure.TAG_SECTION);
         sec.setOrientation(LinearLayout.VERTICAL);
 
-        // header "Kualitas audio" (aq146_sec: 6 languages, EN "Audio quality") — NvSound header look: ice, glow, letter spacing
+
         TextView h = text(a, t("aq146_sec"), 15f, ICE, true);
         h.setLetterSpacing(0.04f);
         h.setShadowLayer(dp(a, 6), 0, 0, 0x997FE3FF);
@@ -221,8 +206,8 @@ public final class Nv147Aq {
         card.setClipToOutline(true);
         sec.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
-        try { Nv152Aq.badgeKind(); Nv152A3d.on(); } catch (Throwable ignored) {}   // loads aq152_* / a3d152_* strings first
-        int[] kinds = {K_WIFI, K_CELL, K_SP, K_ADV};   // 1.23: Bit-perfect USB DAC section removed (Nova 10:11, double with Audio Lanjutan); Audio Lanjutan is the only bit-perfect place
+        try { Nv152Aq.badgeKind(); Nv152A3d.on(); } catch (Throwable ignored) {}
+        int[] kinds = {K_WIFI, K_CELL, K_SP, K_ADV};
         for (int i = 0; i < kinds.length; i++) {
             if (i > 0) {
                 View div = new View(a);
@@ -253,7 +238,7 @@ public final class Nv147Aq {
 
         ImageView ic = new ImageView(a);
         try {
-            Bitmap b = Nv146Aq.iconBitmap(r.kind == K_BP || r.kind == K_ADV ? K_SP : r.kind, 72);   // K_SP: 3D orbit
+            Bitmap b = Nv146Aq.iconBitmap(r.kind == K_BP || r.kind == K_ADV ? K_SP : r.kind, 72);
             ic.setImageBitmap(b);
             ic.setColorFilter(ICE);
         } catch (Throwable ignored) {}
@@ -282,7 +267,7 @@ public final class Nv147Aq {
         tl.rightMargin = dp(a, 8);
         v.addView(tx, tl);
 
-        if (r.kind == K_ADV) {   // 1.22: opens the Audio Lanjutan sheet
+        if (r.kind == K_ADV) {
             Nv146Aq.Chev ch = new Nv146Aq.Chev(a, MUTED);
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(a, 18), dp(a, 18));
             cl.leftMargin = dp(a, 4);
@@ -292,18 +277,18 @@ public final class Nv147Aq {
                 sec.refresh();
             } });
             return v;
-        } else if (r.kind == K_BP) {   // 1.11 vc48 task 9: switch; unavailable -> reason toast, stays off
+        } else if (r.kind == K_BP) {
             r.sw = new Sw(a);
             v.addView(r.sw, new LinearLayout.LayoutParams(dp(a, 46), dp(a, 28)));
             v.setOnClickListener(new View.OnClickListener() { public void onClick(View x) {
                 try {
                     boolean on = Nv148Bp.on();
                     int why = Nv148Bp.reason();
-                    boolean dac = !on && Nv151Usb.dacPresent();   // 1.22: Driver NovarioN needs only an attached USB DAC
+                    boolean dac = !on && Nv151Usb.dacPresent();
                     if (!on && why != Nv148BpPure.OK && !dac) { android.widget.Toast.makeText(a, Nv148Bp.why(why), android.widget.Toast.LENGTH_SHORT).show(); return; }
-                    if (!on && why != Nv148BpPure.OK && Nv151Usb.mode() != 1) Nv172BitPerfectPipeline.setMode(Nv172BitPerfectPure.MODE_AUTO);   // 1.23 r20: Android 14 path unavailable -> Auto (driver first)
+                    if (!on && why != Nv148BpPure.OK && Nv151Usb.mode() != 1) Nv172BitPerfectPipeline.setMode(Nv172BitPerfectPure.MODE_AUTO);
                     Nv148Bp.set(!on);
-                    if (!on && Nv151Usb.mode() == 1) Nv151Usb.onEnabled();   // USB permission dialog now
+                    if (!on && Nv151Usb.mode() == 1) Nv151Usb.onEnabled();
                 } catch (Throwable t) { Log.w(TAG, "bp", t); }
                 sec.refresh();
             } });
@@ -313,18 +298,18 @@ public final class Nv147Aq {
             r.note = text(a, Nv148Bp.t("bp148_note"), 11.5f, MUTED, false);
             r.note.setPadding(dp(a, 62), 0, dp(a, 14), dp(a, 12));
             wrap.addView(r.note, new LinearLayout.LayoutParams(-1, -2));
-            try {   // 1.22 vc22: mode line (Android 14 / Driver NovarioN) inside the same row block — no second row
+            try {
                 r.mode = Nv151Usb.modeRow(a, new Runnable() { public void run() { sec.refresh(); } });
                 wrap.addView(r.mode, new LinearLayout.LayoutParams(-1, -2));
             } catch (Throwable t) { Log.w(TAG, "usb151 mode", t); r.mode = null; }
-            r.fmt = text(a, "", 11.5f, MUTED, false);   // 1.12 vc49
+            r.fmt = text(a, "", 11.5f, MUTED, false);
             r.fmt.setPadding(dp(a, 62), 0, dp(a, 14), dp(a, 12));
             r.fmt.setVisibility(View.GONE);
             wrap.addView(r.fmt, new LinearLayout.LayoutParams(-1, -2));
             return wrap;
         } else if (r.kind == K_SP) {
-            // 1.23 vc23 C15: name "Dol by Amura" + ONE button "Audio 3D" (no switch here, no second menu) -> a3d's sheet
-            // (on/off + engine Resonance / OpenAL Soft live in that sheet only).
+
+
             r.value = text(a, a3dTitle(), 13.5f, TXT, true);
             r.value.setPadding(dp(a, 12), dp(a, 6), dp(a, 10), dp(a, 6));
             GradientDrawable pb = new Nv225Gd();
@@ -368,10 +353,10 @@ public final class Nv147Aq {
         return v;
     }
 
-    /** a3d's strings (registered in Nv152A3d's static block; touching the class first loads them). Never translated name. */
+
     static String a3dName() {
         try { Nv152A3d.on(); String s = Nv105T.t("a3d152_name"); if (s != null && s.length() > 0 && !"a3d152_name".equals(s)) return s; } catch (Throwable ignored) {}
-        return "Dol by Amura";   // product name, identical in every language
+        return "Dol by Amura";
     }
 
     static String a3dTitle() {
@@ -381,7 +366,7 @@ public final class Nv147Aq {
 
     static { Nv105T.p("aq152_a3d", "Audio 3D", "Audio 3D", "Audio 3D", "3D hang", "3Dオーディオ", "3D 音訊"); }
 
-    /** Pill switch in NvSound colours (cyan when on). */
+
     static final class Sw extends View {
         boolean on;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

@@ -1,10 +1,6 @@
-#!/bin/bash
-# 249 (1.32) — build libnva3d.so with Steam Audio engine ("Amura") for the 4 Android ABIs into lib249/so/<abi>/,
-# reusing the cached Resonance/OpenAL objects from lib152/a3d/build/<abi>/obj (run lib152/a3d/build.sh first if absent).
-# Also installs the OFFICIAL Valve libphonon.so (Steam Audio SDK 4.8.1, steamaudio_4.8.1.zip,
-# sha256 4a0aa5ec1176f38f0b0993a37c2259d9e86f27e22d5e24f83ec4c3cb9a1d5449) stripped, per ABI:
-#   arm64-v8a=android-armv8  armeabi-v7a=android-armv7  x86_64=android-x64  x86=android-x86
-# Usage: STEAM_SDK=/path/to/extracted/steamaudio bash lib249/build249.sh
+
+
+
 set -euo pipefail
 B="$(cd "$(dirname "$0")/.." && pwd)"
 NDK="${NDK:-$HOME/workspace/tools/ndk/android-ndk-r27c}"
@@ -24,7 +20,7 @@ for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
   for f in nva3d_core nva3d_steam nva3d_jni; do
     nice -n 19 "$TCB/${T}${API}-clang++" -std=c++17 $FL $INC -DNDEBUG -Wall -c "$A3D/$f.cc" -o "$OD/nv_$f.o"
   done
-  # cached objects minus the ones just recompiled
+
   OBJS=$(ls "$A3D/build/$ABI/obj"/*.o | grep -vE 'nv_nva3d_(core|jni)\.o$')
   AL_LIBS=$(ls "$A3D/build/$ABI/openal/"*.a)
   nice -n 19 "$TCB/${T}${API}-clang++" -shared -static-libstdc++ $OBJS "$OD"/nv_nva3d_core.o "$OD"/nv_nva3d_steam.o "$OD"/nv_nva3d_jni.o $AL_LIBS -llog -lm -ldl \

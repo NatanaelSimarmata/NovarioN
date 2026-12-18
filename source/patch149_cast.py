@@ -1,8 +1,6 @@
-# NovarioN 1.12 vc49 (worker cast, task 11 Google Cast) — exec'd at the end of patch137.py (patch105 globals).
-# 1) QueueKt.Queue-TBEEUPw head (player UI composes): Nv149Cast.ui() -> Cast button loop (native view, no Compose change)
-# 2) MusicService.createExoPlayer: right before `new DefaultMediaSourceFactory(dataSourceFactory, extractors)`:
-#    Nv149CastHttp.factory(dataSourceFactory) -> the cast proxy reads songs through the player's own DataSource stack.
-#    (Runs after patch149_lm.py, so a factory wrapped by lm is the one captured.)
+
+
+
 import re as _re149c
 
 p = smali('com/metrolist/music/ui/player/QueueKt')

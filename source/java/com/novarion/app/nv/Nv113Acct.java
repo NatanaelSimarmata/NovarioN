@@ -17,10 +17,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.util.List;
 
-/** NovarioN 1.13 item 9 (+12): Pengaturan > Account > "Akun NovarioN". */
+
 public final class Nv113Acct extends Activity {
     static {
-        Nv105T.p("na189_title", "Edit Settings", "Ubah Pengaturan", "Modifier les réglages", "Beállítások módosítása", "設定を変更", "修改設定");   // r33 C8 ref b7
+        Nv105T.p("na189_title", "Edit Settings", "Ubah Pengaturan", "Modifier les réglages", "Beállítások módosítása", "設定を変更", "修改設定");
         Nv105T.p("na113_priv", "Private mode", "Mode Privat", "Mode privé", "Privát mód", "プライベートモード", "私人模式");
         Nv105T.p("na113_priv_d", "New followers need your approval. People who don't follow you only see your name and photo.", "Pengikut baru perlu persetujuanmu. Yang tidak mengikutimu hanya melihat nama dan foto.", "Les nouveaux abonnés doivent être approuvés. Les autres ne voient que votre nom et votre photo.", "Az új követőket jóvá kell hagynod. Akik nem követnek, csak a nevedet és a fotódat látják.", "新しいフォロワーには承認が必要です。フォロワー以外には名前と写真だけが表示されます。", "新追蹤者需要你批准。未追蹤你的人只看到名稱和相片。");
         Nv105T.p("na113_status", "Activity status", "Status aktivitas", "Statut d'activité", "Aktivitásállapot", "アクティビティステータス", "活動狀態");
@@ -71,7 +71,7 @@ public final class Nv113Acct extends Activity {
 
     void build() {
         col.removeAllViews();
-        // r33 task 8 (ref b7): "Ubah Pengaturan", bright glass grouped cards, all existing actions kept
+
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(0, dp(6), 0, dp(4));
@@ -83,7 +83,7 @@ public final class Nv113Acct extends Activity {
         bar.addView(ti);
         col.addView(bar);
 
-        // Mode Privat | Status aktivitas (+ Bingkai profil for supporters)
+
         LinearLayout c1 = card();
         swRow(c1, "cx_lock", null, t("na113_priv"), t("na113_priv_d"), Nv113Social.priv(), "nv113_private");
         divider(c1);
@@ -104,13 +104,13 @@ public final class Nv113Acct extends Activity {
             c1.addView(r);
         }
 
-        // Undangan Dengar Bersama | Pesan
+
         LinearLayout c2 = card();
         choice(c2, "cx_group", null, t("na113_inv"), "nv113_invite", Nv113Social.invitePolicy());
         divider(c2);
         choice(c2, null, "\u2709", t("na113_msg"), "nv113_msg", Nv113Social.msgPolicy());
 
-        // Akun Google
+
         LinearLayout g = card();
         LinearLayout gh = new LinearLayout(this);
         gh.setGravity(Gravity.CENTER_VERTICAL);
@@ -128,7 +128,7 @@ public final class Nv113Acct extends Activity {
             ok.setPadding(0, dp(6), 0, 0);
             g.addView(ok);
             g.addView(desc(mail));
-            try { Nv152Sync.addTo(this, g, cfg2, acc); } catch (Throwable ignored) {}   // Perbarui data + Terakhir diperbarui
+            try { Nv152Sync.addTo(this, g, cfg2, acc); } catch (Throwable ignored) {}
             try {
                 TextView yb = btn(Nv189Ytm.labelText(), false);
                 yb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Nv189Ytm.refreshNow(Nv113Acct.this); } });
@@ -152,7 +152,7 @@ public final class Nv113Acct extends Activity {
         }
         try { String dl = Nv154Acct.diagLine(); if (dl != null) g.addView(desc(dl)); } catch (Throwable ignored) {}
 
-        // Cadangan, Impor & Tautan
+
         LinearLayout ci = card();
         LinearLayout ch = new LinearLayout(this);
         ch.setGravity(Gravity.CENTER_VERTICAL);
@@ -179,7 +179,7 @@ public final class Nv113Acct extends Activity {
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-1, -2); llp.topMargin = dp(8);
         ci.addView(lr, llp);
 
-        // Blokir
+
         LinearLayout bk = card();
         LinearLayout bh = new LinearLayout(this);
         bh.setGravity(Gravity.CENTER_VERTICAL);
@@ -199,7 +199,7 @@ public final class Nv113Acct extends Activity {
         if (gr != null) showBlocked(gr.blocked);
     }
 
-    /** Bright glass card (ref b7): theme card lifted toward white, big radius. */
+
     LinearLayout card() {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.VERTICAL);

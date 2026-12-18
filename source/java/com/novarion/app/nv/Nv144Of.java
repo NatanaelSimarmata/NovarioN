@@ -40,13 +40,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function3;
 
-/**
- * NovarioN 1.07 vc44 worker "off" — offline mode (Nova: "Gw juga mau offline").
- * A. themed "Offline" pill (window decor of MainActivity), "Kembali online" flash, ConnectivityManager default-network callback.
- * B. Beranda "Tersedia offline" shelf (LazyList item, only visible while offline) + Perpustakaan Unduhan tile ring.
- * C. friendly "Kamu sedang offline" card on online-only pages (route from NavDestination.toString()).
- * Nothing is removed: every view is extra and invisible while online.
- */
+
 public final class Nv144Of {
     private Nv144Of() {}
 
@@ -80,21 +74,21 @@ public final class Nv144Of {
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // ================================================================== state
+
     static final Nv144OfPure.Ind IND = new Nv144OfPure.Ind();
     static volatile boolean inited;
-    static volatile boolean lastOff;          // confirmed offline (after debounce)
+    static volatile boolean lastOff;
     static ConnectivityManager CM;
     static final CopyOnWriteArrayList<Runnable> LISTENERS = new CopyOnWriteArrayList<Runnable>();
     static WeakReference<Overlay> OVER = new WeakReference<Overlay>(null);
     static boolean ticking;
-    static int resumed;   // main thread
+    static int resumed;
     static String dismissedEntry;
 
-    /** true while the phone has been without internet for at least 1.5 s. Main thread or any thread (read only). */
+
     public static boolean isOffline() { return lastOff; }
 
-    /** Called from NvHooks.onInit (patch144_off.py), right after Nv105.init. Never throws. */
+
     public static void init(Context c) {
         if (inited || c == null) return;
         inited = true;
@@ -102,7 +96,7 @@ public final class Nv144Of {
             final Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
             CM = (ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
             boolean on = nowOnline();
-            IND.net(true, 0);      // start "online"; a real offline start is reported below with the debounce
+            IND.net(true, 0);
             if (!on) onNet(false);
             if (CM != null) CM.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
                 @Override public void onAvailable(Network n) { post(); }
@@ -111,10 +105,10 @@ public final class Nv144Of {
                 @Override public void onUnavailable() { post(); }
             });
             Application ap = app instanceof Application ? (Application) app : (c instanceof Activity ? ((Activity) c).getApplication() : null);
-            if (c instanceof Activity) attach((Activity) c);   // its onResume follows and starts the ticks
-            try { Nv146FxSr.init(c); } catch (Throwable t) { Log.w(TAG, "146 sr", t); }   // 1.09 vc46 fx: offline search results card
-            try { Nv153FixDl.kick(); } catch (Throwable t) { Log.w(TAG, "153 dl", t); }   // 1.23 r2 task 17: heal real downloads once
-            try { Nv153FixArt.kick(15000); } catch (Throwable t) { Log.w(TAG, "153 art", t); }   // 1.23 r2 task 23: artist id/photo repair
+            if (c instanceof Activity) attach((Activity) c);
+            try { Nv146FxSr.init(c); } catch (Throwable t) { Log.w(TAG, "146 sr", t); }
+            try { Nv153FixDl.kick(); } catch (Throwable t) { Log.w(TAG, "153 dl", t); }
+            try { Nv153FixArt.kick(15000); } catch (Throwable t) { Log.w(TAG, "153 art", t); }
             if (ap != null) ap.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 public void onActivityCreated(Activity a, Bundle b) {}
                 public void onActivityStarted(Activity a) {}
@@ -135,14 +129,14 @@ public final class Nv144Of {
             if (n == null) return false;
             NetworkCapabilities nc = cm.getNetworkCapabilities(n);
             return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
-        } catch (Throwable t) { return true; }   // unknown -> never claim offline
+        } catch (Throwable t) { return true; }
     }
 
     static void post() {
         NvUtil.MAIN.post(new Runnable() { public void run() { onNet(nowOnline()); } });
     }
 
-    /** Main thread. */
+
     static void onNet(boolean on) {
         IND.net(on, SystemClock.elapsedRealtime());
         kick();
@@ -164,7 +158,7 @@ public final class Nv144Of {
             for (Runnable r : LISTENERS) { try { r.run(); } catch (Throwable t) { Log.w(TAG, "listener", t); } }
         }
         try { Overlay o = OVER.get(); if (o != null) o.update(mode); } catch (Throwable t) { Log.w(TAG, "overlay", t); }
-        // keep ticking while offline / flashing, but only while a screen of the app is in front (no work in background)
+
         if ((!IND.online || mode != Nv144OfPure.HIDDEN) && resumed > 0) {
             ticking = true;
             NvUtil.MAIN.postDelayed(this, 500);
@@ -178,7 +172,7 @@ public final class Nv144Of {
         });
     }
 
-    // ================================================================== theme
+
     static int card(Context c) { return Nv111.cardArgb(dark(c) ? 0xFF24282E : 0xFFE6E8EC); }
     static int page(Context c) { return Nv111.pageArgb(dark(c) ? 0xFF101018 : 0xFFF4F4F4); }
     static boolean dark(Context c) { try { return NvUtil.dark(c); } catch (Throwable t) { return true; } }
@@ -211,7 +205,7 @@ public final class Nv144Of {
         return b;
     }
 
-    /** Small "no signal" glyph: cloud-ish circle with a slash, in the given colour. */
+
     static final class Glyph extends View {
         final int col; final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Glyph(Context c, int col) { super(c); this.col = col; }
@@ -219,7 +213,7 @@ public final class Nv144Of {
             float w = getWidth(), h = getHeight(), s = Math.min(w, h), cx = w / 2f, cy = h / 2f;
             p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(col);
             p.setStrokeWidth(s * 0.09f);
-            for (int i = 1; i <= 3; i++) {     // wifi arcs
+            for (int i = 1; i <= 3; i++) {
                 float r = s * 0.13f * i;
                 cv.drawArc(cx - r, cy + s * 0.18f - r, cx + r, cy + s * 0.18f + r, 225, 90, false, p);
             }
@@ -230,7 +224,7 @@ public final class Nv144Of {
         }
     }
 
-    // ================================================================== actions
+
     static Activity act(Context c) {
         Context x = c;
         for (int i = 0; i < 8 && x instanceof android.content.ContextWrapper; i++) {
@@ -246,7 +240,7 @@ public final class Nv144Of {
 
     public interface Rows { void got(List<Nv120.Row> rows); }
 
-    /** Downloaded songs (same source as the Unduhan page), only complete Media3 downloads when the index is known. Callback on main. */
+
     static void loadDownloaded(final Rows cb) {
         Nv120.IO.execute(new Runnable() { public void run() {
             List<Nv120.Row> out = new ArrayList<Nv120.Row>();
@@ -257,7 +251,7 @@ public final class Nv144Of {
                 for (Nv120.Row r : rows) ids.add(r.id);
                 Set<String> keep = new HashSet<String>(Nv144OfPure.completeOnly(ids, done));
                 for (Nv120.Row r : rows) if (r.id != null && keep.contains(r.id)) out.add(r);
-                // 1.23 r2 task 17: songs fully cached by playback (not downloads) are offline-playable too -> listed here only
+
                 try {
                     Set<String> have = new HashSet<String>();
                     for (Nv120.Row r : out) have.add(r.id);
@@ -269,7 +263,7 @@ public final class Nv144Of {
         }});
     }
 
-    /** Ids of COMPLETED (state 3) Media3 downloads; null = index not available (keep every row). */
+
     static Set<String> completed() {
         try {
             DownloadUtil u = Nv105Dl.util();
@@ -277,13 +271,13 @@ public final class Nv144Of {
             Set<String> s = new HashSet<String>();
             for (Object o : Nv119.all(u)) {
                 Download d = (Download) o;
-                if (d != null && d.request != null && d.state == 3 /* STATE_COMPLETED (constant stripped by R8) */) s.add(d.request.id);
+                if (d != null && d.request != null && d.state == 3 ) s.add(d.request.id);
             }
             return s;
         } catch (Throwable t) { return null; }
     }
 
-    /** Plays the rows as a plain list queue (no network continuation). */
+
     static void play(final List<Nv120.Row> rows, final int start, final boolean shuffle) {
         if (rows == null || rows.isEmpty()) return;
         Nv120.IO.execute(new Runnable() { public void run() {
@@ -302,7 +296,7 @@ public final class Nv144Of {
         }});
     }
 
-    // ================================================================== A + C: decor overlay (pill + page card)
+
     static void attach(Activity a) {
         try {
             if (a == null || !"com.metrolist.music.MainActivity".equals(a.getClass().getName())) return;
@@ -315,10 +309,10 @@ public final class Nv144Of {
             decor.addView(o.pill, pl);
             FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             cl.leftMargin = dp(a, 14); cl.rightMargin = dp(a, 14);
-            cl.bottomMargin = navBar(a) + dp(a, 152);   // above bottom navigation + mini player
+            cl.bottomMargin = navBar(a) + dp(a, 152);
             decor.addView(o.card, cl);
             o.baseBottom = cl.bottomMargin;
-            // 1.08 vc45 fx: re-place the card as soon as the keyboard opens/closes (search typing hid it before)
+
             final Overlay fo = o;
             decor.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
                 public void onGlobalLayout() { try { if (OVER.get() == fo && fo.imeChanged()) fo.update(IND.mode(SystemClock.elapsedRealtime())); } catch (Throwable ignored) {} }
@@ -338,7 +332,7 @@ public final class Nv144Of {
         catch (Throwable t) { return dp(c, 48); }
     }
 
-    /** Current NavHost entry: {route, id}. */
+
     static String[] current() {
         try {
             NavBackStackEntry e = Nv143LbSheets.top();
@@ -352,9 +346,9 @@ public final class Nv144Of {
         final LinearLayout pill; final TextView pillT; final View dot;
         final LinearLayout card; final TextView cardSub; final TextView cardShuffle;
         int lastMode = -1; String cardEntry; int themeKey;
-        int baseBottom, lastIme = -1;   // 1.08 vc45 fx: card bottom margin without keyboard / last keyboard height seen
+        int baseBottom, lastIme = -1;
 
-        /** Keyboard height (px) over the window; 0 = hidden. Edge-to-edge window: the IME covers the bottom of the decor. */
+
         int ime() {
             try {
                 Activity a = act.get();
@@ -364,18 +358,18 @@ public final class Nv144Of {
                 if (wi == null) return 0;
                 if (android.os.Build.VERSION.SDK_INT >= 30) return wi.getInsets(android.view.WindowInsets.Type.ime()).bottom;
                 int b = wi.getSystemWindowInsetBottom();
-                return b > navBar(a) * 2 ? b : 0;   // pre-R: only a big bottom inset is a keyboard
+                return b > navBar(a) * 2 ? b : 0;
             } catch (Throwable t) { return 0; }
         }
 
         boolean imeChanged() { return ime() != lastIme; }
 
-        /** Card above the keyboard while it is open (Cari: typing), else above bottom nav + mini player. */
+
         void place() {
             int ime = ime();
             Activity a = act.get();
             if (a == null) return;
-            if (lastIme == 0 && ime > 0 && card.getVisibility() != View.VISIBLE) dismissedEntry = null;   // new search: show again after ✕
+            if (lastIme == 0 && ime > 0 && card.getVisibility() != View.VISIBLE) dismissedEntry = null;
             lastIme = ime;
             int want = Nv145FxPure.cardBottom(ime, baseBottom, dp(a, 10));
             ViewGroup.LayoutParams lp = card.getLayoutParams();
@@ -405,7 +399,7 @@ public final class Nv144Of {
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(a, 16), dp(a, 14), dp(a, 12), dp(a, 14));
             card.setElevation(dp(a, 8));
-            card.setClickable(true);   // taps on the card never fall through to the page below
+            card.setClickable(true);
             LinearLayout top = new LinearLayout(a);
             top.setGravity(Gravity.CENTER_VERTICAL);
             top.addView(new Glyph(a, acc()), new LinearLayout.LayoutParams(dp(a, 30), dp(a, 30)));
@@ -469,12 +463,12 @@ public final class Nv144Of {
             Activity a = act.get();
             if (a == null) return;
             theme();
-            try { place(); } catch (Throwable ignored) {}   // 1.08 vc45 fx
+            try { place(); } catch (Throwable ignored) {}
             boolean sheet = false;
             try { sheet = Nv112.sheetOpen(); } catch (Throwable ignored) {}
             String[] cur = mode == Nv144OfPure.OFFLINE ? current() : new String[]{null, null};
             boolean wantCard = Nv144OfPure.cardWanted(mode == Nv144OfPure.OFFLINE, cur[0], cur[1], dismissedEntry, sheet);
-            // 1.09 vc46 fx: a results page whose search did not load belongs to the centred card (Nv146FxSr) -> one card only
+
             boolean centre = false;
             try { centre = Nv146FxSr.centerShown(); if (wantCard && Nv146FxPure.isResults(cur[0]) && Nv146FxSr.ownsPage()) wantCard = false; } catch (Throwable ignored) {}
             if (wantCard && (card.getVisibility() != View.VISIBLE || !eq(cardEntry, cur[1]))) {
@@ -496,7 +490,7 @@ public final class Nv144Of {
             }
             boolean was = pill.getVisibility() == View.VISIBLE || cardWas;
             pill.setVisibility(wantPill ? View.VISIBLE : View.GONE);
-            if ((wantPill || wantCard) && !was) { pill.bringToFront(); card.bringToFront(); }   // stay above views added later
+            if ((wantPill || wantCard) && !was) { pill.bringToFront(); card.bringToFront(); }
         }
 
         void refreshCount() {
@@ -510,7 +504,7 @@ public final class Nv144Of {
 
     static boolean eq(String a, String b) { return a == null ? b == null : a.equals(b); }
 
-    /** For other owners (YouTube mode / AI dialogs): the same themed "Kamu sedang offline" card as a plain View. */
+
     public static View offlineCard(final Context c) {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -532,7 +526,7 @@ public final class Nv144Of {
         return card;
     }
 
-    // ================================================================== B: Beranda shelf (LazyList item)
+
     static final Function1 SHELF_FACTORY = new Function1() { public Object invoke(Object o) { return shelf((Context) o); } };
     static final Function1 UPDATE = new Function1() { public Object invoke(Object o) { return Unit.INSTANCE; } };
     static final ComposableLambdaImpl SHELF_ITEM = new ComposableLambdaImpl(true, 0x4e564401, new Function3() {
@@ -542,7 +536,7 @@ public final class Nv144Of {
         }
     });
 
-    /** HomeScreen LazyColumn content, right after the "novarion_streak" item (patch144_off.py). Always added; 0 height while online. */
+
     public static void homeItem(LazyListIntervalContent content) {
         try {
             if (content == null) return;
@@ -552,7 +546,7 @@ public final class Nv144Of {
 
     static View shelf(final Context c) {
         try { NvCtx.init(c); } catch (Throwable ignored) {}
-        final FrameLayout wrap = new FrameLayout(c);   // empty = 0 height
+        final FrameLayout wrap = new FrameLayout(c);
         final Runnable r = new Runnable() {
             boolean shown;
             public void run() {
@@ -642,8 +636,7 @@ public final class Nv144Of {
         return col;
     }
 
-    // ================================================================== B: Perpustakaan Unduhan tile (prominent while offline)
-    /** Called by Nv110Lib for the existing Unduhan tile (no second entry is added). */
+
     static void markLib(final View tile) {
         if (!(tile instanceof FrameLayout)) return;
         final FrameLayout w = (FrameLayout) tile;

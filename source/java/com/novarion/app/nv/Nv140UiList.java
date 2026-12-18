@@ -20,16 +20,11 @@ import com.novarion.app.nv.Nv140Yt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 1.03 vc40 worker "ui": infinite video list (ListView + view recycling; RecyclerView is not in the app).
- * Big cards (Beranda / Subscriber / search / channel) or compact rows (History, Tonton nanti, Disukai).
- * Consecutive Shorts of a page are grouped into one horizontal "Shorts" shelf. Loading / error / empty states in
- * Indonesian with "Coba lagi"; never crashes on API errors (stubs return Res.err until the core worker lands).
- */
+
 final class Nv140UiList extends FrameLayout {
 
     interface Loader { Res<Page<Video>> load(String cont); }
-    /** Optional per-list remove action (WL / Liked): returns the menu label, or null when not removable. */
+
     interface Remover { String label(); Res<Boolean> remove(Video v); }
 
     static final int T_VIDEO = 0, T_SHELF = 1;
@@ -41,8 +36,8 @@ final class Nv140UiList extends FrameLayout {
     Remover remover;
     final ListView lv;
     final Ad ad = new Ad();
-    final List<Object> rows = new ArrayList<Object>();   // Video or List<Video> (shelf)
-    final LinearLayout state;        // loading / error / empty (shown instead of the list)
+    final List<Object> rows = new ArrayList<Object>();
+    final LinearLayout state;
     final TextView stTitle, stBtn;
     final ProgressBar stSpin;
     final FrameLayout footer;
@@ -55,7 +50,7 @@ final class Nv140UiList extends FrameLayout {
     Nv140UiList(Activity a, Nv140UiKit.Pal p, boolean compact, Loader l) {
         super(a);
         this.a = a; this.p = p; this.compact = compact; this.loader = l;
-        Nv177YtTheme.apply(this, p.bg, p.dark);   // r22 task 10: full theme imagery behind the feed
+        Nv177YtTheme.apply(this, p.bg, p.dark);
         lv = new ListView(a);
         lv.setDivider(null);
         lv.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
@@ -102,10 +97,10 @@ final class Nv140UiList extends FrameLayout {
 
     int dp(float v) { return Nv140UiKit.dp(a, v); }
 
-    /** Header view (chips / channel avatars / channel header) scrolled with the list. */
+
     void header(View h) { lv.addHeaderView(h, null, false); }
 
-    /** Load the first page once (lazy, on first show). */
+
     void start() { if (!started) reload(); }
 
     Runnable onStart;
@@ -145,13 +140,13 @@ final class Nv140UiList extends FrameLayout {
                     else state.setVisibility(View.GONE);
                     if (onLoaded != null) { try { onLoaded.run(); } catch (Throwable ignored) {} }
                     if (c == null && r.v.chips != null && chipsCb != null) { if (chipNames == null) { chipNames = r.v.chips; chipConts = r.v.chipConts; } chipsCb.on(r.v.chips); }
-                    // short first page: keep filling
+
                     if (!end && rows.size() < 6) more();
                 }});
     }
 
     Nv140UiKit.Done<List<String>> chipsCb;
-    // coordinator vc40: chip name -> continuation (from the first home page)
+
     List<String> chipNames, chipConts;
     String chipContFor(String name) {
         if (chipNames == null || chipConts == null || name == null) return null;
@@ -165,7 +160,7 @@ final class Nv140UiList extends FrameLayout {
         if (items == null) return;
         List<Video> shelf = null;
         for (Video v : items) {
-            if (v != null && v.nvHead != null) { rows.add(Nv157YtUi.head(a, p, v)); shelf = null; continue; }   // r6-yt filler header
+            if (v != null && v.nvHead != null) { rows.add(Nv157YtUi.head(a, p, v)); shelf = null; continue; }
             if (v == null || v.id == null) continue;
             if (v.shorts && !compact) {
                 if (shelf == null) { shelf = new ArrayList<Video>(); rows.add(shelf); }
@@ -181,7 +176,7 @@ final class Nv140UiList extends FrameLayout {
         stTitle.setVisibility(msg == null ? View.GONE : View.VISIBLE);
         stTitle.setText(msg == null ? "" : msg);
         stBtn.setVisibility(retry ? View.VISIBLE : View.GONE);
-        // keep headers (chips / channel header) visible: a state over the whole list would hide them
+
         if (lv.getHeaderViewsCount() > 0) {
             state.setVisibility(View.GONE);
             if (spin) footer.setVisibility(View.VISIBLE);
@@ -189,7 +184,7 @@ final class Nv140UiList extends FrameLayout {
         }
     }
 
-    /** With headers the message is shown as a list row instead of covering the header. */
+
     TextView inline;
     void inlineState(String msg, boolean retry) {
         if (msg == null) return;
@@ -212,7 +207,7 @@ final class Nv140UiList extends FrameLayout {
 
     void scrollTop() { try { lv.smoothScrollToPositionFromTop(0, 0, 200); } catch (Throwable ignored) {} }
 
-    // ================================================================== adapter
+
     final class Ad extends BaseAdapter {
         public int getCount() { return rows.size(); }
         public Object getItem(int i) { return rows.get(i); }
@@ -240,7 +235,7 @@ final class Nv140UiList extends FrameLayout {
         }
     }
 
-    // ================================================================== shorts shelf
+
     final java.util.Map<List<Video>, View> shelves = new java.util.IdentityHashMap<List<Video>, View>();
 
     View shelf(final List<Video> list) {
@@ -248,7 +243,7 @@ final class Nv140UiList extends FrameLayout {
         if (cached != null) { if (cached.getParent() instanceof ViewGroup) ((ViewGroup) cached.getParent()).removeView(cached); return cached; }
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setBackgroundColor(0);   // r22 task 10: imagery shows through
+        col.setBackgroundColor(0);
         col.setPadding(0, dp(12), 0, dp(16));
         LinearLayout hd = new LinearLayout(a);
         hd.setGravity(Gravity.CENTER_VERTICAL);
@@ -305,19 +300,19 @@ final class Nv140UiList extends FrameLayout {
         return col;
     }
 
-    // ================================================================== rows
+
     static final class Holder {
         View root; ImageView thumb, avatar; TextView badge, title, meta, channel; Nv140UiKit.Ic more;
         Video v;
         Nv140UiList owner;
 
-        /** Big card: full-width 16:9 thumbnail, avatar + title + "channel · views · time", ⋮. */
+
         static Holder card(final Activity a, final Nv140UiKit.Pal p, Nv140UiList owner) {
             final Holder h = new Holder();
             h.owner = owner;
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
-            Nv140UiKit.press(col, p, 0, 0);   // r22 task 10: transparent row over theme imagery
+            Nv140UiKit.press(col, p, 0, 0);
             FrameLayout tf = new Ratio(a, 9f / 16f);
             h.thumb = new ImageView(a);
             h.thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -357,13 +352,13 @@ final class Nv140UiList extends FrameLayout {
             return h;
         }
 
-        /** Compact row: 160x90 thumbnail left, title / channel / views·time, ⋮. */
+
         static Holder row(final Activity a, final Nv140UiKit.Pal p, Nv140UiList owner) {
             final Holder h = new Holder();
             h.owner = owner;
             LinearLayout r = new LinearLayout(a);
             r.setPadding(Nv140UiKit.dp(a, 12), Nv140UiKit.dp(a, 6), 0, Nv140UiKit.dp(a, 6));
-            Nv140UiKit.press(r, p, 0, 0);   // r22 task 10: transparent row over theme imagery
+            Nv140UiKit.press(r, p, 0, 0);
             FrameLayout tf = new FrameLayout(a);
             h.thumb = new ImageView(a);
             h.thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -421,7 +416,7 @@ final class Nv140UiList extends FrameLayout {
         }
     }
 
-    /** FrameLayout with fixed height/width ratio. */
+
     static final class Ratio extends FrameLayout {
         final float r;
         Ratio(Context c, float r) { super(c); this.r = r; }

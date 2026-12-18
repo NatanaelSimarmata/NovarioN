@@ -35,15 +35,7 @@ import java.util.List;
 import java.util.Random;
 import kotlin.jvm.functions.Function0;
 
-/**
- * NovarioN 1.20 task 5: song ⋮ menu for songs that are not playing (Nova's mockup fb120-5-songmenu-mockup.jpg).
- * Glass card over a scenic scene drawn in code (no image assets): light themes = "Aurora" (sun over a lake),
- * dark themes = "Night Sky" (moon). Palettes: Emas Cahaya Bintang -> Cream, Ungu Hantu -> Black, Kayu Mawar -> White,
- * Mint Siber -> Darkteal, Kabut Batu -> Bluefrost; Dinamis / Bawaan -> same glass tinted with their own theme colours.
- * Layout: header (cover, title, artist • duration, like, chevron) / Play · Add to playlist · Share /
- * (Add to queue, Play next, Start radio) (Download, Pin to speed dial, Save to device) (View artist, View album, View in library)
- * (Details, Advanced: Edit title, Refetch, Add/Remove library, contextual removes, Copy link) / Cancel. Nothing twice.
- */
+
 public final class Nv120Song {
     private Nv120Song() {}
 
@@ -51,14 +43,14 @@ public final class Nv120Song {
     static String t(String k) { return Nv105T.t(k); }
     static int dp(Context c, float v) { return Nv120.dp(c, v); }
 
-    /** Context of the row the menu was opened from. */
+
     static final class Ctx {
-        String plId; long mapId = -1; Runnable after;      // our playlist page
-        Object event;                                       // Metrolist history Event
-        Object plSong;                                      // Metrolist PlaylistSong (local playlist screens)
+        String plId; long mapId = -1; Runnable after;
+        Object event;
+        Object plSong;
     }
 
-    // =================================================================== palettes
+
     static final class Sk {
         boolean night; int sky0, sky1, sky2, glow, mount0, mount1, trees, water, glass, glassLine, fg, fg2, tile;
     }
@@ -68,22 +60,22 @@ public final class Nv120Song {
         try { pal = Nv105Theme.pal(); } catch (Throwable ignored) {}
         Sk s = new Sk();
         switch (pal) {
-            case Nv105Theme.P_GOLD: // Cream
+            case Nv105Theme.P_GOLD:
                 s.night = false; s.sky0 = 0xFFF2D6A8; s.sky1 = 0xFFF7C27A; s.sky2 = 0xFFFBE7C8; s.glow = 0xFFFFD27A;
                 s.mount0 = 0xFFB98F6A; s.mount1 = 0xFF7A5B45; s.trees = 0xFF3E2E22; s.water = 0xFFE9C49A; s.glass = 0xFFFFF3E2; break;
-            case Nv105Theme.P_GHOST: // Black
+            case Nv105Theme.P_GHOST:
                 s.night = true; s.sky0 = 0xFF020309; s.sky1 = 0xFF0B1024; s.sky2 = 0xFF1A2244; s.glow = 0xFFDCE6FF;
                 s.mount0 = 0xFF1A2140; s.mount1 = 0xFF0E1328; s.trees = 0xFF05070F; s.water = 0xFF0B1228; s.glass = 0xFF0E1222; break;
-            case Nv105Theme.P_ROSE: // White
+            case Nv105Theme.P_ROSE:
                 s.night = false; s.sky0 = 0xFFCFE0F2; s.sky1 = 0xFFEAF2FB; s.sky2 = 0xFFFFFFFF; s.glow = 0xFFFFF6D8;
                 s.mount0 = 0xFF9DB2C8; s.mount1 = 0xFF6F86A0; s.trees = 0xFF2D3D4F; s.water = 0xFFDCE8F4; s.glass = 0xFFF8FAFD; break;
-            case Nv105Theme.P_MINT: // Darkteal
+            case Nv105Theme.P_MINT:
                 s.night = true; s.sky0 = 0xFF00191C; s.sky1 = 0xFF013236; s.sky2 = 0xFF014D4E; s.glow = 0xFF7FF5E0;
                 s.mount0 = 0xFF0B3B3E; s.mount1 = 0xFF042A2D; s.trees = 0xFF011416; s.water = 0xFF02393B; s.glass = 0xFF05302F; break;
-            case Nv105Theme.P_SLATE: // Bluefrost
+            case Nv105Theme.P_SLATE:
                 s.night = false; s.sky0 = 0xFF8FB8DF; s.sky1 = 0xFFB6D3EB; s.sky2 = 0xFFE6F1FA; s.glow = 0xFFFFFFFF;
                 s.mount0 = 0xFF8AA8C6; s.mount1 = 0xFF5D7C9C; s.trees = 0xFF22384F; s.water = 0xFFC9DDF0; s.glass = 0xFFE9F2FA; break;
-            default: { // Dinamis / Bawaan: their own theme colours
+            default: {
                 Nv120.Th th = Nv120.th(c);
                 s.night = th.dark;
                 int acc = th.acc;
@@ -99,7 +91,7 @@ public final class Nv120Song {
             }
         }
         s.glass |= 0xFF000000;
-        // glass surfaces are 92% opaque over our own scene: text colour is checked against the darkest and lightest result
+
         int gA = Nv120.mix(s.glass, s.trees, 0.08f), gB = Nv120.mix(s.glass, s.sky2, 0.08f);
         int fg = Nv120.on(s.glass);
         s.fg = Nv120.contrast(fg, gA) >= 4.5 && Nv120.contrast(fg, gB) >= 4.5 ? fg : Nv120.on(gA);
@@ -113,7 +105,7 @@ public final class Nv120Song {
         return s;
     }
 
-    // =================================================================== scenic background (procedural)
+
     static final class Scene extends View {
         final Sk s;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -158,7 +150,7 @@ public final class Nv120Song {
             }
             ridge(c, w, hz, h * 0.20f, s.mount0, 3);
             ridge(c, w, hz, h * 0.11f, s.mount1, 11);
-            // lake
+
             p.setShader(new LinearGradient(0, hz, 0, h, new int[]{s.water, Nv120.mix(s.water, s.trees, 0.55f)}, null, Shader.TileMode.CLAMP));
             c.drawRect(0, hz, w, h, p);
             p.setShader(null);
@@ -169,7 +161,7 @@ public final class Nv120Song {
                 float cx = s.night ? w * 0.78f : w * 0.62f;
                 c.drawLine(cx - half, y, cx + half, y, p);
             }
-            // pines on both sides
+
             p.setColor(s.trees);
             for (int i = 0; i < 9; i++) {
                 tree(c, w * (0.01f + i * 0.035f), hz + h * 0.012f, h * (0.10f + (i % 3) * 0.035f) * (1.25f - i * 0.05f));
@@ -205,12 +197,12 @@ public final class Nv120Song {
         }
     }
 
-    // =================================================================== hooks
+
     static volatile String lastId;
     static volatile long lastAt;
     static volatile Dialog dlg;
 
-    /** First in SongMenu(Song, Event, PlaylistSong, …, onDismiss, …). true = shown here, Metrolist's menu is skipped. */
+
     public static boolean open(Object song, Object event, Object plSong, final Function0 onDismiss) {
         try {
             final Activity a = NvCtx.activity();
@@ -226,7 +218,7 @@ public final class Nv120Song {
         } catch (Throwable t) { Log.w(TAG, "open", t); return false; }
     }
 
-    /** First in YouTubeSongMenu(SongItem, onDismiss, …). */
+
     public static boolean openYt(Object item, final Function0 onDismiss) {
         try {
             final Activity a = NvCtx.activity();
@@ -251,7 +243,7 @@ public final class Nv120Song {
         NvUtil.MAIN.post(new Runnable() { public void run() { try { f.invoke(); } catch (Throwable ignored) {} } });
     }
 
-    // =================================================================== the sheet
+
     static final class St { boolean liked, inLib, downloaded, pinned, cached; Song song; }
 
     static void show(final Activity a, final MediaMetadata md, final Ctx x) {
@@ -282,7 +274,7 @@ public final class Nv120Song {
         card.setBackground(glass(a, s, Nv120.alpha(s.glass, 0xD8), 30));
         outer.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
-        // ---- header
+
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(a, 4), dp(a, 2), dp(a, 2), dp(a, 10));
@@ -313,7 +305,7 @@ public final class Nv120Song {
         chev.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
         card.addView(head);
 
-        // ---- tiles
+
         LinearLayout tiles = new LinearLayout(a);
         String[][] tl = {{"play", "sm120_play"}, {"addpl", "pm119_addpl"}, {"share", "sm120_share"}};
         for (int i = 0; i < 3; i++) {
@@ -339,7 +331,7 @@ public final class Nv120Song {
         }
         card.addView(tiles);
 
-        // ---- groups (state-dependent labels filled in once the DB answered)
+
         final St st = new St();
         final LinearLayout groups = Nv120Pl.col(a);
         card.addView(groups);
@@ -394,7 +386,7 @@ public final class Nv120Song {
     static GradientDrawable glass(Context c, Sk s, int fill, float r) {
         GradientDrawable g = new Nv225Gd(GradientDrawable.Orientation.TL_BR,
                 new int[]{Nv120.alpha(Nv120.mix(fill, 0xFFFFFFFF, s.night ? 0.06f : 0.18f), (fill >>> 24) | 0), fill});
-        // keep both stops at least 85% opaque
+
         int aA = Math.max(0xD8, fill >>> 24);
         g.setColors(new int[]{Nv120.alpha(Nv120.mix(fill, 0xFFFFFFFF, s.night ? 0.06f : 0.18f), aA), Nv120.alpha(fill, aA)});
         g.setCornerRadius(dp(c, r));
@@ -522,7 +514,7 @@ public final class Nv120Song {
         } catch (Throwable t) { Log.w(TAG, "share", t); }
     }
 
-    // =================================================================== Details / Advanced
+
     static Dialog glassSheet(Activity a, Sk s, View content) {
         Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -566,7 +558,7 @@ public final class Nv120Song {
             v.setTextIsSelectable(true);
             c.addView(v);
         }
-        // 255: statistik asli YouTube (subscriber/like/dislike/share/views/tanggal/komentar)
+
         LinearLayout stats = new LinearLayout(a);
         stats.setOrientation(LinearLayout.VERTICAL);
         c.addView(stats);
@@ -644,7 +636,7 @@ public final class Nv120Song {
         try { MusicDatabase db = Nv120.db(); if (db != null && db.getSongByIdBlocking(md.id) == null) db.insert(md, Nv119Menu.SAME); } catch (Throwable ignored) {}
     }
 
-    /** Refetch: title / thumbnail / duration / album from YouTube Music (search by video id). */
+
     static void refetch(MediaMetadata md) {
         try {
             ensureSong(md);

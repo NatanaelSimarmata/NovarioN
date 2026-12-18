@@ -20,19 +20,7 @@ import java.util.List;
 import java.util.Set;
 import kotlin.jvm.functions.Function0;
 
-/**
- * NovarioN 1.09 vc46 worker "fx", task 2: ONE NovarioN sheet for every "save these songs" route
- * (Nova 2026-12-10 22:23 "Pilih playlist tidak ada" on Pengaturan › Cadangan, Impor & Tautan › Import music playlists from file).
- *
- *   Simpan N lagu  ·  Lagu yang sudah ada akan dilewati
- *   [+]  Buat playlist baru      Nama: …
- *   [≡]  Pilih playlist          N playlist milikmu   -> Nv145FxPl (all own playlists, search when > 7)
- *   [♥]  Favorit                 Tambahkan ke lagu yang kamu sukai
- *                                                      [Batal]
- * Used by: Import from file (replaces Metrolist's old AddToPlaylistDialogOnline via patch146_fx.py -> fileImport),
- * Nv120Pl.pickTarget (shared-list "Simpan sebagai playlist", list ⋮ "Simpan ke playlist", old Impor fallback).
- * Songs are deduplicated before anything; existing playlist songs / already liked songs are skipped.
- */
+
 public final class Nv146FxSave {
     private Nv146FxSave() {}
 
@@ -41,8 +29,7 @@ public final class Nv146FxSave {
     static String f(String k, Object... a) { return Nv146Fx.f(k, a); }
     static int dp(android.content.Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // ================================================================== unified sheet
-    /** Main thread. true = the NovarioN sheet takes over (it opens a moment later). */
+
     public static boolean show(final Activity a, final String suggested, List<MediaMetadata> in, final String source) {
         if (a == null || in == null) return false;
         final List<MediaMetadata> mds = dedupe(in);
@@ -82,7 +69,7 @@ public final class Nv146FxSave {
         hl.gravity = Gravity.CENTER_HORIZONTAL; hl.bottomMargin = dp(a, 14);
         c.addView(handle, hl);
 
-        // header: cover of the first song + title / source
+
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(a, 20), 0, dp(a, 20), 0);
@@ -156,7 +143,7 @@ public final class Nv146FxSave {
         return v;
     }
 
-    /** Off the main thread: like every song (inserting unknown songs first), counting the ones that were already liked. */
+
     static void likeAll(final List<MediaMetadata> mds) {
         Nv120.IO.execute(new Runnable() { public void run() {
             int added = 0, already = 0;
@@ -180,18 +167,14 @@ public final class Nv146FxSave {
         }});
     }
 
-    // ================================================================== Import from file (Metrolist AddToPlaylistDialogOnline)
+
     static final Nv146FxPure.Gate GATE = new Nv146FxPure.Gate();
     static boolean lastVisible; static int lastSize; static int emptyToken;
 
-    /**
-     * patch146_fx.py: first instruction of AddToPlaylistDialogOnline(isVisible, allowSyncing, initialName, songs, onDismiss, …).
-     * true = the composable draws as not visible (its own not-visible branch, in place) and the NovarioN flow runs instead.
-     * Never throws; false = the old dialog draws as before (fallback).
-     */
+
     public static boolean fileImport(boolean visible, boolean allowSync, String initialName, List songs, final Function0 onDismiss) {
         try {
-            int size = songs == null ? 0 : songs.size();   // read during composition: a later change of the list recomposes
+            int size = songs == null ? 0 : songs.size();
             lastVisible = visible; lastSize = size;
             int r = GATE.on(visible, size);
             if (r == Nv146FxPure.PASS) return false;
@@ -205,7 +188,7 @@ public final class Nv146FxSave {
             for (Object o : songs) if (o instanceof Song) copy.add((Song) o);
             final String nm = initialName;
             NvUtil.MAIN.post(new Runnable() { public void run() {
-                try { if (onDismiss != null) onDismiss.invoke(); } catch (Throwable e) { Log.w(TAG, "dismiss", e); }   // host hides its dialog state
+                try { if (onDismiss != null) onDismiss.invoke(); } catch (Throwable e) { Log.w(TAG, "dismiss", e); }
                 startImport(a, nm, copy);
             }});
             return true;
@@ -216,7 +199,7 @@ public final class Nv146FxSave {
         }
     }
 
-    /** Visible but still no songs after 2.5 s: tell the user and close the host dialog state (the old dialog showed an empty list). */
+
     static void waitEmpty(final Function0 onDismiss) {
         final int tok = ++emptyToken;
         NvUtil.MAIN.postDelayed(new Runnable() { public void run() {
@@ -226,7 +209,7 @@ public final class Nv146FxSave {
         }}, 2500);
     }
 
-    /** Main thread: themed progress sheet while the file's songs are matched, then the Simpan sheet. */
+
     static void startImport(final Activity a, String initialName, final List<Song> songs) {
         if (songs.isEmpty()) { NvUtil.toast(t("fx146_none")); return; }
         final String name = Nv146FxPure.name(initialName);
@@ -281,7 +264,7 @@ public final class Nv146FxSave {
 
     static final class NoNet extends Exception {}
 
-    /** One file song -> playable song (background thread). Own YouTube/local id: the DB entry or the file's data; else search. */
+
     static MediaMetadata resolve(Song s) throws Exception {
         if (s == null || s.song == null) return null;
         SongEntity e = s.song;

@@ -1,24 +1,9 @@
-# 1.23 r9 worker "lyr" (S6: moving loading animation while a lyrics translation is being made).
-# exec'd from patch137.py (globals: smali, rd, wr, rep, prepend, replace_method, LOG, W, B, os, re).
-# Coordinator: add 'patch160_lyr.py' to the r9 worker list in patch137.py (not edited here).
-#
-# Full-lyrics view (Audio/Video): the original composition already branches on
-# LyricsTranslationHelper$TranslationStatus$Translating and shows a static status card
-# ("Translating lyrics…"). We insert one dots row (Nv160Lyr.spinner, an AndroidView) at the top
-# of that branch in BOTH variants, above the existing card — no duplicate label/entry:
-#   1) Experimental (default): OriginalLyricsKt$$ExternalSyntheticLambda24, the
-#      LyricsTranslationHeader content lambda; composer is v14 there.
-#   2) Original (legacy): OriginalLyricsKt$$ExternalSyntheticLambda7 (LazyColumn content);
-#      composer is v12 there.
-# The insert sits inside the branch's startReplaceGroup, so Compose removes the row the moment
-# status leaves Translating — Success/Error card takes over, no infinite spinner on failure.
-# Vinyl quick lyrics / panel / landscape need no smali (Nv145PlView + Nv151LyFx + Nv160LyrPure).
-# No new permissions, no new strings (app's ai_translating_lyrics / ai_error_translation_failed).
-# Idempotent: a file already containing Nv160Lyr is left untouched.
+
+
 
 _spin160 = '    invoke-static {%s}, Lcom/novarion/app/nv/Nv160Lyr;->spinner(Landroidx/compose/runtime/Composer;)V\n\n'
 
-# 1) Experimental lyrics header content (Lambda24): Translating branch, composer v14.
+
 _p160a = smali('com/metrolist/music/ui/component/OriginalLyricsKt$$ExternalSyntheticLambda24')
 if 'Nv160Lyr' in rd(_p160a):
     LOG.append('OK 160-lyr experimental header already patched (idempotent skip)')
@@ -42,7 +27,7 @@ else:
     rep(_p160a, _old160a, _old160a + '\n    .line 188\n' + (_spin160 % 'v14'),
         tag='160-lyr experimental Translating branch -> Nv160Lyr.spinner dots row')
 
-# 2) Original lyrics (Lambda7): Translating branch, composer v12.
+
 _p160b = smali('com/metrolist/music/ui/component/OriginalLyricsKt$$ExternalSyntheticLambda7')
 if 'Nv160Lyr' in rd(_p160b):
     LOG.append('OK 160-lyr original lyrics already patched (idempotent skip)')

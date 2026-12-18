@@ -1,4 +1,4 @@
-# NovarioN 1.23 r23 guards (12 tasks). Own-code Java only; no smali/manifest/rules change.
+
 import os as _os179
 def _rd179(rel):
     return open(_os179.path.join(B, rel), encoding='utf-8').read()

@@ -15,20 +15,7 @@ import com.metrolist.music.db.entities.SongEntity;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * NovarioN 1.10 vc47 task 11: "Hapus semua" (Delete all) in the glass ⋯ sheet of the user's OWN collections
- * (Disukai, Unduhan, own local playlists — Nv120LM.showOwn). Red row + trash icon in its own group directly above
- * "Batal". Themed confirm "Yakin?" -> deletes on a background thread with the app's existing DB paths, then the page
- * is reopened fresh and a short toast shows the count.
- *  - Disukai: songs unliked in one Room transaction; when the app's YouTube Music login is active (same check as
- *    Nv105.loggedIn) each song's YouTube like is removed through Metrolist's own SongEntity.toggleLike(true)
- *    (-> YouTube.likeVideo(id, false), the same path as the per-song heart), paced 400 ms apart on a daemon thread.
- *  - Unduhan: DownloadService.sendRemoveDownload per song (same as the per-song "Hapus unduhan"; Metrolist's
- *    onDownloadRemoved clears song.isDownloaded/dateDownload and the Media3 index + cache files), plus the two
- *    columns cleared directly so stale rows also leave the page.
- *  - Playlist: DELETE FROM playlist_song_map for that playlist (playlist itself, name and cover kept) + lastUpdateTime.
- * Google server sync (Nv139Sync) uploads the new local state on the next normal sync — no Firestore writes here.
- */
+
 public final class Nv147Hs {
     private Nv147Hs() {}
 
@@ -68,17 +55,12 @@ public final class Nv147Hs {
 
     static volatile boolean busy;
 
-    // =================================================================== the row (called by Nv120LM.showOwn, right before "Batal")
-    /**
-     * Adds the own group with the red "Hapus semua" row to the sheet card. Liked / Unduhan: shown at once. Playlist:
-     * added hidden, shown after the DB confirms it is the user's own local playlist (off the main thread).
-     * existingKeys = string keys of the rows already in this sheet (no-duplicate rule).
-     */
+
     public static void addRow(final Activity a, final Nv120Song.Sk s, LinearLayout card, final Dialog sheet, final Nv120List.L l, List<String> existingKeys) {
         try {
             if (a == null || card == null || l == null) return;
             final String kind = l.kind;
-            if (!Nv147HsPure.showRow(kind, l.id, true, existingKeys)) return;   // pre-check (DB part below)
+            if (!Nv147HsPure.showRow(kind, l.id, true, existingKeys)) return;
             final LinearLayout g = Nv120Song.group(a, s, card);
             int bg1 = Nv120.mix(s.tile | 0xFF000000, s.trees, 0.08f), bg2 = Nv120.mix(s.tile | 0xFF000000, s.sky2, 0.08f);
             final int red = Nv147HsPure.red(bg1, bg2);
@@ -89,7 +71,7 @@ public final class Nv147Hs {
             row.addView(new Nv120.Ico(a, "trash", red), new LinearLayout.LayoutParams(dp(a, 24), dp(a, 24)));
             LinearLayout tx = Nv120Pl.col(a);
             tx.addView(Nv120.one(a, t("hs147_row"), 16f, red, false));
-            // "Hapus semua" empties the contents; "Hapus playlist" (edit ✎ menu) deletes the playlist — say so here
+
             if (Nv147HsPure.K_PL.equals(kind)) tx.addView(Nv120.one(a, t("hs147_row_pl"), 13f, s.fg2, false));
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f); tl.leftMargin = dp(a, 16);
             row.addView(tx, tl);
@@ -110,7 +92,7 @@ public final class Nv147Hs {
         } catch (Throwable t) { Log.w(TAG, "row", t); }
     }
 
-    // =================================================================== snapshot -> confirm -> delete
+
     static final class Snap { String kind, id, name; List<String> ids = new ArrayList<String>(); boolean yt; }
 
     static void prepare(final Activity a, final Nv120List.L l) {
@@ -124,7 +106,7 @@ public final class Nv147Hs {
                 if (Nv147HsPure.K_LIKED.equals(l.kind)) rows = Nv120.likedRows();
                 else if (Nv147HsPure.K_DL.equals(l.kind)) rows = Nv120.downloadedRows();
                 else if (Nv147HsPure.K_PL.equals(l.kind) && l.id != null && !Nv120.q(Nv147HsPure.OWN_PL_SQL, l.id).isEmpty()) rows = Nv120.playlistRows(l.id);
-                // liked / downloaded: distinct song ids; playlist: every entry (a song added twice counts twice)
+
                 boolean pl = Nv147HsPure.K_PL.equals(l.kind);
                 java.util.HashSet<String> seen = new java.util.HashSet<String>();
                 if (rows != null) for (Nv120.Row r : rows) if (r.id != null && (pl || seen.add(r.id))) sn.ids.add(r.id);
@@ -137,7 +119,7 @@ public final class Nv147Hs {
         }});
     }
 
-    /** Themed like the NovarioN confirm sheets (Nv120Pl.confirm): title, body, notes, Batal + red "Ya, hapus". */
+
     static void confirm(final Activity a, final Snap sn) {
         Nv120.Th th = Nv120.th(a);
         LinearLayout c = Nv120Pl.col(a);
@@ -205,7 +187,7 @@ public final class Nv147Hs {
         }});
     }
 
-    /** Off main. Unlike in one transaction; YouTube likes removed afterwards (paced) when the YT Music login is active. */
+
     static int unlikeAll(Context app, List<String> ids, boolean yt) {
         final List<SongEntity> before = new ArrayList<SongEntity>();
         MusicDatabase db = Nv120.db();
@@ -221,8 +203,8 @@ public final class Nv147Hs {
         if (!before.isEmpty()) {
             Thread th = new Thread(new Runnable() { public void run() {
                 for (SongEntity e : before) {
-                    // e is the pre-unlike entity (liked = true): toggleLike(true) launches YouTube.likeVideo(id, false); the
-                    // returned copy is discarded (the DB is already updated above).
+
+
                     try { e.toggleLike(true); } catch (Throwable t) { Log.w(TAG, "yt unlike " + e.id, t); }
                     try { Thread.sleep(400); } catch (InterruptedException ie) { return; }
                 }
@@ -233,7 +215,7 @@ public final class Nv147Hs {
         return ids.size();
     }
 
-    /** Off main. Same path as the per-song "Hapus unduhan" + columns cleared for stale rows. */
+
     static int removeDownloads(Context app, List<String> ids) {
         for (String id : ids) {
             try { DownloadService.sendRemoveDownload(app, id); } catch (Throwable t) { Log.w(TAG, "rm dl " + id, t); }
@@ -245,7 +227,7 @@ public final class Nv147Hs {
         return ids.size();
     }
 
-    /** Off main. Removes every song of the playlist; the playlist row, name and cover stay. */
+
     static int emptyPlaylist(String plId) {
         if (plId == null || Nv120.q(Nv147HsPure.OWN_PL_SQL, plId).isEmpty()) throw new RuntimeException("not own playlist");
         int n = Nv120.q("SELECT id FROM playlist_song_map WHERE playlistId = ?", plId).size();
@@ -254,7 +236,7 @@ public final class Nv147Hs {
         return n;
     }
 
-    /** Main thread: reopen the page fresh (same pattern as the edit menu) + Playlist Kamu counts. */
+
     static void refresh(Activity a, Snap sn) {
         try {
             Nv120Pl.dismiss(Nv120Pl.pageDlg);

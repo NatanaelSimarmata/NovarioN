@@ -19,20 +19,7 @@ import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * 275 P0-6 (NOTES-273) — release year on artist Top Songs + Album Info.
- * SongItem carries no year, so the year is resolved honestly, in order:
- * the local song table, the existing Deezer info cache (lm120_info), then one
- * Deezer lookup per song (search -> album release_date), cached in prefs.
- * Unknown stays unknown: no year is ever invented and the row is untouched.
- * Only songs from an artist page's Top Songs section are enriched — the
- * ArtistPage constructor hook marks them, so search/home lists never trigger
- * lookups. Album Info (year / song count / total duration / genre / label,
- * only what metadata really has) is captured from AlbumPage and shown in the
- * album sheet header (Nv120LM); genre/label come from the same Deezer album
- * record when YouTube metadata has none.
- * Public statics are called from patched smali (patch275_year.py).
- */
+
 public final class Nv275Year {
     private Nv275Year() {}
     static final String TAG = "Nv275Year";
@@ -42,8 +29,7 @@ public final class Nv275Year {
         Nv105T.p("yr275_info", "Album info", "Info album", "Infos de l'album", "Album információ", "アルバム情報", "專輯資訊");
     }
 
-    // Compose recomposition bump: subtitle() reads VER during composition, so a
-    // year that arrives async re-renders the row (same pattern as Nv242Audio.VER).
+
     static final ParcelableSnapshotMutableFloatState VER = new ParcelableSnapshotMutableFloatState(0f);
     static void bump() {
         try { NvUtil.MAIN.post(new Runnable() { public void run() {
@@ -52,12 +38,12 @@ public final class Nv275Year {
     }
 
     static final ExecutorService IO = Executors.newFixedThreadPool(2);
-    static final Map<String, Integer> YEARS = new HashMap<String, Integer>();       // id -> year (0 = looked up, unknown)
-    static final Set<String> TOP = new HashSet<String>();                            // ids in a Top Songs section
+    static final Map<String, Integer> YEARS = new HashMap<String, Integer>();
+    static final Set<String> TOP = new HashSet<String>();
     static final Set<String> ASKED = new HashSet<String>();
     static volatile boolean cacheLoaded;
 
-    // last AlbumPage seen (for Album Info in the album sheet)
+
     static volatile String alId, alTitle, alArtist, alGenre, alLabel;
     static volatile int alYear, alCount;
     static volatile long alTotalSec;
@@ -101,8 +87,7 @@ public final class Nv275Year {
         } catch (Throwable ignored) {}
     }
 
-    // ============================================================ smali hooks
-    /** ArtistPage constructor tail: mark the Top Songs section's song ids. */
+
     public static void onArtistPage(Object page) {
         try {
             List sections = (List) field(page, "sections");
@@ -127,7 +112,7 @@ public final class Nv275Year {
         } catch (Throwable t) { Log.w(TAG, "artist " + t.getClass().getSimpleName()); }
     }
 
-    /** AlbumPage constructor tail: capture Album Info facts + resolve genre/label. */
+
     public static void onAlbumPage(Object page) {
         try {
             Object album = field(page, "album");
@@ -149,17 +134,14 @@ public final class Nv275Year {
             if (title != null && title.length() > 0) IO.execute(new Runnable() { public void run() {
                 String[] g = deezerAlbumInfo(artist, title);
                 if (g == null) return;
-                if (!idEquals(id, alId)) return;   // a newer album page already replaced this one
+                if (!idEquals(id, alId)) return;
                 if (alYear <= 0) alYear = Nv275Pure.year(g[0]);
                 alGenre = g[1]; alLabel = g[2];
             } });
         } catch (Throwable t) { Log.w(TAG, "album " + t.getClass().getSimpleName()); }
     }
 
-    /**
-     * YouTubeListItem SongItem subtitle tail: append the release year for
-     * Top Songs rows only. Called during composition; never blocks, never throws.
-     */
+
     public static String subtitle(String base, Object item) {
         try {
             try { VER.getFloatValue(); } catch (Throwable ignored) {}
@@ -175,12 +157,7 @@ public final class Nv275Year {
         } catch (Throwable t) { return base; }
     }
 
-    // ============================================================ Album Info for Nv120LM
-    /**
-     * Album Info line for the album sheet. DB album facts win when present
-     * (openAlbum), otherwise the last AlbumPage with the same browseId
-     * (openYtAlbum). Empty string = nothing honest to show.
-     */
+
     static String albumInfo(String browseId, int dbYear, int dbCount, long dbDurSec, String title, String artist) {
         int year = dbYear > 0 ? dbYear : 0;
         int count = dbCount > 0 ? dbCount : 0;
@@ -195,20 +172,20 @@ public final class Nv275Year {
         return Nv275Pure.albumInfo(year, count, total, genre, label, Nv105T.t("yr275_songs"));
     }
 
-    // ============================================================ year resolution
+
     static void resolve(final String id, final String artist, final String title) {
         synchronized (ASKED) { if (!ASKED.add(id)) return; }
         IO.execute(new Runnable() { public void run() {
             int y = 0;
             try {
-                // 1) local song table
+
                 try {
                     List<String[]> r = Nv120.q("SELECT year FROM song WHERE id = ?", id);
                     if (!r.isEmpty()) y = Nv275Pure.year(r.get(0)[0]);
                 } catch (Throwable ignored) {}
-                // 2) existing Deezer info cache (Nv120List filter)
+
                 if (y <= 0) y = cachedInfoYear(id);
-                // 3) one Deezer lookup: search track -> album release_date
+
                 if (y <= 0 && title != null && title.length() > 0) {
                     String[] g = deezerAlbumInfo(artist, title);
                     if (g != null) y = Nv275Pure.year(g[0]);
@@ -229,7 +206,7 @@ public final class Nv275Year {
         } catch (Throwable t) { return 0; }
     }
 
-    /** Deezer (free, no key — same source Nv120List already uses): {year, genre, label} or null. */
+
     static String[] deezerAlbumInfo(String artist, String title) {
         try {
             String q = ((artist == null ? "" : artist) + " " + (title == null ? "" : title)).trim();
@@ -266,7 +243,7 @@ public final class Nv275Year {
         finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) {} }
     }
 
-    // ============================================================ reflection helpers (model classes differ per dex)
+
     static Object field(Object o, String name) {
         if (o == null) return null;
         try {

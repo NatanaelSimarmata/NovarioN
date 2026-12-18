@@ -1,17 +1,13 @@
 package com.novarion.app.nv;
 
-/**
- * T1 Cosmos + Kristal Diamond widget layout. Pure Java (no android.*) so the exact same code
- * renders on the phone (Canvas) and in desktop previews (AWT). Units: "design px" of the mockup
- * crop (frame = 690 x 760), scaled by k to real pixels.
- */
+
 public final class NvwLayout {
     public interface P {
-        /** draw asset region (sx,sy,sw,sh) into (dx,dy,dw,dh); sw<=0 = whole image */
+
         void img(String name, float sx, float sy, float sw, float sh, float dx, float dy, float dw, float dh);
         void cover(float x, float y, float w, float h, float dim);
         float measure(String s, float size, int weight);
-        /** align 0 left, 1 centre, 2 right; c2 != c1 = horizontal gradient */
+
         void text(String s, float x, float baseline, float size, int weight, int c1, int c2, int align);
         void hit(int which, float x, float y, float w, float h);
     }
@@ -31,7 +27,7 @@ public final class NvwLayout {
         return FULL;
     }
 
-    /** px per design unit */
+
     public static float scale(int mode, float w, float h) {
         switch (mode) {
             case TINY: return Math.min(w, h) / 380f;
@@ -42,7 +38,7 @@ public final class NvwLayout {
         }
     }
 
-    /** Draw in design units (caller pre-scales the canvas by k). */
+
     public static void draw(P p, int mode, float W, float H, String title, String artist, String header,
                             long pos, long dur, boolean playing) {
         frame(p, W, H);
@@ -137,10 +133,10 @@ public final class NvwLayout {
         }
     }
 
-    // ---- pieces -------------------------------------------------------------------------
+
     static final float BW = 690f, BH = 760f, IN = 200f;
 
-    /** 9-slice of the cosmos + kristal base (corners keep their shape). */
+
     static void frame(P p, float W, float H) { nine(p, "nvw_base", W, H); }
 
     static void nine(P p, String img, float W, float H) {
@@ -148,11 +144,11 @@ public final class NvwLayout {
         float c = IN * cs;
         float mw = W - 2 * c, mh = H - 2 * c;
         float sm = BW - 2 * IN, smh = BH - 2 * IN;
-        p.img(img, IN, IN, sm, smh, c, c, mw, mh);            // centre
-        p.img(img, IN, 0, sm, IN, c, 0, mw, c);               // top
-        p.img(img, IN, BH - IN, sm, IN, c, H - c, mw, c);     // bottom
-        p.img(img, 0, IN, IN, smh, 0, c, c, mh);              // left
-        p.img(img, BW - IN, IN, IN, smh, W - c, c, c, mh);    // right
+        p.img(img, IN, IN, sm, smh, c, c, mw, mh);
+        p.img(img, IN, 0, sm, IN, c, 0, mw, c);
+        p.img(img, IN, BH - IN, sm, IN, c, H - c, mw, c);
+        p.img(img, 0, IN, IN, smh, 0, c, c, mh);
+        p.img(img, BW - IN, IN, IN, smh, W - c, c, c, mh);
         p.img(img, 0, 0, IN, IN, 0, 0, c, c);
         p.img(img, BW - IN, 0, IN, IN, W - c, 0, c, c);
         p.img(img, 0, BH - IN, IN, IN, 0, H - c, c, c);
@@ -172,7 +168,7 @@ public final class NvwLayout {
         p.img("nvw_cover", 0, 0, 0, 0, x, y, S, S);
     }
 
-    /** 3-slice crystal track with the diamond thumb at prog */
+
     static void bar(P p, float x, float y, float w, float s, float prog) {
         float h = 46f * s, cap = 44f * s;
         p.img("nvw_bar", 0, 0, 44, 46, x, y, cap, h);
@@ -195,7 +191,7 @@ public final class NvwLayout {
         p.hit(HIT_NEXT, xn, cy - ph / 2f, pw, ph);
     }
 
-    /** single line: shrink to 80% then ellipsize */
+
     static void textLine(P p, String s, float x, float base, float size, int wt, int c1, int c2, float maxW, int align) {
         if (s == null || s.length() == 0) return;
         float sz = size;
