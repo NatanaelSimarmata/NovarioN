@@ -1,0 +1,6 @@
+{
+  global:
+    Java_com_novarion_app_nv_Nv172DsdDecoder_*;
+  local:
+    *;
+};

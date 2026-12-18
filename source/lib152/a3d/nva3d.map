@@ -1,0 +1,6 @@
+{
+  global:
+    Java_com_novarion_app_nv_Nv152A3dN_*;
+  local:
+    *;
+};

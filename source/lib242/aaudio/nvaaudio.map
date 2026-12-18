@@ -1,0 +1,6 @@
+{
+  global:
+    Java_com_novarion_app_nv_Nv242Aaudio_*;
+  local:
+    *;
+};
