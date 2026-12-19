@@ -1,5 +1,0 @@
-nv122_water.png — water surface map used by "Pantulan air" (NovarioN).
-256 x 256, seamlessly tiling. R/G = surface slope x/y, B = height (128 = 0).
-Generated for NovarioN from scratch (no third-party image): FFT ocean surface after J. Tessendorf,
-"Simulating Ocean Water" (2001), Phillips wave spectrum, two wind directions. Generator: tools122d/make_water.py
-(seed 20261208). Own work of the NovarioN project; dedicated to the public domain (CC0 1.0).
