@@ -7,7 +7,7 @@ dan fitur sosial — dalam satu aplikasi.
 
 **Unduh:** [rilis terbaru](https://github.com/NatanaelSimarmata/NovarioN/releases/latest)
 · **Situs:** https://natanaelsimarmata.github.io/
-· **Source:** [`source/`](source/)
+· **Lisensi:** GPL-3.0 — lihat [`LICENSE`](LICENSE)
 
 ## Pemutar
 
@@ -74,14 +74,11 @@ mode YouTube dengan PiP.
 
 ## Transparansi & lisensi
 
-- Source code terbuka di [`source/`](source/) — paket sumber patch
-  NovarioN beserta batas jujurnya (bukan source tree upstream utuh;
-  baca `source/README.md`).
+
 - 19 izin, semuanya terkait fitur. Tanpa iklan.
 - NovarioN dilisensikan di bawah **GNU General Public License v3.0** —
   teks resmi di [`LICENSE`](LICENSE), sama seperti basisnya, Metrolist.
-  Komponen pihak ketiga tetap pada lisensinya masing-masing; daftarnya di
-  `source/THIRD_PARTY_NOTICES.md`.
+  Komponen pihak ketiga tetap pada lisensinya masing-masing.
 - Nama dan logo NovarioN, kunci penandatanganan, server, dan data pengguna
   tidak ikut dalam lisensi kode.
 - Data musik & lirik berasal dari YouTube Music, Deezer, LRCLIB, dan
