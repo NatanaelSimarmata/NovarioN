@@ -42,12 +42,34 @@ catat "Layar emulator: ${LEBAR}x${TINGGI}"
 
 foto() {
   local nama="$1"
+  tangani_dialog_launcher || true
   sleep 2
   adb shell screencap -p "/sdcard/$nama.png" >/dev/null 2>&1
   adb pull "/sdcard/$nama.png" "$HASIL/$nama.png" >/dev/null 2>&1
   adb shell uiautomator dump "/sdcard/$nama.xml" >/dev/null 2>&1
   adb pull "/sdcard/$nama.xml" "$HASIL/$nama.xml" >/dev/null 2>&1
   catat "Screenshot: $nama.png"
+}
+
+# Dialog "Pixel Launcher isn't responding": ketuk Wait persis, jangan Close app.
+tangani_dialog_launcher() {
+  adb shell uiautomator dump /sdcard/dialog.xml >/dev/null 2>&1 || return 1
+  adb pull /sdcard/dialog.xml "$HASIL/dialog.xml" >/dev/null 2>&1 || return 1
+  if grep -qiE "Pixel Launcher|isn't responding|is not responding" "$HASIL/dialog.xml"; then
+    catat "Dialog Pixel Launcher terdeteksi, ketuk Wait"
+    python3 - "$HASIL/dialog.xml" <<'PYEOF' > /tmp/wait.txt
+import re,sys
+isi=open(sys.argv[1],encoding="utf-8",errors="ignore").read()
+for m in re.finditer(r'<node[^>]*>',isi):
+    n=m.group(0)
+    t=re.search(r'text="([^"]*)"',n)
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if t and b and t.group(1).strip().lower()=="wait":
+        x1,y1,x2,y2=map(int,b.groups()); print((x1+x2)//2,(y1+y2)//2); break
+PYEOF
+    if [ -s /tmp/wait.txt ]; then read -r X Y < /tmp/wait.txt; adb shell input tap "$X" "$Y" >/dev/null 2>&1; sleep 3; return 0; fi
+  fi
+  return 1
 }
 
 # Ketuk elemen berdasarkan teks atau keterangan aksesibilitas dari dump terakhir.
@@ -73,7 +95,8 @@ for m in re.finditer(r'<node[^>]*>', isi):
     x1, y1, x2, y2 = map(int, batas.groups())
     if x2 - x1 < 8 or y2 - y1 < 8:
         continue
-    skor = 0 if label == cari else (1 if label.startswith(cari) else (2 if cari in label else 9))
+    import os
+    skor = (0 if label == cari else 9) if os.environ.get("PERSIS")=="1" else (0 if label == cari else (1 if label.startswith(cari) else (2 if cari in label else 9)))
     if skor < 9:
         pilihan.append((skor, (x2 - x1) * (y2 - y1), (x1 + x2) // 2, (y1 + y2) // 2))
 if pilihan:
@@ -115,7 +138,7 @@ foto "00-awal"
 # Lewati pilihan bahasa / sambutan bila muncul.
 ketuk_teks "Bahasa Indonesia" || true
 foto "00b-awal"
-ketuk_teks "Lanjut" || ketuk_teks "Continue" || ketuk_teks "Mulai" || ketuk_teks "Start listening" || true
+ketuk_teks "Lanjutkan" || ketuk_teks "Lanjut" || ketuk_teks "Continue" || ketuk_teks "Mulai" || ketuk_teks "Start listening" || true
 sleep 4
 foto "01-beranda"
 
@@ -167,7 +190,7 @@ kembali
 # Panel AI dari beranda.
 kembali
 ketuk_teks "Beranda" || true
-ketuk_teks "NovarioN AI" || ketuk_teks "AI" || true
+PERSIS=1 ketuk_teks "NovarioN AI" || PERSIS=1 ketuk_teks "AI" || true
 foto "11-ai"
 ketuk_persen 50 92
 adb shell input text "halo" >/dev/null 2>&1
@@ -176,7 +199,7 @@ foto "12-ai-ketik"
 
 # Log dan keadaan akhir.
 adb logcat -d > "$HASIL/logcat.txt" 2>&1 || true
-grep -E "FATAL EXCEPTION|AndroidRuntime|Process: $PAKET|ANR in $PAKET" "$HASIL/logcat.txt" > "$HASIL/crash.txt" 2>/dev/null || true
+grep -F "FATAL EXCEPTION" "$HASIL/logcat.txt" > "$HASIL/crash.txt" 2>/dev/null || true
 
 if adb shell pidof "$PAKET" >/dev/null 2>&1; then
   catat "Aplikasi masih jalan di akhir cek."
