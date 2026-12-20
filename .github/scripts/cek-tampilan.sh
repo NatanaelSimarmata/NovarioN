@@ -192,7 +192,7 @@ foto "00c-sambutan"
 MASUK=0
 for i in 1 2 3 4 5 6 7 8; do
   foto "00d-tamu-$i"
-  if grep -qiE 'text="(Beranda|Obrolan)"' "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then MASUK=1; break; fi
+  if grep -qiE 'text="(Beranda|Obrolan|Home|Chats)"' "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then MASUK=1; break; fi
   # Dialog konfirmasi "Simpan nama ini?" dicek paling dulu: Masuk hanya
   # membuka dialog ini (run #8), tanpa ketuk Ya, simpan tidak sampai Beranda.
   if grep -qiE 'text="(Ya, simpan|Yes, save)"' "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then
@@ -243,17 +243,17 @@ fi
 foto "01-beranda"
 
 # Tab bawah.
-for tab in Obrolan Jelajah Perpustakaan Pengaturan; do
+for tab in Obrolan Chats Jelajah Explore Perpustakaan Library Pengaturan Settings; do
   if ketuk_teks "$tab"; then
     foto "02-$(echo "$tab" | tr '[:upper:]' '[:lower:]')"
-    if [ "$tab" = "Pengaturan" ]; then
+    if [ "$tab" = "Pengaturan" ] || [ "$tab" = "Settings" ]; then
       geser_ke_atas
       foto "02b-pengaturan-bawah"
     fi
   fi
 done
 
-ketuk_teks "Beranda" || true
+ketuk_teks "Beranda" || ketuk_teks "Home" || true
 foto "03-beranda-lagi"
 
 # Mode YouTube bila tombolnya ada di beranda.
@@ -289,7 +289,7 @@ kembali
 
 # Panel AI dari beranda.
 kembali
-ketuk_teks "Beranda" || true
+ketuk_teks "Beranda" || ketuk_teks "Home" || true
 PERSIS=1 ketuk_teks "NovarioN AI" || PERSIS=1 ketuk_teks "AI" || true
 foto "11-ai"
 ketuk_persen 50 92
