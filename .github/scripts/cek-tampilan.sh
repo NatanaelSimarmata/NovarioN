@@ -190,9 +190,15 @@ foto "00c-sambutan"
 # Masuk sebagai tamu: sambutan -> Continue as guest / Lanjut sebagai tamu,
 # dialog nama -> isi -> Enter / tombol lanjut, sampai Beranda benar tampil.
 MASUK=0
-for i in 1 2 3 4 5 6; do
+for i in 1 2 3 4 5 6 7 8; do
   foto "00d-tamu-$i"
   if grep -qiE 'text="(Beranda|Obrolan)"' "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then MASUK=1; break; fi
+  # Dialog konfirmasi "Simpan nama ini?" dicek paling dulu: Masuk hanya
+  # membuka dialog ini (run #8), tanpa ketuk Ya, simpan tidak sampai Beranda.
+  if grep -qiE 'text="(Ya, simpan|Yes, save)"' "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then
+    PERSIS=1 ketuk_teks "Ya, simpan" || PERSIS=1 ketuk_teks "Yes, save" || true
+    sleep 4; continue
+  fi
   # Dialog nama dicek dulu sebelum tombol tamu, supaya tidak salah ketuk.
   if grep -qiE "Your name|Nama kamu|Nama Anda" "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then
     isi_nama_tamu "$HASIL/00d-tamu-$i.xml" || true
