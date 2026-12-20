@@ -90,7 +90,8 @@ PYEOF
 # Ketuk elemen berdasarkan teks atau keterangan aksesibilitas dari dump terakhir.
 ketuk_teks() {
   local cari="$1" berkas
-  berkas="$(ls -t "$HASIL"/*.xml 2>/dev/null | head -n 1)"
+  # dialog.xml hanya untuk dialog launcher; jangan sampai jadi dump layar.
+  berkas="$(ls -t "$HASIL"/*.xml 2>/dev/null | grep -v '/dialog\.xml$' | head -n 1)"
   [ -n "$berkas" ] || return 1
   python3 - "$berkas" "$cari" > /tmp/titik.txt <<'PY'
 import re, sys
@@ -145,6 +146,36 @@ kembali() {
   sleep 2
 }
 
+# Isi kolom nama tamu dari bounds EditText di dump, bukan ketuk tengah layar:
+# ketuk 50%/50% pada run #6/#7 tidak kena kolomnya, nama tidak pernah terisi.
+isi_nama_tamu() {
+  local berkas="$1"
+  python3 - "$berkas" > /tmp/kolom.txt <<'PY'
+import re, sys
+isi = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
+for m in re.finditer(r'<node[^>]*>', isi):
+    n = m.group(0)
+    if 'class="android.widget.EditText"' not in n:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+  if [ -s /tmp/kolom.txt ]; then
+    read -r X Y < /tmp/kolom.txt
+    adb shell input tap "$X" "$Y" >/dev/null 2>&1
+    sleep 1
+    adb shell input text "Penguji" >/dev/null 2>&1
+    sleep 1
+    catat "Nama tamu diisi: Penguji"
+    return 0
+  fi
+  catat "Kolom nama tamu tidak ketemu di dump."
+  return 1
+}
+
 # Buka aplikasi.
 adb shell monkey -p "$PAKET" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 6
@@ -158,21 +189,51 @@ sleep 4
 foto "00c-sambutan"
 # Masuk sebagai tamu: sambutan -> Continue as guest / Lanjut sebagai tamu,
 # dialog nama -> isi -> Enter / tombol lanjut, sampai Beranda benar tampil.
-for i in 1 2 3 4 5; do
+MASUK=0
+for i in 1 2 3 4 5 6; do
   foto "00d-tamu-$i"
-  if grep -qiE 'text="(Beranda|Obrolan)"' "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then break; fi
-  if ketuk_teks "Continue as guest" || ketuk_teks "Lanjut sebagai tamu" || ketuk_teks "Sebagai tamu" || ketuk_teks "Start listening"; then sleep 3; continue; fi
+  if grep -qiE 'text="(Beranda|Obrolan)"' "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then MASUK=1; break; fi
+  # Dialog nama dicek dulu sebelum tombol tamu, supaya tidak salah ketuk.
   if grep -qiE "Your name|Nama kamu|Nama Anda" "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then
-    ketuk_persen 50 50
-    adb shell input text "Penguji" >/dev/null 2>&1; sleep 1
-    adb shell input keyevent 66 >/dev/null 2>&1; sleep 2
+    isi_nama_tamu "$HASIL/00d-tamu-$i.xml" || true
     foto "00e-nama"
-    ketuk_teks "Lanjut" || ketuk_teks "Continue" || ketuk_teks "Mulai" || ketuk_teks "OK" || ketuk_persen 85 58
+    if grep -q 'text="Penguji"' "$HASIL/00e-nama.xml" 2>/dev/null; then
+      catat "Nama Penguji tampil di kolom."
+    else
+      catat "Nama Penguji belum tampil di kolom, coba lagi putaran berikut."
+      continue
+    fi
+    # Tombol masuk persis dari dump; tanpa ketuk koordinat tebakan dan
+    # tanpa Enter/Back yang bisa membuang keluar aplikasi.
+    PERSIS=1 ketuk_teks "Masuk" || PERSIS=1 ketuk_teks "Lanjut" || PERSIS=1 ketuk_teks "Lanjutkan" || PERSIS=1 ketuk_teks "Continue" || PERSIS=1 ketuk_teks "OK" || true
     sleep 4; continue
   fi
+  if ketuk_teks "Continue as guest" || ketuk_teks "Lanjut sebagai tamu" || ketuk_teks "Sebagai tamu" || ketuk_teks "Start listening"; then sleep 3; continue; fi
   ketuk_teks "Lanjutkan" || ketuk_teks "Lanjut" || ketuk_teks "Continue" || true
   sleep 3
 done
+if [ "$MASUK" != "1" ]; then
+  # Belum masuk Beranda: berhenti di sini. Lanjut mengetuk/Back dari layar
+  # sambutan hanya membuang keluar aplikasi (run #6/#7) dan screenshot
+  # berikutnya jadi menyesatkan.
+  foto "01-belum-masuk"
+  catat "Belum sampai Beranda, cek layar berikutnya dilewati."
+  adb logcat -d > "$HASIL/logcat.txt" 2>&1 || true
+  python3 - "$HASIL/logcat.txt" "$PAKET" > "$HASIL/crash.txt" <<'PY'
+import sys
+baris = open(sys.argv[1], encoding="utf-8", errors="ignore").read().splitlines()
+paket = sys.argv[2]
+for i, b in enumerate(baris):
+    if "FATAL EXCEPTION" in b and any(paket in x for x in baris[i:i+4]):
+        print("\n".join(baris[i:i+12]))
+PY
+  if [ -s "$HASIL/crash.txt" ]; then
+    catat "Crash NovarioN ditemukan, lihat crash.txt"
+    exit 1
+  fi
+  catat "Tidak ada crash NovarioN di logcat."
+  exit 1
+fi
 foto "01-beranda"
 
 # Tab bawah.
@@ -232,7 +293,16 @@ foto "12-ai-ketik"
 
 # Log dan keadaan akhir.
 adb logcat -d > "$HASIL/logcat.txt" 2>&1 || true
-grep -F "FATAL EXCEPTION" "$HASIL/logcat.txt" > "$HASIL/crash.txt" 2>/dev/null || true
+# Hanya crash proses NovarioN yang dihitung; crash SystemUI/launcher
+# emulator (run #6) bukan crash aplikasi.
+python3 - "$HASIL/logcat.txt" "$PAKET" > "$HASIL/crash.txt" <<'PY'
+import sys
+baris = open(sys.argv[1], encoding="utf-8", errors="ignore").read().splitlines()
+paket = sys.argv[2]
+for i, b in enumerate(baris):
+    if "FATAL EXCEPTION" in b and any(paket in x for x in baris[i:i+4]):
+        print("\n".join(baris[i:i+12]))
+PY
 
 if adb shell pidof "$PAKET" >/dev/null 2>&1; then
   catat "Aplikasi masih jalan di akhir cek."
@@ -241,9 +311,9 @@ else
 fi
 
 if [ -s "$HASIL/crash.txt" ]; then
-  catat "Crash ditemukan, lihat crash.txt"
+  catat "Crash NovarioN ditemukan, lihat crash.txt"
   head -n 40 "$HASIL/crash.txt"
   exit 1
 fi
 
-catat "Tidak ada crash di logcat."
+catat "Tidak ada crash NovarioN di logcat."
