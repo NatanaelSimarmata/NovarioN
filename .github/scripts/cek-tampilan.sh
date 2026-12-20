@@ -11,6 +11,21 @@ RINGKAS="$HASIL/ringkasan.txt"
 catat() { echo "$*" | tee -a "$RINGKAS"; }
 
 adb wait-for-device
+# Tunggu boot benar-benar selesai, bukan cuma perangkat terlihat.
+for i in $(seq 1 60); do
+  [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+  sleep 2
+done
+sleep 5
+# Sembunyikan dialog error/ANR sistem dan matikan Pixel Launcher:
+# dialog "Pixel Launcher isn't responding" itulah yang menutupi semua layar
+# pada run #1 dan #2, jadi aplikasi tidak pernah benar-benar tercek.
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+adb shell input keyevent 82 >/dev/null 2>&1 || true
+for launcher in com.google.android.apps.nexuslauncher com.android.launcher3; do
+  adb shell pm disable-user --user 0 "$launcher" >/dev/null 2>&1 || true
+  adb shell am force-stop "$launcher" >/dev/null 2>&1 || true
+done
 adb shell settings put global window_animation_scale 0 >/dev/null 2>&1 || true
 adb shell settings put global transition_animation_scale 0 >/dev/null 2>&1 || true
 adb shell settings put global animator_duration_scale 0 >/dev/null 2>&1 || true
