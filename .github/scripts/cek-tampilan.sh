@@ -153,8 +153,26 @@ foto "00-awal"
 # Lewati pilihan bahasa / sambutan bila muncul.
 ketuk_teks "Bahasa Indonesia" || true
 foto "00b-awal"
-ketuk_teks "Lanjutkan" || ketuk_teks "Lanjut" || ketuk_teks "Continue" || ketuk_teks "Mulai" || ketuk_teks "Start listening" || true
+ketuk_teks "Lanjutkan" || ketuk_teks "Lanjut" || ketuk_teks "Mulai" || true
 sleep 4
+foto "00c-sambutan"
+# Masuk sebagai tamu: sambutan -> Continue as guest / Lanjut sebagai tamu,
+# dialog nama -> isi -> Enter / tombol lanjut, sampai Beranda benar tampil.
+for i in 1 2 3 4 5; do
+  foto "00d-tamu-$i"
+  if grep -qiE 'text="(Beranda|Obrolan)"' "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then break; fi
+  if ketuk_teks "Continue as guest" || ketuk_teks "Lanjut sebagai tamu" || ketuk_teks "Sebagai tamu" || ketuk_teks "Start listening"; then sleep 3; continue; fi
+  if grep -qiE "Your name|Nama kamu|Nama Anda" "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then
+    ketuk_persen 50 50
+    adb shell input text "Penguji" >/dev/null 2>&1; sleep 1
+    adb shell input keyevent 66 >/dev/null 2>&1; sleep 2
+    foto "00e-nama"
+    ketuk_teks "Lanjut" || ketuk_teks "Continue" || ketuk_teks "Mulai" || ketuk_teks "OK" || ketuk_persen 85 58
+    sleep 4; continue
+  fi
+  ketuk_teks "Lanjutkan" || ketuk_teks "Lanjut" || ketuk_teks "Continue" || true
+  sleep 3
+done
 foto "01-beranda"
 
 # Tab bawah.
