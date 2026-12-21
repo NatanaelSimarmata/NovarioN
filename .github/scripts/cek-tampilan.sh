@@ -167,9 +167,9 @@ PY
     read -r X Y < /tmp/kolom.txt
     adb shell input tap "$X" "$Y" >/dev/null 2>&1
     sleep 1
-    adb shell input text "Penguji" >/dev/null 2>&1
+    adb shell input text "PengujiIklan" >/dev/null 2>&1
     sleep 1
-    catat "Nama tamu diisi: Penguji"
+    catat "Nama tamu diisi: PengujiIklan"
     return 0
   fi
   catat "Kolom nama tamu tidak ketemu di dump."
@@ -203,10 +203,10 @@ for i in 1 2 3 4 5 6 7 8; do
   if grep -qiE "Your name|Nama kamu|Nama Anda" "$HASIL/00d-tamu-$i.xml" 2>/dev/null; then
     isi_nama_tamu "$HASIL/00d-tamu-$i.xml" || true
     foto "00e-nama"
-    if grep -q 'text="Penguji"' "$HASIL/00e-nama.xml" 2>/dev/null; then
-      catat "Nama Penguji tampil di kolom."
+    if grep -q 'text="PengujiIklan"' "$HASIL/00e-nama.xml" 2>/dev/null; then
+      catat "Nama PengujiIklan tampil di kolom."
     else
-      catat "Nama Penguji belum tampil di kolom, coba lagi putaran berikut."
+      catat "Nama PengujiIklan belum tampil di kolom, coba lagi putaran berikut."
       continue
     fi
     # Tombol masuk persis dari dump; tanpa ketuk koordinat tebakan dan
@@ -241,6 +241,8 @@ PY
   exit 1
 fi
 foto "01-beranda"
+adb shell screenrecord --time-limit 90 /sdcard/iklan.mp4 >/dev/null 2>&1 &
+REKAM=$!
 
 # Tab bawah.
 for tab in Obrolan Chats Jelajah Explore Perpustakaan Library Pengaturan Settings; do
@@ -297,6 +299,10 @@ adb shell input text "halo" >/dev/null 2>&1
 sleep 1
 foto "12-ai-ketik"
 
+adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+sleep 3
+adb pull /sdcard/iklan.mp4 "$HASIL/iklan.mp4" >/dev/null 2>&1 || true
+catat "Video: iklan.mp4"
 # Log dan keadaan akhir.
 adb logcat -d > "$HASIL/logcat.txt" 2>&1 || true
 # Hanya crash proses NovarioN yang dihitung; crash SystemUI/launcher
