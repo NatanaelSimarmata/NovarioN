@@ -21,13 +21,12 @@ jobs:
       - name: Ambil berkas repo
         uses: actions/checkout@v4
 
-      - name: Unduh APK rilis terbaru
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Unduh APK 1.24 dari Drive
         run: |
           mkdir -p apk hasil-cek
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern "*.apk" --dir apk
+          curl -L --fail -o "apk/NovarioN 1.24.apk" "https://drive.usercontent.google.com/download?id=1Xl5KWocgwHK_5V5KZ2GwM8bhof0h4Av-&export=download&confirm=t"
           ls -lh apk
+          echo "f5aabc950e853f6386ce32688040028d  apk/NovarioN 1.24.apk" | md5sum -c -
           sha256sum apk/*.apk | tee hasil-cek/apk.txt
 
       - name: Nyalakan KVM
