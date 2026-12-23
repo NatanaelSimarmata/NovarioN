@@ -26,7 +26,7 @@ jobs:
           mkdir -p apk hasil-cek
           python3 - <<'PY'
           import http.cookiejar, re, urllib.parse, urllib.request
-          fid = "1Xl5KWocgwHK_5V5KZ26wM8bhof0h4Av-"
+          fid = "1Xl5KWocgwHK_5V5KZ2GwM8bhof0h4Av-"
           out = "apk/NovarioN 1.24.apk"
           jar = http.cookiejar.CookieJar()
           op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
