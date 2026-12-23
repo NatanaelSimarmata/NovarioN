@@ -24,7 +24,33 @@ jobs:
       - name: Unduh APK 1.24 dari Drive
         run: |
           mkdir -p apk hasil-cek
-          curl -L --fail -o "apk/NovarioN 1.24.apk" "https://drive.usercontent.google.com/download?id=1Xl5KWocgwHK_5V5KZ2GwM8bhof0h4Av-&export=download&confirm=t"
+          python3 - <<'PY'
+          import http.cookiejar, re, urllib.parse, urllib.request
+          fid = "1Xl5KWocgwHK_5V5KZ26wM8bhof0h4Av-"
+          out = "apk/NovarioN 1.24.apk"
+          jar = http.cookiejar.CookieJar()
+          op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+          op.addheaders = [("User-Agent", "Mozilla/5.0")]
+          url = "https://drive.google.com/uc?export=download&id=" + fid
+          for _ in range(5):
+              with op.open(url) as r:
+                  ctype = r.headers.get_content_type()
+                  disp = r.headers.get("Content-Disposition", "")
+                  data = r.read()
+              if "attachment" in disp or ctype != "text/html":
+                  open(out, "wb").write(data)
+                  break
+              html = data.decode("utf-8", "ignore")
+              m = re.search(r'<form[^>]+action="([^"]+)"[^>]*>(.*?)</form>', html, re.S)
+              if not m:
+                  raise SystemExit("Form confirm Drive tidak ditemukan")
+              action = m.group(1).replace("&amp;", "&")
+              fields = dict(re.findall(r'<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"', m.group(2)))
+              fields.setdefault("confirm", "t")
+              url = action + "?" + urllib.parse.urlencode(fields)
+          else:
+              raise SystemExit("Unduhan Drive gagal")
+          PY
           ls -lh apk
           echo "f5aabc950e853f6386ce32688040028d  apk/NovarioN 1.24.apk" | md5sum -c -
           sha256sum apk/*.apk | tee hasil-cek/apk.txt
