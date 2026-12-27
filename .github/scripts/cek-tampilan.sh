@@ -11,6 +11,26 @@ sleep 5
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 adb shell input keyevent 82 >/dev/null 2>&1 || true
 for l in com.google.android.apps.nexuslauncher com.android.launcher3; do adb shell pm disable-user --user 0 "$l" >/dev/null 2>&1 || true; adb shell am force-stop "$l" >/dev/null 2>&1 || true; done
+# Pakai build cek terbaru dari Drive, bukan APK lama workflow.
+mkdir -p apk
+python3 - <<'PYEOF'
+import http.cookiejar, re, urllib.parse, urllib.request
+fid="1qC8NTBCSAdqRCHJbHVccllkL84_e12Fz"; out="apk/NovarioN 1.24 cek-ci.apk"
+jar=http.cookiejar.CookieJar(); op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar)); op.addheaders=[("User-Agent","Mozilla/5.0")]
+url="https://drive.google.com/uc?export=download&id="+fid
+for _ in range(5):
+    with op.open(url) as r:
+        ctype=r.headers.get_content_type(); disp=r.headers.get("Content-Disposition",""); data=r.read()
+    if "attachment" in disp or ctype!="text/html":
+        open(out,"wb").write(data); break
+    html=data.decode("utf-8","ignore"); m=re.search(r'<form[^>]+action="([^"]+)"[^>]*>(.*?)</form>',html,re.S)
+    if not m: raise SystemExit("Form confirm Drive tidak ditemukan")
+    fields=dict(re.findall(r'<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"',m.group(2))); fields.setdefault("confirm","t")
+    url=m.group(1).replace("&amp;","&")+"?"+urllib.parse.urlencode(fields)
+else: raise SystemExit("Unduhan Drive gagal")
+PYEOF
+echo "4844991f92d293882d5ab7a6218dba62  apk/NovarioN 1.24 cek-ci.apk" | md5sum -c - || { catat "MD5 APK cek tidak cocok"; exit 1; }
+rm -f "apk/NovarioN 1.24.apk"
 APK="$(ls apk/*.apk 2>/dev/null | head -n1)"; [ -n "$APK" ] || { catat "APK tidak ditemukan"; exit 1; }
 md5sum "$APK" | tee -a "$RINGKAS"
 if adb install -r -g "$APK" > "$HASIL/pasang.txt" 2>&1; then catat "Pasang APK: berhasil"; else catat "Pasang APK: gagal"; cat "$HASIL/pasang.txt"; exit 1; fi
