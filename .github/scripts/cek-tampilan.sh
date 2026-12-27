@@ -20,7 +20,7 @@ adb shell input keyevent 82 >/dev/null 2>&1 || true
 mkdir -p apk
 python3 - <<'PY'
 import http.cookiejar, re, urllib.parse, urllib.request
-fid = "1AsEHfZ53BN6-xPx5If6IduQtb_xfN8a4"
+fid = "1Vd_WFfl_w72t1Z3u0n3EPm2xe6u0I6p-"
 out = "apk/NovarioN-bahasa.apk"
 jar = http.cookiejar.CookieJar()
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -44,7 +44,7 @@ for _ in range(5):
 else:
     raise SystemExit("Unduhan Drive gagal")
 PY
-echo "df32f98f17c1388d36930060486d0a7d  apk/NovarioN-bahasa.apk" | md5sum -c - || { catat "MD5 APK bahasa tidak cocok"; exit 1; }
+echo "5dad4585ccf7e74d829e3f5ee143ca70  apk/NovarioN-bahasa.apk" | md5sum -c - || { catat "MD5 APK bahasa tidak cocok"; exit 1; }
 catat "MD5 APK bahasa lengkap cocok"
 adb install -r -g "apk/NovarioN-bahasa.apk" > "$HASIL/pasang.txt" 2>&1 \
   && catat "Pasang APK: berhasil" || { catat "Pasang gagal"; cat "$HASIL/pasang.txt"; exit 1; }
@@ -178,38 +178,49 @@ xml = dump(f"{kode}-11-sesudah-back")
 PY
 }
 
-cek_bahasa en "English (US)"
-cek_bahasa id "Bahasa Indonesia"
-cek_bahasa en-GB "English (UK)"
-cek_bahasa ja "日本語"
-cek_bahasa hu "Magyar"
-cek_bahasa zh-HK "中文 (香港)"
-cek_bahasa fr "Français"
-cek_bahasa es "Español"
-cek_bahasa pt "Português"
-cek_bahasa de "Deutsch"
-cek_bahasa it "Italiano"
-cek_bahasa nl "Nederlands"
-cek_bahasa ru "Русский"
-cek_bahasa uk "Українська"
-cek_bahasa pl "Polski"
-cek_bahasa tr "Türkçe"
-cek_bahasa ar "العربية"
-cek_bahasa hi "हिन्दी"
-cek_bahasa ko "한국어"
-cek_bahasa th "ไทย"
-cek_bahasa vi "Tiếng Việt"
+BATCH=1
+case "$BATCH" in
+1) DAFTAR="en id en-GB ja hu zh-HK fr" ;;
+2) DAFTAR="es pt de it nl ru uk" ;;
+*) DAFTAR="pl tr ar hi ko th vi" ;;
+esac
+catat "Batch $BATCH: $DAFTAR"
+for k in $DAFTAR; do
+  case "$k" in
+    en) cek_bahasa en "English (US)" ;;
+    id) cek_bahasa id "Bahasa Indonesia" ;;
+    en-GB) cek_bahasa en-GB "English (UK)" ;;
+    ja) cek_bahasa ja "日本語" ;;
+    hu) cek_bahasa hu "Magyar" ;;
+    zh-HK) cek_bahasa zh-HK "中文 (香港)" ;;
+    fr) cek_bahasa fr "Français" ;;
+    es) cek_bahasa es "Español" ;;
+    pt) cek_bahasa pt "Português" ;;
+    de) cek_bahasa de "Deutsch" ;;
+    it) cek_bahasa it "Italiano" ;;
+    nl) cek_bahasa nl "Nederlands" ;;
+    ru) cek_bahasa ru "Русский" ;;
+    uk) cek_bahasa uk "Українська" ;;
+    pl) cek_bahasa pl "Polski" ;;
+    tr) cek_bahasa tr "Türkçe" ;;
+    ar) cek_bahasa ar "العربية" ;;
+    hi) cek_bahasa hi "हिन्दी" ;;
+    ko) cek_bahasa ko "한국어" ;;
+    th) cek_bahasa th "ไทย" ;;
+    vi) cek_bahasa vi "Tiếng Việt" ;;
+  esac
+done
 
 # Pindai teks Inggris/Indonesia nyasar di semua dump per bahasa.
-python3 - <<'PY' | tee -a "$RINGKAS"
-import glob, re
+DAFTAR="$DAFTAR" python3 - <<'PY' | tee -a "$RINGKAS"
+import glob, os, re
 inggris = ["Settings", "Appearance", "Music waves", "App icon", "Display size",
            "Show outside", "Hide player", "Sign in", "Continue", "Guest",
            "Home", "Library", "Search", "Download", "Save", "Cancel", "Back",
            "Close", "Playlist", "Waves on the screen", "Current look"]
 indo = ["Pengaturan", "Tampilan", "Masuk sebagai tamu", "Lanjutkan", "Perpustakaan",
         "Beranda", "Simpan", "Batal", "Kembali", "Unduh", "Pilih bahasa"]
-for kode in ["en","id","en-GB","ja","hu","zh-HK","fr","es","pt","de","it","nl","ru","uk","pl","tr","ar","hi","ko","th","vi"]:
+for kode in os.environ["DAFTAR"].split():
     temuan = {}
     for path in sorted(glob.glob(f"hasil-cek/{kode}-*.xml")):
         if "-00-pilih" in path: continue
