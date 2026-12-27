@@ -76,24 +76,41 @@ sleep 6; foto "00-awal"
 ketuk_teks "Bahasa Indonesia" || true; foto "00b-bahasa"
 ketuk_teks "Lanjutkan" || ketuk_teks "Lanjut" || ketuk_teks "Mulai" || ketuk_teks "Continue" || true
 sleep 4; foto "00c-sambutan"
-# Bila Beranda langsung tampil lanjut; bila minta tamu/login, jangan buat akun.
-if grep -qiE 'text="(Beranda|Obrolan|Home|Chats)"' "$HASIL/00c-sambutan.xml" 2>/dev/null; then
-  catat "Beranda tampil tanpa akun."
+jelajah(){
+  catat "Beranda/layar dalam tampil, mulai jelajah."
   foto "01-beranda"
-  # Upgrade Kualitas / Quantity Pax dari Pengaturan atau Beranda.
-  ketuk_teks "Pengaturan" || ketuk_teks "Settings" || true; foto "02-pengaturan"
-  cari_ketuk "Upgrade Kualitas" "03-upgrade-kualitas" || cari_ketuk "Quantity Pax" "03-quantity-pax" || true
+  ketuk_teks "Pengaturan" || ketuk_teks "Settings" || ketuk_teks "Perpustakaan" || true; foto "02-pengaturan-atau-perpustakaan"
+  cari_ketuk "Upgrade Kualitas" "03-upgrade-kualitas" || cari_ketuk "Quantity Pax" "03-quantity-pax" || cari_ketuk "Peningkatan Kualitas" "03-peningkatan" || true
   foto "04-hub-quantity-pax"
-  cari_ketuk "Peningkatan Kualitas" "05-peningkatan-foto" || true; kembali; foto "05b-hub-lagi"
-  cari_ketuk "Penghapus" "06-penghapus" || true; kembali
-  cari_ketuk "Perluas" "07-perluasan" || true; foto "07b-perluasan-label"; kembali
-  cari_ketuk "Warna AI" "08-warna-ai" || catat "Warna AI di dalam Foto/Video, cek layar peningkatan."
-  kembali; kembali
-  cari_ketuk "Unduh dari Tautan" "09-unduh-dari-tautan" || true; kembali
-  cari_ketuk "Jaga Server" "10-jaga-server" || true
+  cari_ketuk "Peningkatan Kualitas" "05-peningkatan-foto" || true; foto "05b-peningkatan-detail"; kembali; foto "05c-hub-lagi"
+  cari_ketuk "Penghapus" "06-penghapus" || true; foto "06b-penghapus-detail"; kembali; foto "06c-hub-lagi"
+  cari_ketuk "Perluas" "07-perluasan" || true; foto "07b-perluasan-label"; kembali; foto "07c-hub-lagi"
+  cari_ketuk "Warna AI" "08-warna-ai" || catat "Warna AI tidak tampil sebagai menu sendiri; ada di dalam Foto/Video."
+  foto "08b-warna-ai-atau-hub"; kembali; kembali; foto "08c-kembali"
+  cari_ketuk "Unduh dari Tautan" "09-unduh-dari-tautan" || true; foto "09b-unduh-grid"; kembali; foto "09c-kembali"
+  cari_ketuk "Jaga Server" "10-jaga-server" || true; foto "10b-jaga-server-ikon"
+}
+ada_beranda(){ grep -qiE 'text="(Beranda|Obrolan|Perpustakaan|Home|Chats|Library)"|content-desc="(Beranda|Obrolan|Perpustakaan|Pengaturan)"' "$1" 2>/dev/null; }
+if ada_beranda "$HASIL/00c-sambutan.xml"; then
+  jelajah
 else
-  catat "Beranda tidak tampil tanpa akun; layar dalam tidak dicek agar tidak membuat akun test."
-  foto "01-belum-masuk"
+  catat "TERKUNCI LOGIN: sambutan hanya Masuk dengan Google / Masuk sebagai tamu. Tamu tidak ditekan agar tidak membuat sesi/akun test."
+  foto "01-terkunci-login"
+  kembali; foto "02-sesudah-back"
+  catat "Coba deep-link YouTube tanpa login."
+  adb shell am start -a android.intent.action.VIEW -d "'https://www.youtube.com/watch?v=dQw4w9WgXcQ'" "$PAKET" >/dev/null 2>&1 || true
+  sleep 5; foto "03-deep-link-youtube"
+  if ada_beranda "$HASIL/03-deep-link-youtube.xml"; then jelajah; else catat "Deep-link YouTube tetap terkunci login."; fi
+  catat "Coba share teks tautan TikTok ke NovarioN tanpa login."
+  adb shell am start -a android.intent.action.SEND --es android.intent.extra.TEXT "'https://www.tiktok.com/@novarion.cosmos6/video/7721768324518055169'" -t text/plain -n "$PAKET/com.novarion.app.nv.Nv113Share" >/dev/null 2>&1 || true
+  sleep 5; foto "04-share-tautan-tiktok"
+  if ada_beranda "$HASIL/04-share-tautan-tiktok.xml"; then jelajah; else catat "Share tautan tetap terkunci / layar share apa adanya di screenshot 04."; fi
+  kembali; foto "05-sesudah-share-back"
+  catat "Coba deep-link novarion://listen tanpa login."
+  adb shell am start -a android.intent.action.VIEW -d "'novarion://listen'" "$PAKET" >/dev/null 2>&1 || true
+  sleep 5; foto "06-deep-link-novarion"
+  if ada_beranda "$HASIL/06-deep-link-novarion.xml"; then jelajah; else catat "Semua jalur tanpa login terkunci; Quantity Pax/Peningkatan/Perluasan/Unduh dari Tautan/Jaga Server/Warna AI/Penghapus tidak terjangkau tanpa masuk."; fi
+  foto "07-akhir-terkunci"
 fi
 adb logcat -d > "$HASIL/logcat.txt" 2>&1 || true
 python3 - "$HASIL/logcat.txt" "$PAKET" > "$HASIL/crash.txt" <<'PY'
