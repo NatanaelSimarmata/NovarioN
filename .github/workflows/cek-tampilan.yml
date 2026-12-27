@@ -26,7 +26,7 @@ jobs:
           mkdir -p apk hasil-cek
           python3 - <<'PY'
           import http.cookiejar, re, urllib.parse, urllib.request
-          fid = "1Xl5KWocgwHK_5V5KZ2GwM8bhof0h4Av-"
+          fid = "1qC8NTBCSAdqRCHJbHVccllkL84_e12Fz"
           out = "apk/NovarioN 1.24.apk"
           jar = http.cookiejar.CookieJar()
           op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -52,7 +52,7 @@ jobs:
               raise SystemExit("Unduhan Drive gagal")
           PY
           ls -lh apk
-          echo "f5aabc950e853f6386ce32688040028d  apk/NovarioN 1.24.apk" | md5sum -c -
+          echo "4844991f92d293882d5ab7a6218dba62  apk/NovarioN 1.24.apk" | md5sum -c -
           sha256sum apk/*.apk | tee hasil-cek/apk.txt
 
       - name: Nyalakan KVM
