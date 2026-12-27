@@ -178,7 +178,7 @@ xml = dump(f"{kode}-11-sesudah-back")
 PY
 }
 
-BATCH=1
+BATCH=2
 case "$BATCH" in
 1) DAFTAR="en id en-GB ja hu zh-HK fr" ;;
 2) DAFTAR="es pt de it nl ru uk" ;;
