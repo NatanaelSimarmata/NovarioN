@@ -20,7 +20,7 @@ adb shell input keyevent 82 >/dev/null 2>&1 || true
 mkdir -p apk
 python3 - <<'PY'
 import http.cookiejar, re, urllib.parse, urllib.request
-fid = "14P61NSK-UlQmEGHGXXzDyl8tf-Xr23xY"
+fid = "1AsEHfZ53BN6-xPx5If6IduQtb_xfN8a4"
 out = "apk/NovarioN-bahasa.apk"
 jar = http.cookiejar.CookieJar()
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -44,7 +44,7 @@ for _ in range(5):
 else:
     raise SystemExit("Unduhan Drive gagal")
 PY
-echo "b9e14f2a016bfddb345c3c11f04e8c9f  apk/NovarioN-bahasa.apk" | md5sum -c - || { catat "MD5 APK bahasa tidak cocok"; exit 1; }
+echo "df32f98f17c1388d36930060486d0a7d  apk/NovarioN-bahasa.apk" | md5sum -c - || { catat "MD5 APK bahasa tidak cocok"; exit 1; }
 catat "MD5 APK bahasa lengkap cocok"
 adb install -r -g "apk/NovarioN-bahasa.apk" > "$HASIL/pasang.txt" 2>&1 \
   && catat "Pasang APK: berhasil" || { catat "Pasang gagal"; cat "$HASIL/pasang.txt"; exit 1; }
@@ -114,12 +114,14 @@ else:
     print(f"{kode}: GAGAL menemukan bahasa {nama}")
 xml = dump(f"{kode}-01-bahasa-terpilih")
 # Tombol lanjut di bawah.
-lanjut = ["Lanjutkan", "Continue", "متابعة", "계속", "続ける", "Continuer", "التالي", "다음", "次へ", "Suivant"]
+lanjut = ["Lanjutkan","Continue","続ける","Folytatás","繼續","Continuer","Continuar","Weiter","Continua","Doorgaan","Продолжить","Продовжити","Kontynuuj","Devam","متابعة","जारी","계속","ดำเนินการต่อ","Tiếp tục"]
 if not tap_text(xml, lanjut):
     tap_xy(540, 2250)
 xml = dump(f"{kode}-02-sambutan")
+tap_text(xml, ["Don’t allow", "Don't allow", "Allow"])
+xml = dump(f"{kode}-02b-sambutan")
 # Masuk sebagai tamu (varian bahasa).
-tamu = ["Masuk sebagai tamu", "ضيف", "게스트", "ゲスト", "invité", "Guest"]
+tamu = ["tamu","Guest","ゲスト","vendég","訪客","invité","invitado","convidado","Gast","ospite","gast","гост","гість","gość","misafir","ضيف","अतिथि","게스트","แขก","khách"]
 if tap_text(xml, tamu):
     print(f"{kode}: tombol tamu diketuk")
 else:
@@ -130,16 +132,16 @@ if tap_text(xml, ["Ketik namamu", "Nama kamu", "اسمك", "이름", "名前", "
     sh("adb", "shell", "input", "text", "Tamu")
     time.sleep(1)
 xml = dump(f"{kode}-04-nama-tamu")
-masuk = ["Masuk", "دخول", "로그인", "ログイン", "Se connecter", "Sign in", "تأكيد", "확인", "確認", "Confirmer"]
+masuk = ["Masuk","Sign in","ログイン","Bejelentkezés","登入","Se connecter","Iniciar sesión","Entrar","Anmelden","Accedi","Inloggen","Войти","Увійти","Zaloguj","Giriş","دخول","साइन इन","로그인","เข้าสู่ระบบ","Đăng nhập"]
 tap_text(xml, masuk, exact=True) or tap_text(xml, masuk)
 xml = dump(f"{kode}-05-konfirmasi")
-simpan = ["Ya, simpan", "حفظ", "저장", "保存", "Enregistrer", "Save", "نعم", "예", "はい", "Oui"]
+simpan = ["Ya, simpan","Save","保存","Mentés","儲存","Enregistrer","Guardar","Speichern","Salva","Opslaan","Сохранить","Зберегти","Zapisz","Kaydet","حفظ","सहेजें","저장","บันทึก","Lưu","Oui","Yes","はい","예"]
 tap_text(xml, simpan)
 time.sleep(3)
 xml = dump(f"{kode}-06-beranda")
 print(f"{kode}: beranda teks awal: {texts(xml)[:15]}")
 # Buka Pengaturan: coba label, lalu avatar kanan atas, lalu ikon gir.
-atur = ["Pengaturan", "الإعدادات", "설정", "設定", "Paramètres", "Settings"]
+atur = ["Pengaturan","Settings","設定","Beállítások","設定","Paramètres","Ajustes","Configurações","Einstellungen","Impostazioni","Instellingen","Настройки","Налаштування","Ustawienia","Ayarlar","الإعدادات","सेटिंग","설정","การตั้งค่า","Cài đặt"]
 if not tap_text(xml, atur):
     tap_xy(990, 170)
     xml = dump(f"{kode}-07-profil")
@@ -157,7 +159,7 @@ for i in range(3):
 for i in range(4):
     scroll(down=False)
 xml = dump(f"{kode}-09-pengaturan-atas")
-tampil = ["Tampilan", "المظهر", "외관", "外観", "Apparence", "Appearance"]
+tampil = ["Tampilan","Appearance","外観","Megjelenés","外觀","Apparence","Apariencia","Aparência","Erscheinungsbild","Aspetto","Uiterlijk","Внешний вид","Зовнішній вигляд","Wygląd","Görünüm","المظهر","दिखावट","외관","ลักษณะ","Giao diện"]
 for i in range(5):
     if tap_text(xml, tampil):
         print(f"{kode}: menu Tampilan dibuka")
@@ -176,10 +178,27 @@ xml = dump(f"{kode}-11-sesudah-back")
 PY
 }
 
-cek_bahasa ar "العربية"
-cek_bahasa ko "한국어"
+cek_bahasa en "English (US)"
+cek_bahasa id "Bahasa Indonesia"
+cek_bahasa en-GB "English (UK)"
 cek_bahasa ja "日本語"
+cek_bahasa hu "Magyar"
+cek_bahasa zh-HK "中文 (香港)"
 cek_bahasa fr "Français"
+cek_bahasa es "Español"
+cek_bahasa pt "Português"
+cek_bahasa de "Deutsch"
+cek_bahasa it "Italiano"
+cek_bahasa nl "Nederlands"
+cek_bahasa ru "Русский"
+cek_bahasa uk "Українська"
+cek_bahasa pl "Polski"
+cek_bahasa tr "Türkçe"
+cek_bahasa ar "العربية"
+cek_bahasa hi "हिन्दी"
+cek_bahasa ko "한국어"
+cek_bahasa th "ไทย"
+cek_bahasa vi "Tiếng Việt"
 
 # Pindai teks Inggris/Indonesia nyasar di semua dump per bahasa.
 python3 - <<'PY' | tee -a "$RINGKAS"
@@ -190,12 +209,14 @@ inggris = ["Settings", "Appearance", "Music waves", "App icon", "Display size",
            "Close", "Playlist", "Waves on the screen", "Current look"]
 indo = ["Pengaturan", "Tampilan", "Masuk sebagai tamu", "Lanjutkan", "Perpustakaan",
         "Beranda", "Simpan", "Batal", "Kembali", "Unduh", "Pilih bahasa"]
-for kode in ["ar", "ko", "ja", "fr"]:
+for kode in ["en","id","en-GB","ja","hu","zh-HK","fr","es","pt","de","it","nl","ru","uk","pl","tr","ar","hi","ko","th","vi"]:
     temuan = {}
     for path in sorted(glob.glob(f"hasil-cek/{kode}-*.xml")):
+        if "-00-pilih" in path: continue
         xml = open(path, encoding="utf-8", errors="ignore").read()
         for t in re.findall(r'text="([^"]*)"', xml):
-            for kata in inggris + indo:
+            if "notifications?" in t: continue
+            for kata in (indo if kode.startswith("en") else inggris if kode=="id" else inggris+indo):
                 if kata.lower() in t.lower() and t.strip():
                     temuan.setdefault(kata, set()).add(t.strip()[:80])
     if temuan:
