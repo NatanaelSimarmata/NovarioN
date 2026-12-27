@@ -20,7 +20,7 @@ adb shell input keyevent 82 >/dev/null 2>&1 || true
 mkdir -p apk
 python3 - <<'PY'
 import http.cookiejar, re, urllib.parse, urllib.request
-fid = "1qC8NTBCSAdqRCHJbHVccllkL84_e12Fz"
+fid = "14P61NSK-UlQmEGHGXXzDyl8tf-Xr23xY"
 out = "apk/NovarioN-bahasa.apk"
 jar = http.cookiejar.CookieJar()
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
