@@ -11861,12 +11861,18 @@ cat > /tmp/helper.py <<'PYEOF'
 import re, subprocess, time
 HASIL="hasil-cek"
 def sh(*a): return subprocess.run(a,capture_output=True,text=True)
-def dump(name):
+def dump(name,_ulang=True):
     sh("adb","shell","uiautomator","dump","/sdcard/ui.xml")
     sh("adb","pull","/sdcard/ui.xml",f"{HASIL}/{name}.xml")
     with open(f"{HASIL}/{name}.png","wb") as f: subprocess.run(["adb","exec-out","screencap","-p"],stdout=f)
-    try: return open(f"{HASIL}/{name}.xml",encoding="utf-8",errors="ignore").read()
+    try: xml=open(f"{HASIL}/{name}.xml",encoding="utf-8",errors="ignore").read()
     except OSError: return ""
+    if _ulang and "isn't responding" in xml:
+        for label,x,y,w,h in nodes(xml):
+            if label.strip() in ("Wait","Close app"):
+                tap_xy(x,y); time.sleep(3); break
+        return dump(name,False)
+    return xml
 def texts(xml): return [t for t in re.findall(r'text="([^"]*)"',xml) if t.strip()]
 def tap_xy(x,y):
     sh("adb","shell","input","tap",str(int(x)),str(int(y))); time.sleep(2)
@@ -11911,7 +11917,9 @@ def cari(label,name,tries=8):
         scroll()
     log("Tidak ketemu",label); return dump(name+"-gagal")
 # Bahasa Indonesia + tamu
-sh("adb","shell","monkey","-p","com.NovarioN.app","-c","android.intent.category.LAUNCHER","1")
+sh("adb","shell","settings","put","global","hide_error_dialogs","1")
+sh("adb","shell","am","force-stop","com.google.android.apps.nexuslauncher")
+sh("adb","shell","am","start","-n","com.NovarioN.app/com.novarion.music.MainActivity")
 time.sleep(6); xml=dump("00-awal"); log("awal",texts(xml)[:15])
 tap_text(xml,["Don’t allow","Don't allow"])
 xml=dump("00b-awal"); tap_text(xml,["Bahasa Indonesia"],exact=True)
@@ -11993,8 +12001,8 @@ def proses(nama):
         scroll(); xml=dump(f"{nama}-07b-cari-mulai-{i}"); log(nama,"cari mulai",texts(xml)[:25])
     if not mulai: log(nama,"TOMBOL MULAI TIDAK KETEMU")
     t0=time.time()
-    for i in range(90):
-        time.sleep(10); xml=dump(f"{nama}-08-proses-{i}")
+    for i in range(70):
+        time.sleep(12); xml=dump(f"{nama}-08-proses-{i}")
         ts=texts(xml)
         log(nama,"proses",i,int(time.time()-t0),"dtk",[t for t in ts if "%" in t or "tile" in t.lower() or "Tersimpan" in t or "gagal" in t.lower() or "Hasil" in t][:10])
         if any("Tersimpan di Pictures" in t or t.startswith("Hasil:") for t in ts):
