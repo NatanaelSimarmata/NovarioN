@@ -11942,18 +11942,23 @@ log("hub/sheet",texts(xml)[:25])
 if any("Wajib Quantity Pax" in t or "belum terunduh" in t for t in texts(xml)):
     tap_text(xml,["Buka Alat AI"],exact=True) or tap_text(xml,["Alat AI"],shortest=True)
     xml=dump("09-alat-ai"); log("alat ai",texts(xml)[:30])
-    for i in range(6):
-        if tap_text(xml,["Quantity Pax"],shortest=True): break
-        scroll(); xml=dump(f"09-alat-ai-{i}")
+    # Gulir sampai tombol Unduh DI BAWAH judul Paket Quantity Pax terlihat.
+    # (Run 28 salah ketuk Unduh Beat This! karena label terpendek.)
+    ketuk=False
+    for i in range(10):
+        ns=nodes(xml)
+        judul=[y for label,x,y,w,h in ns if label.strip()=="Paket Quantity Pax"]
+        if judul:
+            tombol=[(y,x,label) for label,x,y,w,h in ns if label.strip().startswith("Unduh") and y>judul[0]+200]
+            if tombol:
+                tombol.sort(); y,x,label=tombol[0]; log("ketuk unduh Pax",label,x,y); tap_xy(x,y); ketuk=True; break
+        scroll(); xml=dump(f"09-alat-ai-{i}"); log("cari Pax",i,texts(xml)[-6:])
+    if not ketuk: log("Tombol unduh Pax tidak ketemu")
     xml=dump("10-pax"); log("pax",texts(xml)[:30])
-    # tombol unduh terpendek
-    if not (tap_text(xml,["Unduh"],exact=True) or tap_text(xml,["Unduh"],shortest=True) or tap_text(xml,["Download"],shortest=True)):
-        log("Tombol unduh tidak ketemu")
-    for i in range(60):
+    for i in range(48):
         time.sleep(10); xml=dump(f"11-unduh-pax-{i}")
-        ts=texts(xml); log("unduh pax",i,[t for t in ts if "Quantity" in t or "%" in t or "Unduh" in t or "Siap" in t or "siap" in t][:8])
-        if any("Quantity Pax siap" in t or "Terunduh" in t for t in ts): break
-        if i>2 and tap_text(xml,["Unduh"],exact=True): log("ketuk unduh lagi")
+        ts=texts(xml); log("unduh pax",i,[t for t in ts if "Quantity" in t or "%" in t or "Unduh" in t or "Siap" in t or "siap" in t or "belum terunduh" in t][:8])
+        if not any("belum terunduh" in t for t in ts): log("Pax siap"); break
     back(); time.sleep(2); xml=dump("12-sesudah-pax"); log("sesudah pax",texts(xml)[:20])
     # kembali ke Perpustakaan > Upgrade bila belum di hub
     if not any("Fitur Utama" in t or "Peningkatan Kualitas" in t for t in texts(xml)):
@@ -11964,6 +11969,8 @@ xml=dump("13-hub"); log("hub",texts(xml)[:30])
 def proses(nama):
     # Hub > Peningkatan Kualitas > Foto (chip) > Pilih foto > galeri sel pertama > Ultra HD > Mulai/Simpan
     xml=dump(f"{nama}-00-hub"); log(nama,"hub",texts(xml)[:25])
+    if any("Wajib Quantity Pax" in t for t in texts(xml)):
+        log(nama,"BERHENTI hub masih terkunci Pax"); return
     if not (tap_text(xml,["Peningkatan Kualitas"],exact=True) or tap_text(xml,["Peningkatan Kualitas"],shortest=True)):
         xml=cari("Peningkatan Kualitas",f"{nama}-cari-peningkatan")
     xml=dump(f"{nama}-01-peningkatan"); log(nama,"peningkatan",texts(xml)[:30])
@@ -12016,12 +12023,7 @@ def proses(nama):
         if any("Fitur Utama" in t for t in texts(xml)): break
     log(nama,"kembali hub",texts(xml)[:20])
 
-proses("sawah")
-# masukkan salju sesudah sawah supaya jadi foto terbaru di galeri
-sh("adb","push","/tmp/salju.jpg","/sdcard/Pictures/NovarioNUji/salju.jpg")
-sh("adb","shell","content","call","--uri","content://media","--method","scan_volume","--arg","external_primary")
-time.sleep(3)
-proses("salju")
+proses("sawah")  # SATU-FOTO: sawah
 PYEOF
 mkdir -p "$HASIL/hasil-media"
 adb shell "ls -ltR /sdcard/Pictures /sdcard/Download 2>/dev/null" > "$HASIL/daftar-media.txt" 2>&1 || true
