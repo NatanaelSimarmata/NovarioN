@@ -11952,23 +11952,27 @@ gulir_ketuk("Upgrade Kualitas","08-upgrade")
 time.sleep(3); xml=dump("09-hub"); log("hub",texts(xml)[:30])
 # Terkunci Quantity Pax?
 if any("Wajib Quantity Pax" in t or "belum terunduh" in t for t in texts(xml)):
-    if not ketuk("Buka Alat AI","09b-alat",3):
+    # Tombol asli di hub (ci-31): "Unduh Quantity Pax di Alat AI"
+    if not ketuk("Unduh Quantity Pax di Alat AI","09b-alat",3):
         gulir_ketuk("Alat AI","09b-alat2",5)
     time.sleep(3)
-    ketuk=False
-    for i in range(12):
-        xml=dump(f"10-alat-{i}"); ns=nodes(xml)
-        judul=[y for label,x,y,w,h in ns if label.strip()=="Paket Quantity Pax"]
+    xml=dump("09c-alat"); log("alat ai",texts(xml)[:40])
+    diketuk=False
+    for i in range(16):
+        xml=dump(f"10-alat-{i}"); ns=nodes(xml); ts=texts(xml)
+        judul=[y for label,x,y,w,h in ns if "Quantity Pax" in label]
         if judul:
-            tombol=sorted((y,x,l) for l,x,y,w,h in ns if l.strip().startswith("Unduh") and y>judul[0]+150)
+            tombol=sorted((y,x,l) for l,x,y,w,h in ns if l.strip().startswith("Unduh") and y>min(judul))
             if tombol:
-                y,x,l=tombol[0]; log("ketuk unduh Pax",l,x,y); tap_xy(x,y); ketuk=True; break
+                y,x,l=tombol[0]; log("ketuk unduh Pax",l,x,y); tap_xy(x,y); diketuk=True; break
         scroll()
-    log("unduh Pax diketuk",ketuk)
-    for i in range(60):
+    log("unduh Pax diketuk",diketuk)
+    for i in range(90):
         time.sleep(10); xml=dump(f"11-pax-{i}"); ts=texts(xml)
-        log("pax",i,[t for t in ts if "Quantity" in t or "%" in t or "terunduh" in t or "Siap" in t][:8])
-        if ketuk and not any("belum terunduh" in t for t in ts) and i>2:
+        log("pax",i,[t for t in ts if "Quantity" in t or "%" in t or "terunduh" in t or "Siap" in t or "Terpasang" in t or "Hapus" in t or "MB" in t][:10])
+        if diketuk and i>1 and any(("Terpasang" in t or "Siap digunakan" in t or t.strip()=="Hapus") for t in ts):
+            break
+        if diketuk and i>3 and not any("Unduh" in t for t in ts) and not any("%" in t for t in ts):
             break
     back(); time.sleep(2); xml=dump("12-sesudah-pax"); log("sesudah pax",texts(xml)[:20])
     if not exact(xml,"Peningkatan Kualitas"):
