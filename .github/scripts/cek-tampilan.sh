@@ -11855,6 +11855,7 @@ DaHbP3O2fudOhtDtn7nbP3OnQ0O2fuds/c6dDQ7Z+52z9zp0NDtn7nbP3OnQ2h2z9ztn7nTobQ7Z+52z
 B64SALJU
 adb shell mkdir -p /sdcard/Pictures/NovarioNUji
 adb push /tmp/sawah.jpg /sdcard/Pictures/NovarioNUji/sawah.jpg >/dev/null
+adb push /tmp/salju.jpg /sdcard/Pictures/NovarioNUji/salju.jpg >/dev/null 2>&1 || true
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
 adb logcat -c >/dev/null 2>&1 || true
 cat > /tmp/helper.py <<'PYEOF'
@@ -11916,99 +11917,108 @@ def cari(label,name,tries=8):
             log("Ketuk",label); return dump(name+"-sesudah")
         scroll()
     log("Tidak ketemu",label); return dump(name+"-gagal")
-# Bahasa Indonesia + tamu
+# Bahasa Indonesia + tamu (jalur video Nova, tunggu tiap layar)
 sh("adb","shell","settings","put","global","hide_error_dialogs","1")
-sh("adb","shell","am","force-stop","com.google.android.apps.nexuslauncher")
 sh("adb","shell","am","start","-n","com.NovarioN.app/com.novarion.music.MainActivity")
-time.sleep(6); xml=dump("00-awal"); log("awal",texts(xml)[:15])
-tap_text(xml,["Don’t allow","Don't allow"])
-xml=dump("00b-awal"); tap_text(xml,["Bahasa Indonesia"],exact=True)
-xml=dump("01-bahasa"); tap_text(xml,["Lanjutkan"],exact=True) or tap_xy(540,2250)
-time.sleep(3); xml=dump("02-sambutan"); tap_text(xml,["Don’t allow","Don't allow"])
-xml=dump("02b-sambutan"); log("sambutan",texts(xml)[:12]); tap_text(xml,["Masuk sebagai tamu"],exact=True)
-xml=dump("03-tamu"); log("tamu",texts(xml)[:12])
+def ada(xml,*ns): return any(any(n in t for t in texts(xml)) for n in ns)
+def tunggu(name,ns,tries=20,jeda=3):
+    xml=""
+    for i in range(tries):
+        xml=dump(f"{name}-{i}")
+        if ada(xml,"Don’t allow","Don't allow"): tap_text(xml,["Don’t allow","Don't allow"]); continue
+        if ada(xml,*ns): log(name,"ketemu",ns); return xml
+        time.sleep(jeda)
+    log(name,"TIDAK KETEMU",ns,texts(xml)[:15]); return xml
+def ketuk_sampai(xml,label,tujuan,name,tries=8):
+    for i in range(tries):
+        if ada(xml,*tujuan): return xml
+        r=tap_text(xml,[label],exact=True) or tap_text(xml,[label],shortest=True)
+        log(name,"ketuk",label,r)
+        xml=tunggu(f"{name}-tunggu",tujuan,tries=6,jeda=3)
+    return xml
+xml=tunggu("00-awal",["Bahasa Indonesia","Choose your language"])
+tap_text(xml,["Bahasa Indonesia"],exact=True)
+xml=tunggu("01-bahasa",["Lanjutkan","Masuk sebagai tamu"])
+xml=ketuk_sampai(xml,"Lanjutkan",["Masuk sebagai tamu"],"02-lanjut")
+xml=ketuk_sampai(xml,"Masuk sebagai tamu",["Ketik namamu","Nama kamu","Masuk","Terkunci untuk tamu"],"03-tamu")
+log("tamu",texts(xml)[:15])
 if tap_text(xml,["Ketik namamu","Nama kamu"]):
     sh("adb","shell","input","text","Tamu"); time.sleep(1)
-xml=dump("04-nama"); tap_text(xml,["Masuk"],exact=True)
-xml=dump("05-konfirmasi"); tap_text(xml,["Ya, simpan"],exact=True)
-time.sleep(4); xml=dump("06-beranda"); tap_text(xml,["Don’t allow","Don't allow"])
-xml=dump("06b-beranda"); log("beranda",texts(xml)[-8:])
-# Perpustakaan > Upgrade Kualitas
-tap_text(xml,["Perpustakaan"],exact=True)
-xml=dump("07-perpustakaan"); log("perpustakaan",texts(xml)[:25])
+xml=dump("04-nama"); log("nama",texts(xml)[:15])
+xml=ketuk_sampai(xml,"Masuk",["Ya, simpan","Perpustakaan","Beranda"],"05-masuk")
+if ada(xml,"Ya, simpan"):
+    xml=ketuk_sampai(xml,"Ya, simpan",["Perpustakaan","Beranda"],"05b-simpan")
+xml=tunggu("06-beranda",["Perpustakaan"],tries=20)
+log("beranda",texts(xml)[-10:])
+if not ada(xml,"Perpustakaan"):
+    log("BERHENTI tidak sampai Beranda"); raise SystemExit
+# Perpustakaan > gulir > Upgrade Kualitas (persis video Nova)
+xml=ketuk_sampai(xml,"Perpustakaan",["Upgrade Kualitas","Buat Proyek","Aktivitas"],"07-perpustakaan")
+log("perpustakaan",texts(xml)[:25])
 xml=cari("Upgrade Kualitas","08-upgrade")
 log("hub/sheet",texts(xml)[:25])
 # Terkunci: Buka Alat AI, unduh Quantity Pax
 if any("Wajib Quantity Pax" in t or "belum terunduh" in t for t in texts(xml)):
     tap_text(xml,["Buka Alat AI"],exact=True) or tap_text(xml,["Alat AI"],shortest=True)
-    xml=dump("09-alat-ai"); log("alat ai",texts(xml)[:30])
-    # Gulir sampai tombol Unduh DI BAWAH judul Paket Quantity Pax terlihat.
-    # (Run 28 salah ketuk Unduh Beat This! karena label terpendek.)
+    xml=tunggu("09-alat-ai",["Paket Quantity Pax","Alat AI"],tries=15)
+    log("alat ai",texts(xml)[:30])
     ketuk=False
-    for i in range(10):
+    for i in range(12):
         ns=nodes(xml)
         judul=[y for label,x,y,w,h in ns if label.strip()=="Paket Quantity Pax"]
         if judul:
-            tombol=[(y,x,label) for label,x,y,w,h in ns if label.strip().startswith("Unduh") and y>judul[0]+200]
+            tombol=[(y,x,label) for label,x,y,w,h in ns if label.strip().startswith("Unduh") and y>judul[0]+150]
             if tombol:
                 tombol.sort(); y,x,label=tombol[0]; log("ketuk unduh Pax",label,x,y); tap_xy(x,y); ketuk=True; break
         scroll(); xml=dump(f"09-alat-ai-{i}"); log("cari Pax",i,texts(xml)[-6:])
-    if not ketuk: log("Tombol unduh Pax tidak ketemu")
-    xml=dump("10-pax"); log("pax",texts(xml)[:30])
-    for i in range(48):
+    if not ketuk: log("BERHENTI tombol unduh Pax tidak ketemu"); raise SystemExit
+    for i in range(60):
         time.sleep(10); xml=dump(f"11-unduh-pax-{i}")
         ts=texts(xml); log("unduh pax",i,[t for t in ts if "Quantity" in t or "%" in t or "Unduh" in t or "Siap" in t or "siap" in t or "belum terunduh" in t][:8])
         if not any("belum terunduh" in t for t in ts): log("Pax siap"); break
     back(); time.sleep(2); xml=dump("12-sesudah-pax"); log("sesudah pax",texts(xml)[:20])
-    # kembali ke Perpustakaan > Upgrade bila belum di hub
     if not any("Fitur Utama" in t or "Peningkatan Kualitas" in t for t in texts(xml)):
-        tap_text(xml,["Perpustakaan"],exact=True); xml=dump("12b-perpustakaan")
-        xml=cari("Upgrade Kualitas","12c-upgrade")
-xml=dump("13-hub"); log("hub",texts(xml)[:30])
+        xml=tunggu("12b",["Perpustakaan"],tries=10)
+        xml=ketuk_sampai(xml,"Perpustakaan",["Upgrade Kualitas","Buat Proyek"],"12c-perpustakaan")
+        xml=cari("Upgrade Kualitas","12d-upgrade")
+xml=tunggu("13-hub",["Peningkatan Kualitas","Fitur Utama"],tries=15)
+log("hub",texts(xml)[:30])
 
 def proses(nama):
-    # Hub > Peningkatan Kualitas > Foto (chip) > Pilih foto > galeri sel pertama > Ultra HD > Mulai/Simpan
     xml=dump(f"{nama}-00-hub"); log(nama,"hub",texts(xml)[:25])
     if any("Wajib Quantity Pax" in t for t in texts(xml)):
         log(nama,"BERHENTI hub masih terkunci Pax"); return
-    if not (tap_text(xml,["Peningkatan Kualitas"],exact=True) or tap_text(xml,["Peningkatan Kualitas"],shortest=True)):
-        xml=cari("Peningkatan Kualitas",f"{nama}-cari-peningkatan")
-    xml=dump(f"{nama}-01-peningkatan"); log(nama,"peningkatan",texts(xml)[:30])
-    tap_text(xml,["Foto"],exact=True)
-    xml=dump(f"{nama}-02-foto"); log(nama,"foto",texts(xml)[:30])
-    if not (tap_text(xml,["Pilih foto"],shortest=True) or tap_text(xml,["Pilih"],shortest=True)):
-        tap_xy(540,900)
+    xml=ketuk_sampai(xml,"Peningkatan Kualitas",["Pilih foto","Foto"],"peningkatan-"+nama)
+    log(nama,"peningkatan",texts(xml)[:30])
+    if ada(xml,"Foto"): tap_text(xml,["Foto"],exact=True); xml=tunggu(f"{nama}-02-foto",["Pilih foto"],tries=8)
+    log(nama,"foto",texts(xml)[:30])
+    if not tap_text(xml,["Pilih foto"],shortest=True):
+        log(nama,"BERHENTI Pilih foto tidak ketemu"); return
     time.sleep(4); xml=dump(f"{nama}-03-galeri"); log(nama,"galeri",texts(xml)[:20],[n[0] for n in nodes(xml) if n[0]][:20])
-    # photo picker: sel gambar pertama (kiri atas grid). Coba node besar tanpa teks di area atas.
     tapped=False
-    for label,x,y,w,h in nodes(xml):
-        if w>250 and h>250 and y<1400:
+    for label,x,y,w,h in sorted(nodes(xml),key=lambda n:(n[2],n[1])):
+        if w>250 and h>250 and 300<y<1600:
             tap_xy(x,y); tapped=True; log(nama,"ketuk sel galeri",x,y,w,h,label); break
     if not tapped: tap_xy(180,650)
-    time.sleep(6); xml=dump(f"{nama}-04-dipilih"); log(nama,"dipilih",texts(xml)[:35])
-    # analisis mungkin jalan; tunggu Solusi/Otomatis/Ultra HD
-    for i in range(12):
+    xml=tunggu(f"{nama}-04-dipilih",["Ultra HD","Solusi terbaik","Analisis"],tries=25,jeda=4)
+    log(nama,"dipilih",texts(xml)[:35])
+    for i in range(20):
         if any("Ultra HD" in t or "Solusi terbaik" in t for t in texts(xml)): break
         time.sleep(5); xml=dump(f"{nama}-04-analisis-{i}"); log(nama,"analisis",i,texts(xml)[:20])
-    # Ultra HD chip (label terpendek persis)
-    for i in range(5):
+    for i in range(6):
         if tap_text(xml,["Ultra HD"],exact=True): log(nama,"Ultra HD dipilih"); break
         scroll(); xml=dump(f"{nama}-05-cari-ultra-{i}"); log(nama,"cari ultra",texts(xml)[:25])
     xml=dump(f"{nama}-06-ultra"); log(nama,"ultra",texts(xml)[:35])
-    # 200% bila ada chip persen
-    for i in range(4):
-        if tap_text(xml,["200%"],exact=True): log(nama,"200% dipilih"); break
-        scroll(); xml=dump(f"{nama}-06b-cari200-{i}")
+    if tap_text(xml,["200%"],exact=True): log(nama,"200% dipilih")
     xml=dump(f"{nama}-07-siap"); log(nama,"siap",texts(xml)[:35])
-    # Mulai / Proses / Simpan (tombol aksi terpendek)
     mulai=False
-    for i in range(6):
+    for i in range(8):
         if tap_text(xml,["Mulai"],exact=True) or tap_text(xml,["Proses"],exact=True) or tap_text(xml,["Tingkatkan"],exact=True) or tap_text(xml,["Simpan hasil"],exact=True) or tap_text(xml,["Simpan"],exact=True):
             mulai=True; log(nama,"mulai diketuk"); break
         scroll(); xml=dump(f"{nama}-07b-cari-mulai-{i}"); log(nama,"cari mulai",texts(xml)[:25])
-    if not mulai: log(nama,"TOMBOL MULAI TIDAK KETEMU")
+    if not mulai: log(nama,"BERHENTI tombol mulai tidak ketemu"); return
     t0=time.time()
-    for i in range(70):
+    for i in range(75):
         time.sleep(12); xml=dump(f"{nama}-08-proses-{i}")
         ts=texts(xml)
         log(nama,"proses",i,int(time.time()-t0),"dtk",[t for t in ts if "%" in t or "tile" in t.lower() or "Tersimpan" in t or "gagal" in t.lower() or "Hasil" in t][:10])
@@ -12017,11 +12027,6 @@ def proses(nama):
         if any("gagal" in t.lower() for t in ts) and i>1:
             log(nama,"GAGAL terlihat"); break
     xml=dump(f"{nama}-09-hasil"); log(nama,"hasil layar",texts(xml)[:35])
-    # kembali ke hub
-    for i in range(4):
-        back(); xml=dump(f"{nama}-10-back-{i}")
-        if any("Fitur Utama" in t for t in texts(xml)): break
-    log(nama,"kembali hub",texts(xml)[:20])
 
 proses("sawah")  # SATU-FOTO: sawah
 PYEOF
